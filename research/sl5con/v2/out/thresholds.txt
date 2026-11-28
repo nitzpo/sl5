@@ -1,0 +1,38 @@
+sl_bar: full catalogue SL4 (2030) from: 0.218
+sl_bar: full catalogue SL5 (2030) from: 0.313
+sl_bar: Crash SL5 by 2030 from: 0.279
+sl_bar: Proactive SL4 by 2030 from: 0.292
+sl_bar: baseline 2026 SL2 down to: 0.168
+sl_bar: Crash SL4 by 2030 down to: 0.188
+STRONG_MULTIPLIER: Crash SL4 by 2030 up to: 0.338
+STRONG_MULTIPLIER: full SL4 (2030) below: 0.240
+STRONG_MULTIPLIER: Crash SL5 ever below: 0.131
+detection weight ×: Crash SL4 by 2030 down to: 0.837
+detection weight ×: full SL4 (2030) from: 1.196
+detection weight ×: Proactive SL4 by 2030 from: no flip in [2, 1] (pred=false)
+detection weight ×: Crash SL5 ever from: 1.575
+detection weight ×: baseline 2026 SL2 down to: 0.601
+ladder gap × (1=default, <1 weaker): Crash SL4 by 2030 down to: 0.901
+ladder gap ×: full SL4 (2030) from: 1.138
+ladder gap ×: Crash SL5 ever from: 1.392
+SCORE_TO_P[2-5] shift: Crash SL4 by 2030 up to: 0.023
+SCORE_TO_P[2-5] shift: baseline 2026 SL2 up to: 0.050
+SCORE_TO_P[2-5] shift: full SL4 (2030) below: -0.031
+V-X structural p: full SL4 (2030) below: 0.871
+V-X structural p: baseline 2026 SL3 below: no flip in [0.3, 1] (pred=false)
+all lead times ×: Proactive SL4 (sustained) by 2030 up to: 0.500
+all lead times ×: Crash SL4 by 2030 up to: 1.100
+all lead times ×: Crash-from-2026 SL4 by 2030 up to: 0.667
+research lead times ×: Crash SL4 by 2030 up to: 1.101
+research lead times ×: Crash-from-2026 SL4 by 2030 up to: no flip in [0.2, 1] (pred=false)
+attacker ai_shift ×: Crash SL4 by 2030 up to: 1.212
+attacker ai_shift ×: full SL4 (2030) below: 0.756
+DEFENDER_AI_SHARE: Crash SL4 by 2030 from: 0.187
+DEFENDER_AI_SHARE: Reactive SL3 (2030) from: 0.792
+DETECTION_AI_EROSION: Crash SL4 by 2030 up to: 0.660
+DESIGN_TIER_RELIEF: Crash SL4 by 2030 down to: 0.602
+gov_cooperation (forced): Crash SL4 by 2030 from: 0.085
+vendor+org (forced): Crash SL4 by 2030 from: 0.665
+deployed eff: baseline 2026 SL2 down to: 0.736
+deployed eff: Crash SL4 by 2030 down to: 0.766
+ai_propensity: Crash 2030 limited by own model above: 0.835

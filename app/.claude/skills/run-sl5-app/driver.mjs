@@ -343,13 +343,13 @@ async function story() {
   check("the story runs to 2035", end === "2035", end);
   check("the end shows a takeaway with the level", /SL\d/.test(caption) && /Replay/.test(caption), caption.split("\n").slice(1, 2).join(" "));
   const sl = await level();
-  check("Proactive Program ends 2035 at SL4, once the research-gated controls are in", sl === "SL4", sl);
+  check("Proactive Program ends 2035 at SL4, once the facility and the research-gated controls are in", sl === "SL4", sl);
   await page.screenshot({ path: `${OUT}/story-end.png` });
   const at2030 = await backTo(2030);
   const sl2030 = await level();
   check("…and is SL3 in 2030, most of the way to SL4", at2030 && sl2030 === "SL3", `${await track.getAttribute("aria-valuetext")}: ${sl2030}`);
   // The Crash Program (everything from 2024, government help) gets furthest:
-  // SL4, close to SL5, from 2029.5 to the end (D28). Switching stories
+  // SL4, close to SL5, from 2028.5 to the end (D28; serving rescope). Switching stories
   // mid-playback must work too.
   await page.getByRole("button", { name: /Scenarios/ }).click();
   await page.getByRole("menuitem", { name: /Crash Program/ }).click();

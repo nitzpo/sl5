@@ -65,7 +65,13 @@ export const DETECTION_AI_EROSION = 0.4;
  * an undefended lab in the same year. Applied once per campaign. */
 export const RESIDUAL_FLOOR_SHARE = 0.03;
 
-/** At full government cooperation, a `needs_government` vector is halved. */
+/** At full government cooperation, a `needs_government` vector is halved.
+ * Small, but not inert: V-HUM-5 (access the organisation itself approves) is
+ * the insider approach's next bottleneck at OC5 after bribery, so in the
+ * favourable world removing the relief raises the full catalogue's OC5
+ * campaign by about 0.01 and costs Proactive and Crash 0.02–0.03 of SL in
+ * 2030. In the app's default world (gov_cooperation 0.2, a factor of 0.9) it
+ * moves almost nothing, so a sensitivity sweep run only there misses it. */
 export const GOVERNMENT_RELIEF = 0.5;
 
 /** Erosion is read relative to what a control was built for: a control first

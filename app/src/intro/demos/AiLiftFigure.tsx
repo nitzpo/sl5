@@ -153,6 +153,10 @@ export function AiLiftFigure() {
               </div>
             ))}
           </div>
+          <p className="mt-3 text-[14px] leading-snug text-ink-2">
+            OC5 is the top of RAND's scale, so the instrument gives it no AI lift: SL5 is measured against today's top
+            tier.
+          </p>
         </div>
       </div>
     </div>

@@ -40,7 +40,8 @@ export interface EngineOverrides {
    * an undefended lab (0.03). */
   residualFloorShare?: number;
   /** GOVERNMENT_RELIEF: the share a `needs_government` vector loses at full
-   * government cooperation (0.5). */
+   * government cooperation (0.5). Its effect shows in cooperative worlds, not
+   * the default one (see the constant in vector-model.ts). */
   governmentRelief?: number;
   /** SCORE_TO_P, merged over the defaults: RAND score (1–5) → probability one
    * operation completes the step ({1: 0.02, 2: 0.3, 3: 0.5, 4: 0.7, 5: 0.9}). */
@@ -170,9 +171,14 @@ export const GAP_HOSTS: Readonly<Record<GapId, ReadonlyArray<{ vectorId: string;
   // weights from hardware already in hand, V-X-2, the step after this one.)
   "V-PHYS-5": [{ vectorId: "V-PHYS-5", blockId: "HW-05" }],
   // Weight-scale output through the inference API. SRV-01, the hardened
-  // weight-access and serving interface, is the narrow interface that would
-  // bound what the API can return; it is research_required, which is the
-  // gap's "research" state. AI-07's output filtering only slows the step.
+  // inference interface, is the narrow interface that would bound what the
+  // API can return. Since the serving rescope (Nov 2026) it is engineering,
+  // not research_required: RAND RR-A4827-1 builds it with no research
+  // breakthroughs, but bounds what leaves with cleared users, people screening
+  // every request and a narrow one-way link, which a public API does not have.
+  // So its link here stays partial (query budgets), and a strong form for
+  // serving at scale is still an open problem: the gap's "research" state.
+  // AI-07's output filtering only slows the step.
   "V-X-5": [{ vectorId: "V-X-5", blockId: "SRV-01" }],
   // The lab's own model manipulating its operators (V-SELF-7) and using covert
   // and side channels (V-SELF-4): one gap, two steps. AI-10, AI-control

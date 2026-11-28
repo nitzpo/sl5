@@ -70,9 +70,17 @@ export function WhyItGetsWorse() {
         title="Each year, the same attacker gets stronger."
         lede={
           <>
-            AI does more and more of an attacker's work. In the instrument this happens in one place, the attacker: by
-            2030 an OC3 group does what an OC4 agency did in 2024 on the steps AI helps most. Defenses don't decay on
-            their own; the attackers grow into them.
+            AI is already lifting attackers. In 2026 it gives the weaker tiers state-like tools on code and credential
+            steps (
+            <ExternalLink href="https://www.anthropic.com/threat-intelligence-report-september-2026">Anthropic, Sep 2026</ExternalLink>
+            ;{" "}
+            <ExternalLink href="https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold">
+              Google, Nov 2026
+            </ExternalLink>
+            ), less so stealthy state operations. In the instrument this happens in one place, the attacker. The default
+            curve is about a third of a tier in 2026 and a full tier by 2030, when an OC3 group does what an OC4 agency
+            did in 2024 on the steps AI helps most; the faster AI setting is closer to what the 2026 reports describe for
+            weaker attackers. Defenses don't decay on their own; the attackers grow into them.
           </>
         }
       />

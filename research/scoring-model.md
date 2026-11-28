@@ -81,7 +81,7 @@ unsanctioned workloads (V-SELF-6) need nothing to leave. A **residual** vector
 (`assumes_defense`) was scored by RAND as if the defense it defeats exists (V-NET-1
 air-gap bridging assumes NET-01).
 
-**Counters** live on the blocks (`counters` in `blocks-*.json`): 58 blocks and 303
+**Counters** live on the blocks (`counters` in `blocks-*.json`): 59 blocks and 304
 links, 53 of them strong: the reviewed vector × control map, the recalibration's
 31 changes as revised by the second review (D28), and the gap review (D29) (Part 12). Every block
 counters at least one vector; every vector has a counter or a flag (residual,
@@ -422,7 +422,7 @@ need research to reach the grade the SL5 benchmark asks for carry
 |---|---|---|---|
 | HW-04 Tamper Protection (Chip-Level) | 55 | 48–72 | tamper response at accelerator scale; no module validated at FIPS 140-3 Level 4 |
 | HW-06 Execution Integrity Verification (incl. the former HW-10 composition work) | 78 | 36–60 → **48–72** | verifying every workload and operator on accelerators |
-| SRV-01 Hardened Weight-Access & Serving Interface | 55 | 18–36 → **36–60** | RAND: "more R&D is needed" to serve production models at SL5 (an ML-specific HSM) |
+| ~~SRV-01 Hardened Weight-Access & Serving Interface~~ | 55 | 18–36 → 36–60 | *No longer research-required since D31:* RAND RR-A4827-1 (Aug 2026) builds the hardened inference interface with "no fundamental research breakthroughs"; now 18–36 months. The ML-specific HSM (RAND 2024) stays a research item outside the catalogue |
 | ACA-01 Access-Control Assurance & Formal Verification | 50 | 24–48 → **36–72** | verifying a whole weight-access stack, not a kernel |
 | AI-02 Multi-Model Decorrelated Review | 40 | 24–60 → **36–72** | can a decorrelated model catch a more capable one's deception? |
 | AI-10 AI-Control Protocols | 55 | 12–24 → **36–60** | control protocols over all agent activity at frontier capability |
@@ -689,16 +689,16 @@ lower there; their captions are checked against that).
 |  | 2030 | **0.04** | **0.15** | 0.21 | 0.44 | 0.63 | 0.23 (AC5.0) | 2 + 0.95 (marginal) | OC3 supply_chain |
 | Proactive Program | 2026 | **0.03** | **0.12** | 0.32 | 0.46 | 0.67 | **0.20** (AC2.4) | 2 + 0.70 | OC3 remote |
 |  | 2028 | **0.02** | **0.08** | **0.16** | 0.32 | 0.46 | **0.17** (AC4.3) | 3 + 0.70 (marginal) | OC4 served |
-|  | 2030 | **0.02** | **0.07** | **0.14** | 0.29 | 0.43 | 0.21 (AC5.0) | 3 + 0.76 | OC4 served |
+|  | 2030 | **0.02** | **0.04** | **0.12** | 0.23 | 0.39 | 0.21 (AC5.0) | 3 + 0.90 | OC4 served |
 | Crash Program | 2026 | **0.03** | **0.10** | 0.25 | 0.40 | 0.60 | **0.20** (AC2.4) | 2 + 0.85 | OC3 remote |
-|  | 2028 | **0.02** | **0.05** | **0.10** | 0.28 | 0.43 | 0.26 (AC4.3) | 3 + 0.78 | OC4 served |
-|  | 2030 | **0.02** | **0.03** | **0.06** | **0.19** | 0.28 | **0.17** (AC5.0) | 4 + 0.78 (marginal) | OC5 served |
-| Full catalogue | 2026 | **0.01** | **0.02** | **0.08** | **0.17** | 0.29 | **0.07** (AC2.4) | 4 + 0.76 (marginal) | OC5 served |
-|  | 2028 | **0.02** | **0.03** | **0.09** | **0.20** | 0.30 | **0.14** (AC4.3) | 4 + 0.73 (marginal) | OC5 served |
-|  | 2030 | **0.02** | **0.04** | **0.10** | 0.21 | 0.31 | **0.17** (AC5.0) | 3 + 0.96 | OC4 served |
-| Full catalogue, research controls not built | 2026 | **0.02** | **0.04** | **0.12** | 0.28 | 0.43 | **0.07** (AC2.4) | 3 + 0.79 | OC4 served |
-|  | 2028 | **0.02** | **0.09** | **0.14** | 0.32 | 0.44 | **0.14** (AC4.3) | 3 + 0.70 | OC4 served |
-|  | 2030 | **0.02** | **0.11** | **0.16** | 0.34 | 0.45 | **0.19** (AC5.0) | 3 + 0.66 (marginal) | OC4 served |
+|  | 2028 | **0.02** | **0.03** | **0.08** | 0.23 | 0.38 | 0.26 (AC4.3) | 3 + 0.91 | OC4 served |
+|  | 2030 | **0.02** | **0.03** | **0.05** | **0.16** | 0.26 | **0.17** (AC5.0) | 4 + 0.83 (marginal) | OC5 physical |
+| Full catalogue | 2026 | **0.01** | **0.02** | **0.08** | **0.16** | 0.29 | **0.07** (AC2.4) | 4 + 0.76 (marginal) | OC5 served |
+|  | 2028 | **0.02** | **0.03** | **0.10** | **0.19** | 0.31 | **0.14** (AC4.3) | 4 + 0.73 (marginal) | OC5 served |
+|  | 2030 | **0.02** | **0.04** | **0.10** | 0.21 | 0.31 | **0.17** (AC5.0) | 3 + 0.97 | OC4 served |
+| Full catalogue, research controls not built | 2026 | **0.01** | **0.02** | **0.09** | **0.17** | 0.30 | **0.07** (AC2.4) | 4 + 0.75 (marginal) | OC5 served |
+|  | 2028 | **0.02** | **0.03** | **0.10** | 0.21 | 0.31 | **0.14** (AC4.3) | 3 + 0.97 | OC4 served |
+|  | 2030 | **0.02** | **0.04** | **0.11** | 0.22 | 0.32 | **0.19** (AC5.0) | 3 + 0.93 | OC4 served |
 
 #### B. The app's default world, model not served
 
@@ -721,16 +721,16 @@ lower there; their captions are checked against that).
 |  | 2030 | **0.03** | **0.10** | **0.19** | 0.38 | 0.59 | 0.23 (AC5.0) | 3 + 0.60 (marginal) | OC4 physical |
 | Proactive Program | 2026 | **0.03** | **0.10** | 0.31 | 0.44 | 0.65 | **0.20** (AC2.4) | 2 + 0.73 | OC3 remote |
 |  | 2028 | **0.02** | **0.06** | **0.16** | 0.25 | 0.42 | **0.17** (AC4.3) | 3 + 0.86 (marginal) | OC4 physical |
-|  | 2030 | **0.01** | **0.05** | **0.12** | 0.20 | 0.38 | 0.21 (AC5.0) | 3 + 0.99 | OC4 supply_chain |
+|  | 2030 | **0.01** | **0.04** | **0.11** | **0.18** | 0.36 | 0.21 (AC5.0) | 4 + 0.62 (marginal) | OC5 physical |
 | Crash Program | 2026 | **0.02** | **0.08** | 0.24 | 0.37 | 0.56 | **0.20** (AC2.4) | 2 + 0.87 | OC3 remote |
-|  | 2028 | **0.01** | **0.03** | **0.07** | **0.17** | 0.36 | 0.26 (AC4.3) | 4 + 0.64 (marginal) | OC5 physical |
-|  | 2030 | **0.01** | **0.03** | **0.03** | **0.12** | 0.23 | **0.17** (AC5.0) | 4 + 0.92 | OC5 physical |
+|  | 2028 | **0.01** | **0.03** | **0.06** | **0.16** | 0.34 | 0.26 (AC4.3) | 4 + 0.67 (marginal) | OC5 physical |
+|  | 2030 | **0.01** | **0.03** | **0.03** | **0.11** | 0.22 | **0.17** (AC5.0) | 4 + 0.93 | OC5 physical |
 | Full catalogue | 2026 | **0.01** | **0.02** | **0.08** | **0.12** | 0.25 | **0.07** (AC2.4) | 4 + 0.85 | OC5 physical |
-|  | 2028 | **0.01** | **0.03** | **0.08** | **0.14** | 0.26 | **0.14** (AC4.3) | 4 + 0.83 | OC5 physical |
-|  | 2030 | **0.01** | **0.04** | **0.09** | **0.15** | 0.26 | **0.17** (AC5.0) | 4 + 0.82 (marginal) | OC5 physical |
-| Full catalogue, research controls not built | 2026 | **0.01** | **0.03** | **0.11** | **0.16** | 0.27 | **0.07** (AC2.4) | 4 + 0.80 (marginal) | OC5 physical |
-|  | 2028 | **0.01** | **0.06** | **0.12** | **0.19** | 0.29 | **0.14** (AC4.3) | 4 + 0.77 (marginal) | OC5 physical |
-|  | 2030 | **0.02** | **0.07** | **0.12** | 0.20 | 0.29 | **0.19** (AC5.0) | 3 + 0.99 | OC4 supply_chain |
+|  | 2028 | **0.01** | **0.03** | **0.09** | **0.14** | 0.26 | **0.14** (AC4.3) | 4 + 0.82 | OC5 physical |
+|  | 2030 | **0.01** | **0.04** | **0.09** | **0.14** | 0.27 | **0.17** (AC5.0) | 4 + 0.81 | OC5 physical |
+| Full catalogue, research controls not built | 2026 | **0.01** | **0.02** | **0.08** | **0.14** | 0.26 | **0.07** (AC2.4) | 4 + 0.82 | OC5 physical |
+|  | 2028 | **0.01** | **0.03** | **0.10** | **0.16** | 0.27 | **0.14** (AC4.3) | 4 + 0.80 (marginal) | OC5 physical |
+|  | 2030 | **0.01** | **0.04** | **0.10** | **0.17** | 0.28 | **0.19** (AC5.0) | 4 + 0.79 (marginal) | OC5 physical |
 
 #### C. Favourable world (model not served; full government, vendor and organisational cooperation; stories keep their own overrides)
 
@@ -753,18 +753,18 @@ lower there; their captions are checked against that).
 |  | 2030 | **0.03** | **0.09** | **0.17** | 0.35 | 0.56 | 0.23 (AC5.0) | 3 + 0.64 (marginal) | OC4 physical |
 | Proactive Program | 2026 | **0.03** | **0.10** | 0.31 | 0.44 | 0.65 | **0.20** (AC2.4) | 2 + 0.73 | OC3 remote |
 |  | 2028 | **0.02** | **0.06** | **0.16** | 0.25 | 0.42 | **0.17** (AC4.3) | 3 + 0.86 (marginal) | OC4 physical |
-|  | 2030 | **0.01** | **0.05** | **0.12** | 0.20 | 0.38 | 0.21 (AC5.0) | 3 + 0.99 | OC4 supply_chain |
+|  | 2030 | **0.01** | **0.04** | **0.11** | **0.18** | 0.36 | 0.21 (AC5.0) | 4 + 0.62 (marginal) | OC5 physical |
 | Crash Program | 2026 | **0.02** | **0.08** | 0.24 | 0.37 | 0.56 | **0.20** (AC2.4) | 2 + 0.87 | OC3 remote |
-|  | 2028 | **0.01** | **0.03** | **0.07** | **0.17** | 0.36 | 0.26 (AC4.3) | 4 + 0.64 (marginal) | OC5 physical |
-|  | 2030 | **0.01** | **0.03** | **0.03** | **0.12** | 0.23 | **0.17** (AC5.0) | 4 + 0.92 | OC5 physical |
-| Full catalogue | 2026 | **0.01** | **0.02** | **0.03** | **0.08** | **0.18** | **0.06** (AC2.4) | 5 + 1.00 (marginal) | — |
-|  | 2028 | **0.01** | **0.03** | **0.03** | **0.09** | **0.18** | **0.13** (AC4.3) | 5 + 1.00 (marginal) | — |
-|  | 2030 | **0.01** | **0.03** | **0.03** | **0.10** | **0.18** | **0.16** (AC5.0) | 5 + 1.00 (marginal) | — |
-| Full catalogue, research controls not built | 2026 | **0.01** | **0.02** | **0.04** | **0.09** | **0.19** | **0.06** (AC2.4) | 5 + 1.00 (marginal) | — |
-|  | 2028 | **0.01** | **0.03** | **0.05** | **0.11** | **0.20** | **0.13** (AC4.3) | 5 + 1.00 (marginal) | — |
-|  | 2030 | **0.01** | **0.04** | **0.05** | **0.12** | 0.20 | **0.18** (AC5.0) | 4 + 0.99 | OC5 physical |
+|  | 2028 | **0.01** | **0.03** | **0.06** | **0.16** | 0.34 | 0.26 (AC4.3) | 4 + 0.67 (marginal) | OC5 physical |
+|  | 2030 | **0.01** | **0.03** | **0.03** | **0.11** | 0.22 | **0.17** (AC5.0) | 4 + 0.93 | OC5 physical |
+| Full catalogue | 2026 | **0.01** | **0.02** | **0.03** | **0.05** | **0.18** | **0.06** (AC2.4) | 5 + 1.00 (marginal) | — |
+|  | 2028 | **0.01** | **0.03** | **0.03** | **0.07** | **0.18** | **0.13** (AC4.3) | 5 + 1.00 (marginal) | — |
+|  | 2030 | **0.01** | **0.03** | **0.03** | **0.07** | **0.18** | **0.16** (AC5.0) | 5 + 1.00 (marginal) | — |
+| Full catalogue, research controls not built | 2026 | **0.01** | **0.02** | **0.03** | **0.06** | **0.18** | **0.06** (AC2.4) | 5 + 1.00 (marginal) | — |
+|  | 2028 | **0.01** | **0.03** | **0.03** | **0.08** | **0.19** | **0.13** (AC4.3) | 5 + 1.00 (marginal) | — |
+|  | 2030 | **0.01** | **0.03** | **0.04** | **0.09** | **0.19** | **0.18** (AC5.0) | 5 + 1.00 (marginal) | — |
 
-Stories at 2030 (SL value, served): Do Nothing 1.62 < Budget-Constrained 1.84 < Reactive CISO 2.96 < Proactive Program 3.76 < Crash Program 4.78
+Stories at 2030 (SL value, served): Do Nothing 1.62 < Budget-Constrained 1.84 < Reactive CISO 2.96 < Proactive Program 3.91 < Crash Program 4.84
 
 ### Targets (asserted in `tests/engine/calibration.test.ts` and `scripts.test.ts`)
 
@@ -956,6 +956,29 @@ measures and the SL5 Standard onto them, and a second agent reviewed the proposa
 
 A manned guard-post control (PHY-10), drafted and self-reviewed, awaits an independent
 review and the user's approval.
+
+
+### SRV-01 as engineering, and PHY-10 (28 Nov 2026, D31)
+
+- **SRV-01 is rescoped** to RAND RR-A4827-1's hardened inference interface: "No fundamental
+  research breakthroughs are required". It is no longer `research_required` (six remain), its
+  lead time is 18–36 months, and its V-X-1 link is partial. The strong V-X-1 credit had rested
+  on the ML-HSM, which stays a research item outside the catalogue. The user: "the hardened
+  serving interface is engineering, but also a decision, and living with it probably
+  yields/requires further research". Adopting it means accepting RAND's trade-offs: cleared
+  users, human screening, and "likely unacceptable" for global commercial serving.
+- **Effect** (default world, model served):
+  - Proactive first holds SL4 in 2031, on the bar (OC4 0.19999), and firmly from 2032.5; 3.91 in 2030.
+  - The Crash Program first holds SL4 in 2028.5 (HW-07 is the step); 4.84 in 2030.
+  - SL5 is still not reached by 2040.
+- **PHY-10 Manned Guard Posts** (RAND SL4 R-5057–5058, SL5 R-5314–5315) is strong on V-PHYS-4
+  only, for posts that verify identity without the electronic access-control system. It changes
+  no level today; it becomes decisive only if hardware penetration (V-PHYS-5) is closed.
+- **Text only:** the catalogue's wording now follows SL5 Standard v0.1.3
+  (`research/sl5_standard_v0.1.3.txt`). PER-04 is "Vetting for Sensitive Positions (Government
+  Partnership or SenL)"; position designations are by access; encryptors are post-quantum; the
+  shielding spec follows NSA 94-106 Figure 1; inbound emanations are covered. The copy also
+  says that AI lift is already here for weaker attackers and that OC5 gets none.
 
 ---
 

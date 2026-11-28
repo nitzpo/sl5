@@ -388,7 +388,7 @@
     "name": "Dual Inline Network Encryptors (Rule of Two)",
     "category": "network",
     "summary_group": "bandwidth_control",
-    "description": "Two inline network encryptors from different vendors deployed in series at each inter-facility connection. Implements NSA 'Rule of Two' — heterogeneous encryption ensures that a vulnerability in one vendor's implementation doesn't compromise the entire link.",
+    "description": "Two inline network encryptors from different vendors deployed in series at each inter-facility connection. Implements NSA 'Rule of Two' — heterogeneous encryption ensures that a vulnerability in one vendor's implementation doesn't compromise the entire link. Supplier diversity alone is not cryptographic diversity: the two layers must not share a hardness assumption, so each implements quantum-resistant protection from a different algorithm family (for example a lattice-based KEM in one and a symmetric pre-shared-key or code-based construction in the other), so that one cryptanalytic breakthrough cannot defeat both (SL5 Standard SC-29, v0.1.2). The Standard no longer prefers NSA Type 1 encryptors or requires FIPS validation (SC-13, v0.1.2); it requires post-quantum algorithms with Level 3-equivalent protections (SC-8(1)).",
     "current_state": {
       "summary": "Standard practice for government classified networks (CSfC program). Not deployed by any known AI lab. Products exist (multiple NSA-certified and FIPS 140-3 Level 3 validated encryptors available).",
       "deployed_by": [
@@ -428,7 +428,7 @@
       },
       "supply_scarcity": {
         "value": 55,
-        "bottleneck": "Encryptors validated to FIPS 140-3 Level 3+ at sufficient bandwidth for AI workloads",
+        "bottleneck": "Post-quantum encryptors with Level 3-grade protections, from two algorithm families, at sufficient bandwidth for AI workloads",
         "notes": "Current products may not scale to future AI interconnect bandwidth needs. NSA Type 1 requires government relationship."
       },
       "organizational_readiness": {
@@ -477,11 +477,6 @@
         "question": "Can inline encryptors scale to the bandwidth needs of distributed frontier AI training (potentially 10-100 Tbps)?",
         "uncertainty_level": "medium",
         "impact_if_resolved_negatively": "Geographically distributed training may be infeasible at SL5, forcing single-site architectures"
-      },
-      {
-        "question": "Is FIPS 140-3 Level 3 sufficient against the stated threat model, or is NSA Type 1 required?",
-        "uncertainty_level": "medium",
-        "impact_if_resolved_negatively": "Type 1 requires government cooperation — availability constraint for private sector"
       }
     ],
     "real_world_parallels": [
@@ -902,9 +897,9 @@
     "name": "Inter-Facility Encrypted Links",
     "category": "network",
     "summary_group": "network_isolation",
-    "description": "Cryptographic protection for all network traffic between SL5 facilities using inline encryptors validated to FIPS 140-3 Level 3 minimum. This is the base encryption layer (NET-03 adds the Rule of Two redundancy on top).",
+    "description": "Cryptographic protection for all network traffic between SL5 facilities using inline encryptors that implement post-quantum (quantum-resistant) algorithms, chosen on current guidance from a national cryptographic authority (NIST's post-quantum standards or NSA's CNSA 2.0), with protections equivalent to the non-algorithm requirements of FIPS 140-3 Level 3 whether or not the module is FIPS-validated: tamper-resistant and tamper-evident hardware, identity-based operator authentication, self-tests and secure key zeroization (SL5 Standard SC-8(1), v0.1.2). This is the base encryption layer (NET-03 adds the Rule of Two redundancy on top).",
     "current_state": {
-      "summary": "Standard enterprise VPN/TLS exists but doesn't meet FIPS 140-3 Level 3 validation for inline encryptors. Government uses NSA Type 1 or CSfC-approved solutions. AI labs typically use standard TLS/IPsec without hardware validation.",
+      "summary": "Standard enterprise VPN/TLS exists but does not meet this bar: inline encryptors with post-quantum algorithms and Level 3-grade physical and operator protections. Government uses NSA Type 1 or CSfC-approved solutions. AI labs typically use standard TLS/IPsec on general-purpose hardware.",
       "deployed_by": [
         "government_networks",
         "some_financial_institutions"
@@ -914,7 +909,7 @@
     "dimensions": {
       "technical_feasibility": {
         "value": 95,
-        "notes": "Products exist. FIPS 140-3 Level 3 validated encryptors are commercially available. Just need to procure and deploy.",
+        "notes": "Products exist: FIPS 140-3 Level 3 inline encryptors are commercially available. Post-quantum algorithms at inline-encryptor grade are newer, so support has to be checked product by product. Mostly a procure-and-deploy job.",
         "trajectory": "stable"
       },
       "time_to_deploy_months": {
@@ -942,7 +937,7 @@
       },
       "supply_scarcity": {
         "value": 40,
-        "bottleneck": "FIPS 140-3 Level 3 validated products at sufficient bandwidth",
+        "bottleneck": "Post-quantum inline encryptors with Level 3-grade protections at sufficient bandwidth",
         "notes": "Market exists but not large. Bandwidth constraints may limit options."
       },
       "organizational_readiness": {
@@ -997,12 +992,12 @@
       {
         "vector_id": "V-NET-3",
         "strength": "strong",
-        "why": "FIPS 140-3 encryption makes tapped inter-facility traffic ciphertext"
+        "why": "Post-quantum inline encryption makes tapped inter-facility traffic ciphertext"
       },
       {
         "vector_id": "V-ACS-1",
         "strength": "partial",
-        "why": "Validated cryptography reduces implementation flaws"
+        "why": "Assured cryptographic modules reduce implementation flaws"
       }
     ]
   },

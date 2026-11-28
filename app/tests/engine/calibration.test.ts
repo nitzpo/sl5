@@ -124,7 +124,9 @@ describe("calibration targets", () => {
       // Favourable and not served: at the edge, either side of it.
       expect(noResearch(year, FAVOURABLE_SLIDERS, false).value, `${year} favourable, not served`).toBeGreaterThanOrEqual(4.9);
     }
-    // Served, the hardened serving interface is worth most of a level by 2030.
+    // Served, without them, it is SL3 by 2030, as with them. (The hardened
+    // serving interface left the research list with the serving rescope, Nov
+    // 2026, so it is built in both postures.)
     expect(score({ blockStates: without(RESEARCH), year: 2030, sliders: UNBOUND }).sl.level).toBe(3);
   });
 

@@ -12,7 +12,7 @@
 
 ## What is this?
 
-SL5 Explorable is an *explorable explanation* — a manipulable instrument rather than a dashboard or a report. You are planning security for a frontier AI lab: you fund defenses from a catalogue of 58 **building blocks**, set **world assumptions** (AI timeline, budget, government and vendor cooperation, whether the model is served through an API), pick the adversary tier you plan against, and see in real time which attacker tiers your posture usually stops, which **attack path** still gets through, and what to fund next.
+SL5 Explorable is an *explorable explanation* — a manipulable instrument rather than a dashboard or a report. You are planning security for a frontier AI lab: you fund defenses from a catalogue of 59 **building blocks**, set **world assumptions** (AI timeline, budget, government and vendor cooperation, whether the model is served through an API), pick the adversary tier you plan against, and see in real time which attacker tiers your posture usually stops, which **attack path** still gets through, and what to fund next.
 
 "SL5" is the top of a 1–5 **Security Level** scale. Following RAND, SL-n is the level meant to stop an OC-n attacker, and **OC5** is a top-priority state operation willing to spend years and about a billion dollars on the weights. Even **SL4** is out of reach for most labs today.
 
@@ -78,8 +78,8 @@ each scored as a capability-gated breach probability and shown as a percentage.
 - **The security level is threat-relative**: SL-n means OC-n's campaigns usually fail. The
   old coverage score is kept as *programme completeness*.
 - **Results are in words**, not percentages, and the level comes with progress toward the next.
-- **The catalogue went from 47 to 58 blocks** (seventeen new defenses; overlapping ones merged);
-  seven are flagged as needing research, and the lab's own model is scored as an insider.
+- **The catalogue went from 47 to 59 blocks** (eighteen new defenses; overlapping ones merged);
+  six are flagged as needing research, and the lab's own model is scored as an insider.
 - **A new interface**: the Swiss-style catalogue with its stage matrix and clusters views, the
   verdict rail, Approaches and Race views, the parameters drawer, and a 14-slide intro
   written for defenders.
@@ -150,11 +150,14 @@ every formula, constant and the calibration table, is in
   vendor and organisational cooperation, the model not served). Four attack steps still
   have no top-tier defense: bridging the air gap, breaking into hardware after an armed
   break-in, taking the model out through the API, and the lab's own model manipulating
-  its operators or using covert channels. Seven controls are flagged **research
-  required** (chip-level tamper protection, execution integrity verification, a hardened
-  ML serving interface, a verified access-control stack, decorrelated multi-model review,
-  AI-control protocols, training-data screening): without them no world gets near SL5,
-  and their lead times mean a programme starting now lands them after 2030. Two links
+  its operators or using covert channels. Six controls are flagged **research
+  required** (chip-level tamper protection, execution integrity verification, a verified
+  access-control stack, decorrelated multi-model review, AI-control protocols,
+  training-data screening): without them SL5 is at best at the edge, in the most
+  favourable world, and their lead times mean a programme starting now lands them after
+  2030. The hardened inference interface is engineering, not research (RAND's 2026
+  inference report builds it), but adopting it is a product decision: RAND built it for a
+  small facility serving cleared users. Two links
   are strong only with a government partnership, as RAND's SL5 text requires
   (research/v2/decisions.md D28).
 - **Things no lab can do alone** — military takeover, access the organisation itself
@@ -185,8 +188,8 @@ The calibration targets come from public evidence on where labs stand (RAND, Ant
 ASL-3, Google DeepMind's framework, IFP and the SL5 Task Force; see
 [calibration targets and evidence](research/scoring-model.md#calibration-targets-and-evidence)).
 With the model served: a ~$1.9B reactive programme ends at about SL3 by 2030; a ~$4B
-programme that starts in 2024, research controls included, reaches SL4 in 2028 and SL5,
-only just, in 2030. The constants that are ours rather than RAND's — the own-model
+programme that starts in 2024, research controls included, reaches SL4 in mid-2028 and
+holds it, close to SL5, to 2035. The constants that are ours rather than RAND's — the own-model
 scores, the structural placeholders, the AI shifts, defender AI, design-tier erosion,
 detection and the floor — are listed as
 [authored assumptions](research/scoring-model.md#authored-assumptions). The
@@ -275,7 +278,7 @@ Canonical data the app loads is in `app/public/data/` — the single source of t
 | `vectors.json` | 51 attack vectors: RAND's 38, 8 for the lab's own model, 5 structural placeholders |
 | `approaches.json` | The six approaches and the two meters outside the SL, as vectors per stage |
 | `scenarios.json` | Seven scenarios, the former attack chains, as specific paths |
-| `blocks-*.json` | 58 building blocks in six categories, each with the vectors it counters; seven carry `research_required` |
+| `blocks-*.json` | 59 building blocks in six categories, each with the vectors it counters; six carry `research_required` |
 | `world-state.json` | The timeline, the AI capability curve, and the OC and SL definitions |
 
 (An earlier Python prototype and its frozen data snapshot lived under `research/`; both were removed once `app/tests/engine/` covered the same scenarios against live data. See [`research/README.md`](research/README.md).)

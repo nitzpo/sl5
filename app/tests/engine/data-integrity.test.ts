@@ -228,7 +228,9 @@ describe("counter data integrity", () => {
 
   it("flags the research-heavy controls as research-required, each with a note and a long lead time", () => {
     const research = blocks.filter((b) => b.research_required);
-    expect(research.map((b) => b.id).sort()).toEqual(["ACA-01", "AI-02", "AI-10", "HW-04", "HW-06", "SC-03", "SRV-01"]);
+    // SRV-01 left the list with the serving rescope (Nov 2026): RAND RR-A4827-1
+    // builds the hardened inference interface with no research breakthroughs.
+    expect(research.map((b) => b.id).sort()).toEqual(["ACA-01", "AI-02", "AI-10", "HW-04", "HW-06", "SC-03"]);
     for (const b of research) {
       expect((b.research_note ?? "").length, `${b.id} research_note`).toBeGreaterThan(40);
       // Low technical feasibility, and a lead time that lands after 2029 if started in 2024–2026.

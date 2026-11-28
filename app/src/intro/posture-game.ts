@@ -57,7 +57,7 @@ export const SHORTLIST = [
   "HW-05", // Tamper-evident enclosures — hybrid
   "AI-11", // No self-weight access — hard stop
   "NET-01", // Air gap — hard stop, the big buy
-  "PER-01", // Sensitivity levels framework — the prerequisite
+  "PER-01", // Position risk designation — the prerequisite
   "PER-06", // Dual authorization — needs PER-01
   "PER-02", // Two-person integrity — needs PER-01
   "CUS-01", // Weight custody

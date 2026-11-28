@@ -314,7 +314,8 @@ Full record with images: [`visual-directions.md`](visual-directions.md).
 | Proactive split | `cf6ff16` | Realistic Proactive; the old schedule becomes the Crash Program (D27) |
 | Second review | `9d027aa` | The 31 map changes reviewed independently and applied; SL5 out of reach of today's catalogue (D28) |
 | Gap review | `47b7d61` | NET-08, the V-NET-1 split, PHY-09, the KEY-01/HW-04 double count (D29) |
-| Timeline and overrides | see git log | Axis to 2035; `EngineOverrides` for the SL5Con live rerun (D30) |
+| Timeline and overrides | `8081656` | Axis to 2035; `EngineOverrides` for the SL5Con live rerun (D30) |
+| Research round 2 | see git log | SRV-01 as engineering, PHY-10, SL5 Standard v0.1.3 text (D31) |
 
 The independent code review of `ffde5b6..8e0037f` found two medium bugs, both fixed with tests:
 1. a story played over a shared link could overwrite the reader's saved posture;
@@ -531,4 +532,33 @@ These came out of D23 and D24, and are waiting for the user:
   
   `storySlOutcome` in `model/race.ts` returns a story's SL every half-year from 2024 to 2035, and the first year each level is held. With no overrides, results are byte-identical to before (checked over 1,260 cases).
 - **Status:** active.
+
+### D31. Research round 2: serving, the own model, the AI curve, Standard v0.1.3
+
+- **Process.**
+  - The talk-prep agent raised six problems (serving modes, the own model, SL4 timing, Standard v0.1.3, the AI curve, constants and the readout).
+  - Two research agents wrote proposals with primary sources: `research/v2/round2-2026-11/` (A: serving and SL4 timing; B: own model, Standard, AI curve, constants).
+  - One independent reviewer re-measured everything on `8081656` (`review.md`).
+  - Questions for the user are in the Notion page "SL5 Explorable v2: questions to align on".
+- **User:**
+  - On row 23: "the hardened serving interface is engineering, but also a decision, and living with it probably yields/requires further research."
+  - On row 39: "yes add manned guard posts".
+  - Text-only updates proceed unless the user objects.
+  - The user's intuitions about SL4 timing and the field agenda's 2–3 years are inputs to test, not targets (D29/D30).
+- **Applied** (`scoring-model.md` Part 12, "SRV-01 as engineering, and PHY-10"):
+  - SRV-01 rescoped to RAND RR-A4827-1's engineering interface;
+  - PHY-10 added;
+  - the catalogue's wording updated to v0.1.3, copy saying AI lift is here and OC5 gets none, and the OpenAI incident sources cited on V-SELF-3.
+- **Result:** Proactive first holds SL4 in 2031 (on the bar; firm from 2032.5). Crash holds it from 2028.5. SL5 is not reached by 2040 under any reviewed combination.
+- **Reviewer rejected:**
+  - a public-serving cap as an engine rule: it would hide SL5 in what-ifs; a note instead;
+  - margin-gated progress, for Dec 2: it changes what the decimal means;
+  - an AC3 anchor in 2026.
+- **Deferred past Dec 4:**
+  - a restricted serving mode (its gate needs re-scoping first);
+  - propensity 1 (the user's decision; it removes SL5 from 2028 through V-SELF-6);
+  - deleting the residual floor;
+  - PER-04 → V-HUM-3 `strong_needs_government`;
+  - per-story serving dates.
+- **Status:** active. The other Notion questions await the user's answers.
 

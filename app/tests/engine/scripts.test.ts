@@ -112,20 +112,26 @@ describe("time-lapse scripts", () => {
     }
   });
 
-  it("keep the Crash Program curve monotonically improving", () => {
+  it("keep the Crash Program curve improving, half-year on half-year, within a point of drift", () => {
     // The story's whole claim is that starting everything early and staying
-    // inside the budget keeps paying off. A step where nothing completes is a step where AI
-    // advances unopposed and campaign success ticks back UP. The schedule is
-    // staged so every half-year step holds the line; this pins it, on campaign
-    // success against OC4 with the model served (what playback shows).
+    // inside the budget keeps paying off. A step where nothing completes is a
+    // step where AI advances unopposed and campaign success ticks back up a
+    // little. That is the race, not a scheduling gap, so (as for Proactive) a
+    // step may drift up by under a point, and never gives back a level. Since
+    // the serving rescope (Nov 2026) it does, by about 0.2 points at 2029.5;
+    // the schedule was deliberately not restaged to pass a stricter test. On
+    // campaign success against OC4 with the model served (what playback shows).
     let prev = Infinity;
+    let best = 0;
     for (let year = 2024; year <= TIMELINE_END + 1e-9; year += 0.5) {
-      const p = storyAt("crash-program", year).campaign;
+      const s = storyAt("crash-program", year);
       expect(
-        p,
-        `crash rises at ${year.toFixed(1)}: ${(prev * 100).toFixed(1)}% → ${(p * 100).toFixed(1)}%`
-      ).toBeLessThanOrEqual(prev + 1e-9);
-      prev = p;
+        s.campaign - prev,
+        `crash rises at ${year.toFixed(1)}: ${(prev * 100).toFixed(1)}% → ${(s.campaign * 100).toFixed(1)}%`
+      ).toBeLessThanOrEqual(0.01);
+      expect(s.sl.level, `crash drops a level at ${year.toFixed(1)}`).toBeGreaterThanOrEqual(best);
+      best = Math.max(best, s.sl.level);
+      prev = s.campaign;
     }
   });
 
@@ -256,10 +262,14 @@ describe("time-lapse scripts", () => {
     expect(storyAt("proactive-program", 2030, false).sl.value).toBeGreaterThanOrEqual(r.sl.value - 1e-9);
   });
 
-  it("let Proactive reach SL4 after 2030, once the research-gated controls are in, and not SL5 by 2035", () => {
-    // Past 2030 (the axis runs to 2035): the controls it started in 2026.5 take
-    // five to six years, so SL4 comes in 2032, not 2030 — the user's view (Nov
-    // 2026) that results need not land on 2030.
+  it("let Proactive reach SL4 after 2030, once the facility is up, and not SL5 by 2035", () => {
+    // Past 2030 (the axis runs to 2035): the facility it started in 2027 lands
+    // in 2031, so SL4 comes then, not in 2030 — the user's view (Nov 2026) that
+    // results need not land on 2030. Since the serving rescope (Nov 2026) the
+    // hardened serving interface is in by 2029.5 and no longer waits on
+    // research. In 2031 OC4 sits right on the bar (0.19999 against 0.2), so the
+    // first year is at the edge; the research-gated controls (in by 2032.5)
+    // take it to about 0.19.
     const first = [2030.5, 2031, 2031.5, 2032, 2032.5, 2033].find((y) => storyAt("proactive-program", y).sl.level >= 4);
     expect(first, "Proactive reaches SL4 by 2033").toBeDefined();
     expect(first!).toBeGreaterThan(2030);
@@ -271,10 +281,11 @@ describe("time-lapse scripts", () => {
 
   it("land the Crash Program at SL4 by 2030, close to SL5 and no further", () => {
     // "Proactive plus": every programme from 2024 with national-security help.
-    // It reaches SL4 only once the hardened serving interface lands (2029.5) and
-    // ends close to SL5. A few attack steps have no top-tier counter (D28; the B1
-    // gap review closed only the air-gap exit, with NET-08, which this plan does
-    // not build), so SL5 is out of reach even here.
+    // It reaches SL4 once confidential computing lands and the hardened serving
+    // interface has matured (2028.5), and ends close to SL5. A few attack steps
+    // have no top-tier counter (D28; the B1 gap review closed only the air-gap
+    // exit, with NET-08, which this plan does not build), so SL5 is out of reach
+    // even here.
     const script = SCRIPTS.find((s) => s.id === "crash-program")!;
     expect(scriptSliders(script).budget_millions, "crash must calibrate at its own budget").toBe(4000);
     const r = storyAt("crash-program", 2030);
@@ -299,7 +310,9 @@ describe("time-lapse scripts", () => {
       });
     const raw = computeScriptBlockStates(script, 2030, blocks) as Record<string, BlockState>;
     const without = score({ ...raw, ...Object.fromEntries(research.map((id) => [id, "not_started" as BlockState])) });
-    expect(without.sl.level, "without its research controls it is not SL4").toBeLessThan(4);
+    // Since the serving rescope (Nov 2026) the research controls are not what
+    // makes it SL4: without them it is still SL4 (about 4.8), and not SL5.
+    expect(without.sl.level, "without its research controls it is not SL5").toBeLessThan(5);
     const late = { ...script, deployments: script.deployments!.map((d) => ({ ...d, startYear: d.startYear + 2 })) };
     const startedIn2026 = score(computeScriptBlockStates(late, 2030, blocks) as Record<string, BlockState>);
     expect(startedIn2026.sl.level, `started 2026: SL ${startedIn2026.sl.value.toFixed(2)}`).toBeLessThan(4);

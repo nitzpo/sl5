@@ -140,7 +140,7 @@
     {
       "id": "access_control",
       "name": "Access Control & Authorization",
-      "description": "SenL framework, dual authorization, least privilege, key management",
+      "description": "access-based vetting (government partnership or SenL), dual authorization, least privilege, key management",
       "independence_notes": "Correlates with personnel_trust (same people being vetted and authorized)"
     },
     {

@@ -147,14 +147,25 @@ export function RaceView() {
       <div className="flex items-baseline justify-between gap-6">
         <h2 className="text-[28px] leading-tight font-extrabold tracking-tight">The race</h2>
         <span className="text-[13px] text-ink-2">
-          Threat front: OC{oc} + AI = OC{Math.min(5, oc + 1)} on code, credential and ML-stack attacks
-          {front !== null ? ` from ${formatYear(Math.round(front * 12) / 12)}` : ", not before 2036 on this AI timeline"}
+          {oc >= 5 ? (
+            <>
+              OC5 is the top tier: no AI lift in this instrument. Threat front shown: OC4 + AI = OC5
+              {front !== null ? ` from ${formatYear(Math.round(front * 12) / 12)}` : ", not before 2036 on this AI timeline"}
+            </>
+          ) : (
+            <>
+              Threat front: OC{oc} + AI = OC{oc + 1} on code, credential and ML-stack attacks
+              {front !== null ? ` from ${formatYear(Math.round(front * 12) / 12)}` : ", not before 2036 on this AI timeline"}
+            </>
+          )}
         </span>
       </div>
       <p className="mt-1 max-w-[780px] text-[13px] leading-snug text-ink-2">
         Long-lead defenses you have not started, as bars from today to operational (solid to the fastest estimate,
-        outline to the slowest; shape = type). The front is when AI lifts {OC_LONG[oc].toLowerCase()} far enough on the
-        most AI-sensitive attack vectors to count as the next tier up.
+        outline to the slowest; shape = type).{" "}
+        {oc >= 5
+          ? `OC5 is the top of RAND's scale, so AI does not lift it here: the front is when AI lifts ${OC_LONG[4].toLowerCase()} (OC4) far enough on the most AI-sensitive attack vectors to count as OC5.`
+          : `The front is when AI lifts ${OC_LONG[oc].toLowerCase()} far enough on the most AI-sensitive attack vectors to count as the next tier up.`}
       </p>
       {(late.length > 0 || maybe.length > 0) && (
         <p className="mt-2 text-[16px] font-bold">

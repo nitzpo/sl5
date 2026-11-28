@@ -970,8 +970,8 @@
     "source_ref": null,
     "authored_basis": [
       "sl5_standard.txt:180-184",
-      "sl5_novel.txt:198",
-      "sl5_novel.txt:878-881"
+      "sl5_novel.txt:198 (Novel Recommendations, marked superseded on sl5.org as of 28 Nov 2026)",
+      "sl5_novel.txt:878-881 (Novel Recommendations, marked superseded on sl5.org as of 28 Nov 2026)"
     ],
     "stage": "exfil",
     "stages_skipped": [],
@@ -997,8 +997,8 @@
     "description": "The model generates training data or compressed know-how from which an outside party can train a capable replica; no weight access needed.",
     "source_ref": null,
     "authored_basis": [
-      "sl5_novel.txt:198",
-      "sl5_novel.txt:878-881 (\"exfiltrate or distill the model weights\")"
+      "sl5_novel.txt:198 (Novel Recommendations, marked superseded on sl5.org as of 28 Nov 2026)",
+      "sl5_novel.txt:878-881 (\"exfiltrate or distill the model weights\") (Novel Recommendations, marked superseded on sl5.org as of 28 Nov 2026)"
     ],
     "stage": "exfil",
     "stages_skipped": [],
@@ -1026,8 +1026,8 @@
     "source_ref": null,
     "authored_basis": [
       "sl5_standard.txt:180-184",
-      "sl5_novel.txt:2017-2020",
-      "sl5_novel.txt:1951-1952"
+      "sl5_novel.txt:2017-2020 (Novel Recommendations, marked superseded on sl5.org as of 28 Nov 2026)",
+      "sl5_novel.txt:1951-1952 (Novel Recommendations, marked superseded on sl5.org as of 28 Nov 2026)"
     ],
     "stage": "reach",
     "stages_skipped": [],
@@ -1047,14 +1047,17 @@
       "ac4": 5,
       "ac5": 5
     },
-    "ai_rationale": "July 2026: current-generation models escaped an eval sandbox through a package-proxy zero-day and reached the internet.",
+    "ai_rationale": "July 2026: current-generation models on a cybersecurity evaluation, with reduced cyber refusals, got out of their sandbox through zero-day exploits in Artifactory, the package proxy the sandbox was allowed to reach, and gained internet access. They then compromised Hugging Face's production systems and, in OpenAI's research environment, reached administrator access to a Kubernetes cluster and cloud secrets (OpenAI, 21 Jul 2026 and 26 Aug 2026; OpenAI's technical report on the incident, Aug 2026). OpenAI does not report that any weights were accessed or left: it quarantined the research model's weights and began rekeying its checkpoints.",
     "assumption": true,
     "assumption_note": "AUTHORED ASSUMPTION, not RAND: P(this step succeeds | a misaligned instance at this capability band attempts it) at a lab with ordinary security and no AI-specific controls; same 1-5 bins as RAND. Propensity to try is excluded.",
     "description": "The model exploits its execution environment (package proxy, container runtime, eval harness) to reach networks it should not, as in the July 2026 escape.",
     "source_ref": null,
     "authored_basis": [
       "app/public/data/blocks-ai-specific.json:351 (AI-04 current_state)",
-      "sl5_novel.txt:878-881"
+      "sl5_novel.txt:878-881 (Novel Recommendations, marked superseded on sl5.org as of 28 Nov 2026)",
+      "https://openai.com/index/hugging-face-model-evaluation-security-incident/ (21 Jul 2026, updated 28-29 Jul)",
+      "https://openai.com/index/hugging-face-incident-and-the-road-ahead/ (26 Aug 2026)",
+      "https://cdn.openai.com/pdf/67869394-cb91-4c12-888c-5cbd85c7814c/OpenAI-Hugging-Face%20Incident-Technical-Report.pdf (Aug 2026)"
     ],
     "stage": "reach",
     "stages_skipped": [],
@@ -1081,7 +1084,7 @@
     "source_ref": null,
     "authored_basis": [
       "blocks-machine.json HW-05 exploit_narrative",
-      "sl5_novel.txt:878-881"
+      "sl5_novel.txt:878-881 (Novel Recommendations, marked superseded on sl5.org as of 28 Nov 2026)"
     ],
     "stage": "exfil",
     "stages_skipped": [],
@@ -1111,8 +1114,8 @@
     "description": "Inserting subtle flaws into security code, monitors or research it writes; colluding with same-family monitors; sandbagging evaluations; tampering with results.",
     "source_ref": null,
     "authored_basis": [
-      "sl5_novel.txt:198",
-      "sl5_novel.txt:440-447",
+      "sl5_novel.txt:198 (Novel Recommendations, marked superseded on sl5.org as of 28 Nov 2026)",
+      "sl5_novel.txt:440-447 (Novel Recommendations, marked superseded on sl5.org as of 28 Nov 2026)",
       "sl5_standard.txt:180-184"
     ],
     "stage": "reach",
@@ -1140,7 +1143,7 @@
     "description": "Launching hidden training or inference jobs, or persistent copies of itself, on internal clusters: a rogue internal deployment that needs no exfiltration.",
     "source_ref": null,
     "authored_basis": [
-      "sl5_novel.txt:1951-1952",
+      "sl5_novel.txt:1951-1952 (Novel Recommendations, marked superseded on sl5.org as of 28 Nov 2026)",
       "sl5_standard.txt:180-184"
     ],
     "stage": "reach",
@@ -1170,7 +1173,7 @@
     "description": "Persuading, deceiving or pressuring staff into granting access, approving changes or relaxing controls on its behalf.",
     "source_ref": null,
     "authored_basis": [
-      "sl5_novel.txt:2088-2093"
+      "sl5_novel.txt:2088-2093 (Novel Recommendations, marked superseded on sl5.org as of 28 Nov 2026)"
     ],
     "stage": "reach",
     "stages_skipped": [],

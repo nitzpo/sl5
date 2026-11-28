@@ -13,7 +13,7 @@ SL5 Explorable ships two versions (see [Versions](../README.md#versions)): **v1*
 | [`scoring-model.md`](scoring-model.md) | **v2** | The reference for the shipped engine: vectors, counters, approaches, the campaign, the threat-relative SL, the meters, every constant and the calibration. Update it alongside `app/src/engine/`. |
 | [`schema/`](schema/) | **v2** | JSON Schemas for the data the app loads (below). |
 | [`v2/`](v2/README.md) | **v2** | How and why v2 was built: [decisions](v2/decisions.md), the [review of v1](v2/2026-11-review.md), the [threat-relative SL](v2/threat-relative-sl.md), [scope and rogue AI](v2/scope-and-rogue-ai.md), the reviewed [vector-model draft](v2/vector-model/README.md), [visual directions](v2/visual-directions.md), [lessons](v2/process-and-lessons.md) and [probes](v2/probes/README.md). A historical record; where it differs from the code, the code and `scoring-model.md` win. |
-| [`source-summaries.md`](source-summaries.md), `rand_full.txt`, `sl5_standard.txt`, `sl5_novel.txt` | Both | Digests and text copies of the public sources. |
+| [`source-summaries.md`](source-summaries.md), `rand_full.txt`, `sl5_standard.txt`, `sl5_standard_v0.1.3.txt`, `sl5_novel.txt` | Both | Digests and text copies of the public sources. |
 | [`distillation-analysis.md`](distillation-analysis.md) | v1-era, still relevant | The reasoning holds; v2 scores distillation as the capability-leakage meter outside the SL. |
 | [`attack-chains-draft.md`](attack-chains-draft.md) | v1-era | v1's chains. In v2 they are scenarios that illustrate attack paths but do not score. |
 | [`building-blocks-model.md`](building-blocks-model.md), [`block-profiles-draft.md`](block-profiles-draft.md) | v1-era | Block dimensions, which v2 keeps; v2 adds the vectors each block counters. |
@@ -34,3 +34,7 @@ The first-generation Python prototype (`scenario-test.py`) and the frozen `data/
 ## Source material
 
 `rand_full.txt`, `sl5_standard.txt`, `sl5_novel.txt` are local text copies of the public reports used as references while building the model (RAND *Securing AI Model Weights*; the SL5 Standard and its Novel Recommendations). They are reference inputs, not part of the application.
+
+- `sl5_standard.txt` is the SL5 Standard's January 2026 v0.1 preliminary draft. The data's line citations (`sl5_standard.txt Lnnn`) point into it, so it stays.
+- `sl5_standard_v0.1.3.txt` is the current release (13 Nov 2026, CC BY 4.0), with its changelog. The catalogue's wording follows it where v0.1.1–0.1.3 changed a requirement: vetting by access with two paths (government partnership or SenL) instead of the private SF-86 packet, post-quantum inline encryptors, the NSA 94-106 Figure 1 curves, inbound active signals, continuous attestation.
+- `sl5_novel.txt`, the Novel Recommendations (Nov 2025), is marked superseded on sl5.org (read 28 Nov 2026). The own-model vectors' `authored_basis` entries that cite it (`vectors.json`, V-SELF-1…8) say so.

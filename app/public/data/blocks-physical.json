@@ -159,7 +159,7 @@
     "name": "TEMPEST Countermeasures",
     "category": "physical",
     "summary_group": "physical_facility",
-    "description": "RF shielding preventing electromagnetic signal egress from computing areas, plus dedicated power conditioning preventing power-line analysis. Per NSTISSAM TEMPEST/1-92. All equipment hardwired — no wireless devices permitted.",
+    "description": "RF shielding preventing electromagnetic signal egress from computing areas, plus dedicated power conditioning preventing power-line analysis. Per NSTISSAM TEMPEST/1-92. The shielding and power conditioning also resist adversary-controlled active signals coming in, such as signal injection used to influence system behavior, and emissions policies set the permitted energy flows across each Red Zone boundary in both directions (SL5 Standard PE-19(1), v0.1.1). All equipment hardwired — no wireless devices permitted.",
     "current_state": {
       "summary": "Integral to SCIF construction (PHY-01). Cannot be deployed independently without facility-grade shielding. Individual TEMPEST-rated equipment exists but facility-level protection requires construction.",
       "deployed_by": [
@@ -993,6 +993,151 @@
         "strength": "partial",
         "why": "Degrades the acoustic, optical and power side channels that TEMPEST shielding does not cover.",
         "note": "EM is covered by PHY-02 and HW-05. Cache and timing channels are not physical leakage and are not this block's job."
+      }
+    ]
+  },
+  {
+    "id": "PHY-10",
+    "name": "Manned Guard Posts (independent identity verification)",
+    "category": "physical",
+    "summary_group": "physical_facility",
+    "description": "Guards posted on every access route into the weight enclave at all times, two or more at each inner post, who decide who enters without relying on the electronic access-control system, its cameras or its alarms. The standard method is badge exchange: an inner badge held at the post is matched to the bearer's face and never leaves the area. Personal recognition of a small cleared roster and a printed access list issued by the security officer, outside the identity system, back it up. Visitors are confirmed by their escort in person. At SL5 the posts are armed (RAND). A post is not this control if the guard reads the photo off the access-control screen, works from a list printed out of the identity system, confirms a visitor by phone, or lets the electronic system release the door: a post like that fails along with the system it depends on.",
+    "current_state": {
+      "summary": "Guards already stand at the sites that hold frontier weights, but they belong to the site operator and work through the electronic systems. AWS, for example, says access at building entrances is controlled by professional security staff 'utilizing surveillance, detection systems, and other electronic means'. That is the guarded cloud datacenter RAND assumes for SL1 (rand_full.txt L4356-4358), and RAND's SL3 already asks for physical security run by the organisation or a high-end service rather than the building owner (rand_full.txt L4686-4687). We found no public evidence of a lab running posts that verify identity independently of the access-control system, or two-guard posts on every route into a weight enclave. So the baseline is not_started: counting today's operator guards would credit the defense RAND's score for this vector already assumes.",
+      "deployed_by": [
+        "military_restricted_areas",
+        "doe_nnsa_protective_forces"
+      ],
+      "baseline_state": "not_started"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 95,
+        "notes": "Long-established practice. US Army physical-security doctrine lists personal recognition, access rosters and badge exchange as access-control methods, and counts a badge exchange as two access-control elements (FM 3-19.30, 2001, paras 7-13 to 7-17). Nothing here needs new technology. The hard part is keeping the posts independent of the electronic systems over years of routine.",
+        "trajectory": "stable"
+      },
+      "time_to_deploy_months": {
+        "min": 6,
+        "max": 18,
+        "notes": "Recruiting and training the first cadre takes about 6–9 months, plus firearms licensing for armed posts. Hardened posts take 3–6 months to build. Vetting each guard to the depth of the people they admit takes 6–12 months (PER-04's estimate for the most sensitive positions), so the posts may open with partly vetted staff under interim rules. Longer if the enclave sits in a site the lab does not control."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 3,
+          "max": 15
+        },
+        "annual_ongoing_millions": {
+          "min": 4,
+          "max": 25
+        },
+        "notes": "Priced for the fixed posts on one or two weight enclaves (PHY-01's unit). It does not include the alarm response force: PHY-04 already prices an on-site, 24/7 armed force, and that force is also what this block's arming relies on. Each enclave has 3–5 access routes (perimeter gate, building entrance, red-zone vestibule, loading dock), with two guards at the inner posts, so 6–10 positions on duty at any time. A position staffed around the clock needs about 4.2 full-time staff before leave and training (8,760 hours a year over roughly 2,080 working hours each), and 5–6 with relief. With supervisors that is 30–65 staff per enclave. The BLS 2024 median for security guards is about $38,000 a year, but that is unarmed commercial work. Armed, vetted protective officers cost an estimated $100,000–180,000 each fully loaded (benefits, overtime, requalification, equipment, contractor margin). That gives $3–12M a year per enclave. Upfront covers ballistic-rated posts, radios that do not run over the access-control network, badge-exchange stations, and recruiting, vetting and training the first cadre. A lab that buys both this and PHY-04 runs one protective force and saves some supervision, armoury and training cost, which the schema cannot show."
+      },
+      "vendor_dependency": {
+        "value": 45,
+        "key_vendors": [
+          "guard_force_contractor",
+          "site_operator"
+        ],
+        "notes": "The guards can be in-house or contracted. A contracted guard force is itself a vendor with access (V-SUP-3). If the weights sit in a hyperscaler or colocation facility, the site operator has to allow lab-controlled posts inside it."
+      },
+      "supply_scarcity": {
+        "value": 40,
+        "bottleneck": "Armed, vetted protective officers who will stay for years at remote datacenter sites",
+        "notes": "Recognition and badge exchange both work best with a stable guard cadre, and contract guarding has high turnover."
+      },
+      "organizational_readiness": {
+        "value": 30,
+        "barriers": [
+          "site_operator_control",
+          "armed_guards_cultural_clash",
+          "guard_authority_over_staff",
+          "roster_discipline",
+          "entry_throughput"
+        ],
+        "notes": "Guarded datacenters are already accepted. What is new is guards who refuse anyone not on the roster, including senior staff and people who forgot their badge, and a roster kept small enough for that to work. Entry gets slower. The deepest barrier is that most frontier weights sit in facilities the lab does not run."
+      }
+    },
+    "defense_type": "probabilistic",
+    "sl_requirement": {
+      "first_recommended": 3,
+      "first_required": 4
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 4,
+      "ai_oc_shift": 0.25,
+      "exploit_narrative": "Without independent posts, every decision about who enters rests on the electronic access-control system. An actor who compromises it (forged credentials, a hacked camera system, a disabled alarm) opens the doors and blinds the watchers at once, and guards who watch the same screens are blinded with them."
+    },
+    "dependencies": {
+      "requires": [],
+      "enhances": [
+        "PHY-03",
+        "PER-02"
+      ],
+      "enabled_by": [],
+      "completed_by": {
+        "blocks": [
+          "PHY-01",
+          "PER-04"
+        ],
+        "standalone_share": 0.7,
+        "why": "Guards can cover every access route only if there are few routes: without a continuous shell (PHY-01), an intruder who has blinded the cameras goes in by a route no guard is watching. And the post is only as good as the people on it: without vetting at the depth of the people they admit (PER-04), a contract guard force is a cheap target for bribery or placement."
+      }
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "physical_perimeter",
+        "access_control"
+      ],
+      "shared_dependencies": [
+        "protective_force",
+        "guard_force_contractor"
+      ]
+    },
+    "open_questions": [
+      {
+        "question": "Can a lab place its own vetted posts inside a hyperscaler or colocation facility that holds its weights?",
+        "uncertainty_level": "high",
+        "impact_if_resolved_negatively": "The control then needs a lab-run enclave (PHY-01), or posts run by the site operator to the lab's specification, which brings back a third party's guards."
+      },
+      {
+        "question": "The model has no path for a bribed or coerced guard who admits an intruder: the insider approach scores a recruited person's own access to the weights, not their letting someone else in. Does the physical approach need an 'insider-assisted entry' vector?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "If that route is the easiest one at OC5, every physical control that relies on honest people (this block, PER-02, PHY-04's response force) is over-credited, and the fix is structural, not a downgrade of one link."
+      },
+      {
+        "question": "Rotating guards unpredictably makes collusion harder but makes personal recognition weaker. Can badge exchange carry the post on its own when the guard does not know the person?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "Without recognition, a post rests on matching a face to a photo, which a well-chosen lookalike or a corrupted badge office can beat."
+      },
+      {
+        "question": "How quickly does a revocation reach every post when the access list is kept outside the identity system?",
+        "uncertainty_level": "low",
+        "impact_if_resolved_negatively": "A dismissed or flagged person stays on a post's list until the next issue; the security officer has to deliver revocations in person, the same day."
+      }
+    ],
+    "real_world_parallels": [
+      {
+        "description": "In the 2012 Y-12 intrusion, three protesters cut through the perimeter fences and reached the uranium storage facility. An officer at a post next to their point of entry assessed the zone through a pan-tilt-zoom camera instead of looking, and did not see them; another silenced an alarm without looking out of a gun port. A fixed camera covering the spot had been out of service for about six months. Guards who depend on the electronic system fall with it.",
+        "source": "DOE Inspector General, DOE/IG-0868",
+        "year": 2012
+      },
+      {
+        "description": "US Army doctrine describes the badge-exchange system: two badges with identical photographs, one exchanged at the entrance for the other, which never leaves the area. It counts as two access-control elements, and the multiple-badge version exchanges at the entrance to each area.",
+        "source": "US Army FM 3-19.30, Physical Security, paras 7-13 to 7-17",
+        "year": 2001
+      },
+      {
+        "description": "Sgt Clayton Lonetree, a Marine security guard at the US embassy in Moscow, was drawn in by a KGB-run relationship and passed information to the KGB. He was convicted of espionage in 1987. Early claims that Marine guards had let KGB officers into the embassy were dropped and never proven, but the case is the standard example of guards as recruitment targets.",
+        "source": "US v. Lonetree (court-martial)",
+        "year": 1987
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-PHYS-4",
+        "strength": "strong",
+        "why": "RAND defines this vector as defeating physical security that 'critically rel[ies] on digital systems (e.g., cameras, alert systems, digital locks)'. A post that checks identity by badge exchange, recognition or a list issued outside the identity system does not rely on them: spoofing or disabling the electronics still leaves two people at the door who refuse anyone they cannot verify.",
+        "note": "Strong only in the independent form the description sets out. RAND's SL1 victim already has guards (rand_full.txt L4356-4358), and Box 5.1 scores a vector with the defense it targets in place (rand_full.txt L1558-1559), so PACS-dependent guards are part of what this score assumes. RAND asks for routes 'guarded at all times with both manned and digital systems' at SL4 (rand_full.txt L5057-5058) and 'multiple armed guards and digital security systems at all times' at SL5 (rand_full.txt L5314-5315). The credit assumes honest guards. Guards are defeated by bribery, extortion or placement (V-HUM-1…3), as contracted vendor staff (V-SUP-3), and by force (V-PHYS-6), so this block is not credited on those vectors. Two or more guards at each inner post is this block's design choice (authored), so that no one guard can be bribed or placed to let someone in: RAND's 'no single individual or pair of individuals' sentence (rand_full.txt L5057-5058) is about who may get in, not how many guards stand at a post. (Reviewed: independent review, Nov 2026.)"
       }
     ]
   }

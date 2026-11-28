@@ -102,7 +102,7 @@ export const GLOSSARY = {
   researchRequired: {
     label: "Research required",
     definition:
-      "Defenses the SL5 benchmark needs that cannot yet be built at that grade, such as chip-level tamper protection, an ML-specific serving interface and AI-control protocols. They are in the catalogue and count once built; their lead times are why SL5 is out of reach today.",
+      "Defenses the SL5 benchmark needs that cannot yet be built at that grade, such as chip-level tamper protection, a formally verified access-control stack and AI-control protocols. They are in the catalogue and count once built; their long lead times are one reason SL5 is out of reach today.",
   },
   tee: {
     label: "TEE — Trusted Execution Environment",
@@ -295,9 +295,9 @@ export const AI_SHIFT_GROUPS = [
 
 /** The catalogue as shipped. `research` counts the research-required blocks. */
 export const CATALOG = {
-  blocks: 58,
+  blocks: 59,
   categories: 6,
-  research: 7,
+  research: 6,
   randVectors: 38,
   ownModelVectors: 8,
   structuralVectors: 5,

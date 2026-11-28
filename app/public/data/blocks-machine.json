@@ -487,7 +487,7 @@
     "name": "Tamper-Evident Enclosures (Rack/Room Scale)",
     "category": "machine",
     "summary_group": "hardware_security",
-    "description": "Shielded rack enclosures meeting NSA 94-106 specifications (100dB attenuation from 1kHz to 10GHz). Provide physical protection at rack or room scale when chip-level tamper protection is unavailable. Also provides EM shielding against TEMPEST attacks.",
+    "description": "Shielded rack enclosures meeting the NSA 94-106 Figure 1 attenuation requirements at each of its test frequencies (1 kHz to 10 GHz), or an equivalent verified design (SL5 Standard SA-4, v0.1.2). Provide physical protection at rack or room scale when chip-level tamper protection is unavailable. Also provides EM shielding against TEMPEST attacks.",
     "current_state": {
       "summary": "NSA 94-106 shielded racks exist commercially. Used in government facilities. Not deployed in AI datacenter context. Products available from multiple vendors.",
       "deployed_by": [
@@ -595,7 +595,7 @@
       {
         "vector_id": "V-NET-2",
         "strength": "strong",
-        "why": "NSA 94-106 shielding attenuates emanations by ~100 dB",
+        "why": "Shielding to the NSA 94-106 Figure 1 attenuation curve contains emanations",
         "note": "EM only: no effect on cache or timing channels."
       },
       {
@@ -642,7 +642,7 @@
     "name": "Execution Integrity Verification",
     "category": "machine",
     "summary_group": "hardware_security",
-    "description": "AI accelerators verify that code is cryptographically signed before execution — extending beyond firmware to all operator binaries and workloads. Prevents unauthorized code from running on accelerators that have access to model weights. Advanced tier (absorbs HW-10): composition-attack prevention - task-sequence attestation or verified fused kernels - so individually signed operations cannot be sequenced to leak weights. Research-stage.",
+    "description": "AI accelerators verify that code is cryptographically signed before execution — extending beyond firmware to all operator binaries and workloads. Prevents unauthorized code from running on accelerators that have access to model weights. Attestation is verified continuously, with tamper-evident logging (SL5 Standard SI-7(15), v0.1.3). Advanced tier (absorbs HW-10): composition-attack prevention - task-sequence attestation or verified fused kernels - so individually signed operations cannot be sequenced to leak weights. Research-stage.",
     "current_state": {
       "summary": "Firmware signing is standard on modern accelerators. Extending to workload/operator signing is not. The full SL5 requirement (all code on accelerator must be signed, no exceptions) requires new verification mechanisms.",
       "deployed_by": [
@@ -1524,10 +1524,10 @@
   },
   {
     "id": "SRV-01",
-    "name": "Hardened Weight-Access & Serving Interface",
+    "name": "Hardened Inference Interface",
     "category": "machine",
     "summary_group": "weight_protection",
-    "description": "The only paths to the weights are narrow, purpose-built interfaces: a minimal serving stack on dedicated hardware for external interfaces, no general-purpose shell on weight-holding nodes, and an ML-specific boundary that performs inference without exporting parameters (RAND SL3 permitted interfaces, SL4 specialised hardware for external interfaces, SL5 ML-specific HSM).",
+    "description": "The only path from users to the hosts that hold the weights for inference is a narrow, fixed-function interface: specialised hardware (formally verified FPGA or ASIC channel controllers) that takes an inference request and returns sampled tokens only (no logits or log-probabilities), over one-way links with one message type per channel, in front of fixed, inspected serving software (RAND RR-A2849-1: SL3 permitted interfaces, SL4 'specialized hardware for all external interfaces'; RAND RR-A4827-1: channel controllers and optical diodes). It is engineering, not research: RAND's 2026 inference report builds it and says 'No fundamental research breakthroughs are required'. Adopting it is a product decision. RAND built it for about 400 accelerators and cleared users, with 3-5 minutes of overhead per request, mostly people screening inputs and outputs, and calls those trade-offs 'likely unacceptable in globally served and commercially focused' settings. Running it at commercial scale will probably need further research. The ML-specific HSM that would keep the weights where no one can read them (RAND 2024's SL5 storage option) is still research, and it is not part of this block or the catalogue.",
     "current_state": {
       "summary": "Serving runs general-purpose inference servers on hosts that hold full weights in accelerator memory; dedicated interface hardware and ML-specific HSMs are not deployed.",
       "deployed_by": [],
@@ -1535,14 +1535,14 @@
     },
     "dimensions": {
       "technical_feasibility": {
-        "value": 55,
-        "notes": "Narrow interfaces are buildable; an ML-specific HSM is research-grade.",
+        "value": 70,
+        "notes": "Buildable engineering: RAND RR-A4827-1 (Aug 2026) builds this interface for an OC5 inference facility and says 'No fundamental research breakthroughs are required'. The scarce part is formal-verification talent. What RAND has not shown is this interface at commercial, globally served scale: its facility is about 400 accelerators for cleared users, and it calls the trade-offs (minutes of screening per request, fixed software, no network) 'likely unacceptable in globally served and commercially focused' settings. Living with it at scale will probably need further research. The ML-specific HSM (RAND 2024) stays a research item outside the catalogue.",
         "trajectory": "improving"
       },
       "time_to_deploy_months": {
-        "min": 36,
-        "max": 60,
-        "notes": "Re-architecting serving and research access around a narrow interface. Lengthened in the Nov 2026 recalibration to reflect the research still needed (research_required)."
+        "min": 18,
+        "max": 36,
+        "notes": "RAND RR-A4827-1: channel-controller prototype about one year, then about ten months of scaling and integration, partly overlapping (about six plus six months as a national priority; it 'cannot be substantially accelerated through additional funding alone'). 36 months allows integration across a serving fleet (authored). Was 36-60 while the block also carried the ML-specific HSM research."
       },
       "cost": {
         "upfront_millions": {
@@ -1553,7 +1553,7 @@
           "min": 5,
           "max": 20
         },
-        "notes": "Dedicated interface hardware, serving re-architecture, interface assurance."
+        "notes": "RAND RR-A4827-1: formally verified channel controllers $15-22.5M for one 3 MW facility, software inspection $2-5M, diodes and balance of system part of $21.6M. The range allows several serving sites (authored)."
       },
       "vendor_dependency": {
         "value": 70,
@@ -1617,6 +1617,11 @@
         "question": "What does constant inference time cost for mixture-of-experts models and speculative decoding at frontier scale?",
         "uncertainty_level": "medium",
         "impact_if_resolved_negatively": "RAND SL5 asks for running time that does not depend on the weights. If that is too costly, labs serve without it and a timing channel through the API stays open, though a narrow one for weight extraction."
+      },
+      {
+        "question": "Can a lab run this interface at commercial, globally served scale, or only for a small set of vetted users?",
+        "uncertainty_level": "high",
+        "impact_if_resolved_negatively": "RAND built it for about 400 accelerators and cleared users, with people screening every request. If it cannot scale, adopting it means serving the covered model only to a few users, a product decision, and the public API keeps a weaker interface. Making it work at scale is likely to need further research."
       }
     ],
     "real_world_parallels": [],
@@ -1638,9 +1643,9 @@
       },
       {
         "vector_id": "V-X-1",
-        "strength": "strong",
-        "why": "Weights are reached only through the hardened interface; no person has a path to read or copy raw weights, so recruiting someone with access buys an interface, not the weights.",
-        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28)."
+        "strength": "partial",
+        "why": "Serving hosts expose the weights only through the interface, so a recruited operator of the serving fleet gets an interface, not the weights; training and research copies are reached by other means. The strong form, weights stored only inside an ML-specific HSM (RAND SL5 storage alternative B), needs research and is not part of this block.",
+        "note": "Partial since the serving rescope (Nov 2026, independent review): the second review kept it strong only on RAND's ML-HSM text, which this block no longer claims."
       },
       {
         "vector_id": "V-SELF-2",
@@ -1650,7 +1655,7 @@
       {
         "vector_id": "V-ML-4",
         "strength": "strong",
-        "why": "The serving interface returns tokens only (no logits or log-probabilities), so the queries that reconstruct weights do not get the signal they need (RAND's ML-specific HSM).",
+        "why": "The serving interface returns tokens only (no logits or log-probabilities), so the queries that reconstruct weights do not get the signal they need (RAND's permitted interfaces: text in, output tokens out; RAND RR-A4827-1's channel controllers).",
         "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28). RAND SL5's constant inference time (running time does not depend on the weights' values, rand_full.txt L5351) belongs to this interface, but is not credited separately: for a frontier LLM behind an API, weight-dependent timing carries a negligible share of what extraction needs (Nov 2026 gap review)."
       },
       {
@@ -1659,8 +1664,6 @@
         "why": "Query budgets enforced in the serving interface cap the total a tenant can draw out.",
         "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28)."
       }
-    ],
-    "research_required": true,
-    "research_note": "RAND: more R&D is needed to serve production models at SL5, starting with an ML-specific HSM-like interface."
+    ]
   }
 ]

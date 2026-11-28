@@ -249,7 +249,7 @@ export function ParametersDrawer() {
         <Group title="The world">
           <Range
             label="AI timeline"
-            hint="How fast AI capability arrives; it lifts every attacker's effective tier."
+            hint="How fast AI capability arrives; it lifts each attacker's effective tier. OC5, the top tier, is not lifted."
             value={sliders.ai_timeline}
             low="Slower"
             high="Faster"

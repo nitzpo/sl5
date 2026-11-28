@@ -1,12 +1,12 @@
 [
   {
     "id": "PER-01",
-    "name": "Sensitivity Levels Framework (SenL-1 through SenL-5)",
+    "name": "Position Risk Designation (by access)",
     "category": "personnel",
     "summary_group": "personnel_program",
-    "description": "Five-tier framework for categorizing positions by access to covered models and critical infrastructure. Each tier has corresponding vetting depth, monitoring intensity, and access obligations. Private-sector adaptation of government clearance tiers.",
+    "description": "Every position is designated by risk, based on its access to covered models and security-critical infrastructure; positions with custody of covered weights or of the keys that protect them get the most sensitive designation (SL5 Standard PS-2, v0.1.3). Vetting depth, monitoring intensity and access obligations follow the designation. How positions below the top are graded depends on the vetting path (PS-3): a government partnership, or the five-level Sensitivity Levels (SenL) Framework, a private-sector adaptation of government clearance tiers.",
     "current_state": {
-      "summary": "No AI lab has implemented a formal tiered sensitivity framework. Most have basic access control groups but not graduated vetting or monitoring intensity. The SenL Framework Document (SL5 Task Force) provides the blueprint.",
+      "summary": "No AI lab has implemented formal position risk designations. Most have basic access-control groups but not graduated vetting or monitoring intensity. The SL5 Standard no longer cites a finished SenL Framework Document (v0.1.3): Security Level 5 is still developing SenL as one of two vetting paths.",
       "deployed_by": [
         "government_clearance_system"
       ],
@@ -15,13 +15,13 @@
     "dimensions": {
       "technical_feasibility": {
         "value": 85,
-        "notes": "Framework is well-defined conceptually. Challenge is legal implementation in private sector (privacy laws, employment law, jurisdictional variation) and the inherent limitation that private-sector vetting cannot match government clearance depth.",
+        "notes": "Designation by access is well-defined conceptually. Challenge is legal implementation in private sector (privacy laws, employment law, jurisdictional variation) and the inherent limitation that private-sector vetting cannot match government clearance depth.",
         "trajectory": "stable"
       },
       "time_to_deploy_months": {
         "min": 12,
         "max": 24,
-        "notes": "Policy design, legal review, HR integration, IT access control integration, initial vetting pipeline build-out. Lower tiers faster; SenL-5 takes longest to establish."
+        "notes": "Policy design, legal review, HR integration, IT access control integration, initial vetting pipeline build-out. Lower designations faster; the most sensitive takes longest to establish."
       },
       "cost": {
         "upfront_millions": {
@@ -102,7 +102,7 @@
     ],
     "real_world_parallels": [
       {
-        "description": "The US government clearance system (Confidential → Secret → Top Secret → TS/SCI) takes 249 days for TS processing on average. The SenL framework attempts to achieve similar assurance faster and without citizenship constraints.",
+        "description": "The US government clearance system (Confidential → Secret → Top Secret → TS/SCI) takes 249 days for TS processing on average. The SenL Framework, one of the Standard's two vetting paths, attempts to achieve similar assurance faster and without citizenship constraints.",
         "source": "ODNI clearance processing statistics",
         "year": 2024
       }
@@ -121,7 +121,7 @@
       {
         "vector_id": "V-X-1",
         "strength": "partial",
-        "why": "SenL tiers restrict who holds weight access"
+        "why": "Only positions with the most sensitive designation hold weight access"
       }
     ]
   },
@@ -269,9 +269,9 @@
     "name": "Continuous Behavioral Monitoring",
     "category": "personnel",
     "summary_group": "personnel_program",
-    "description": "Ongoing monitoring of personnel behavior scaled by sensitivity level. From periodic account auditing (SenL-1/2) through intensive monitoring of compartmented system interactions (SenL-5). Combines rule-based detection, AI-assisted pattern analysis, and human oversight. Includes departure-window monitoring (absorbs PER-05): heightened monitoring and access reduction around resignation, sabbaticals and post-employment obligations.",
+    "description": "Ongoing monitoring of personnel behavior that gets more intensive as a position's access grows: from account auditing and, where the law allows, periodic criminal checks for the least sensitive positions to intensive monitoring of compartmented system interactions for the most sensitive (SL5 Standard PM-12, v0.1.3). Under a government partnership the lab keeps its own monitoring, and government vetting adds to it. Combines rule-based detection, AI-assisted pattern analysis, and human oversight. Includes departure-window monitoring (absorbs PER-05): heightened monitoring and access reduction around resignation, sabbaticals and post-employment obligations.",
     "current_state": {
-      "summary": "Some AI labs have basic DLP and access logging. None have the graduated monitoring intensity tied to sensitivity levels, AI-assisted behavioral analytics, or the insider threat detection capabilities described in SL5 standards.",
+      "summary": "Some AI labs have basic DLP and access logging. None have the graduated monitoring intensity tied to position designations, AI-assisted behavioral analytics, or the insider threat detection capabilities described in SL5 standards.",
       "deployed_by": [
         "government_insider_threat_programs",
         "financial_institutions"
@@ -377,7 +377,7 @@
         "vector_id": "V-HUM-1",
         "strength": "strong",
         "why": "A continuous insider-threat programme (financial and behavioural indicators, access anomalies) is the standing counter to an employee who has been paid.",
-        "note": "Strong only with a national-security partnership (gov_cooperation); partial without. RAND SL5: a Personnel Reliability Program-grade programme 'and, if possible, support from counterintelligence agencies'. Without that partnership it is detection that misses a paid insider for years (Montes, Hanssen), so partial; with it, the standing counter. (Second review, Nov 2026, D28.)",
+        "note": "Strong only with a national-security partnership (gov_cooperation); partial without. RAND SL5: a Personnel Reliability Program-grade programme 'and, if possible, support from counterintelligence agencies'. Without that partnership it is detection that misses a paid insider for years (Montes, Hanssen), so partial; with it, the standing counter. (Second review, Nov 2026, D28.) The SL5 Standard v0.1.3 says the same (PM-12): under a government partnership, 'government vetting adds to' the organization's own monitoring.",
         "strong_needs_government": true
       },
       {
@@ -421,12 +421,12 @@
   },
   {
     "id": "PER-04",
-    "name": "Private SF-86 Equivalent Vetting",
+    "name": "Vetting for Sensitive Positions (Government Partnership or SenL)",
     "category": "personnel",
     "summary_group": "personnel_program",
-    "description": "Comprehensive background disclosure form modeled on the government SF-86 (Standard Form 86). Covers personal history, foreign contacts, financial status, drug use, mental health. Higher tiers (SenL-4/5) add verified subject and reference interviews.",
+    "description": "Vetting in proportion to what a position can reach, deepest for the positions with custody of covered weights or of the keys that protect them: personal history, foreign contacts, finances and the like, with verified subject and reference interviews at the top. The SL5 Standard calls vetting for the most sensitive positions 'an active area of research' and names two paths (PS-3): a formal government partnership using existing government investigation and adjudication, which 'provides the strongest assurance' but needs the government and may need new legal authority; or the Sensitivity Levels (SenL) Framework, an industry model a lab can run without the government, though it gains a lot from government information-sharing. The Standard's v0.1 asked for a private SF-86-style disclosure packet; v0.1.1 removed it, because the private process it assumed does not yet exist.",
     "current_state": {
-      "summary": "No AI lab performs SF-86-equivalent background checks; standard tech hiring involves a basic criminal check and reference calls. The government model this block mirrors has itself moved: SF-86/e-QIP are being replaced by the Personnel Vetting Questionnaire on eApp/NBIS, and DCSA dropped periodic reinvestigations for contractor personnel in April 2026 in favour of continuous vetting plus a five-year questionnaire. The gulf between tech hiring standards and government clearance standards remains enormous.",
+      "summary": "No AI lab vets its most sensitive positions to anything like a government background investigation; standard tech hiring involves a basic criminal check and reference calls. The government model this block mirrors has itself moved: SF-86/e-QIP are being replaced by the Personnel Vetting Questionnaire on eApp/NBIS, and DCSA dropped periodic reinvestigations for contractor personnel in April 2026 in favour of continuous vetting plus a five-year questionnaire. The gulf between tech hiring standards and government clearance standards remains enormous.",
       "deployed_by": [
         "government_clearance_system"
       ],
@@ -435,13 +435,13 @@
     "dimensions": {
       "technical_feasibility": {
         "value": 80,
-        "notes": "Government SF-86 process works but has limitations in private sector: no subpoena power, no access to classified databases, no polygraph authority. 'Private SF-86' is inherently weaker but still far better than standard background checks.",
+        "notes": "The government path works but needs the government: a private lab has no subpoena power, no access to classified databases and no polygraph authority. The SenL path is weaker for that reason but still far better than standard background checks. The Standard says a private process equivalent to a government background investigation does not yet exist (v0.1.1 changelog).",
         "trajectory": "stable"
       },
       "time_to_deploy_months": {
         "min": 12,
         "max": 24,
-        "notes": "Legal framework design + investigator hiring/contracting + process development + initial vetting pipeline. SenL-5 vetting takes 6-12 months per person once pipeline exists."
+        "notes": "Legal framework design + investigator hiring/contracting + process development + initial vetting pipeline. Vetting for the most sensitive positions takes 6-12 months per person once the pipeline exists."
       },
       "cost": {
         "upfront_millions": {
@@ -464,7 +464,7 @@
       "supply_scarcity": {
         "value": 50,
         "bottleneck": "Experienced personnel security adjudicators (most work for government)",
-        "notes": "The people who know how to evaluate SF-86 disclosures are mostly in DCSA/IC. Need to recruit from government or train new staff."
+        "notes": "The people who know how to adjudicate background investigations are mostly in DCSA and the intelligence community. Need to recruit from government or train new staff."
       },
       "organizational_readiness": {
         "value": 15,
@@ -532,7 +532,7 @@
       {
         "vector_id": "V-HUM-3",
         "strength": "strong",
-        "why": "SF-86-grade vetting with interviews is the primary filter for placed candidates"
+        "why": "Vetting for the most sensitive positions, with interviews, is the primary filter for placed candidates"
       },
       {
         "vector_id": "V-HUM-1",
@@ -556,9 +556,9 @@
     "name": "Dual Authorization for Critical Operations",
     "category": "personnel",
     "summary_group": "personnel_program",
-    "description": "Two authorized individuals required to execute privileged commands involving covered models or their cryptographic keys. Technical enforcement via cryptographic split-knowledge or multi-party authorization workflows. At least one SenL-5 custodian must participate.",
+    "description": "Two authorized individuals required to execute privileged commands involving covered models or their cryptographic keys. Technical enforcement via cryptographic split-knowledge or multi-party authorization workflows. At least one person with the most sensitive designation (PS-2) must take part.",
     "current_state": {
-      "summary": "At least one frontier lab has deployed the mechanism: Anthropic's ASL-3 Standard includes two-party authorization for model weight access, alongside binary allowlisting and enhanced change management. What remains absent is dual authorization tied to a defined sensitivity tier and covering the full set of critical operations. Anthropic states that sophisticated insiders and nation-state attackers remain out of scope for ASL-3, which is precisely the threat this block exists to address.",
+      "summary": "At least one frontier lab has deployed the mechanism: Anthropic's ASL-3 Standard includes two-party authorization for model weight access, alongside binary allowlisting and enhanced change management. What remains absent is dual authorization tied to the most sensitive designation and covering the full set of critical operations. Anthropic states that sophisticated insiders and nation-state attackers remain out of scope for ASL-3, which is precisely the threat this block exists to address.",
       "deployed_by": [
         "nuclear_launch",
         "banking_wire_transfers",
@@ -678,7 +678,7 @@
       {
         "vector_id": "V-HUM-5",
         "strength": "partial",
-        "why": "Releasing weights needs more than one authoriser, under a defined sensitivity tier, so leadership approval alone does not hand them over; only compulsion from outside overrules that, which is the needs-government part.",
+        "why": "Releasing weights needs more than one authoriser, with the most sensitive designation, so leadership approval alone does not hand them over; only compulsion from outside overrules that, which is the needs-government part.",
         "note": "Second review (Nov 2026, D28): revert, strong → partial. V-HUM-5 is access approved by leadership, the authority that appoints the authorisers and sets the release policy, and dual authorisation assumes that authority is honest."
       },
       {

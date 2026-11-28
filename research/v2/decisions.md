@@ -313,7 +313,8 @@ Full record with images: [`visual-directions.md`](visual-directions.md).
 | Recalibration | `bbc2c18` | SL5 reachable with the catalogue, research-required flags, evidence-based baseline, defender AI (D23, D24) |
 | Proactive split | `cf6ff16` | Realistic Proactive; the old schedule becomes the Crash Program (D27) |
 | Second review | `9d027aa` | The 31 map changes reviewed independently and applied; SL5 out of reach of today's catalogue (D28) |
-| Gap review | see git log | NET-08, the V-NET-1 split, PHY-09, the KEY-01/HW-04 double count (D29) |
+| Gap review | `47b7d61` | NET-08, the V-NET-1 split, PHY-09, the KEY-01/HW-04 double count (D29) |
+| Timeline and overrides | see git log | Axis to 2035; `EngineOverrides` for the SL5Con live rerun (D30) |
 
 The independent code review of `ffde5b6..8e0037f` found two medium bugs, both fixed with tests:
 1. a story played over a shared link could overwrite the reader's saved posture;
@@ -514,4 +515,20 @@ These came out of D23 and D24, and are waiting for the user:
   - The 2030 anchors are built in from v1: the timeline end, and AI reaching full capability in 2030 at the default pace.
   - The user then approved extending the timeline past 2030, and said the simulator exists "to try to figure out what the real timing is". Their intuitions are inputs to test, not targets.
 - **Status:** active. PHY-10 (manned guard posts) awaits review and approval.
+
+### D30. The timeline runs to 2035; engine overrides for the talk
+
+- **User:** "yes, extend the timeline past 2030". The simulator's purpose is "to try to figure out what the real timing is". The user's intuitions about SL4 and SL5 timing are inputs to test, not targets. Correction: "drop 'my target stays about 80-90% of SL4 by 2030' ... Don't tune to my intuition or to the agenda's 2-3 years."
+- **Done:**
+  - The axis ends in 2035 (`utils/timeline.ts`, `world-state.json`). AI capability stays flat after it reaches 1.0, which is 2030 on the default pace.
+  - Stories play to 2035, with one new caption each, computed from the engine.
+  - The "start now" decision deadline stays at 2030 (`DECISION_DEADLINE_YEAR`).
+  - The Proactive test that encoded the user's intuition is now a regression pin.
+- **For SL5Con** (the live rerun on the room's votes): `scorePosture` accepts `overrides` (`engine/overrides.ts`). They cover:
+  - the stacking constants, detection weights, defender-AI share, design-tier relief, residual floor, government relief and the score-to-probability table;
+  - link overrides, with a `gapLinkOverrides` helper for the four gaps (a talk tool, not calibration);
+  - per-block lead times.
+  
+  `storySlOutcome` in `model/race.ts` returns a story's SL every half-year from 2024 to 2035, and the first year each level is held. With no overrides, results are byte-identical to before (checked over 1,260 cases).
+- **Status:** active.
 

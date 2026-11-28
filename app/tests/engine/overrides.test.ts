@@ -1,0 +1,408 @@
+// Engine overrides (engine/overrides.ts): the SL5Con deck reruns v2 on the
+// room's votes by passing what-ifs per call, instead of patching the source.
+// With no overrides — or an empty object, or every field at its default — the
+// engine must be exactly what it was; with one, the change must reach the
+// number it is meant to move.
+import { describe, it, expect } from "vitest";
+import { scorePosture, type PostureInput } from "../../src/engine/posture";
+import {
+  applyLinkOverrides,
+  GAP_HOSTS,
+  gapLinkOverrides,
+  type EngineOverrides,
+  type GapId,
+} from "../../src/engine/overrides";
+import {
+  DEFENDER_AI_SHARE,
+  DESIGN_TIER_RELIEF,
+  DETECTION_AI_EROSION,
+  DETECTION_BLOCKS,
+  GOVERNMENT_RELIEF,
+  LADDER,
+  RESIDUAL_FLOOR_SHARE,
+  SCORE_TO_P,
+  STRONG_MULTIPLIER,
+} from "../../src/engine/vector-model";
+import { baselineStates } from "../../src/engine/baseline";
+import { SCRIPTS } from "../../src/timelapse/scripts";
+import { computeScriptBlockStates } from "../../src/timelapse/compute-script-state";
+import {
+  DECISION_DEADLINE_YEAR,
+  computeDecisionWindows,
+  schedulableDeployMonths,
+} from "../../src/utils/decision-windows";
+import { RACE_YEARS, heldFromYear, storySlOutcome, storySlSeries, type SlSample } from "../../src/model/race";
+import { TIMELINE_END, TIMELINE_START } from "../../src/utils/timeline";
+import type { BlockState, Sliders } from "../../src/engine/types";
+import { allAt, APP_SLIDERS, FAVOURABLE_SLIDERS, loadBlocks, loadModel, NEUTRAL_SLIDERS } from "../load-data";
+
+const blocks = loadBlocks();
+const model = loadModel();
+const script = (id: string) => SCRIPTS.find((s) => s.id === id)!;
+
+/** Every field at its shipped value. */
+const AT_DEFAULTS: EngineOverrides = {
+  strongMultiplier: STRONG_MULTIPLIER,
+  ladder: [...LADDER],
+  detectionBlocks: { ...DETECTION_BLOCKS },
+  detectionAiErosion: DETECTION_AI_EROSION,
+  defenderAiShare: DEFENDER_AI_SHARE,
+  designTierRelief: DESIGN_TIER_RELIEF,
+  residualFloorShare: RESIDUAL_FLOOR_SHARE,
+  governmentRelief: GOVERNMENT_RELIEF,
+  scoreToP: { ...SCORE_TO_P },
+  linkOverrides: [],
+  leadTimeMonths: {},
+};
+
+/** A pseudo-random mix of states, the same every run. */
+function mixed(): Record<string, BlockState> {
+  const states: BlockState[] = ["not_started", "investing", "implementing", "deployed", "mature"];
+  let seed = 11;
+  return Object.fromEntries(
+    blocks.map((b) => {
+      seed = (seed * 1103515245 + 12345) % 2147483648;
+      return [b.id, states[Math.floor((seed / 2147483648) * 5)]];
+    })
+  );
+}
+
+function cases(): { label: string; input: PostureInput }[] {
+  const worlds: [string, Sliders, boolean][] = [
+    ["app, served", { ...APP_SLIDERS, budget_millions: 1e6 }, true],
+    ["neutral, not served", NEUTRAL_SLIDERS, false],
+    ["favourable, served", FAVOURABLE_SLIDERS, true],
+    ["strict bar, fast AI", { ...APP_SLIDERS, sl_bar: 0.1, ai_timeline: 1, budget_millions: 3000 }, true],
+  ];
+  const out: { label: string; input: PostureInput }[] = [];
+  for (const [w, sliders, served] of worlds) {
+    for (const year of [2024, 2026.5, 2030, TIMELINE_END]) {
+      const postures: [string, Record<string, BlockState>, string[] | undefined][] = [
+        ["baseline", baselineStates(blocks, year), undefined],
+        ["all mature", allAt(blocks, "mature"), undefined],
+        ["mixed", mixed(), blocks.map((b) => b.id).reverse()],
+        ["Crash Program", computeScriptBlockStates(script("crash-program"), year, blocks), script("crash-program").deployments!.map((d) => d.blockId)],
+      ];
+      for (const [p, blockStates, advanceOrder] of postures) {
+        out.push({
+          label: `${w} / ${year} / ${p}`,
+          input: { blocks, model, blockStates, advanceOrder, year, sliders, adversaryOc: 4, modelServedExternally: served },
+        });
+      }
+    }
+  }
+  return out;
+}
+
+describe("without overrides the engine is exactly as shipped", () => {
+  it("an empty overrides object, or every field at its default, changes no number", () => {
+    for (const { label, input } of cases()) {
+      const shipped = scorePosture(input);
+      expect(scorePosture({ ...input, overrides: {} }), label).toEqual(shipped);
+      expect(scorePosture({ ...input, overrides: AT_DEFAULTS }), label).toEqual(shipped);
+    }
+  });
+
+  it("an empty overrides object leaves the story schedules alone", () => {
+    for (const s of SCRIPTS.filter((x) => x.type === "scripted")) {
+      for (const year of [2025, 2028.5, TIMELINE_END]) {
+        expect(computeScriptBlockStates(s, year, blocks, {}), s.id).toEqual(computeScriptBlockStates(s, year, blocks));
+      }
+    }
+  });
+});
+
+describe("each override reaches the number it is meant to move", () => {
+  const full = (overrides: EngineOverrides | undefined, sliders: Sliders = { ...APP_SLIDERS, budget_millions: 1e6 }, year = 2030) =>
+    scorePosture({ blocks, model, blockStates: allAt(blocks, "mature"), year, sliders, adversaryOc: 5, modelServedExternally: true, overrides });
+  const shipped = full(undefined);
+  const oc5 = (o: EngineOverrides) => full(o).tiers[4].p;
+
+  it("strongMultiplier and the ladder: stronger counters, lower success", () => {
+    expect(oc5({ strongMultiplier: 0.1 })).toBeLessThan(shipped.tiers[4].p);
+    expect(oc5({ strongMultiplier: 0.6 })).toBeGreaterThan(shipped.tiers[4].p);
+    expect(oc5({ ladder: [0.6, 0.7, 0.8] })).toBeLessThan(shipped.tiers[4].p);
+    expect(oc5({ ladder: [1, 1, 1] })).toBeGreaterThan(shipped.tiers[4].p);
+  });
+
+  it("detection weights merge per block, and the AI erosion of q is its own knob", () => {
+    expect(full({ detectionBlocks: { "DET-01": 0, "DEC-01": 0 } }).detection.q).toBe(0);
+    // DEC-01 alone keeps its share of q.
+    const decOnly = full({ detectionBlocks: { "DET-01": 0 } }).detection.q;
+    expect(decOnly).toBeGreaterThan(0);
+    expect(decOnly).toBeLessThan(shipped.detection.q);
+    expect(full({ detectionBlocks: { "DET-01": 0.8 } }).detection.q).toBeGreaterThan(shipped.detection.q);
+    // With no AI erosion, q at full AI capability is the plain weighted sum.
+    expect(full({ detectionAiErosion: 0 }).detection.q).toBeCloseTo(DETECTION_BLOCKS["DET-01"] + DETECTION_BLOCKS["DEC-01"], 12);
+    expect(oc5({ detectionAiErosion: 0 })).toBeLessThan(shipped.tiers[4].p);
+  });
+
+  it("defenderAiShare and designTierRelief: less of either, more success", () => {
+    expect(oc5({ defenderAiShare: 0 })).toBeGreaterThan(shipped.tiers[4].p);
+    expect(full({ defenderAiShare: 0 }).detection.q).toBeLessThan(shipped.detection.q);
+    expect(oc5({ defenderAiShare: 1 })).toBeLessThan(shipped.tiers[4].p);
+    expect(oc5({ designTierRelief: 0 })).toBeGreaterThan(shipped.tiers[4].p);
+    expect(full({ designTierRelief: 0 }).aiInsider.p).toBeGreaterThan(shipped.aiInsider.p);
+  });
+
+  it("residualFloorShare sets the floor on every tier and on the lab's own model", () => {
+    const r = full({ residualFloorShare: 0.2 });
+    for (const t of r.tiers) expect(t.floor).toBeCloseTo(0.2 * t.undefended, 12);
+    expect(r.aiInsider.floor).toBeCloseTo((0.2 / RESIDUAL_FLOOR_SHARE) * shipped.aiInsider.floor, 12);
+  });
+
+  it("governmentRelief scales what full cooperation takes off a government-dependent vector", () => {
+    const fav = (o?: EngineOverrides) => full(o, FAVOURABLE_SLIDERS).tiers[4].p;
+    expect(fav({ governmentRelief: 0 })).toBeGreaterThan(fav());
+    expect(fav({ governmentRelief: 0.9 })).toBeLessThanOrEqual(fav());
+  });
+
+  it("scoreToP merges over RAND's bins", () => {
+    const r = full({ scoreToP: { 5: 0.99 } });
+    expect(r.tiers[4].undefended).toBeGreaterThan(shipped.tiers[4].undefended);
+    // Only the 5 changed: an OC1 attacker against an undefended lab is unmoved.
+    expect(full({ scoreToP: { 5: 0.99 } }).tiers[0].undefended).toBe(shipped.tiers[0].undefended);
+  });
+
+  it("the bar is the sl_bar slider, not an override", () => {
+    const strict = full(undefined, { ...APP_SLIDERS, budget_millions: 1e6, sl_bar: 0.1 });
+    expect(strict.sl.bar).toBe(0.1);
+    expect(strict.sl.value).toBeLessThan(shipped.sl.value);
+  });
+});
+
+describe("link overrides edit the vector map", () => {
+  const input = (overrides?: EngineOverrides): PostureInput => ({
+    blocks,
+    model,
+    blockStates: allAt(blocks, "mature"),
+    year: 2030,
+    sliders: { ...APP_SLIDERS, budget_millions: 1e6 },
+    adversaryOc: 5,
+    modelServedExternally: true,
+    overrides,
+  });
+  const physical = (o?: EngineOverrides) => scorePosture(input(o)).approaches.find((a) => a.id === "physical")!.p;
+
+  it("“none” removes a link, “strong” adds or upgrades one, and the result is scored", () => {
+    const removed = scorePosture(input({ linkOverrides: [{ blockId: "PHY-04", vectorId: "V-PHYS-6", strength: "none" }] }));
+    expect(removed.blockRelevance["PHY-04"].vectors.map((v) => v.vectorId)).not.toContain("V-PHYS-6");
+    expect(removed.approaches.find((a) => a.id === "physical")!.p).toBeGreaterThan(physical());
+
+    const added = scorePosture(input({ linkOverrides: [{ blockId: "HW-04", vectorId: "V-PHYS-5", strength: "strong" }] }));
+    expect(added.blockRelevance["HW-04"].vectors.find((v) => v.vectorId === "V-PHYS-5")?.strength).toBe("strong");
+    expect(added.approaches.find((a) => a.id === "physical")!.p).toBeLessThan(physical());
+  });
+
+  it("never mutates the catalogue it is given, and returns the same edit for the same overrides", () => {
+    const before = JSON.stringify(blocks);
+    const links = [{ blockId: "HW-05", vectorId: "V-PHYS-5", strength: "strong" as const }];
+    const a = applyLinkOverrides(blocks, links);
+    expect(JSON.stringify(blocks)).toBe(before);
+    expect(applyLinkOverrides(blocks, links)).toBe(a);
+    expect(applyLinkOverrides(blocks, [])).toBe(blocks);
+    expect(applyLinkOverrides(blocks, undefined)).toBe(blocks);
+  });
+
+  it("an override states the link outright: the government condition and the type override carry as said", () => {
+    const [per03] = applyLinkOverrides(blocks, [{ blockId: "PER-03", vectorId: "V-HUM-1", strength: "strong" }]).filter((b) => b.id === "PER-03");
+    const link = per03.counters.find((c) => c.vector_id === "V-HUM-1")!;
+    expect(link.strength).toBe("strong");
+    expect(link.strong_needs_government).toBeUndefined();
+    // HW-05's link on V-PHYS-5 is scored as probabilistic; that carries unless a type is given.
+    const keep = applyLinkOverrides(blocks, [{ blockId: "HW-05", vectorId: "V-PHYS-5", strength: "strong" }]).find((b) => b.id === "HW-05")!;
+    expect(keep.counters.find((c) => c.vector_id === "V-PHYS-5")!.type_override).toBe("probabilistic");
+    const hard = applyLinkOverrides(blocks, [{ blockId: "HW-05", vectorId: "V-PHYS-5", strength: "strong", type: "hard_stop" }]).find((b) => b.id === "HW-05")!;
+    expect(hard.counters.find((c) => c.vector_id === "V-PHYS-5")!.type_override).toBe("hard_stop");
+  });
+
+  it("a typo fails loudly instead of leaving the engine as shipped", () => {
+    expect(() => scorePosture(input({ linkOverrides: [{ blockId: "HW-99", vectorId: "V-PHYS-5", strength: "strong" }] }))).toThrow(/HW-99/);
+    expect(() => scorePosture(input({ linkOverrides: [{ blockId: "HW-05", vectorId: "V-PHYS-55", strength: "strong" }] }))).toThrow(/V-PHYS-55/);
+  });
+});
+
+describe("the four gap presets (a talk tool)", () => {
+  const sl = (o?: EngineOverrides) =>
+    scorePosture({
+      blocks,
+      model,
+      blockStates: allAt(blocks, "mature"),
+      year: 2030,
+      sliders: { ...APP_SLIDERS, budget_millions: 1e6 },
+      adversaryOc: 5,
+      modelServedExternally: true,
+      overrides: o,
+    });
+  const shipped = sl();
+  const gaps = Object.keys(GAP_HOSTS) as GapId[];
+  const all = (state: "closed" | "research" | "open") => gapLinkOverrides(Object.fromEntries(gaps.map((g) => [g, state])));
+
+  it("name links that exist in the shipped map", () => {
+    for (const g of gaps) {
+      for (const h of GAP_HOSTS[g]) {
+        const block = blocks.find((b) => b.id === h.blockId);
+        expect(block, h.blockId).toBeDefined();
+        expect(block!.counters.some((c) => c.vector_id === h.vectorId), `${h.blockId} → ${h.vectorId}`).toBe(true);
+      }
+    }
+  });
+
+  it("reproduce the shipped map in today's states: V-NET-1X closed, the other three at research", () => {
+    const today = gapLinkOverrides({ "V-NET-1X": "closed", "V-PHYS-5": "research", "V-X-5": "research", "V-SELF": "research" });
+    const r = sl({ linkOverrides: today });
+    expect(r.tiers).toEqual(shipped.tiers);
+    expect(r.sl).toEqual(shipped.sl);
+    expect(r.aiInsider).toEqual(shipped.aiInsider);
+  });
+
+  it("closing them helps and opening them hurts", () => {
+    const closed = sl({ linkOverrides: all("closed") });
+    const open = sl({ linkOverrides: all("open") });
+    expect(closed.sl.value).toBeGreaterThan(shipped.sl.value);
+    expect(open.sl.value).toBeLessThan(shipped.sl.value);
+    expect(closed.tiers[4].p).toBeLessThan(shipped.tiers[4].p);
+    expect(open.tiers[4].p).toBeGreaterThan(shipped.tiers[4].p);
+    expect(closed.aiInsider.p).toBeLessThan(shipped.aiInsider.p);
+  });
+
+  it("closing the served model's API exit is what lifts the default world to SL4", () => {
+    // The finding the talk turns on (D28): in the default world, served, the
+    // full catalogue is held at SL4's door by weight-scale output through the API.
+    expect(shipped.sl.level).toBe(3);
+    expect(shipped.sl.limitedBy?.approach).toBe("served");
+    expect(sl({ linkOverrides: gapLinkOverrides({ "V-X-5": "closed" }) }).sl.level).toBe(4);
+  });
+
+  it("an unknown gap throws", () => {
+    expect(() => gapLinkOverrides({ "V-NOPE": "closed" } as never)).toThrow(/V-NOPE/);
+  });
+});
+
+describe("lead-time overrides shape the schedules", () => {
+  const proactive = script("proactive-program");
+  const phy01 = blocks.find((b) => b.id === "PHY-01")!;
+
+  it("replace a block's months to deployed in the story schedule", () => {
+    // PHY-01 starts in 2027 and takes 48 months by default: not deployed in mid-2028.
+    expect(computeScriptBlockStates(proactive, 2028.5, blocks)["PHY-01"]).toBe("implementing");
+    const fast = computeScriptBlockStates(proactive, 2028.5, blocks, { leadTimeMonths: { "PHY-01": 12 } });
+    expect(fast["PHY-01"]).toBe("deployed");
+    // Every other block is untouched.
+    const slow = computeScriptBlockStates(proactive, 2028.5, blocks);
+    for (const id of Object.keys(slow)) if (id !== "PHY-01") expect(fast[id], id).toBe(slow[id]);
+  });
+
+  it("and the decision windows, whose default deadline stays 2030", () => {
+    expect(DECISION_DEADLINE_YEAR).toBe(2030);
+    expect(schedulableDeployMonths(phy01, { "PHY-01": 12 })).toBe(12);
+    expect(schedulableDeployMonths(phy01)).toBe(phy01.dimensions.time_to_deploy_months.max);
+    const none = Object.fromEntries(blocks.map((b) => [b.id, "not_started"]));
+    const deadline = (o?: Record<string, number>) =>
+      computeDecisionWindows(blocks, none, 2024, { horizonYears: 20, leadTimeMonths: o }).find((w) => w.block.id === "PHY-01")!.mustStartBy;
+    expect(deadline()).toBeCloseTo(DECISION_DEADLINE_YEAR - 4, 9);
+    expect(deadline({ "PHY-01": 12 })).toBeCloseTo(DECISION_DEADLINE_YEAR - 1, 9);
+  });
+
+  it("are not read by scorePosture, which scores the states a schedule produced", () => {
+    const input: PostureInput = {
+      blocks,
+      model,
+      blockStates: computeScriptBlockStates(proactive, 2029, blocks),
+      year: 2029,
+      sliders: { ...APP_SLIDERS, ...proactive.sliderOverrides },
+      adversaryOc: 4,
+      modelServedExternally: true,
+    };
+    expect(scorePosture({ ...input, overrides: { leadTimeMonths: { "PHY-01": 1 } } })).toEqual(scorePosture(input));
+  });
+});
+
+describe("storySlOutcome: a story's level by half-year, for the deck", () => {
+  const world = { sliders: APP_SLIDERS };
+
+  it("samples every half-year 2024–2035, scored as playback scores the story", () => {
+    expect(RACE_YEARS[0]).toBe(TIMELINE_START);
+    expect(RACE_YEARS[RACE_YEARS.length - 1]).toBe(TIMELINE_END);
+    expect(RACE_YEARS).toHaveLength((TIMELINE_END - TIMELINE_START) * 2 + 1);
+    const s = script("proactive-program");
+    const out = storySlOutcome({ blocks, model, storyId: s.id, world });
+    expect(out.samples.map((x) => x.year)).toEqual(RACE_YEARS);
+    for (const sample of out.samples) {
+      const direct = scorePosture({
+        blocks,
+        model,
+        blockStates: computeScriptBlockStates(s, sample.year, blocks),
+        advanceOrder: s.deployments!.map((d) => d.blockId),
+        year: sample.year,
+        sliders: { ...APP_SLIDERS, ...s.sliderOverrides },
+        adversaryOc: 4,
+        modelServedExternally: true,
+      }).sl;
+      expect(sample.value, `${sample.year}`).toBe(direct.value);
+      expect(sample.level).toBe(direct.level);
+      expect(sample.marginal).toBe(direct.marginal);
+    }
+  });
+
+  it("gives the first half-year each level is held for good", () => {
+    for (const s of SCRIPTS.filter((x) => x.type === "scripted")) {
+      const out = storySlOutcome({ blocks, model, storyId: s.id, world });
+      for (const level of [3, 4, 5] as const) {
+        const from = out.heldFrom[level];
+        const i = from === null ? out.samples.length : out.samples.findIndex((x) => x.year === from);
+        expect(out.samples.slice(i).every((x) => x.level >= level), `${s.id} SL${level}`).toBe(true);
+        if (i > 0 && i < out.samples.length) expect(out.samples[i - 1].level).toBeLessThan(level);
+        if (from === null) expect(out.samples[out.samples.length - 1].level).toBeLessThan(level);
+      }
+    }
+    // The two programmes: Proactive holds SL4 only after 2030; neither reaches SL5 by 2035.
+    const pro = storySlOutcome({ blocks, model, storyId: "proactive-program", world }).heldFrom;
+    const crash = storySlOutcome({ blocks, model, storyId: "crash-program", world }).heldFrom;
+    expect(pro[4]).toBeGreaterThan(2030);
+    expect(crash[4]).toBeLessThanOrEqual(2030);
+    expect(pro[5]).toBeNull();
+    expect(crash[5]).toBeNull();
+  });
+
+  it("carries the overrides into the schedule and the score", () => {
+    const base = storySlOutcome({ blocks, model, storyId: "proactive-program", world });
+    const faster = storySlOutcome({
+      blocks,
+      model,
+      storyId: "proactive-program",
+      world,
+      overrides: { leadTimeMonths: { "SRV-01": 24, "AI-10": 24, "AI-02": 24, "ACA-01": 24, "PHY-01": 24 } },
+    });
+    expect(faster.heldFrom[4]!).toBeLessThan(base.heldFrom[4]!);
+    const strong = storySlOutcome({ blocks, model, storyId: "proactive-program", world, overrides: { strongMultiplier: 0.1 } });
+    expect(strong.samples[strong.samples.length - 1].value).toBeGreaterThan(base.samples[base.samples.length - 1].value);
+  });
+
+  it("lets a world force a slider over the story's own", () => {
+    const own = storySlOutcome({ blocks, model, storyId: "crash-program", world }).samples.at(-1)!.value;
+    const noGov = storySlOutcome({ blocks, model, storyId: "crash-program", world: { ...world, forced: { gov_cooperation: 0 } } }).samples.at(-1)!.value;
+    expect(noGov).toBeLessThan(own);
+    // Without `forced` the story's own setting wins over the world's.
+    const worldGov0 = storySlOutcome({ blocks, model, storyId: "crash-program", world: { sliders: { ...APP_SLIDERS, gov_cooperation: 0 } } }).samples.at(-1)!.value;
+    expect(worldGov0).toBe(own);
+  });
+
+  it("is the series the race view draws", () => {
+    const s = script("reactive-ciso");
+    const series = storySlSeries(s, { blocks, model, world: { sliders: APP_SLIDERS, modelServedExternally: false, adversaryOc: 3 } });
+    expect(series.map((x) => x.year)).toEqual(RACE_YEARS);
+  });
+
+  it("refuses an unknown story or the reader's own posture", () => {
+    expect(() => storySlOutcome({ blocks, model, storyId: "nope", world })).toThrow(/nope/);
+    expect(() => storySlOutcome({ blocks, model, storyId: "current-state", world })).toThrow(/current-state/);
+  });
+
+  it("heldFromYear reads the tail of a series", () => {
+    const at = (levels: number[]): SlSample[] => levels.map((level, i) => ({ year: 2024 + i / 2, level, progress: 0, value: level, marginal: false }));
+    expect(heldFromYear(at([2, 4, 3, 4, 4]), 4)).toBe(2025.5);
+    expect(heldFromYear(at([2, 4, 3, 4, 3]), 4)).toBeNull();
+    expect(heldFromYear(at([5, 5]), 4)).toBe(2024);
+  });
+});

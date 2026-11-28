@@ -1,11 +1,9 @@
 import { useDeferredValue, useMemo } from "react";
-import { scorePosture } from "../../engine/posture";
 import type { Block, BlockState } from "../../engine/types";
 import { useSimulationStore } from "../../store/simulation";
 import { usePostureInput } from "../../store/derived";
 import { SCRIPTS } from "../../timelapse/scripts";
-import { computeScriptBlockStates } from "../../timelapse/compute-script-state";
-import { LONG_LEAD_MONTHS, RACE_YEARS, maxAiShift, slOverYears, threatFrontYear } from "../../model/race";
+import { LONG_LEAD_MONTHS, maxAiShift, slOverYears, storySlSeries, threatFrontYear } from "../../model/race";
 import { leadTime } from "../../model/words";
 import { NO_DEADLINE_MONTHS } from "../../utils/decision-windows";
 import { OC_LONG, blockName, isOperational } from "../../model/names";
@@ -15,7 +13,8 @@ import { TIMELINE_END, TIMELINE_START } from "../../utils/timeline";
 
 const W = 1060;
 const LABEL_W = 250;
-const AXIS_END = 2034;
+/** The lead-time chart runs to the end of the time axis. */
+const AXIS_END = TIMELINE_END;
 const ROW = 22;
 
 /** What the race's lines read from the posture input: everything but the year. */
@@ -30,8 +29,8 @@ const RACE_INPUTS = [
 ] as const;
 
 /**
- * The SL strip's lines. ~78 `scorePosture` runs (13 years × your posture and
- * five stories, ~100 ms), so they read a deferred copy of the inputs and are
+ * The SL strip's lines. ~138 `scorePosture` runs (23 half-years × your posture
+ * and five stories, ~150 ms), so they read a deferred copy of the inputs and are
  * memoised on the fields they use: never the year (every sample sets its own),
  * which is what changes on every playback frame and every scrub of the year
  * control. The story lines read your world but not your blocks, so a click
@@ -47,33 +46,14 @@ function useRaceData() {
   );
   const stories = useMemo(
     () =>
-      SCRIPTS.filter((s) => s.type === "scripted").map((script) => {
-        const order = [
-          ...Object.keys(script.initialBlockStates ?? {}).filter((id) => script.initialBlockStates?.[id] !== "not_started"),
-          ...(script.deployments ?? []).map((d) => d.blockId),
-        ].filter((id, i, arr) => arr.indexOf(id) === i);
+      SCRIPTS.filter((s) => s.type === "scripted").map((script) => ({
+        id: script.id,
+        name: script.name,
         // Each story's plan in YOUR world, so the lines compare like with like
         // as you change the bar, the AI pace or serving. (Played, a story pins
         // those, as its captions state fixed outcomes; see `storyWorld`.)
-        const storySliders = { ...sliders, ...script.sliderOverrides };
-        return {
-          id: script.id,
-          name: script.name,
-          samples: RACE_YEARS.map((year) => ({
-            year,
-            value: scorePosture({
-              blocks,
-              model,
-              adversaryOc,
-              year,
-              sliders: storySliders,
-              modelServedExternally,
-              advanceOrder: order,
-              blockStates: computeScriptBlockStates(script, year, blocks),
-            }).sl.value,
-          })),
-        };
-      }),
+        samples: storySlSeries(script, { blocks, model, world: { sliders, modelServedExternally, adversaryOc } }),
+      })),
     [blocks, model, sliders, adversaryOc, modelServedExternally]
   );
   // Behind only if a field the lines read is: a year change alone is not.

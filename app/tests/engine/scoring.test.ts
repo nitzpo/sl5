@@ -15,6 +15,7 @@ import {
   SUPPORTING_WEIGHT,
 } from "../../src/engine/scoring";
 import { getAiCapability } from "../../src/engine/ai-curve";
+import { TIMELINE_END, TIMELINE_START } from "../../src/utils/timeline";
 import type { Block } from "../../src/engine/types";
 import { loadBlocks as loadAll } from "../load-data";
 
@@ -54,6 +55,36 @@ describe("AI Capability Curve", () => {
     const defaultCap = getAiCapability(2027, 0.5);
     const optimisticCap = getAiCapability(2027, 1.0);
     expect(optimisticCap).toBeGreaterThan(defaultCap);
+  });
+
+  it("stays flat at its 2030 value to the end of the axis and past it, on the default timeline", () => {
+    // The axis runs to 2035; the curve's top is 2030. Past it the capability is
+    // the top's, never extrapolated above 1 or wrapped back toward 0.
+    const at2030 = getAiCapability(2030);
+    for (let m = 2030 * 12; m <= (TIMELINE_END + 5) * 12; m++) {
+      expect(getAiCapability(m / 12), `${(m / 12).toFixed(2)}`).toBe(at2030);
+    }
+  });
+
+  it("on every AI timeline, rises to the top and then stays there through 2035", () => {
+    for (const slider of [0, 0.25, 0.5, 0.75, 1]) {
+      let prev = -Infinity;
+      let reachedTop: number | null = null;
+      for (let m = TIMELINE_START * 12; m <= (TIMELINE_END + 5) * 12; m++) {
+        const year = m / 12;
+        const cap = getAiCapability(year, slider);
+        expect(cap, `slider ${slider} at ${year.toFixed(2)}`).toBeGreaterThanOrEqual(prev);
+        expect(cap).toBeLessThanOrEqual(1);
+        if (reachedTop !== null) expect(cap, `slider ${slider} leaves the top at ${year.toFixed(2)}`).toBe(1);
+        if (cap === 1 && reachedTop === null) reachedTop = year;
+        prev = cap;
+      }
+      // Every variant gets to the top inside the axis: the slowest in 2033.
+      expect(reachedTop, `slider ${slider}`).not.toBeNull();
+      expect(reachedTop!).toBeLessThanOrEqual(2033 + 1e-9);
+    }
+    expect(getAiCapability(2030, 0)).toBeLessThan(1);
+    expect(getAiCapability(2033, 0)).toBe(1);
   });
 });
 

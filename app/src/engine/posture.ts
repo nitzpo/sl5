@@ -19,9 +19,9 @@ import {
   aiCapabilityFor,
   buildCounterIndex,
   detectionQ,
+  engineConstants,
   evaluateApproach,
   evaluateTier,
-  RESIDUAL_FLOOR_SHARE,
   vectorEvaluator,
   type CounterIndex,
   type EvalContext,
@@ -31,6 +31,7 @@ import {
   type VectorEval,
 } from "./vector-model";
 import { distillationProgress } from "./distillation";
+import { applyLinkOverrides, type EngineOverrides } from "./overrides";
 import {
   bandWord,
   DEFAULT_AI_PROPENSITY,
@@ -70,6 +71,12 @@ export interface PostureInput {
   modelServedExternally: boolean;
   /** Model switches for tests and the reference-probe fixture. */
   options?: ModelOptions;
+  /** What-ifs on the authored constants and the vector map (the talk deck's
+   * reruns; `engine/overrides.ts`). Omitted: the engine as shipped. Its
+   * `leadTimeMonths` is not read here — lead times shape the schedules that
+   * produce `blockStates` (`computeScriptBlockStates`). The bar is
+   * `sliders.sl_bar`. */
+  overrides?: EngineOverrides;
 }
 
 export interface TierResult {
@@ -303,15 +310,21 @@ function scenarioSuccess(s: Scenario, evalV: (id: string) => VectorEval | undefi
 
 /** Score a posture. */
 export function scorePosture(input: PostureInput): PostureScore {
-  const posture = effectivePosture(input);
+  const model = input.model;
+  const vectorsById = new Map(model.vectors.map((v) => [v.id, v]));
+  const overrides = input.overrides ?? input.options?.overrides;
+  // Link overrides edit the catalogue's vector map; everything below — the
+  // counters, the relevance, programme completeness — reads the edited one.
+  // Without them this is `input.blocks` itself.
+  const links = overrides?.linkOverrides;
+  const blocks = links?.length ? applyLinkOverrides(input.blocks, links, new Set(vectorsById.keys())) : input.blocks;
+  const posture = effectivePosture({ ...input, blocks });
   const { effectiveStates, catalogue } = posture;
-  const opts = input.options ?? {};
+  const opts: ModelOptions = overrides ? { ...input.options, overrides } : (input.options ?? {});
   const sliders = input.sliders;
   const bar = sliders.sl_bar ?? DEFAULT_SL_BAR;
   const propensity = sliders.ai_propensity ?? DEFAULT_AI_PROPENSITY;
   const served = input.modelServedExternally;
-  const model = input.model;
-  const vectorsById = new Map(model.vectors.map((v) => [v.id, v]));
   const aiCap = aiCapabilityFor(input.year, sliders, opts);
   const adversaryOc = Math.min(5, Math.max(1, Math.round(input.adversaryOc)));
 
@@ -321,7 +334,7 @@ export function scorePosture(input: PostureInput): PostureScore {
     effectiveStates,
     input.year,
     sliders,
-    threatRelevance(input.blocks)
+    threatRelevance(blocks)
   );
   const programCompleteness = overallSlScore(categoryScores);
 
@@ -355,7 +368,8 @@ export function scorePosture(input: PostureInput): PostureScore {
   const aiApproach = model.approaches.find((a) => a.adversary === "ai" && a.headline);
   const aiEval = aiApproach ? evaluateApproach(aiApproach, evalAi, vectorsById) : { p: 0, path: [] };
   const aiUndefended = aiApproach ? evaluateApproach(aiApproach, evalAiU, vectorsById).p : 0;
-  const aiFloor = opts.residualFloor === false ? 0 : RESIDUAL_FLOOR_SHARE * propensity * aiUndefended;
+  const aiFloor =
+    opts.residualFloor === false ? 0 : engineConstants(opts).residualFloorShare * propensity * aiUndefended;
   const aiP = Math.max(propensity * aiEval.p, aiFloor);
 
   const level = securityLevel({ tierP: tiers.map((t) => t.p), aiInsiderP: aiP, bar });

@@ -12,6 +12,7 @@ import { applyBudgetConstraint, blockCostBasis } from "../../src/engine/budget";
 import { scorePosture } from "../../src/engine/posture";
 import type { BlockState, Sliders } from "../../src/engine/types";
 import { loadBlocks, loadModel, NEUTRAL_SLIDERS } from "../load-data";
+import { TIMELINE_END } from "../../src/utils/timeline";
 
 const blocks = loadBlocks();
 const model = loadModel();
@@ -118,7 +119,7 @@ describe("time-lapse scripts", () => {
     // staged so every half-year step holds the line; this pins it, on campaign
     // success against OC4 with the model served (what playback shows).
     let prev = Infinity;
-    for (let year = 2024; year <= 2030 + 1e-9; year += 0.5) {
+    for (let year = 2024; year <= TIMELINE_END + 1e-9; year += 0.5) {
       const p = storyAt("crash-program", year).campaign;
       expect(
         p,
@@ -137,7 +138,7 @@ describe("time-lapse scripts", () => {
     // never accumulates: every rolling 12 months is still downward.
     const MAX_MONTHLY_RISE = 0.01;
     const series: { year: number; p: number }[] = [];
-    for (let month = 2024 * 12; month <= 2030 * 12; month++) {
+    for (let month = 2024 * 12; month <= TIMELINE_END * 12; month++) {
       const year = month / 12;
       series.push({ year, p: storyAt("crash-program", year).campaign });
     }
@@ -158,13 +159,13 @@ describe("time-lapse scripts", () => {
   });
 
   it("keep the Proactive curve from losing a level it has reached", () => {
-    // Proactive's last two years are a plateau: SL4 holds while the SL5 build is
-    // still under way, and AI erodes it a little (honest, not a scheduling gap).
-    // It must never give back a level, and the drift stays under a point per
-    // half-year.
+    // Proactive's 2029–2030 is a plateau: SL3 holds while the facility and the
+    // research-gated controls are still being built, and AI erodes it a little
+    // (honest, not a scheduling gap). It must never give back a level, to the
+    // end of the axis, and the drift stays under a point per half-year.
     let best = 0;
     let prev = Infinity;
-    for (let year = 2024; year <= 2030 + 1e-9; year += 0.5) {
+    for (let year = 2024; year <= TIMELINE_END + 1e-9; year += 0.5) {
       const s = storyAt("proactive-program", year);
       expect(s.sl.level, `proactive drops a level at ${year.toFixed(1)}`).toBeGreaterThanOrEqual(best);
       best = Math.max(best, s.sl.level);
@@ -193,6 +194,30 @@ describe("time-lapse scripts", () => {
     expect(reactive - constrained).toBeGreaterThan(0.5);
   });
 
+  it("keep the same order at the end of the axis (2035), once the late programmes have landed", () => {
+    const ids = ["do-nothing", "budget-constrained", "reactive-ciso", "proactive-program", "crash-program"];
+    const values = ids.map((id) => storyAt(id, TIMELINE_END).sl.value);
+    for (let i = 1; i < values.length; i++) {
+      expect(values[i], `${ids[i]} (${values[i].toFixed(2)}) vs ${ids[i - 1]} (${values[i - 1].toFixed(2)})`).toBeGreaterThan(values[i - 1]);
+    }
+  });
+
+  it("land every scripted deployment by the end of the axis", () => {
+    // The axis runs past 2030 so the stories show the programmes that land
+    // after it. Each one a story starts must have reached deployed by 2035.
+    for (const script of SCRIPTS) {
+      if (script.type !== "scripted" || !script.deployments?.length) continue;
+      const states = computeScriptBlockStates(script, TIMELINE_END, blocks);
+      for (const dep of script.deployments) {
+        const state = states[dep.blockId];
+        expect(
+          state === "deployed" || state === "mature",
+          `${script.id}: ${dep.blockId} started ${dep.startYear} but is only ${state} by ${TIMELINE_END}`
+        ).toBe(true);
+      }
+    }
+  });
+
   it("let Do Nothing decline, moderately: today's SL2 slips but never below SL1", () => {
     // Nov 2026 recalibration: a fixed posture decays as AI lifts the attackers,
     // but defender AI and the controls labs already run keep it from collapsing.
@@ -200,7 +225,7 @@ describe("time-lapse scripts", () => {
     expect(at(2026).level).toBe(2);
     expect(at(2030).value).toBeLessThan(at(2026).value - 0.4);
     expect(at(2030).level).toBeGreaterThanOrEqual(1);
-    for (let year = 2026; year <= 2030; year += 0.5) {
+    for (let year = 2026; year <= TIMELINE_END; year += 0.5) {
       expect(at(year).value, `${year}`).toBeLessThanOrEqual(at(Math.max(2026, year - 0.5)).value + 1e-9);
     }
   });
@@ -213,20 +238,35 @@ describe("time-lapse scripts", () => {
     expect(storyAt("reactive-ciso", 2028).sl.value).toBeLessThan(storyAt("reactive-ciso", 2026).sl.value);
   });
 
-  it("land Proactive at SL3 by 2028 and most of the way to SL4 by 2030", () => {
-    // The realistic plan: SL3–SL4 groundwork first, the top-tier build from
-    // 2026.5–2027. User target (Nov 2026): "SL4 by 2030 makes sense but probably
-    // not 100% SL4 ... maybe 80–90%". By 2030 OC4 is still contested through the
-    // served model (second review, D28).
+  it("pin Proactive's current shape: SL2 in 2026, SL3 from 2028, below SL4 in 2030", () => {
+    // A regression pin on what the engine computes today, NOT a calibration
+    // target. The user's intuitions are inputs to test, not targets (D29; user
+    // correction, 28 Nov 2026: "Don't tune to my intuition or to the agenda's
+    // 2-3 years"). If a sourced, reviewed, approved change moves these, update
+    // the pin and record why. By 2030 OC4 is still contested through the
+    // served model (D28).
     const script = SCRIPTS.find((s) => s.id === "proactive-program")!;
     expect(scriptSliders(script).budget_millions, "proactive must calibrate at its own budget").toBe(4000);
     expect(storyAt("proactive-program", 2026).sl.level).toBe(2);
     expect(storyAt("proactive-program", 2028).sl.level).toBe(3);
     const r = storyAt("proactive-program", 2030);
     expect(r.sl.level, `SL ${r.sl.value.toFixed(2)}`).toBe(3);
-    expect(r.sl.value, "most of the way to SL4").toBeGreaterThanOrEqual(3.7);
+    expect(r.sl.value, "SL3 well on the way to SL4").toBeGreaterThan(3.5);
     // Not served it does no worse.
     expect(storyAt("proactive-program", 2030, false).sl.value).toBeGreaterThanOrEqual(r.sl.value - 1e-9);
+  });
+
+  it("let Proactive reach SL4 after 2030, once the research-gated controls are in, and not SL5 by 2035", () => {
+    // Past 2030 (the axis runs to 2035): the controls it started in 2026.5 take
+    // five to six years, so SL4 comes in 2032, not 2030 — the user's view (Nov
+    // 2026) that results need not land on 2030.
+    const first = [2030.5, 2031, 2031.5, 2032, 2032.5, 2033].find((y) => storyAt("proactive-program", y).sl.level >= 4);
+    expect(first, "Proactive reaches SL4 by 2033").toBeDefined();
+    expect(first!).toBeGreaterThan(2030);
+    for (let year = first!; year <= TIMELINE_END + 1e-9; year += 0.5) {
+      const s = storyAt("proactive-program", year).sl;
+      expect(s.level, `${year}`).toBe(4);
+    }
   });
 
   it("land the Crash Program at SL4 by 2030, close to SL5 and no further", () => {
@@ -263,6 +303,11 @@ describe("time-lapse scripts", () => {
     const late = { ...script, deployments: script.deployments!.map((d) => ({ ...d, startYear: d.startYear + 2 })) };
     const startedIn2026 = score(computeScriptBlockStates(late, 2030, blocks) as Record<string, BlockState>);
     expect(startedIn2026.sl.level, `started 2026: SL ${startedIn2026.sl.value.toFixed(2)}`).toBeLessThan(4);
+    // And no further later either: everything has matured by 2031, and it is
+    // still SL4 in 2035.
+    for (let year = 2030.5; year <= TIMELINE_END + 1e-9; year += 0.5) {
+      expect(storyAt("crash-program", year).sl.level, `${year}`).toBe(4);
+    }
   });
 
   it("never leave a scripted deployment stuck before deployed by 2030", () => {

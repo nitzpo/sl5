@@ -27,9 +27,12 @@ export {
   baseFeasibility,
   campaignSuccess,
   effectiveTier,
+  engineConstants,
   stackCounters,
 } from "./vector-model";
-export type { ModelOptions } from "./vector-model";
+export type { EngineConstants, ModelOptions } from "./vector-model";
+export { applyLinkOverrides, gapLinkOverrides, GAP_HOSTS } from "./overrides";
+export type { EngineOverrides, LinkOverride, LinkStrength, GapId, GapState } from "./overrides";
 export {
   SL_BAR_PRESETS,
   DEFAULT_SL_BAR,

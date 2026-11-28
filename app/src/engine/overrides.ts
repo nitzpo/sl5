@@ -1,0 +1,207 @@
+import type { Block, CounterLink, DefenseType } from "./types";
+
+/**
+ * Engine overrides: what-ifs on the authored constants, the vector map and the
+ * lead times, passed per call instead of patched into the source.
+ *
+ * Built for the SL5Con talk (Dec 2026), whose deck runs v2 in the browser and
+ * reruns it on the room's votes. Every field is optional, and an omitted field
+ * (or no `overrides` at all) leaves the engine exactly as shipped:
+ * `tests/engine/overrides.test.ts` pins that number for number. Nothing here
+ * changes a default.
+ *
+ *   scorePosture({ ..., overrides })                  the constants and links
+ *   computeScriptBlockStates(script, year, blocks, overrides)   lead times
+ *   storySlOutcome({ ..., overrides })  (model/race.ts)        both, for a story
+ *
+ * The bar τ (what "held" means) is not here: it is already the `sl_bar` slider
+ * (`Sliders.sl_bar`, presets in `SL_BAR_PRESETS`), so set it on the sliders.
+ */
+export interface EngineOverrides {
+  /** STRONG_MULTIPLIER: the factor the best strong counter on a vector applies
+   * (0.3: it removes 70%). 0–1. */
+  strongMultiplier?: number;
+  /** LADDER: the rungs every further counter takes, most effective first
+   * (0.8, 0.9, 0.95). Each 0–1; counters past the last rung add nothing. */
+  ladder?: readonly number[];
+  /** DETECTION_BLOCKS, merged over the defaults: block id → weight in the
+   * detection chance q (DET-01 0.4, DEC-01 0.1). Set a block to 0 to drop it;
+   * another block id adds it as a detection block. */
+  detectionBlocks?: Readonly<Record<string, number>>;
+  /** DETECTION_AI_EROSION: the share of q lost at full AI capability (0.4). */
+  detectionAiErosion?: number;
+  /** DEFENDER_AI_SHARE: the share of the attacker's AI uplift an AI-augmented
+   * defense wins back, on its vectors and on q (0.5). 0–1. */
+  defenderAiShare?: number;
+  /** DESIGN_TIER_RELIEF: erosion tiers of relief per design level above SL1
+   * (0.75). */
+  designTierRelief?: number;
+  /** RESIDUAL_FLOOR_SHARE: the floor as a share of the same attacker against
+   * an undefended lab (0.03). */
+  residualFloorShare?: number;
+  /** GOVERNMENT_RELIEF: the share a `needs_government` vector loses at full
+   * government cooperation (0.5). */
+  governmentRelief?: number;
+  /** SCORE_TO_P, merged over the defaults: RAND score (1–5) → probability one
+   * operation completes the step ({1: 0.02, 2: 0.3, 3: 0.5, 4: 0.7, 5: 0.9}). */
+  scoreToP?: Readonly<Partial<Record<1 | 2 | 3 | 4 | 5, number>>>;
+  /** Edits to the vector map: one block's link to one vector, set or removed.
+   * Applied in order; see `applyLinkOverrides`. `gapLinkOverrides` builds the
+   * four gap presets. */
+  linkOverrides?: readonly LinkOverride[];
+  /** Months from a programme's start to deployed, per block id, replacing its
+   * worst-case estimate in every schedule: story playback
+   * (`computeScriptBlockStates`), the decision windows and the race's story
+   * lines. `scorePosture` does not read it: it scores the states a schedule
+   * produced. */
+  leadTimeMonths?: Readonly<Record<string, number>>;
+}
+
+/** A link's strength, or "none" to remove it. */
+export type LinkStrength = "strong" | "partial" | "none";
+
+export interface LinkOverride {
+  blockId: string;
+  vectorId: string;
+  strength: LinkStrength;
+  /** The type the link is scored as (`CounterLink.type_override`). Omitted:
+   * the existing link's override if it has one, else the block's own type. */
+  type?: DefenseType;
+}
+
+const linkCache = new WeakMap<Block[], WeakMap<readonly LinkOverride[], Block[]>>();
+
+/**
+ * The catalogue with these links set or removed.
+ *
+ * `strong` or `partial` sets the block's link to the vector to that strength,
+ * adding it if the block had none. The result is a plain link: a
+ * `strong_needs_government` flag on the old one is dropped (the override says
+ * what the link is), and its `why` and type override carry over. `none`
+ * removes the link. Unknown block or vector ids throw: a typo must not
+ * silently leave the engine as shipped.
+ *
+ * Returns `blocks` itself when there is nothing to apply, and the same array
+ * for the same (`blocks`, `links`) pair, so the engine's per-catalogue caches
+ * keep working across a deck's repeated calls.
+ */
+export function applyLinkOverrides(
+  blocks: Block[],
+  links: readonly LinkOverride[] | undefined,
+  vectorIds?: ReadonlySet<string>
+): Block[] {
+  if (!links || links.length === 0) return blocks;
+  let byLinks = linkCache.get(blocks);
+  const hit = byLinks?.get(links);
+  if (hit) return hit;
+
+  const out = blocks.map((b) => b);
+  const index = new Map(blocks.map((b, i) => [b.id, i]));
+  for (const o of links) {
+    const i = index.get(o.blockId);
+    if (i === undefined) throw new Error(`linkOverrides: unknown block ${o.blockId}`);
+    if (vectorIds && !vectorIds.has(o.vectorId)) throw new Error(`linkOverrides: unknown vector ${o.vectorId}`);
+    const block = out[i];
+    const counters = block.counters ?? [];
+    const old = counters.find((c) => c.vector_id === o.vectorId);
+    const rest = counters.filter((c) => c.vector_id !== o.vectorId);
+    if (o.strength === "none") {
+      out[i] = { ...block, counters: rest };
+      continue;
+    }
+    const type = o.type ?? old?.type_override;
+    const link: CounterLink = {
+      vector_id: o.vectorId,
+      strength: o.strength,
+      why: old?.why ?? "Engine override (a what-if, not part of the reviewed map).",
+      ...(type ? { type_override: type } : {}),
+    };
+    out[i] = { ...block, counters: [...rest, link] };
+  }
+
+  if (!byLinks) {
+    byLinks = new WeakMap();
+    linkCache.set(blocks, byLinks);
+  }
+  byLinks.set(links, out);
+  return out;
+}
+
+// --------------------------------------------------------------------------
+// The four gap presets — a TALK TOOL, not calibration
+// --------------------------------------------------------------------------
+
+/**
+ * The four attack steps the second review (D28) found with no top-tier
+ * counter, each named by its vector. A what-if for the SL5Con deck's "how
+ * closed is this gap?" question. These are not calibration: the shipped map is
+ * the reviewed one, and a link is only changed in the data after its own
+ * sourced review (research/v2/decisions.md D28–D29).
+ */
+export type GapId = "V-NET-1X" | "V-PHYS-5" | "V-X-5" | "V-SELF";
+
+/**
+ * - `closed`: the host control counters the step strongly, as a mature
+ *   top-tier control would.
+ * - `research`: the host control helps only partially; its top-tier form is
+ *   still a research problem.
+ * - `open`: the host control does nothing on the step (its link is removed).
+ *   Other controls' partial links on the step stay: they are separate defenses
+ *   and the preset only speaks for the host.
+ */
+export type GapState = "closed" | "research" | "open";
+
+/**
+ * Which block hosts each gap, and why that one. Today's catalogue (D29) has
+ * V-NET-1X closed (NET-08 strong) and the other three at `research`.
+ */
+export const GAP_HOSTS: Readonly<Record<GapId, ReadonlyArray<{ vectorId: string; blockId: string }>>> = {
+  // Air-gap exit (getting data out of the isolated network). NET-08, the
+  // isolated-network data-transfer regime, is RAND's SL5 control written for
+  // exactly this step: every transfer across the gap goes through vetted
+  // stations and agents. B1 (D29) added it as the step's strong counter, so
+  // "closed" is the shipped map; NET-05's diodes and HW-05's enclosures only
+  // narrow the step and stay partial.
+  "V-NET-1X": [{ vectorId: "V-NET-1X", blockId: "NET-08" }],
+  // Penetration of physical hardware security, after a break-in. HW-05, the
+  // rack- and room-scale tamper enclosures, is the only control on the step
+  // and the one an intruder already inside has to defeat to touch the
+  // hardware. (HW-04's chip-level tamper protection is mapped to reading
+  // weights from hardware already in hand, V-X-2, the step after this one.)
+  "V-PHYS-5": [{ vectorId: "V-PHYS-5", blockId: "HW-05" }],
+  // Weight-scale output through the inference API. SRV-01, the hardened
+  // weight-access and serving interface, is the narrow interface that would
+  // bound what the API can return; it is research_required, which is the
+  // gap's "research" state. AI-07's output filtering only slows the step.
+  "V-X-5": [{ vectorId: "V-X-5", blockId: "SRV-01" }],
+  // The lab's own model manipulating its operators (V-SELF-7) and using covert
+  // and side channels (V-SELF-4): one gap, two steps. AI-10, AI-control
+  // protocols (trusted monitors on every agent action, audited routing), is
+  // the control aimed at a model working on the people who oversee it; AI-02,
+  // decorrelated review by independent models, is the one that can catch data
+  // hidden in outputs. Both are research_required.
+  "V-SELF": [
+    { vectorId: "V-SELF-7", blockId: "AI-10" },
+    { vectorId: "V-SELF-4", blockId: "AI-02" },
+  ],
+};
+
+const GAP_STRENGTH: Readonly<Record<GapState, LinkStrength>> = { closed: "strong", research: "partial", open: "none" };
+
+/**
+ * TALK TOOL, NOT CALIBRATION. The link overrides that put each named gap in
+ * the given state, for `EngineOverrides.linkOverrides`. Gaps not named keep
+ * the shipped map.
+ *
+ *   overrides: { linkOverrides: gapLinkOverrides({ "V-X-5": "closed", "V-SELF": "open" }) }
+ */
+export function gapLinkOverrides(states: Partial<Record<GapId, GapState>>): LinkOverride[] {
+  const out: LinkOverride[] = [];
+  for (const [gap, state] of Object.entries(states) as [GapId, GapState | undefined][]) {
+    if (!state) continue;
+    const hosts = GAP_HOSTS[gap];
+    if (!hosts) throw new Error(`gapLinkOverrides: unknown gap ${gap}`);
+    for (const h of hosts) out.push({ blockId: h.blockId, vectorId: h.vectorId, strength: GAP_STRENGTH[state] });
+  }
+  return out;
+}

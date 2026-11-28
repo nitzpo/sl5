@@ -3,13 +3,20 @@
  *
  * The range used to be spelled out as literals in ~10 places (the track's YEARS
  * array, the header slider's min/max, a `?? 2024` / `?? 2030` in every playback
- * default, the decision-window deadline), so extending it meant finding all of
- * them. `app/public/data/world-state.json` carries the canonical values;
- * `tests/engine/data-integrity.test.ts` asserts these match it, which closes the
- * drift without threading async-loaded data into module constants.
+ * default), so extending it meant finding all of them. `app/public/data/world-state.json`
+ * carries the canonical values; `tests/utils/timeline.test.ts` asserts these
+ * match it, which closes the drift without threading async-loaded data into
+ * module constants.
+ *
+ * The axis ran to 2030 until Nov 2026. It now runs to 2035 so the stories show
+ * the programmes that land after 2030 (the research-gated controls, the SL5
+ * facility) instead of stopping while they are still being built. The AI
+ * capability curve tops out in 2030 and stays flat after it (`engine/ai-curve.ts`);
+ * the catalogue's "start now" deadline stays at 2030 (`DECISION_DEADLINE_YEAR`
+ * in `utils/decision-windows.ts`).
  */
 export const TIMELINE_START = 2024;
-export const TIMELINE_END = 2030;
+export const TIMELINE_END = 2035;
 
 /** Where the app opens: the present, not the start of the axis. */
 export const TIMELINE_REFERENCE = 2026;

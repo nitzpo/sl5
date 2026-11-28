@@ -21,13 +21,16 @@ function YearControl() {
   const whole = Math.floor(Math.round(year * 12) / 12);
   const month = formatYear(year).includes(" ") ? formatYear(year).split(" ")[0] : "";
   // The strip sits under the scrubber: one bar per year, centred under the
-  // thumb's position for that year, its height the AI capability.
+  // thumb's position for that year, its height the AI capability. The width
+  // stays 150px whatever the axis (a wider control pushes the header past
+  // 1280px), so the bars narrow as years are added and keep a gap.
   const W = 150;
   const THUMB = 12;
   const H = 30;
-  const BAR = 15;
   const n = TIMELINE_YEARS.length;
-  const cx = (i: number) => THUMB / 2 + (i * (W - THUMB)) / (n - 1);
+  const STEP = (W - THUMB) / (n - 1);
+  const BAR = Math.min(15, Math.round(STEP * 0.7));
+  const cx = (i: number) => THUMB / 2 + i * STEP;
   return (
     <div className="flex items-end gap-4">
       <div>

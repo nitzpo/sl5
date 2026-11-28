@@ -4,7 +4,7 @@ import type { PersistedState } from "../store/persistence";
 import type { BlockState } from "../engine/types";
 import type { TimeLapseScript, PlaybackSpeed, PlaybackState } from "./types";
 import { useSimulationStore } from "../store/simulation";
-import { computeScriptBlockStates } from "./compute-script-state";
+import { computeScriptBlockStates, scriptAdvanceOrder } from "./compute-script-state";
 import { adjacentStop } from "./events";
 import { STORY_SCORING_MODE, storyWorld } from "./story-world";
 import { TIMELINE_START, TIMELINE_END, quantizeYear } from "../utils/timeline";
@@ -127,12 +127,7 @@ export const usePlaybackStore = create<PlaybackStore>()(
         // Budget funding follows the story's own deployment order. Blocks a
         // script explicitly starts as not_started take their slot from their
         // deployment, not from the initial-state list.
-        const scriptOrder: string[] = [
-          ...Object.keys(script.initialBlockStates ?? {}).filter(
-            (id) => script.initialBlockStates?.[id] !== "not_started"
-          ),
-          ...(script.deployments ?? []).map((d) => d.blockId),
-        ].filter((id, i, arr) => arr.indexOf(id) === i);
+        const scriptOrder = scriptAdvanceOrder(script);
 
         useSimulationStore.setState({
           year: startYear,

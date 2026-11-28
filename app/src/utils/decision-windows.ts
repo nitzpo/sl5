@@ -1,7 +1,20 @@
 import type { Block, BlockState } from "../engine/types";
-import { TIMELINE_END } from "./timeline";
 
 export type WindowUrgency = "overdue" | "urgent" | "upcoming";
+
+/**
+ * The year a long-lead defense has to be operational by for the catalogue's
+ * "start now" marks: 2030, when the threat front arrives on the default AI
+ * timeline (`model/race.ts`). It used to be the end of the time axis; when the
+ * axis grew to 2035 (Nov 2026) it stayed here, so the marks did not quietly
+ * relax by five years.
+ */
+export const DECISION_DEADLINE_YEAR = 2030;
+
+/** Per-block lead-time overrides, in months to deployed (block id → months).
+ * A what-if for the talk deck (`EngineOverrides.leadTimeMonths`): it replaces
+ * the block's schedulable estimate everywhere a schedule is built. */
+export type LeadTimeMonths = Readonly<Record<string, number>>;
 
 /**
  * Deploy-time maxima at or above this are a data convention for
@@ -11,8 +24,11 @@ export type WindowUrgency = "overdue" | "urgent" | "upcoming";
 export const NO_DEADLINE_MONTHS = 600;
 
 /** Worst-case deploy months usable for scheduling; falls back to the
- * optimistic estimate when the maximum is the open-ended sentinel. */
-export function schedulableDeployMonths(block: Block): number {
+ * optimistic estimate when the maximum is the open-ended sentinel. A
+ * `leadTimeMonths` entry for the block replaces both. */
+export function schedulableDeployMonths(block: Block, leadTimeMonths?: LeadTimeMonths): number {
+  const override = leadTimeMonths?.[block.id];
+  if (override !== undefined) return override;
   const { min, max } = block.dimensions.time_to_deploy_months;
   return max >= NO_DEADLINE_MONTHS ? min : max;
 }
@@ -58,13 +74,14 @@ const OPERATIONAL: ReadonlySet<string> = new Set(["deployed", "mature"]);
 export function effectiveDeployMonths(
   block: Block,
   allBlocks: Block[],
-  blockStates?: Record<string, BlockState | string>
+  blockStates?: Record<string, BlockState | string>,
+  leadTimeMonths?: LeadTimeMonths
 ): number {
   const byId = new Map(allBlocks.map((b) => [b.id, b]));
   const walk = (b: Block, seen: Set<string>): number => {
     if (seen.has(b.id)) return 0;
     seen.add(b.id);
-    let longest = schedulableDeployMonths(b);
+    let longest = schedulableDeployMonths(b, leadTimeMonths);
     for (const id of b.dependencies?.requires ?? []) {
       // Already operational: no work left on this branch.
       if (blockStates && OPERATIONAL.has(blockStates[id] ?? "not_started")) continue;
@@ -85,9 +102,9 @@ export function computeDecisionWindows(
   blocks: Block[],
   blockStates: Record<string, BlockState | string>,
   year: number,
-  opts?: { deadlineYear?: number; horizonYears?: number; minYear?: number }
+  opts?: { deadlineYear?: number; horizonYears?: number; minYear?: number; leadTimeMonths?: LeadTimeMonths }
 ): DecisionWindow[] {
-  const deadline = opts?.deadlineYear ?? TIMELINE_END;
+  const deadline = opts?.deadlineYear ?? DECISION_DEADLINE_YEAR;
   const horizon = opts?.horizonYears ?? 2;
   const minYear = opts?.minYear ?? -Infinity;
 
@@ -95,13 +112,18 @@ export function computeDecisionWindows(
   for (const block of blocks) {
     const state = blockStates[block.id] ?? "not_started";
     if (state !== "not_started") continue;
-    // Open-ended deploy times have no meaningful deadline to warn about.
-    if (block.dimensions.time_to_deploy_months.max >= NO_DEADLINE_MONTHS) continue;
+    // Open-ended deploy times have no meaningful deadline to warn about
+    // (unless a lead-time override gives the block a real one).
+    if (
+      opts?.leadTimeMonths?.[block.id] === undefined &&
+      block.dimensions.time_to_deploy_months.max >= NO_DEADLINE_MONTHS
+    )
+      continue;
     // Counts the `requires` chain, not just the block's own build time — a
     // block gated behind a 48-month prerequisite has to start much earlier
     // than its own duration suggests. Prerequisites already operational are
     // excluded, so the deadline reflects the work actually left.
-    const mustStartBy = deadline - effectiveDeployMonths(block, blocks, blockStates) / 12;
+    const mustStartBy = deadline - effectiveDeployMonths(block, blocks, blockStates, opts?.leadTimeMonths) / 12;
     if (mustStartBy > year + horizon || mustStartBy <= minYear) continue;
     const urgency: WindowUrgency =
       mustStartBy <= year ? "overdue" : mustStartBy <= year + 1 ? "urgent" : "upcoming";

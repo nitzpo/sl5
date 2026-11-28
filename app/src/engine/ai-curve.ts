@@ -9,6 +9,11 @@ const DEFAULT_CURVE: AiCapabilityCurve = {
     { year: 2028, capability: 0.82 },
     { year: 2029, capability: 0.93 },
     { year: 2030, capability: 1.0 },
+    // The axis runs to 2035 (utils/timeline.ts). The curve tops out in 2030 and
+    // stays there: 1.0 is the top of the instrument's scale ("AI as capable as
+    // the scale measures"), not a forecast that progress stops. Spelled out so
+    // nobody reads 2030 as where the curve ends and extrapolates past it.
+    { year: 2035, capability: 1.0 },
   ],
   optimistic_multiplier: 0.7,
   pessimistic_multiplier: 1.5,
@@ -17,6 +22,11 @@ const DEFAULT_CURVE: AiCapabilityCurve = {
 /**
  * Interpolate AI capability for a given year, adjusted by the AI timeline slider.
  * Slider: 0 = pessimistic (slower), 0.5 = default, 1 = optimistic (faster).
+ *
+ * The slider runs the same curve on a faster or slower clock, so each variant
+ * reaches the top at its own year (about 2028 optimistic, 2030 default, 2033
+ * pessimistic) and is flat from there: past the last point the capability is
+ * the last point's, never extrapolated or wrapped.
  */
 export function getAiCapability(
   year: number,

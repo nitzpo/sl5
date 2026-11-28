@@ -15,6 +15,7 @@ import { STAGES } from "./types";
 import { counterRetention } from "./breach";
 import { blockEffectiveness } from "./scoring";
 import { getAiCapability } from "./ai-curve";
+import type { EngineOverrides } from "./overrides";
 
 /**
  * The vector backbone: RAND's attack vectors, staged into approaches, against
@@ -109,6 +110,75 @@ export interface ModelOptions {
   /** Treat every operational counter as fully effective (state 1.0, no slider
    * penalties, no enablement discount) — the reference probe's "all mature". */
   idealCounters?: boolean;
+  /** What-ifs on the authored constants (see `engine/overrides.ts`). Omitted
+   * fields keep the constants above. `scorePosture` fills this from its own
+   * `overrides`. */
+  overrides?: EngineOverrides;
+}
+
+/** The authored constants as this call sees them: the defaults above, with
+ * any `opts.overrides` on top. */
+export interface EngineConstants {
+  scoreToP: Readonly<Record<number, number>>;
+  strongMultiplier: number;
+  ladder: readonly number[];
+  detectionBlocks: Readonly<Record<string, number>>;
+  detectionAiErosion: number;
+  residualFloorShare: number;
+  governmentRelief: number;
+  designTierRelief: number;
+  defenderAiShare: number;
+}
+
+const DEFAULT_CONSTANTS: EngineConstants = {
+  scoreToP: SCORE_TO_P,
+  strongMultiplier: STRONG_MULTIPLIER,
+  ladder: LADDER,
+  detectionBlocks: DETECTION_BLOCKS,
+  detectionAiErosion: DETECTION_AI_EROSION,
+  residualFloorShare: RESIDUAL_FLOOR_SHARE,
+  governmentRelief: GOVERNMENT_RELIEF,
+  designTierRelief: DESIGN_TIER_RELIEF,
+  defenderAiShare: DEFENDER_AI_SHARE,
+};
+const resolvedCache = new WeakMap<object, EngineConstants>();
+
+/**
+ * Resolve the constants for these options, memoised on the overrides object so
+ * the hot paths (one call per vector evaluation) don't rebuild it. With no
+ * overrides it is the shipped constants themselves. `opts.scoreToP` (the
+ * reference probe's table) still applies; an `overrides.scoreToP` merges over
+ * whichever table that leaves.
+ */
+export function engineConstants(opts: Pick<ModelOptions, "overrides" | "scoreToP"> = {}): EngineConstants {
+  const o = opts.overrides;
+  const probe = opts.scoreToP;
+  if (!o && !probe) return DEFAULT_CONSTANTS;
+  if (o && probe) return resolveConstants(o, probe); // only ever in a test: not cached
+  const key: object = o ?? probe!;
+  let c = resolvedCache.get(key);
+  if (!c) {
+    c = resolveConstants(o ?? {}, probe ?? SCORE_TO_P);
+    resolvedCache.set(key, c);
+  }
+  return c;
+}
+
+/** A partial table's entries that are set (an explicit `undefined` keeps the default). */
+const setEntries = (t: object) => Object.fromEntries(Object.entries(t).filter(([, v]) => v !== undefined));
+
+function resolveConstants(o: EngineOverrides, baseP: Readonly<Record<number, number>>): EngineConstants {
+  return {
+    scoreToP: o.scoreToP ? { ...baseP, ...setEntries(o.scoreToP) } : baseP,
+    strongMultiplier: o.strongMultiplier ?? STRONG_MULTIPLIER,
+    ladder: o.ladder ?? LADDER,
+    detectionBlocks: o.detectionBlocks ? { ...DETECTION_BLOCKS, ...setEntries(o.detectionBlocks) } : DETECTION_BLOCKS,
+    detectionAiErosion: o.detectionAiErosion ?? DETECTION_AI_EROSION,
+    residualFloorShare: o.residualFloorShare ?? RESIDUAL_FLOOR_SHARE,
+    governmentRelief: o.governmentRelief ?? GOVERNMENT_RELIEF,
+    designTierRelief: o.designTierRelief ?? DESIGN_TIER_RELIEF,
+    defenderAiShare: o.defenderAiShare ?? DEFENDER_AI_SHARE,
+  };
 }
 
 // --------------------------------------------------------------------------
@@ -193,10 +263,11 @@ export function erosionTier(
   c: Pick<CounterInForce, "designTier" | "defenderAi">,
   tier: number,
   aiUplift = 0,
-  opts: Pick<ModelOptions, "designTierRelief" | "defenderAi"> = {}
+  opts: Pick<ModelOptions, "designTierRelief" | "defenderAi" | "overrides"> = {}
 ): number {
-  const relief = opts.designTierRelief === false ? 0 : DESIGN_TIER_RELIEF * Math.max(0, (c.designTier ?? 1) - 1);
-  const won = opts.defenderAi !== false && c.defenderAi ? DEFENDER_AI_SHARE * Math.max(0, aiUplift) : 0;
+  const k = engineConstants(opts);
+  const relief = opts.designTierRelief === false ? 0 : k.designTierRelief * Math.max(0, (c.designTier ?? 1) - 1);
+  const won = opts.defenderAi !== false && c.defenderAi ? k.defenderAiShare * Math.max(0, aiUplift) : 0;
   return Math.max(1, tier - relief) - won;
 }
 
@@ -244,8 +315,9 @@ export function stackCounters(
   tier: number,
   erosion = true,
   aiUplift = 0,
-  opts: Pick<ModelOptions, "designTierRelief" | "defenderAi"> = {}
+  opts: Pick<ModelOptions, "designTierRelief" | "defenderAi" | "overrides"> = {}
 ): { multiplier: number; applied: AppliedCounter[] } {
+  const { strongMultiplier, ladder: rungs } = engineConstants(opts);
   const reach = (c: CounterInForce) =>
     (erosion ? counterRetention(c.type, erosionTier(c, tier, aiUplift, opts)) : 1) * c.effectiveness;
   const byReach = (a: CounterInForce, b: CounterInForce) =>
@@ -256,7 +328,7 @@ export function stackCounters(
     const sorted = [...cs].sort(byReach);
     let m = 1;
     const applied: AppliedCounter[] = sorted.map((c, i) => {
-      const rung = i < LADDER.length ? LADDER[i] : null;
+      const rung = i < rungs.length ? rungs[i] : null;
       const f = rung === null ? 1 : 1 - (1 - rung) * reach(c);
       m *= f;
       return { blockId: c.blockId, strength: c.strength, type: c.type, rung, multiplier: f };
@@ -270,13 +342,13 @@ export function stackCounters(
     // A government-dependent strong link takes the strong rung only in the
     // share a national-security partnership puts in force; at none it is just
     // a partial (the ladder assignment, above, already counts it in full).
-    const f = 1 - (1 - STRONG_MULTIPLIER) * reach(c) * (c.strongShare ?? 1);
+    const f = 1 - (1 - strongMultiplier) * reach(c) * (c.strongShare ?? 1);
     const rest = ladder(counters.filter((x) => x !== c));
     const m = f * rest.multiplier;
     if (m < best.multiplier - 1e-15) {
       best = {
         multiplier: m,
-        applied: [{ blockId: c.blockId, strength: c.strength, type: c.type, rung: STRONG_MULTIPLIER, multiplier: f }, ...rest.applied],
+        applied: [{ blockId: c.blockId, strength: c.strength, type: c.type, rung: strongMultiplier, multiplier: f }, ...rest.applied],
       };
     }
   }
@@ -358,8 +430,9 @@ export function aiUpliftOf(vector: AttackVector, tier: number, effective: number
 }
 
 export function evaluateVector(ctx: EvalContext, vector: AttackVector, tier: number): VectorEval {
+  const k = engineConstants(ctx.opts);
   const t = effectiveTier(vector, tier, ctx.aiCap);
-  const baseP = baseFeasibility(vector, t, ctx.opts.scoreToP);
+  const baseP = baseFeasibility(vector, t, k.scoreToP);
   const { multiplier, applied } = stackCounters(
     ctx.counters.get(vector.id) ?? [],
     t,
@@ -367,7 +440,7 @@ export function evaluateVector(ctx: EvalContext, vector: AttackVector, tier: num
     aiUpliftOf(vector, tier, t),
     ctx.opts
   );
-  const governmentRelief = vector.needs_government ? 1 - GOVERNMENT_RELIEF * ctx.sliders.gov_cooperation : 1;
+  const governmentRelief = vector.needs_government ? 1 - k.governmentRelief * ctx.sliders.gov_cooperation : 1;
   return {
     vectorId: vector.id,
     tier: t,
@@ -534,9 +607,10 @@ export function detectionQ(
   opts: ModelOptions = {}
 ): number {
   if (opts.detection === false) return 0;
+  const k = engineConstants(opts);
   let q = 0;
   for (const block of blocks) {
-    const weight = DETECTION_BLOCKS[block.id];
+    const weight = k.detectionBlocks[block.id];
     if (!weight) continue;
     const state = states[block.id] ?? "not_started";
     const e = opts.idealCounters
@@ -544,8 +618,8 @@ export function detectionQ(
         ? 1
         : 0
       : blockEffectiveness(block, state, year, sliders, { aiErosion: false, blockStates: states });
-    const won = opts.defenderAi !== false && block.defender_ai ? DEFENDER_AI_SHARE : 0;
-    q += weight * e * (1 - DETECTION_AI_EROSION * (1 - won) * aiCap);
+    const won = opts.defenderAi !== false && block.defender_ai ? k.defenderAiShare : 0;
+    q += weight * e * (1 - k.detectionAiErosion * (1 - won) * aiCap);
   }
   return q;
 }
@@ -612,7 +686,7 @@ export function evaluateTier(
     q
   );
   const undefended = campaignSuccess(undefendedPs, 0);
-  const floor = ctx.opts.residualFloor === false ? 0 : RESIDUAL_FLOOR_SHARE * undefended;
+  const floor = ctx.opts.residualFloor === false ? 0 : engineConstants(ctx.opts).residualFloorShare * undefended;
   return { tier, approaches, campaignRaw, undefended, floor, p: Math.max(campaignRaw, floor), q };
 }
 

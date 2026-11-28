@@ -306,12 +306,30 @@ async function interact() {
 }
 
 /** A 1-minute story plays with the new verdict, ends with a takeaway, and
- * stopping it restores the reader's posture. */
+ * stopping it restores the reader's posture. Stories run to the end of the
+ * axis (2035); the transport steps back to 2030 to check the 2030 picture too. */
 async function story() {
   console.log("\n[story] scenario playback");
   const page = await newPage();
   await openApp(page);
   const yearBefore = await page.locator("header").getByLabel(/^Year \d/).first().innerText();
+  const track = page.locator('[data-testid="playback-bar"] [role="slider"]');
+  const level = async () => (await page.locator('[data-testid="sl-level"]').innerText()).replace(/\s+/g, "");
+  const toEnd = async () => {
+    const b = await track.boundingBox();
+    await page.mouse.click(b.x + b.width - 1, b.y + b.height / 2);
+    await page.waitForTimeout(600);
+  };
+  /** Step back beat by beat (the transport's ◀◀, via the keyboard) to `year`. */
+  const backTo = async (year) => {
+    await track.focus();
+    for (let i = 0; i < 12 && (await track.getAttribute("aria-valuetext")) !== String(year); i++) {
+      await page.keyboard.press("ArrowLeft");
+      await page.waitForTimeout(150);
+    }
+    await page.waitForTimeout(450);
+    return (await track.getAttribute("aria-valuetext")) === String(year);
+  };
   await page.getByRole("button", { name: /Scenarios/ }).click();
   await page.getByRole("menuitem", { name: /Proactive Program/ }).click();
   await page.locator('[data-testid="playback-bar"]').waitFor({ timeout: 5000 });
@@ -319,28 +337,29 @@ async function story() {
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${OUT}/story-playing.png` });
   await page.getByRole("button", { name: "Pause" }).click();
-  const track = page.locator('[data-testid="playback-bar"] [role="slider"]');
-  const box = await track.boundingBox();
-  await page.mouse.click(box.x + box.width - 1, box.y + box.height / 2);
-  await page.waitForTimeout(600);
+  await toEnd();
+  const end = await track.getAttribute("aria-valuetext");
   const caption = await page.locator('[data-testid="story-caption"]').innerText();
+  check("the story runs to 2035", end === "2035", end);
   check("the end shows a takeaway with the level", /SL\d/.test(caption) && /Replay/.test(caption), caption.split("\n").slice(1, 2).join(" "));
-  const sl = await page.locator('[data-testid="sl-level"]').innerText();
-  check("Proactive Program ends 2030 at SL3, most of the way to SL4", sl.replace(/\s+/g, "") === "SL3", sl);
+  const sl = await level();
+  check("Proactive Program ends 2035 at SL4, once the research-gated controls are in", sl === "SL4", sl);
   await page.screenshot({ path: `${OUT}/story-end.png` });
+  const at2030 = await backTo(2030);
+  const sl2030 = await level();
+  check("…and is SL3 in 2030, most of the way to SL4", at2030 && sl2030 === "SL3", `${await track.getAttribute("aria-valuetext")}: ${sl2030}`);
   // The Crash Program (everything from 2024, government help) gets furthest:
-  // SL4, close to SL5 (D28). Switching stories mid-playback must work too.
+  // SL4, close to SL5, from 2029.5 to the end (D28). Switching stories
+  // mid-playback must work too.
   await page.getByRole("button", { name: /Scenarios/ }).click();
   await page.getByRole("menuitem", { name: /Crash Program/ }).click();
   await page.getByRole("button", { name: "Pause" }).click();
-  {
-    const t = page.locator('[data-testid="playback-bar"] [role="slider"]');
-    const b = await t.boundingBox();
-    await page.mouse.click(b.x + b.width - 1, b.y + b.height / 2);
-  }
-  await page.waitForTimeout(600);
-  const crashSl = await page.locator('[data-testid="sl-level"]').innerText();
-  check("Crash Program ends 2030 at SL4, close to SL5", crashSl.replace(/\s+/g, "") === "SL4", crashSl);
+  await toEnd();
+  const crashSl = await level();
+  check("Crash Program ends 2035 at SL4, close to SL5", crashSl === "SL4", crashSl);
+  const crashAt2030 = await backTo(2030);
+  const crash2030 = await level();
+  check("…and is already SL4 in 2030", crashAt2030 && crash2030 === "SL4", `${await track.getAttribute("aria-valuetext")}: ${crash2030}`);
   await page.getByRole("button", { name: /Stop the story/ }).click();
   await page.locator('[data-testid="playback-bar"]').waitFor({ state: "detached", timeout: 3000 });
   const yearAfter = await page.locator("header").getByLabel(/^Year \d/).first().innerText();

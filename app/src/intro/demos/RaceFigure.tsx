@@ -4,6 +4,7 @@ import { useThreatData, type ThreatData } from "../data";
 import { scoreScene, threatFrontYear } from "../engine-views";
 import { monthRange, monthYear } from "../format";
 import { BlockGlyph, DataPending, Segmented } from "../slides/parts";
+import { TIMELINE_END } from "../../utils/timeline";
 
 // Slide 12: long-lead defenses, started in a chosen year, against the threat
 // front: the year the engine's AI curve lets an attacker work like the next
@@ -11,9 +12,12 @@ import { BlockGlyph, DataPending, Segmented } from "../slides/parts";
 // alone, scored year by year.
 
 const FROM = 2026;
-const TO = 2034;
+/** To the end of the app's time axis (2035). */
+const TO = TIMELINE_END;
 const x = (year: number) => `${((Math.min(TO, Math.max(FROM, year)) - FROM) / (TO - FROM)) * 100}%`;
-const AXIS = [2026, 2028, 2030, 2032, 2034];
+/** Every third year, so the last label sits on the axis end. */
+const AXIS = Array.from({ length: Math.floor((TO - FROM) / 3) + 1 }, (_, i) => FROM + 3 * i);
+const LEFT_ALONE_YEARS = Array.from({ length: TO - FROM + 1 }, (_, i) => FROM + i);
 const PACE = { slower: 0, expected: 0.5, faster: 1 } as const;
 type Pace = keyof typeof PACE;
 
@@ -36,7 +40,7 @@ function Demo({ data }: { data: ThreatData }) {
   const blocks = RACE_BLOCKS.map((id) => data.blocks.find((b) => b.id === id)).filter((b) => b !== undefined);
   const leftAlone = useMemo(
     () =>
-      [2026, 2027, 2028, 2029, 2030].map((year) => {
+      LEFT_ALONE_YEARS.map((year) => {
         const s = scoreScene(data, { posture: "typical-lab", year, aiTimeline: PACE[pace] });
         return { year, level: s.sl.level };
       }),
@@ -152,7 +156,7 @@ function Demo({ data }: { data: ThreatData }) {
             ? `Doing nothing is a decline: AI lifts the attackers past today's defenses by ${firstDrop.year}.`
             : leftAlone[0].level === 0
               ? "At this pace, today's typical lab doesn't hold even OC1."
-              : "At this pace, today's typical lab holds its level through 2030."}
+              : `At this pace, today's typical lab holds its level through ${TO}.`}
         </p>
       </div>
 

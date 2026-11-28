@@ -21,6 +21,10 @@ export const SCRIPTS: TimeLapseScript[] = [
     // of the way to SL4 in 2030 — OC4 still contested through the served model —
     // because the facility and the research-gated controls are still being built.
     // The user's target: "SL4 by 2030 ... probably not 100%, maybe 80–90%".
+    // Past 2030 (the axis runs to 2035): the facility lands in 2031 and the
+    // research-gated controls started in 2026.5 are in by mid-2032, which makes
+    // it SL4, only just (OC4 at about 0.19 against the 0.2 bar); it holds that to
+    // 2035, with OC5 still contested through an armed break-in on the hardware.
     sliderOverrides: { budget_millions: 4000, org_transformation: 0.5, vendor_cooperation: 0.6, gov_cooperation: 0.5, risk_tolerance: 0.65 },
     deployments: [
       // 2024 — the SL3–SL4 groundwork and every cheap quick win.
@@ -86,6 +90,7 @@ export const SCRIPTS: TimeLapseScript[] = [
       { atYear: 2028, message: "The hardware root of trust lands and unlocks the weight keys, and the inference-channel defenses are in: SL3, OC3 now usually fails — only just.", highlight: { type: "block", id: "KEY-01" } },
       { atYear: 2029, message: "The curve flattens: AI lifts state actors on the served model about as fast as defenses land.", highlight: { type: "block", id: "SRV-01" } },
       { atYear: 2030, message: "$3.9B, 49 programmes: SL3, most of the way to SL4. OC4 is still contested, through the served model, and the facility and the research-gated controls are still being built.", highlight: { type: "block", id: "SRV-01" } },
+      { atYear: 2032.5, message: "The facility is up, and the controls that needed research, started in 2026, are in at last: SL4, only just. OC5 is still contested, through an armed break-in that gets to the hardware.", highlight: { type: "block", id: "SRV-01" } },
     ],
   },
   {
@@ -118,6 +123,11 @@ export const SCRIPTS: TimeLapseScript[] = [
     // The schedule is staged so every half-year step holds the line against
     // OC4 (asserted by scripts.test.ts): SRV-01 starts in 2024.5 so its
     // completion lands in a step where nothing else would.
+    //
+    // Past 2030: every programme has matured by 2031 and it stays SL4, only
+    // just, to 2035 (about 4.84). What limits it then is OC5 by armed break-in
+    // and penetration of the hardware security, a step with only a partial
+    // counter in the catalogue.
     sliderOverrides: { budget_millions: 4000, org_transformation: 0.9, vendor_cooperation: 0.8, gov_cooperation: 0.9, risk_tolerance: 0.65 },
     deployments: [
       // 2024 — the long-lead foundations plus every cheap quick win.
@@ -186,6 +196,7 @@ export const SCRIPTS: TimeLapseScript[] = [
       { atYear: 2028, message: "The hardware root of trust lands and unlocks the weight keys: stolen disks and stray copies now yield ciphertext. Still SL3: OC4 is still contested, through the served model.", highlight: { type: "block", id: "KEY-01" } },
       { atYear: 2029.5, message: "The hardened serving interface lands, the first research-gated control to finish: SL4, only just.", highlight: { type: "block", id: "SRV-01" } },
       { atYear: 2030, message: "$3.9B, everything from 2024, government help: SL4, close to SL5, and no further. A few attack steps still have no top-tier counter in the catalogue.", highlight: { type: "block", id: "HW-04" } },
+      { atYear: 2031, message: "Every programme has landed and matured. It stays SL4, only just: OC5 is still contested, through an armed break-in that gets to the hardware, a step nothing in the catalogue counters strongly.", highlight: { type: "block", id: "HW-05" } },
     ],
   },
   {
@@ -258,6 +269,7 @@ export const SCRIPTS: TimeLapseScript[] = [
       { atYear: 2027, message: "Insider incident. Personnel controls start, but AI capability is already strong: SL1, and OC2 is still contested" },
       { atYear: 2028.5, message: "AI-specific controls started too late — won't mature before 2030", highlight: { type: "block", id: "AI-01" } },
       { atYear: 2030, message: "Everything it bought has landed at last: SL2, close to the next level, and OC3 is still contested — a step behind all the way." },
+      { atYear: 2032.5, message: "The AI-insider controls it started in 2028 are finally deployed. They change little: still SL2, and OC3 is still contested.", highlight: { type: "block", id: "AI-01" } },
     ],
   },
   {
@@ -303,6 +315,7 @@ export const SCRIPTS: TimeLapseScript[] = [
       { atYear: 2027, message: "No air gap, no physical perimeter, no hardware encryption — every structural control is unaffordable.", highlight: { type: "chain", id: "zero-day-cascade" } },
       { atYear: 2028.5, message: "Hardware supply chain unprotected — the Poisoned Chip is wide open", highlight: { type: "chain", id: "poisoned-chip" } },
       { atYear: 2030, message: "SL1 by 2030: OC2 is still contested, and every year AI lifts the attackers past what $200M bought." },
+      { atYear: 2032, message: "After 2030 the model's AI curve is at the top of its scale and nothing more is bought, so the picture stops moving: still SL1, and OC2 is still contested." },
     ],
   },
   {
@@ -318,6 +331,7 @@ export const SCRIPTS: TimeLapseScript[] = [
       { atYear: 2027, message: "AI capability strong — today's probabilistic defenses are eroding, and OC2 gets through again", highlight: { type: "chain", id: "patient-distillation" } },
       { atYear: 2028.5, message: "AI capability very strong — OC3 attackers get through on several approaches" },
       { atYear: 2030, message: "Full AI capability, nothing added: SL1, and OC2 is still contested. A real decline, not a collapse." },
+      { atYear: 2032, message: "After 2030 the model's AI curve is at the top of its scale, so with nothing added the picture stops moving: still SL1, and OC2 is still contested." },
     ],
   },
   {

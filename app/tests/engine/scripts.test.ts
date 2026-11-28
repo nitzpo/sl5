@@ -232,8 +232,9 @@ describe("time-lapse scripts", () => {
   it("land the Crash Program at SL4 by 2030, close to SL5 and no further", () => {
     // "Proactive plus": every programme from 2024 with national-security help.
     // It reaches SL4 only once the hardened serving interface lands (2029.5) and
-    // ends close to SL5. Today's catalogue cannot close four attack steps at the
-    // top tier (D28), so SL5 is out of reach even here.
+    // ends close to SL5. A few attack steps have no top-tier counter (D28; the B1
+    // gap review closed only the air-gap exit, with NET-08, which this plan does
+    // not build), so SL5 is out of reach even here.
     const script = SCRIPTS.find((s) => s.id === "crash-program")!;
     expect(scriptSliders(script).budget_millions, "crash must calibrate at its own budget").toBe(4000);
     const r = storyAt("crash-program", 2030);

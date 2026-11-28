@@ -83,7 +83,7 @@
     "vectors": [
       "V-ML-2",
       "V-SUP-1",
-      "V-NET-1"
+      "V-NET-1X"
     ],
     "narrative": {
       "brief": "Compromised hardware enters supply chain undetected, exfiltrates weights via covert channel.",
@@ -115,7 +115,7 @@
         "phase": "Exfiltration",
         "description": "The covert channel leaks weight data as emanations to a receiver outside the facility.",
         "vector_ids": [
-          "V-NET-1"
+          "V-NET-1X"
         ],
         "block_gap_used": "PHY-02"
       }
@@ -134,7 +134,7 @@
         "how_it_stops": "Incoming X-ray and visual inspection against a golden reference reveals the extra logic."
       }
     ],
-    "fit_note": "HW-04 is a misfit stopper: chip tamper protection detects physical attack in operation, not fab-time implants. The covert RF exfiltration is V-NET-1, so shielding (PHY-02, HW-05) carries it."
+    "fit_note": "HW-04 is a misfit stopper: chip tamper protection detects physical attack in operation, not fab-time implants. The covert RF exfiltration is V-NET-1X (the exit form of V-NET-1), so shielding (PHY-02, HW-05) carries it. The transfer regime (NET-08) counters the same vector but is not a stopper for this story: it budgets media crossings, and this implant transmits without any, so PHY-02 and HW-05 are the stoppers."
   },
   {
     "id": "alignment-researcher",

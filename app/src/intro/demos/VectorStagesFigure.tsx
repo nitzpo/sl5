@@ -67,7 +67,10 @@ export function VectorStagesFigure() {
 
   const columns = useMemo(() => {
     if (state.status !== "ready") return null;
-    const shown = state.data.model.vectors.filter((v) => v.source !== "authored");
+    // RAND's vectors as RAND scores them: one record each. The exit form of
+    // air-gap bridging (V-NET-1X, `split_from` V-NET-1) is the engine's split
+    // of one RAND vector, not a second one, so it is left out here.
+    const shown = state.data.model.vectors.filter((v) => v.source !== "authored" && !v.split_from);
     return STAGES.map((stage: Stage) => {
       const vs = shown.filter((v) => v.stage === stage);
       const groups: { category: string; vectors: AttackVector[] }[] = [];

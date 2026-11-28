@@ -1,9 +1,9 @@
 // The introduction's demos ask the engine questions through engine-views.ts.
 // These run those helpers on the shipped data and pin the claims the slides
 // make in prose: every defense stops at SL4 in today's world, and SL5 needs a
-// favourable world and the research-required defenses too; weak
-// counters don't add up to a strong one; the threat front moves with the AI
-// pace; doing nothing is a decline.
+// favourable world (the model kept off the public API), and even then only
+// just; weak counters don't add up to a strong one; the threat front moves
+// with the AI pace; doing nothing is a decline.
 
 import { describe, it, expect } from "vitest";
 import { SL_BAR_PRESETS } from "../../src/engine/threat-sl";
@@ -81,10 +81,10 @@ describe("the security level demo", () => {
     expect(bars.length).toBe(3);
   });
 
-  it("...and not even there without the research-required defenses, which can't be built yet", () => {
-    for (const world of worlds) {
-      expect(scoreScene(data, { posture: "every-defense", world, research: false }).sl.level).toBeLessThan(5);
-    }
+  it("...and without the research-required defenses, below SL5 today and only at the edge of it in the favourable world", () => {
+    expect(scoreScene(data, { posture: "every-defense", world: "as-today", research: false }).sl.level).toBeLessThan(5);
+    // On the bar (B1 gap review, Nov 2026): never asserted either side of SL5.
+    expect(scoreScene(data, { posture: "every-defense", world: "favourable", research: false }).sl.value).toBeGreaterThanOrEqual(4.9);
   });
 
   it("a stricter bar never raises the level", () => {

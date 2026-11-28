@@ -67,7 +67,7 @@ Flows — pass one, or `all`:
 
 | flow | what it asserts |
 |---|---|
-| `smoke` | app loads past the first-run modal; every block of the catalogue renders once (counted from `public/data`: 56 today); the rail states a level and band words; a path is drawn; **no `%` anywhere on screen** (text, titles, aria labels; quoted research prose excepted); **nothing under 12px**; no console errors |
+| `smoke` | app loads past the first-run modal; every block of the catalogue renders once (counted from `public/data`: 58 today); the rail states a level and band words; a path is drawn; **no `%` anywhere on screen** (text, titles, aria labels; quoted research prose excepted); **nothing under 12px**; no console errors |
 | `views` | Stage matrix, Clusters, Approaches and Race each mount and lay out (tile/hex/lane/bar counts); nothing under 12px on the race |
 | `interact` | click advances a block, right-click steps it back; Shift-click opens the block drawer, Escape closes it; the Parameters drawer has the scoring method, strictness, propensity, serving, government; switching the scoring method to control coverage and back flips the rail |
 | `story` | Scenarios ▾ → Proactive Program plays with the transport and a caption in the rail; the end shows a takeaway; Proactive ends 2030 at SL3 (most of the way to SL4) and the Crash Program at SL4; stopping restores the reader's year |
@@ -150,7 +150,7 @@ pin `paths` while they play.
 
 ```bash
 npm run lint      # eslint — clean
-npm test          # vitest — 32 files, 436 tests
+npm test          # vitest — 32 files, 437 tests
 npm run build     # tsc -b && vite build → dist/ (two pages)
 ```
 

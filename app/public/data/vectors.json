@@ -477,7 +477,7 @@
     "id": "V-NET-1",
     "category": "nontrivial_access",
     "category_name": "Nontrivial Access to Data or Networks",
-    "name": "Digital access to air-gapped networks",
+    "name": "Digital access to air-gapped networks (getting in)",
     "source": "rand",
     "rand_feasibility": {
       "oc1": 1,
@@ -487,18 +487,47 @@
       "oc5": 4
     },
     "rapidly_changing": false,
-    "description": "Reaching and exfiltrating from isolated networks via removable media, covert channels, manipulated insiders or induced emergency connections.",
+    "description": "Penetrating an isolated network: on removable media carried in, through a manipulated insider, or over an induced or unplanned network link.",
     "source_ref": 1248,
     "appendix_a_ref": 3722,
     "stage": "entry",
     "stages_skipped": [],
     "headline": true,
-    "stage_note": "Also an exfil candidate: RAND's vector covers both penetrating and exfiltrating isolated networks.",
+    "stage_note": "Entry form: penetrating the isolated network. RAND scores one vector for both directions ('Penetrating and exfiltrating', rand_full.txt L3723); the exit form is V-NET-1X, with the same score. Split in the Nov 2026 gap review so that a control that works in one direction only is credited only in that direction.",
     "assumes_defense": [
       "NET-01"
     ],
     "ai_shift": 0.5,
     "ai_shift_basis": "Bridging an air gap is mostly engineering and human access; modest lift."
+  },
+  {
+    "id": "V-NET-1X",
+    "category": "nontrivial_access",
+    "category_name": "Nontrivial Access to Data or Networks",
+    "name": "Digital access to air-gapped networks (getting data out)",
+    "source": "rand",
+    "rand_feasibility": {
+      "oc1": 1,
+      "oc2": 1,
+      "oc3": 2,
+      "oc4": 2,
+      "oc5": 4
+    },
+    "rapidly_changing": false,
+    "description": "Getting data out of an isolated network once inside it: on removable media, through covert channels, through a manipulated insider or over an induced emergency connection.",
+    "source_ref": 1248,
+    "appendix_a_ref": 3722,
+    "stage": "exfil",
+    "stages_skipped": [],
+    "headline": true,
+    "stage_note": "Exit form of V-NET-1, with the same RAND score. RAND scores one vector for both penetrating and exfiltrating isolated networks; it is split so that a control that works in one direction only, such as a budget on what leaves, is credited only in that direction.",
+    "assumes_defense": [
+      "NET-01"
+    ],
+    "ai_shift": 0.5,
+    "ai_shift_basis": "Bridging an air gap is mostly engineering and human access; modest lift.",
+    "split_from": "V-NET-1",
+    "transcription_note": "Split from V-NET-1 (Nov 2026 gap review). RAND: 'Nontrivial access can be used both to penetrate a sensitive system and to exfiltrate information collected' (rand_full.txt L3720-3721); the vector text covers 'penetrating and exfiltrating information' (L3723). Both forms carry RAND's 1/1/2/2/4, source_ref and appendix ref, and must stay identical in those (tests/engine/data-integrity.test.ts)."
   },
   {
     "id": "V-NET-2",
@@ -673,7 +702,7 @@
     "transcription_note": "One of nine vectors scored 1 at OC1-OC3 and >1 above. RAND's text (L1609) says eight; an independent check against the rand.org PDF confirms nine, so RAND's 'eight' is a slip in its prose (likely omitting military takeover). Scores stand as transcribed.",
     "ai_shift": 0.25,
     "ai_shift_basis": "Hardware probing is lab work; modest help with analysis.",
-    "residual_note": "RAND scored hardware penetration with tamper protection already in place (Box 5.1 uses this vector as its example), so its 1/1/1/2/3 already assume HSM-class protection; HW-04 is assumed, not a counter. (The Nov 2026 recalibration had made HW-04 a counter; the second review, D28, reverted it: RAND's SL5 text says FIPS 140-3 Level 4 'may not be a sufficient requirement'.)"
+    "residual_note": "RAND scored hardware penetration with tamper protection already in place (Box 5.1 uses this vector as its example), so its 1/1/1/2/3 already assume HSM-class protection; HW-04 is assumed, not a counter. (The Nov 2026 recalibration had made HW-04 a counter; the second review, D28, reverted it: RAND's SL5 text says FIPS 140-3 Level 4 'may not be a sufficient requirement'.) Nov 2026 gap review: no counter is added. Every SL5 measure the sources name is this assumed defense or a better grade of it: FIPS 140-3 Level 4 plus specialized guidance from national security agencies (rand_full.txt L5276-5277; sl5_novel.txt L1286-1318). The weakness is not a seized set: HSMs zeroise on tamper and give an attacker few tries. It is that an OC5 actor can develop the attack at leisure on commercially bought units of the same model, then use it once. Government-specified, non-commercial anti-tamper would close that purchase route, but no such specification exists yet, so at most it would be a government-dependent, research-grade partial."
   },
   {
     "id": "V-PHYS-6",
@@ -1145,7 +1174,8 @@
     ],
     "stage": "reach",
     "stages_skipped": [],
-    "headline": true
+    "headline": true,
+    "stage_note": "No sourced control is a standing barrier here. The SL5 Standard has no misaligned-AI mitigations yet (sl5_standard.txt L180-184). The Novel Recommendations' AI-control, review and approval measures all end at a human who is treated as trusted (sl5_novel.txt L896-898, L2082-2084, L2118-2119), and that human is the person this step persuades."
   },
   {
     "id": "V-X-1",
@@ -1255,6 +1285,7 @@
     "source_ref": null,
     "stage": "exfil",
     "stages_skipped": [],
-    "headline": true
+    "headline": true,
+    "stage_note": "No sourced control is a standing barrier here for a production API. RAND calls serving production models at SL5 an R&D gap (rand_full.txt L2626-2628) and exempts production use from its volume limits (L2623). The SL5 Standard's bandwidth cap assumes outputs are much smaller than the model (sl5_standard.txt L1279-1281). The SL5 Task Force recommends serving a weaker model at SL4 (sl5_novel.txt L792-794), which the 'model served externally' toggle represents. The ML-HSM's per-query limit is credited once, at V-ML-4 (SRV-01); crediting it here too would count one property at two stages of one path."
   }
 ]

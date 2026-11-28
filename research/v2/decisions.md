@@ -312,7 +312,8 @@ Full record with images: [`visual-directions.md`](visual-directions.md).
 | Research docs | `504535e` | This folder (D26) |
 | Recalibration | `bbc2c18` | SL5 reachable with the catalogue, research-required flags, evidence-based baseline, defender AI (D23, D24) |
 | Proactive split | `cf6ff16` | Realistic Proactive; the old schedule becomes the Crash Program (D27) |
-| Second review | see git log | The 31 map changes reviewed independently and applied; SL5 out of reach of today's catalogue (D28) |
+| Second review | `9d027aa` | The 31 map changes reviewed independently and applied; SL5 out of reach of today's catalogue (D28) |
+| Gap review | see git log | NET-08, the V-NET-1 split, PHY-09, the KEY-01/HW-04 double count (D29) |
 
 The independent code review of `ffde5b6..8e0037f` found two medium bugs, both fixed with tests:
 1. a story played over a shared link could overwrite the reader's saved posture;
@@ -478,4 +479,39 @@ These came out of D23 and D24, and are waiting for the user:
   - Where a research control is meant to close a gap, credit it for the mechanism it actually provides, assuming its research succeeds.
   - Have the result reviewed by a second agent, and get the user's approval before numbers change.
 - **Status:** active. B1 pending.
+
+### D29. Close what the sources close: the gap review
+
+- **User**, on the five questions from the gap review:
+  1. NET-08: "this sounds very strong, but not necessarily plausible. yes maybe we want to include it. in theory, we don't need all controls for achieving a slX level, as they may overlap. No? anyway let's add it".
+  2. PHY-09: "yes".
+  3. A guard-post round: "OK".
+  4. The double count: "Probably need to fix it. It's OK if SL5 is not reached by exactly 2030... sl5 is hard.... did you try hard to align everything to 2030? that's not good."
+  5. Didn't follow the test-target question. The agent explained it and decided it.
+- **Process:**
+  - An author agent mapped RAND SL5, the SL5 Standard and the Novel Recommendations onto the four gaps.
+  - A second agent reviewed the mapping.
+  - A third agent implemented the result, which the main session checked.
+  - Files: `gap-review-2026-11/` (proposals, review, applier).
+- **Findings:**
+  - Only the air-gap exit has a sourced measure missing from the catalogue (NET-08).
+  - Hardware penetration, weight-scale API output and the own model's manipulation and covert channels have no measure that closes them at OC5, by the sources' own account: RAND calls serving at SL5 R&D, the Task Force's answer is not to serve the covered model, and every AI-control measure ends at a trusted human.
+  - The reviewer added two things: RAND's manned guarding was missing (now drafted as PHY-10), and KEY-01 and HW-04 were credited twice on the armed break-in path.
+- **Applied:** see `scoring-model.md` Part 12, "The gap review". NET-08 is marked operationally demanding (lowest organisational readiness), after the user's plausibility point.
+- **Result** (default world, served):
+  - Baseline 2.31 → 1.60.
+  - Proactive 2.70 → 3.76.
+  - Crash 2.85 → 4.78.
+  - Full catalogue 4.76 → 3.96.
+  - Favourable world, not served: full catalogue SL5 (OC5 0.18); without the research controls, at the edge (0.19–0.20).
+- **Tests no longer assert SL5 either way on that knife edge** (it flips on ±0.01). They assert:
+  - below SL5 when served, without the research controls;
+  - below SL5 in the default world, without them;
+  - SL ≥ 4.9 when favourable and not served.
+- **On 2030:**
+  - The user objected to aligning results to 2030.
+  - Earlier alignment came from two places: D24's link tuning (reverted in D28) and D27's Proactive schedule, which was matched to the user's "SL4 by 2030".
+  - The 2030 anchors are built in from v1: the timeline end, and AI reaching full capability in 2030 at the default pace.
+  - The user then approved extending the timeline past 2030, and said the simulator exists "to try to figure out what the real timing is". Their intuitions are inputs to test, not targets.
+- **Status:** active. PHY-10 (manned guard posts) awaits review and approval.
 

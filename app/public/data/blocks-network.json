@@ -83,7 +83,7 @@
           "PER-08"
         ],
         "standalone_share": 0.55,
-        "why": "An air gap is only as good as how data crosses it. With no diode, transfers happen on hand-carried drives; with no bandwidth cap, one breach exfiltrates the weights at line rate; with remote management still live, the BMC is a route in that bypasses the perimeter entirely."
+        "why": "An air gap is only as good as how data crosses it. With no diode, inbound data has no controlled, one-way path, so crossings get improvised; with no bandwidth cap, one breach exfiltrates the weights at line rate; with remote management still live, the BMC is a route in that bypasses the perimeter entirely. Media carried across the gap are governed by the transfer regime (NET-08), which builds on this block."
       }
     },
     "defense_in_depth": {
@@ -756,6 +756,12 @@
         "note": "Second review (Nov 2026, D28): revert, strong → partial. RAND's vector bridges air gaps through USB media, manipulated insiders and induced emergency links, and cites about 300 unintended communication events a year on classified networks; a diode touches none of those paths."
       },
       {
+        "vector_id": "V-NET-1X",
+        "strength": "partial",
+        "why": "The only sanctioned crossing is a one-way, content-inspected diode: nothing can be pushed out across it, and what comes in is filtered.",
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. RAND's vector bridges air gaps through USB media, manipulated insiders and induced emergency links, and cites about 300 unintended communication events a year on classified networks; a diode touches none of those paths. Copied from V-NET-1 by the split (Nov 2026 gap review); no strength change."
+      },
+      {
         "vector_id": "V-SELF-1",
         "strength": "partial",
         "why": "AI-monitored cross-domain transfers screen outbound artefacts"
@@ -997,6 +1003,172 @@
         "vector_id": "V-ACS-1",
         "strength": "partial",
         "why": "Validated cryptography reduces implementation flaws"
+      }
+    ]
+  },
+  {
+    "id": "NET-08",
+    "name": "Isolated-Network Data Transfer Regime",
+    "category": "network",
+    "summary_group": "network_isolation",
+    "description": "Every outbound crossing of the air-gapped SL5 Network's outer boundary, and every inbound crossing on media, goes through a staffed transfer station. Transfers are rare, logged and approved by more than one person. They use encrypted, write-once media of limited capacity (at least two orders of magnitude smaller than the weights), against an aggregate outbound budget across all forms of transfer (RAND: no more than 50 GB a month), enforced by a metered writer. Inbound media are scanned and sanitised before they cross; inbound network data still comes only through the one-way diode (NET-05). No outage justifies connecting an outside device to the isolated network (RAND SL5: security is prioritised over availability). Weights leave the isolated network only inside an ML-specific HSM (SRV-01). Checkpoint moves between Weight Enclaves inside the SL5 Network are encrypted media under custody (KEY-01, CUS-01), not this channel. Very strong on paper, and operationally harsh: research results, incoming data and every outage fix all go through one small, slow, staffed channel.",
+    "current_state": {
+      "summary": "Two-person-controlled removable-media transfer with designated transfer officers is standard on classified networks. The DoD banned USB media after agent.btz reached classified networks in 2008, and restricted write-capable drives on classified computers after the 2010 SIPRNet disclosures. No frontier lab runs an isolated network, so none runs this regime. No network is publicly known to enforce an aggregate monthly budget sized against a single multi-terabyte asset.",
+      "deployed_by": [
+        "government_scif"
+      ],
+      "baseline_state": "not_started"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 85,
+        "notes": "Procedures, staffed transfer stations, write-once optical media and a metered writer are established technology; the hard part is living with the budget.",
+        "trajectory": "stable"
+      },
+      "time_to_deploy_months": {
+        "min": 6,
+        "max": 18,
+        "notes": "Covers the transfer stations, vetting and staffing transfer agents, media and sanitisation tooling, and defining which transfers are allowed. In practice it cannot finish before the isolated network (NET-01) and hardware port removal (PHY-08) exist. Comparable to PHY-08 (6-12) and NET-05 (9-18)."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 5,
+          "max": 25
+        },
+        "annual_ongoing_millions": {
+          "min": 5,
+          "max": 20
+        },
+        "notes": "Upfront: a transfer station per SL5 facility with a metered optical writer and a sanitisation kiosk (about $1-3M each with engineering, for a few facilities), plus workflow and audit tooling. Ongoing: 24/7 transfer agents and approvers (roughly 15-50 FTE across facilities at about $300k loaded), media, destruction and audits. Not counted: research output that cannot leave, and outages that must be fixed without outside devices."
+      },
+      "vendor_dependency": {
+        "value": 15,
+        "key_vendors": [
+          "optical_media",
+          "cross_domain_solution_vendor"
+        ],
+        "notes": "Commodity write-once media and writers; sanitisation tools from CDS vendors; the metered writer is simple custom hardware."
+      },
+      "supply_scarcity": {
+        "value": 30,
+        "bottleneck": "Transfer agents trusted with SenL-5 access",
+        "notes": "Staff with classified-network transfer experience exist but are few."
+      },
+      "organizational_readiness": {
+        "value": 10,
+        "barriers": [
+          "researcher_productivity_impact",
+          "outage_response_constraints",
+          "cultural_resistance",
+          "transfer_latency"
+        ],
+        "notes": "Very strong on paper, but it may not be plausible at a frontier lab, because it is operationally harsh. Results and logs that need to leave, datasets and tools that come in on media, and every outage fix all go through one small, slow, staffed channel, and nobody can plug in a debugger when the cluster is down. Researchers cannot move results out at will. It is NET-01's cultural problem, only sharper, so it gets NET-01's score, the lowest in the catalogue. The engine reads it through organisational transformation: a reluctant organisation gets less out of the block (about a fifth less at the app's default), a committed one gets all of it. Its counter links are judged on mechanism and are not lowered for this."
+      }
+    },
+    "defense_type": "hybrid",
+    "sl_requirement": {
+      "first_recommended": 4,
+      "first_required": 5
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 4,
+      "ai_oc_shift": 0.5,
+      "exploit_narrative": "Without a transfer regime, an air gap is crossed whenever someone needs to cross it: drives carry results out and tools in, and an outage invites a debugging laptop. That is the system RAND scored at 4 for OC5, 'not ethernet-connected but [with] lots of communications (e.g., via USB sticks)'. Stuxnet and agent.btz crossed exactly these paths."
+    },
+    "dependencies": {
+      "requires": [
+        "NET-01"
+      ],
+      "enhances": [
+        "NET-01",
+        "CUS-01"
+      ],
+      "enabled_by": [],
+      "completed_by": {
+        "blocks": [
+          "PHY-08",
+          "NET-04",
+          "PHY-02"
+        ],
+        "standalone_share": 0.6,
+        "why": "The regime governs the sanctioned crossing only. With ports and personal devices still live (PHY-08), media bypass the station; without the hardware cap on the enclave boundary (NET-04), an induced or unplanned network link carries what the station would have refused; without TEMPEST shielding (PHY-02), an implant with its own transmitter needs no media at all."
+      }
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "network_boundary",
+        "access_control"
+      ],
+      "shared_dependencies": []
+    },
+    "open_questions": [
+      {
+        "question": "Can frontier research live with it: results leaving at tens of gigabytes a month, datasets and tools arriving on sanitised media, and outages fixed without outside devices?",
+        "uncertainty_level": "high",
+        "impact_if_resolved_negatively": "The budget gets raised or exceptions appear, and every exception weakens the volume barrier against weight-scale transfer. This is why the block is scored as one of the hardest cultural changes in the catalogue."
+      },
+      {
+        "question": "How do distilled or released models leave, when they exceed the budget?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "RAND's answer is only inside an ML-specific HSM (SRV-01). Until one exists, a release path is a large sanctioned crossing."
+      },
+      {
+        "question": "What if the covered model is served without an ML-specific HSM (SRV-01)?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "Then deployment is a sanctioned weight-scale crossing outside this regime. The served approach already scores that production copy on its own, so no number is wrong, but this block does not protect it."
+      },
+      {
+        "question": "Can multi-person review recognise data hidden inside legitimate transfers?",
+        "uncertainty_level": "high",
+        "impact_if_resolved_negatively": "Review then bounds only volume, and low-volume payloads such as keys and self-distilled data pass."
+      },
+      {
+        "question": "The metered writer is the one place where data crosses. What stops it being compromised in the supply chain, or simply miscounting?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "A tampered writer lifts the budget without anyone noticing. It should be a simple device that can be scanned and verified (the Novel Recommendations' simple-device argument, sl5_novel.txt L1253-1265), and its counts cross-checked against the physical media issued and destroyed."
+      },
+      {
+        "question": "If a lab trains across facilities, checkpoints move between Weight Enclaves on encrypted media often. Is that the large sanctioned crossing?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "The SL5 Standard's network has no external connections but may span several facilities (sl5_standard.txt L1248-1250). Moves between its enclaves are outside this budget by design and rest on KEY-01 and CUS-01; if they are frequent and weight-scale, they are the obvious target."
+      }
+    ],
+    "real_world_parallels": [
+      {
+        "description": "After agent.btz spread from a USB drive into US classified networks (Operation Buckshot Yankee), the DoD banned removable media on its networks; after the 2010 SIPRNet disclosures it ordered write capability disabled on classified computers.",
+        "source": "Public reporting; W. Lynn, 'Defending a New Domain', Foreign Affairs, 2010",
+        "year": 2010
+      },
+      {
+        "description": "Stuxnet crossed the Natanz air gap on removable media carried by contractors, the sanctioned-crossing path a transfer regime controls.",
+        "source": "Stuxnet analysis",
+        "year": 2010
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-NET-1X",
+        "strength": "strong",
+        "why": "Every sanctioned crossing is rare, approved by several people and written to small encrypted media against an aggregate budget of tens of gigabytes a month, so weight-scale data cannot leave through it, even with approved access (RAND SL5 storage alternative A).",
+        "note": "Exit only: a volume budget does nothing against penetration. RAND SL5 storage alternative A (rand_full.txt L5258-5264); the SL5 Standard prohibits external connections (sl5_standard.txt L1248). Strong together with its companions: the device ban and hardware-removed ports (PHY-08) close the unsanctioned media route, the enclave cap (NET-04) bounds an induced network link, and shielding (PHY-02) closes RF channels. On covert channels (RAND L3757-3765): software-induced ones (CASPER's ultrasound, SATA and memory-bus radio) run at bits to kilobits per second, too slow for weights; a supply-chain implant with a purpose-built transmitter is not slow, and shielding, not this budget, closes it. This goes beyond what RAND scored, since RAND's V-NET-1 score describes an isolated system with 'lots of communications (e.g., via USB sticks)' (L3723-3724)."
+      },
+      {
+        "vector_id": "V-NET-1",
+        "strength": "partial",
+        "why": "Inbound crossings are rare, staffed, scanned and approved, and no outage justifies connecting an outside device, which removes the induced emergency link RAND describes.",
+        "note": "Partial at entry: an OC5 operation can ride a sanctioned import, as Stuxnet did, and imported software is the job of SW-01 and SC-07. Blue-dye exfiltration testing is credited to DET-01, not here."
+      },
+      {
+        "vector_id": "V-X-4",
+        "strength": "partial",
+        "why": "The only sanctioned way to carry data out is small, encrypted, logged media under a monthly budget enforced by a metered writer, so an approved insider cannot take weight-scale data out through it.",
+        "note": "Credited for the budget, the metered writer and the media's small capacity only, not for its multi-person approval: approvers can collude, and two-person integrity (PER-02) and dual authorisation (PER-06) already take that credit on the insider path. PHY-08 stays the primary barrier because it closes the unsanctioned routes; this block closes the sanctioned one."
+      },
+      {
+        "vector_id": "V-SELF-1",
+        "strength": "partial",
+        "why": "Weights cannot leave the isolated network through a crossing budgeted at tens of gigabytes a month.",
+        "note": "Weights only, like NET-04 on this vector. No link on self-distillation (V-SELF-8): 50 GB a month is about ten billion tokens, so the budget does not bound distillation data, and review cannot tell it from legitimate output (D28)."
       }
     ]
   },
@@ -1285,6 +1457,12 @@
         "vector_id": "V-NET-1",
         "strength": "partial",
         "why": "Exfiltration testing finds unintended cross-gap communication"
+      },
+      {
+        "vector_id": "V-NET-1X",
+        "strength": "partial",
+        "why": "Exfiltration testing finds unintended cross-gap communication",
+        "note": "Copied from V-NET-1 by the split (Nov 2026 gap review); no strength change."
       },
       {
         "vector_id": "V-BYP-1",

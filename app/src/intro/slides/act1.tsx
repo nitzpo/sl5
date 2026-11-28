@@ -209,7 +209,7 @@ export function SecurityLevels() {
           },
           {
             label: "SL5 is out of reach today",
-            body: "RAND: achieving SL5 is currently not possible. The instrument agrees. Built and matured, the whole catalogue reaches SL4 in today's world, and SL5 only with full government help and the model kept off the public API. Four attack steps still have no top-tier defense, and some defenses still need research.",
+            body: "RAND: achieving SL5 is currently not possible. The instrument agrees. Built and matured, the whole catalogue reaches SL4 in today's world. SL5 needs full government help and the model kept off the public API, and even then only just. A few attack steps still have no top-tier defense, and some defenses still need research.",
           },
         ]}
       />

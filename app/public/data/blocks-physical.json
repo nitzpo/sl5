@@ -275,9 +275,10 @@
         "why": "Deliberately modulated EM or power signals cannot leave"
       },
       {
-        "vector_id": "V-NET-1",
+        "vector_id": "V-NET-1X",
         "strength": "partial",
-        "why": "Blocks RF covert channels out of the isolated network"
+        "why": "Blocks RF covert channels out of the isolated network",
+        "note": "Exit form only (Nov 2026 gap review): shielding contains channels out of the isolated network, so this link moved from the entry form V-NET-1 to V-NET-1X."
       }
     ]
   },
@@ -613,6 +614,12 @@
         "why": "Black Zones have no network path to SL5 data"
       },
       {
+        "vector_id": "V-NET-1X",
+        "strength": "partial",
+        "why": "Black Zones have no network path to SL5 data",
+        "note": "Copied from V-NET-1 by the split (Nov 2026 gap review); no strength change."
+      },
+      {
         "vector_id": "V-PHYS-4",
         "strength": "partial",
         "why": "Red and black zones are separate, independently controlled boundaries: defeating one zone's electronic controls leaves the next.",
@@ -744,7 +751,7 @@
     "name": "No Unapproved Devices or Ports",
     "category": "physical",
     "summary_group": "physical_facility",
-    "description": "Extends the red-zone wireless ban (former PHY-05) to every unapproved device, medium and port: personal electronics excluded from red zones, USB and other interfaces disabled in hardware, approved media only through controlled transfer, and entry and exit screening (RAND SL3 sweeps, SL4 device ban, SL5 hardware-disabled communication).",
+    "description": "Extends the red-zone wireless ban (former PHY-05) to every unapproved device, medium and port: personal electronics excluded from red zones, USB and other interfaces disabled in hardware, approved media only through the transfer regime (NET-08), and entry and exit screening (RAND SL3 sweeps, SL4 device ban, SL5 hardware-disabled communication).",
     "current_state": {
       "summary": "Standard SCIF requirement. Enforced in government classified facilities universally. Not enforced in any AI lab — would be highly disruptive to current work culture. Port disabling and exit screening are standard in classified facilities and absent from AI labs.",
       "deployed_by": [
@@ -772,7 +779,7 @@
           "min": 3,
           "max": 10
         },
-        "notes": "Former PHY-05 (device lockers, RF detection, hardwired replacements) plus hardware port disabling, controlled media transfer and exit screening."
+        "notes": "Former PHY-05 (device lockers, RF detection, hardwired replacements) plus hardware port disabling and exit screening. The sanctioned media route itself is NET-08's (its transfer stations and metered writer are costed there)."
       },
       "vendor_dependency": {
         "value": 10,
@@ -845,6 +852,12 @@
         "why": "No media or RF bridges across the air gap"
       },
       {
+        "vector_id": "V-NET-1X",
+        "strength": "partial",
+        "why": "No phones or other devices in the room to receive a covert RF or acoustic signal from an infected machine: the bridge AirHopper-class attacks need (rand_full.txt L3784-3786).",
+        "note": "What PHY-08 adds on the way out beyond completing NET-08 (Nov 2026 gap review). Its device ban and port removal also close the unsanctioned media route, but that is credited once, as NET-08's completed_by companion, not again on this rung."
+      },
+      {
         "vector_id": "V-NET-3",
         "strength": "partial",
         "why": "No phones to record audio or photograph screens"
@@ -853,6 +866,133 @@
         "vector_id": "V-SELF-4",
         "strength": "partial",
         "why": "No wireless device in the room to relay a covert signal"
+      }
+    ]
+  },
+  {
+    "id": "PHY-09",
+    "name": "Physical Side-Channel Suppression (Optical, Acoustic, Power)",
+    "category": "physical",
+    "summary_group": "physical_facility",
+    "description": "Attenuates or drowns out the physical leakage that TEMPEST shielding does not cover, in the red zones: status LEDs masked or removed, display cables shielded, and acoustic and power-line noise generators where attenuation is not enough (SL5 Novel Recommendations). It complements TEMPEST shielding (PHY-02, HW-05), which covers radiated EM. It degrades these channels rather than closing them: a model that creates a leak on purpose may still find one.",
+    "current_state": {
+      "summary": "TEMPEST shielding is standard in classified facilities, and masking LEDs, shielding cables and sound masking are known practice there. We know of no AI datacentre that masks equipment LEDs or runs acoustic or power noise generation in its machine halls.",
+      "deployed_by": [
+        "government_scif"
+      ],
+      "baseline_state": "not_started"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 85,
+        "notes": "Attenuation, LED masking, shielded cables and noise generation are established. Noise generation has side effects (it drowns legitimate signals on the same channel and wastes power), and against a model that creates a leak on purpose the Novel Recommendations doubt any hardening is complete (sl5_novel.txt L1659-1660).",
+        "trajectory": "stable"
+      },
+      "time_to_deploy_months": {
+        "min": 6,
+        "max": 12,
+        "notes": "Facility work: surveying every LED, cable run and acoustic path in the red zones, then masking, shielding and installing noise generators. Quicker where it is built in with PHY-01 and PHY-02. Comparable to PHY-08 (6-12)."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 1,
+          "max": 10
+        },
+        "annual_ongoing_millions": {
+          "min": 0.5,
+          "max": 2
+        },
+        "notes": "Facility-scale figures for a few SL5 facilities, scaled from classified-facility practice. Masking or removing LEDs and fitting shielded display cables costs little in materials but is labour across every rack, switch and console in the red zones (hundreds of thousands of dollars per facility). Acoustic masking and power-line noise generation are priced per zone and per circuit, roughly $0.1-1M per facility. A TEMPEST engineer's survey of each zone adds a few hundred thousand dollars. Ongoing: re-surveys after hardware changes, maintenance and power for the noise generators. Directional: no AI datacentre has published a figure."
+      },
+      "vendor_dependency": {
+        "value": 25,
+        "key_vendors": [
+          "tempest_engineer",
+          "acoustic_masking_vendor"
+        ],
+        "notes": "Specialist facility work with commodity materials."
+      },
+      "supply_scarcity": {
+        "value": 30,
+        "bottleneck": "TEMPEST engineers",
+        "notes": "The expertise exists in government facilities; it is the same small pool PHY-02 draws on."
+      },
+      "organizational_readiness": {
+        "value": 50,
+        "barriers": [
+          "facility_retrofit",
+          "maintenance_friction"
+        ],
+        "notes": "Facility work, not a culture change. The friction is technicians who can no longer read status lights at a glance."
+      }
+    },
+    "defense_type": "hybrid",
+    "sl_requirement": {
+      "first_recommended": 5,
+      "first_required": 5
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 4,
+      "ai_oc_shift": 0.5,
+      "exploit_narrative": "Without it, status LEDs, sound and power draw are channels that shielding does not touch. Malware or an implant inside the air gap, or a misaligned model, can signal keys and coordination out at bits to kilobits per second: RAND cites CASPER's ultrasound through a computer's own speaker, and Guri's research shows the same through network-card LEDs and fans."
+    },
+    "dependencies": {
+      "requires": [],
+      "enhances": [
+        "PHY-02",
+        "HW-05"
+      ],
+      "enabled_by": [],
+      "completed_by": {
+        "blocks": [
+          "PHY-02"
+        ],
+        "standalone_share": 0.7,
+        "why": "Suppressing optical, acoustic and power channels matters only if the radiated EM channel is also closed; without TEMPEST shielding the easiest covert channel is still open."
+      }
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "physical_perimeter"
+      ],
+      "shared_dependencies": []
+    },
+    "open_questions": [
+      {
+        "question": "Can a model that deliberately modulates light, sound or power be denied a channel at all, short of releasing no outputs?",
+        "uncertainty_level": "fundamental",
+        "impact_if_resolved_negatively": "Covert channels for key-sized payloads stay open, so the defense has to ensure the model holds nothing worth leaking (AI-11, KEY-01)."
+      },
+      {
+        "question": "Where should each leak be stopped: at the building's edge, or between systems in the same hall?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "Stopping leaks only at the building's edge leaves a channel between an infected machine and a receiver planted inside the facility (sl5_novel.txt L1677-1680)."
+      }
+    ],
+    "real_world_parallels": [
+      {
+        "description": "Guri's air-gap research demonstrated covert channels through network-card LEDs (ETHERLED), speakers, fans and memory buses, which RF shielding alone does not close.",
+        "source": "M. Guri, air-gap research, 2014-2022",
+        "year": 2022
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-SELF-4",
+        "strength": "partial",
+        "why": "Masked LEDs, shielded display cables and acoustic and power noise degrade the optical, acoustic and power channels a model could modulate.",
+        "note": "Does nothing about timing channels or steganography in permitted outputs. The Novel Recommendations warn that against a model creating a leak on purpose, hardening may not be possible (sl5_novel.txt L1659-1660)."
+      },
+      {
+        "vector_id": "V-NET-1X",
+        "strength": "partial",
+        "why": "Masked LEDs and acoustic and power noise degrade the optical and acoustic covert channels out of the air gap that RF shielding leaves open (RAND cites CASPER's ultrasound, rand_full.txt L3759)."
+      },
+      {
+        "vector_id": "V-NET-2",
+        "strength": "partial",
+        "why": "Degrades the acoustic, optical and power side channels that TEMPEST shielding does not cover.",
+        "note": "EM is covered by PHY-02 and HW-05. Cache and timing channels are not physical leakage and are not this block's job."
       }
     ]
   }

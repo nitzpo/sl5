@@ -32,10 +32,10 @@
       ],
       "exfil": [
         "V-X-3",
-        "V-NET-1"
+        "V-NET-1X"
       ]
     },
-    "notes": "Classic foothold, escalate, exfiltrate. With NET-01 deployed, the code and credential vectors are countered but V-NET-1 (residual) joins entry and exfil, so the stage never falls below V-NET-1: the reviewer's floor falls out of the structure. Planted USB (V-PHYS-2) and off-site laptops (V-PHYS-3) are entry here because the operator then works remotely."
+    "notes": "Classic foothold, escalate, exfiltrate. With NET-01 deployed, the code and credential vectors are countered, but bridging the air gap remains: V-NET-1 (residual) at entry and its exit form V-NET-1X at exfil, both with RAND's score, so neither stage falls below them: the reviewer's floor falls out of the structure. The two forms are one RAND vector, split in the Nov 2026 gap review so a one-direction control (NET-08's budget on what leaves) is credited only on the way out. Planted USB (V-PHYS-2) and off-site laptops (V-PHYS-3) are entry here because the operator then works remotely."
   },
   {
     "id": "insider",
@@ -111,10 +111,10 @@
       ],
       "exfil": [
         "V-X-3",
-        "V-NET-1"
+        "V-NET-1X"
       ]
     },
-    "notes": "A compromised product, package or component gives a foothold inside the trusted boundary, including behind an air gap. Kept staged: an implant still has to reach the weights and get them out (covert channels are V-NET-1)."
+    "notes": "A compromised product, package or component gives a foothold inside the trusted boundary, including behind an air gap. Kept staged: an implant still has to reach the weights and get them out, by network egress (V-X-3) or across the air gap (V-NET-1X: media, covert channels or an induced link). An implant with its own transmitter is stopped by shielding (PHY-02, HW-05), not by the transfer regime's media budget (NET-08)."
   },
   {
     "id": "served",
@@ -138,7 +138,7 @@
         "V-X-5"
       ]
     },
-    "notes": "Exists only if the model is served externally (world-state toggle). Prompt-triggered code execution or serving-stack bugs give a foothold on infrastructure that holds weights; model extraction (V-ML-4) needs nothing but the API, but a weight-scale volume of responses still has to leave through it (V-X-5, metered by AI-07). NET-01 does not apply: RAND exempts production serving. Exits are paired with entries (second review, D28): extraction leaves only through the API (V-X-5); a foothold on the serving stack leaves by network egress (V-X-3), never metered by API volume controls.",
+    "notes": "Exists only if the model is served externally (world-state toggle). Prompt-triggered code execution or serving-stack bugs give a foothold on infrastructure that holds weights; model extraction (V-ML-4) needs nothing but the API, but a weight-scale volume of responses still has to leave through it (V-X-5, metered by AI-07). NET-01 does not apply: RAND exempts production serving. Exits are paired with entries (second review, D28): extraction leaves only through the API (V-X-5); a foothold on the serving stack leaves by network egress (V-X-3), never metered by API volume controls. The sources' answer to serving the SL5-covered model is not to: the SL5 Task Force serves weaker models at SL4 (sl5_novel.txt L792-794), and the SL5 Standard's network has no publicly accessible component (sl5_standard.txt L1243). With the toggle off, this approach does not exist.",
     "exits_by_entry": {
       "V-ML-4": [
         "V-X-5"

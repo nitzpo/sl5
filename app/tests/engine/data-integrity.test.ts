@@ -106,8 +106,29 @@ describe("block data integrity", () => {
 describe("vector backbone integrity", () => {
   it("has the 38 RAND vectors, 8 authored AI-insider vectors and 5 structural placeholders", () => {
     const by = (src: string) => model.vectors.filter((v) => v.source === src).length;
-    expect([by("rand"), by("authored"), by("structural")]).toEqual([38, 8, 5]);
+    // RAND vectors are counted by their distinct Table 5.2 row (`source_ref`):
+    // V-NET-1X is the exit form of V-NET-1, one RAND vector in two records.
+    const rand = new Set(model.vectors.filter((v) => v.source === "rand").map((v) => v.source_ref));
+    expect([rand.size, by("authored"), by("structural")]).toEqual([38, 8, 5]);
     expect(new Set(model.vectors.map((v) => v.id)).size).toBe(model.vectors.length);
+  });
+
+  it("a split record keeps its original's RAND score, refs, assumed defenses and AI shift", () => {
+    const split = model.vectors.filter((v) => v.split_from);
+    expect(split.map((v) => `${v.split_from}>${v.id}`)).toEqual(["V-NET-1>V-NET-1X"]);
+    for (const v of split) {
+      const orig = vectorById.get(v.split_from!)!;
+      expect(orig, `${v.id} splits unknown ${v.split_from}`).toBeDefined();
+      expect(orig.split_from, `${orig.id} is itself a split`).toBeUndefined();
+      expect(v.source).toBe("rand");
+      expect(orig.source).toBe("rand");
+      expect(v.rand_feasibility, v.id).toEqual(orig.rand_feasibility);
+      expect([v.source_ref, v.appendix_a_ref], v.id).toEqual([orig.source_ref, orig.appendix_a_ref]);
+      expect(v.assumes_defense, v.id).toEqual(orig.assumes_defense);
+      expect(v.ai_shift, v.id).toBe(orig.ai_shift);
+      // The point of a split: the two records sit at different stages.
+      expect(v.stage, v.id).not.toBe(orig.stage);
+    }
   });
 
   it("RAND feasibility never falls with the OC tier, and authored scores never fall with the AC band", () => {

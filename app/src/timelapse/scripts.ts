@@ -108,10 +108,12 @@ export const SCRIPTS: TimeLapseScript[] = [
     //
     // What it buys (second review, Nov 2026, D28): SL3 when the air gap lands
     // (2026.5), SL4 only once the hardened serving interface lands (2029.5), and
-    // SL4 close to SL5 in 2030 — no further. Four attack steps have no top-tier
-    // counter in today's catalogue (air-gap bridging, hardware penetration after
-    // a break-in, weight-scale output through the API, the own model's
-    // manipulation and covert channels); closing them is the next step (B1).
+    // SL4 close to SL5 in 2030 — no further. Four attack steps had no top-tier
+    // counter (air-gap bridging, hardware penetration after a break-in,
+    // weight-scale output through the API, the own model's manipulation and
+    // covert channels). The B1 gap review (Nov 2026) added the air-gap transfer
+    // regime (NET-08), which this plan predates and does not build; the served
+    // model's API exit, which limits it, stays open by the sources' own account.
     //
     // The schedule is staged so every half-year step holds the line against
     // OC4 (asserted by scripts.test.ts): SRV-01 starts in 2024.5 so its
@@ -183,7 +185,7 @@ export const SCRIPTS: TimeLapseScript[] = [
       // and unlocks the weight keys; the research-gated controls land 2029–2030.
       { atYear: 2028, message: "The hardware root of trust lands and unlocks the weight keys: stolen disks and stray copies now yield ciphertext. Still SL3: OC4 is still contested, through the served model.", highlight: { type: "block", id: "KEY-01" } },
       { atYear: 2029.5, message: "The hardened serving interface lands, the first research-gated control to finish: SL4, only just.", highlight: { type: "block", id: "SRV-01" } },
-      { atYear: 2030, message: "$3.9B, everything from 2024, government help: SL4, close to SL5, and no further. Four attack steps still have no top-tier counter in the catalogue.", highlight: { type: "block", id: "HW-04" } },
+      { atYear: 2030, message: "$3.9B, everything from 2024, government help: SL4, close to SL5, and no further. A few attack steps still have no top-tier counter in the catalogue.", highlight: { type: "block", id: "HW-04" } },
     ],
   },
   {

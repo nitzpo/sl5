@@ -247,7 +247,7 @@ describe("the demos respond", () => {
     expect(screen.getByRole("status").textContent).toMatch(/One strong counter alone: (contested|usually fails)/);
   });
 
-  it("the level demo: every defense is SL4 today, SL5 in a favourable world, and not without research", async () => {
+  it("the level demo: every defense is SL4 today, SL5 in a favourable world, and without research only at its edge", async () => {
     open("your-level");
     await settled();
     const level = () => screen.getByLabelText(/^Security level \d/).textContent;
@@ -255,6 +255,9 @@ describe("the demos respond", () => {
     fireEvent.click(screen.getByRole("button", { name: "Favourable" }));
     expect(level()).toBe("SL5");
     fireEvent.click(screen.getByRole("switch", { name: /Research-required defenses built/ }));
+    // Favourable, no research: on the bar (B1 gap review), so either side of SL5.
+    expect(level()).toMatch(/^SL[45]$/);
+    fireEvent.click(screen.getByRole("button", { name: "As today" }));
     expect(level()).not.toBe("SL5");
     fireEvent.click(screen.getByRole("button", { name: "Today's typical lab" }));
     expect(level()).toBe("SL2");

@@ -67,10 +67,12 @@ describe("calibration targets", () => {
   });
 
   // Second review (Nov 2026, D28): judged on mechanism, today's catalogue does
-  // not reach SL5 in today's world. Four attack steps have no top-tier counter
+  // not reach SL5 in today's world. Four attack steps had no top-tier counter
   // (air-gap bridging, hardware penetration after a break-in, weight-scale API
-  // output, the own model's manipulation and covert channels). Closing them is
-  // the next step (B1); until then these pin the honest picture.
+  // output, the own model's manipulation and covert channels). The B1 gap
+  // review added RAND's transfer regime for getting data out across the air
+  // gap (NET-08); the other three stay open by the sources' own account. These
+  // pin the honest picture.
   it("the full catalogue, matured, is SL4 in today's world, never SL5 (default world, served, standard bar)", () => {
     // Today's catalogue only: there are no future-capability blocks to add.
     expect(blocks.some((b) => b.id.startsWith("FUT-"))).toBe(false);
@@ -94,17 +96,33 @@ describe("calibration targets", () => {
     expect(score({ blockStates: FULL, year: 2026, sliders: UNBOUND, modelServedExternally: false }).sl.level).toBeLessThan(5);
   });
 
-  it("the research-required controls still matter: without them, no world gets near SL5", () => {
+  // B1 gap review (Nov 2026): with the isolated-network transfer regime
+  // (NET-08), the catalogue without the research-required controls reaches the
+  // edge of SL5 when the model is not served and cooperation is full. That
+  // cell sits on the bar (OC5 at about 0.19-0.20), so it is pinned as "at the
+  // edge" and never as reaching or missing SL5: a test on that knife-edge
+  // would be a target, which is the D28 lesson in either direction.
+  it("the research-required controls still matter: without them, SL5 is at best at the edge", () => {
     expect(RESEARCH.length).toBeGreaterThanOrEqual(5);
+    const noResearch = (year: number, sliders: typeof UNBOUND, served: boolean) =>
+      score({ blockStates: without(RESEARCH), year, sliders, modelServedExternally: served }).sl;
     for (const year of [2026, 2030]) {
       for (const served of [true, false]) {
         for (const sliders of [UNBOUND, FAVOURABLE_SLIDERS]) {
           const withR = score({ blockStates: FULL, year, sliders, modelServedExternally: served }).sl.value;
-          const withoutR = score({ blockStates: without(RESEARCH), year, sliders, modelServedExternally: served }).sl.value;
-          expect(withoutR, `${year} served=${served}`).toBeLessThan(5);
-          expect(withoutR, `${year} served=${served}`).toBeLessThanOrEqual(withR);
+          expect(noResearch(year, sliders, served).value, `${year} served=${served}`).toBeLessThanOrEqual(withR);
         }
       }
+      // Served, without them: below SL5 in either world.
+      for (const sliders of [UNBOUND, FAVOURABLE_SLIDERS]) {
+        expect(noResearch(year, sliders, true).level, `${year} served`).toBeLessThan(5);
+      }
+      // The default world without them: below SL5, served or not.
+      for (const served of [true, false]) {
+        expect(noResearch(year, UNBOUND, served).level, `${year} default world, served=${served}`).toBeLessThan(5);
+      }
+      // Favourable and not served: at the edge, either side of it.
+      expect(noResearch(year, FAVOURABLE_SLIDERS, false).value, `${year} favourable, not served`).toBeGreaterThanOrEqual(4.9);
     }
     // Served, the hardened serving interface is worth most of a level by 2030.
     expect(score({ blockStates: without(RESEARCH), year: 2030, sliders: UNBOUND }).sl.level).toBe(3);

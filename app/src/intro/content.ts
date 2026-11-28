@@ -295,7 +295,7 @@ export const AI_SHIFT_GROUPS = [
 
 /** The catalogue as shipped. `research` counts the research-required blocks. */
 export const CATALOG = {
-  blocks: 56,
+  blocks: 58,
   categories: 6,
   research: 7,
   randVectors: 38,

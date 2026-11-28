@@ -206,6 +206,11 @@ export interface AttackVector {
   ai_rationale?: string;
   stage_note?: string;
   transcription_note?: string;
+  /** This record is one direction of a RAND vector scored once for both
+   * (V-NET-1X is the exit form of V-NET-1, split so a one-direction control is
+   * credited only there). It keeps the original's RAND score, refs, assumed
+   * defenses and AI shift, and is not counted as another RAND vector. */
+  split_from?: string;
   source_ref?: number | null;
   appendix_a_ref?: number;
   authored_basis?: string[];

@@ -468,11 +468,6 @@
         "why": "Probing chips during physical access triggers detection or zeroisation"
       },
       {
-        "vector_id": "V-PHYS-6",
-        "strength": "partial",
-        "why": "Seized accelerators zeroise rather than yield weights"
-      },
-      {
         "vector_id": "V-PHYS-7",
         "strength": "partial",
         "why": "Zeroisation denies weights from seized hardware"
@@ -481,11 +476,11 @@
         "vector_id": "V-X-2",
         "strength": "strong",
         "why": "Chip-level tamper response zeroises keys and plaintext when the package is opened, probed or glitched: hardware in hand yields nothing readable.",
-        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28)."
+        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28). Nov 2026 gap review: the partial link on V-PHYS-6 (armed break-in) was removed. Zeroisation does not make a break-in fail; it acts here, at reach, where it is already strong, so crediting it at entry too counted one mechanism twice on the seizure path."
       }
     ],
     "research_required": true,
-    "research_note": "Scaling tamper response to accelerator-sized dies is an unsolved packaging and materials problem, and no module is yet validated at FIPS 140-3 Level 4."
+    "research_note": "Scaling tamper response to accelerator-sized dies is an unsolved packaging and materials problem, and no module is yet validated at FIPS 140-3 Level 4. RAND's SL5 form also asks for specialized guidance from national security agencies, because Level 4 'may not be a sufficient requirement'; that guidance does not exist yet."
   },
   {
     "id": "HW-05",
@@ -622,9 +617,10 @@
         "why": "Shielding blocks deliberately modulated EM channels"
       },
       {
-        "vector_id": "V-NET-1",
+        "vector_id": "V-NET-1X",
         "strength": "partial",
-        "why": "Shielded racks contain RF covert channels from implanted hardware"
+        "why": "Shielded racks contain RF covert channels from implanted hardware",
+        "note": "Exit form only (Nov 2026 gap review): shielding contains channels out of the isolated network, so this link moved from the entry form V-NET-1 to V-NET-1X."
       },
       {
         "vector_id": "V-X-2",
@@ -1214,11 +1210,6 @@
         "why": "Stolen drives or servers yield ciphertext"
       },
       {
-        "vector_id": "V-PHYS-6",
-        "strength": "partial",
-        "why": "Seized storage yields ciphertext"
-      },
-      {
         "vector_id": "V-PHYS-7",
         "strength": "partial",
         "why": "Seized storage yields ciphertext if keys are destroyed",
@@ -1278,7 +1269,8 @@
       {
         "vector_id": "V-X-2",
         "strength": "strong",
-        "why": "Disks and backups hold ciphertext; keys stay in HSMs"
+        "why": "Disks and backups hold ciphertext; keys stay in HSMs",
+        "note": "Nov 2026 gap review: the partial link on V-PHYS-6 (armed break-in) was removed. Encryption does not make a break-in fail; it acts here, at reach, where it is already strong, so crediting it at entry too counted one mechanism twice on the seizure path."
       }
     ]
   },
@@ -1620,7 +1612,13 @@
         "serving_infrastructure_integrity"
       ]
     },
-    "open_questions": [],
+    "open_questions": [
+      {
+        "question": "What does constant inference time cost for mixture-of-experts models and speculative decoding at frontier scale?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "RAND SL5 asks for running time that does not depend on the weights. If that is too costly, labs serve without it and a timing channel through the API stays open, though a narrow one for weight extraction."
+      }
+    ],
     "real_world_parallels": [],
     "counters": [
       {
@@ -1653,7 +1651,7 @@
         "vector_id": "V-ML-4",
         "strength": "strong",
         "why": "The serving interface returns tokens only (no logits or log-probabilities), so the queries that reconstruct weights do not get the signal they need (RAND's ML-specific HSM).",
-        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28)."
+        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28). RAND SL5's constant inference time (running time does not depend on the weights' values, rand_full.txt L5351) belongs to this interface, but is not credited separately: for a frontier LLM behind an API, weight-dependent timing carries a negligible share of what extraction needs (Nov 2026 gap review)."
       },
       {
         "vector_id": "V-X-5",

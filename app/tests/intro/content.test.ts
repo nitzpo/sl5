@@ -91,14 +91,16 @@ describe("catalogue figures match the data", () => {
     expect(CATALOG.blocks).toBe(blocks.length);
     expect(CATALOG.categories).toBe(new Set(blocks.map((b) => b.category)).size);
     expect(CATALOG.research).toBe(blocks.filter((b) => b.research_required).length);
-    expect(CATALOG.randVectors).toBe(vectors.filter((v) => v.source === "rand").length);
+    // RAND's vectors as RAND scores them: a split record (V-NET-1X, the exit
+    // form of V-NET-1) is one RAND vector in two records, counted once.
+    expect(CATALOG.randVectors).toBe(vectors.filter((v) => v.source === "rand" && !v.split_from).length);
     expect(CATALOG.ownModelVectors).toBe(vectors.filter((v) => v.source === "authored").length);
     expect(CATALOG.structuralVectors).toBe(vectors.filter((v) => v.source === "structural").length);
     expect(CATALOG.scenarios).toBe(scenarios.length);
   });
 
   it("groups RAND's vectors by AI lift exactly as vectors.json does", () => {
-    const rand = vectors.filter((v) => v.source === "rand");
+    const rand = vectors.filter((v) => v.source === "rand" && !v.split_from);
     for (const g of AI_SHIFT_GROUPS) {
       expect(rand.filter((v) => v.ai_shift === g.shift).length, `ai_shift ${g.shift}`).toBe(g.count);
     }

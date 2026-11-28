@@ -1,0 +1,30 @@
+{
+ "knobs": {
+  "AI_DEGRADATION_COEF": 0.1,
+  "PROB_BYPASS_SCALE": 0.09999999999999998,
+  "PROB_RESIST_FLOOR": 0.35,
+  "PROB_RESIST_CEIL": 0.95,
+  "HARD_STOP_BYPASS_SCALE": 0.07999999999999996,
+  "HARD_STOP_RESIST_FLOOR": 0.9
+ },
+ "data": {
+  "sliders": {
+   "vendor_cooperation": 0.5
+  },
+  "aiShiftByBlock": {
+   "NET-01": 1,
+   "HW-07": 1,
+   "HW-09": 1,
+   "PER-08": 1,
+   "PER-03": 1,
+   "PER-04": 1,
+   "PER-05": 1
+  },
+  "leadTime": {
+   "blocks": {
+    "PHY-01": 0.75
+   },
+   "all": 0.6
+  }
+ }
+}

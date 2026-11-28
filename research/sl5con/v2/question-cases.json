@@ -1,0 +1,755 @@
+{
+ "Q3 zero-days by 2028: still OC3": {
+  "data": {
+   "aiShiftSet": {
+    "V-CODE-1": 0.0,
+    "V-CODE-2": 0.0,
+    "V-CODE-3": 0.0,
+    "V-CODE-4": 0.0,
+    "V-CRED-1": 0.0,
+    "V-CRED-4": 0.0,
+    "V-ACS-3": 0.0,
+    "V-BYP-1": 0.0,
+    "V-ML-1": 0.0,
+    "V-ML-2": 0.0,
+    "V-ML-3": 0.0,
+    "V-ML-5": 0.0,
+    "V-SUP-2": 0.0,
+    "V-CRED-2": 0.0,
+    "V-CRED-3": 0.0,
+    "V-BYP-2": 0.0
+   }
+  }
+ },
+ "Q3 zero-days by 2028: halfway": {
+  "data": {
+   "aiShiftSet": {
+    "V-CODE-1": 0.61,
+    "V-CODE-2": 0.61,
+    "V-CODE-3": 0.61,
+    "V-CODE-4": 0.61,
+    "V-CRED-1": 0.61,
+    "V-CRED-4": 0.61,
+    "V-ACS-3": 0.61,
+    "V-BYP-1": 0.61,
+    "V-ML-1": 0.61,
+    "V-ML-2": 0.61,
+    "V-ML-3": 0.61,
+    "V-ML-5": 0.61,
+    "V-SUP-2": 0.61,
+    "V-CRED-2": 0.457,
+    "V-CRED-3": 0.457,
+    "V-BYP-2": 0.457
+   }
+  }
+ },
+ "Q3 zero-days by 2028: OC4": {
+  "data": {
+   "aiShiftSet": {
+    "V-CODE-1": 1.22,
+    "V-CODE-2": 1.22,
+    "V-CODE-3": 1.22,
+    "V-CODE-4": 1.22,
+    "V-CRED-1": 1.22,
+    "V-CRED-4": 1.22,
+    "V-ACS-3": 1.22,
+    "V-BYP-1": 1.22,
+    "V-ML-1": 1.22,
+    "V-ML-2": 1.22,
+    "V-ML-3": 1.22,
+    "V-ML-5": 1.22,
+    "V-SUP-2": 1.22,
+    "V-CRED-2": 0.915,
+    "V-CRED-3": 0.915,
+    "V-BYP-2": 0.915
+   }
+  }
+ },
+ "Q3 zero-days by 2028: beyond OC4": {
+  "data": {
+   "aiShiftSet": {
+    "V-CODE-1": 1.829,
+    "V-CODE-2": 1.829,
+    "V-CODE-3": 1.829,
+    "V-CODE-4": 1.829,
+    "V-CRED-1": 1.829,
+    "V-CRED-4": 1.829,
+    "V-ACS-3": 1.829,
+    "V-BYP-1": 1.829,
+    "V-ML-1": 1.829,
+    "V-ML-2": 1.829,
+    "V-ML-3": 1.829,
+    "V-ML-5": 1.829,
+    "V-SUP-2": 1.829,
+    "V-CRED-2": 1.372,
+    "V-CRED-3": 1.372,
+    "V-BYP-2": 1.372
+   }
+  }
+ },
+ "Q4 insider recruiting by 2028: still OC3": {
+  "data": {
+   "aiShiftSet": {
+    "V-HUM-1": 0.0,
+    "V-HUM-2": 0.0,
+    "V-HUM-3": 0.0,
+    "V-HUM-4": 0.0
+   }
+  }
+ },
+ "Q4 insider recruiting by 2028: halfway": {
+  "data": {
+   "aiShiftSet": {
+    "V-HUM-1": 0.61,
+    "V-HUM-2": 0.61,
+    "V-HUM-3": 0.61,
+    "V-HUM-4": 0.61
+   }
+  }
+ },
+ "Q4 insider recruiting by 2028: OC4": {
+  "data": {
+   "aiShiftSet": {
+    "V-HUM-1": 1.22,
+    "V-HUM-2": 1.22,
+    "V-HUM-3": 1.22,
+    "V-HUM-4": 1.22
+   }
+  }
+ },
+ "Q4 insider recruiting by 2028: beyond OC4": {
+  "data": {
+   "aiShiftSet": {
+    "V-HUM-1": 1.829,
+    "V-HUM-2": 1.829,
+    "V-HUM-3": 1.829,
+    "V-HUM-4": 1.829
+   }
+  }
+ },
+ "Q5 attackers much more": {
+  "knobs": {
+   "DEFENDER_AI_SHARE": 0
+  }
+ },
+ "Q5 attackers somewhat (model)": {
+  "knobs": {
+   "DEFENDER_AI_SHARE": 0.5
+  }
+ },
+ "Q5 equally": {
+  "knobs": {
+   "DEFENDER_AI_SHARE": 1.0
+  }
+ },
+ "Q5 defenders more": {
+  "knobs": {
+   "DEFENDER_AI_SHARE": 1.0,
+   "DETECTION_AI_EROSION": 0
+  }
+ },
+ "Q6 SCIF accredited 2027": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "PHY-01": 0.25
+    }
+   }
+  }
+ },
+ "Q6 SCIF accredited 2028": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "PHY-01": 0.5
+    }
+   }
+  }
+ },
+ "Q6 SCIF accredited 2029": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "PHY-01": 0.75
+    }
+   }
+  }
+ },
+ "Q6 SCIF accredited 2030 (model max 48 mo)": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "PHY-01": 1.0
+    }
+   }
+  }
+ },
+ "Q6 SCIF accredited later (72 mo)": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "PHY-01": 1.5
+    }
+   }
+  }
+ },
+ "QA go-to-SL5 <6 mo: all lead x0.1": {
+  "data": {
+   "leadTime": {
+    "all": 0.1
+   }
+  }
+ },
+ "QA <6 mo + four gaps closed": {
+  "data": {
+   "leadTime": {
+    "all": 0.1
+   },
+   "gapStrong": {
+    "V-NET-1": {
+     "block": "NET-05",
+     "type": "hard_stop"
+    },
+    "V-PHYS-5": {
+     "block": "HW-05",
+     "type": "hard_stop"
+    },
+    "V-X-5": {
+     "block": "SRV-01",
+     "type": "hard_stop"
+    },
+    "V-SELF-7": {
+     "block": "AI-10",
+     "type": "hard_stop"
+    },
+    "V-SELF-4": {
+     "block": "AI-02",
+     "type": "hard_stop"
+    }
+   }
+  }
+ },
+ "QA go-to-SL5 6-12 mo: all lead x0.2": {
+  "data": {
+   "leadTime": {
+    "all": 0.2
+   }
+  }
+ },
+ "QA 6-12 mo + four gaps closed": {
+  "data": {
+   "leadTime": {
+    "all": 0.2
+   },
+   "gapStrong": {
+    "V-NET-1": {
+     "block": "NET-05",
+     "type": "hard_stop"
+    },
+    "V-PHYS-5": {
+     "block": "HW-05",
+     "type": "hard_stop"
+    },
+    "V-X-5": {
+     "block": "SRV-01",
+     "type": "hard_stop"
+    },
+    "V-SELF-7": {
+     "block": "AI-10",
+     "type": "hard_stop"
+    },
+    "V-SELF-4": {
+     "block": "AI-02",
+     "type": "hard_stop"
+    }
+   }
+  }
+ },
+ "QA go-to-SL5 1-2 yr: all lead x0.3": {
+  "data": {
+   "leadTime": {
+    "all": 0.3
+   }
+  }
+ },
+ "QA 1-2 yr + four gaps closed": {
+  "data": {
+   "leadTime": {
+    "all": 0.3
+   },
+   "gapStrong": {
+    "V-NET-1": {
+     "block": "NET-05",
+     "type": "hard_stop"
+    },
+    "V-PHYS-5": {
+     "block": "HW-05",
+     "type": "hard_stop"
+    },
+    "V-X-5": {
+     "block": "SRV-01",
+     "type": "hard_stop"
+    },
+    "V-SELF-7": {
+     "block": "AI-10",
+     "type": "hard_stop"
+    },
+    "V-SELF-4": {
+     "block": "AI-02",
+     "type": "hard_stop"
+    }
+   }
+  }
+ },
+ "QA go-to-SL5 2-4 yr: all lead x0.6": {
+  "data": {
+   "leadTime": {
+    "all": 0.6
+   }
+  }
+ },
+ "QA 2-4 yr + four gaps closed": {
+  "data": {
+   "leadTime": {
+    "all": 0.6
+   },
+   "gapStrong": {
+    "V-NET-1": {
+     "block": "NET-05",
+     "type": "hard_stop"
+    },
+    "V-PHYS-5": {
+     "block": "HW-05",
+     "type": "hard_stop"
+    },
+    "V-X-5": {
+     "block": "SRV-01",
+     "type": "hard_stop"
+    },
+    "V-SELF-7": {
+     "block": "AI-10",
+     "type": "hard_stop"
+    },
+    "V-SELF-4": {
+     "block": "AI-02",
+     "type": "hard_stop"
+    }
+   }
+  }
+ },
+ "QA go-to-SL5 >4 yr (model): all lead x1.0": {
+  "data": {
+   "leadTime": {
+    "all": 1.0
+   }
+  }
+ },
+ "QA >4 yr (model) + four gaps closed": {
+  "data": {
+   "leadTime": {
+    "all": 1.0
+   },
+   "gapStrong": {
+    "V-NET-1": {
+     "block": "NET-05",
+     "type": "hard_stop"
+    },
+    "V-PHYS-5": {
+     "block": "HW-05",
+     "type": "hard_stop"
+    },
+    "V-X-5": {
+     "block": "SRV-01",
+     "type": "hard_stop"
+    },
+    "V-SELF-7": {
+     "block": "AI-10",
+     "type": "hard_stop"
+    },
+    "V-SELF-4": {
+     "block": "AI-02",
+     "type": "hard_stop"
+    }
+   }
+  }
+ },
+ "Q7 longest pole x1.5: GPU conf computing HW-07": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "HW-07": 1.5
+    }
+   }
+  }
+ },
+ "Q7 longest pole x1.5: chip tamper HW-04": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "HW-04": 1.5
+    }
+   }
+  }
+ },
+ "Q7 longest pole x1.5: hardened serving SRV-01": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "SRV-01": 1.5
+    }
+   }
+  }
+ },
+ "Q7 longest pole x1.5: formal verification ACA-01": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "ACA-01": 1.5
+    }
+   }
+  }
+ },
+ "Q7 longest pole x1.5: AI-control AI-10+AI-02": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "AI-10": 1.5,
+     "AI-02": 1.5
+    }
+   }
+  }
+ },
+ "Q7 longest pole x1.5: SCIF PHY-01": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "PHY-01": 1.5
+    }
+   }
+  }
+ },
+ "Q7 longest pole x1.5: cleared personnel PER-04+PER-01": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "PER-04": 1.5,
+     "PER-01": 1.5
+    }
+   }
+  }
+ },
+ "Q8 off-the-shelf (SRV-01 x0.2, V-X-5 closed)": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "SRV-01": 0.2
+    }
+   },
+   "gapStrong": {
+    "V-X-5": {
+     "block": "SRV-01",
+     "type": "hard_stop"
+    }
+   }
+  }
+ },
+ "Q8 known engineering <=2y (SRV-01 24 mo, V-X-5 closed)": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "SRV-01": 0.4
+    }
+   },
+   "gapStrong": {
+    "V-X-5": {
+     "block": "SRV-01",
+     "type": "hard_stop"
+    }
+   }
+  }
+ },
+ "Q8 new research 2-4y (SRV-01 48 mo, as is)": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "SRV-01": 0.8
+    }
+   }
+  }
+ },
+ "Q8 no clear path (SRV-01 x3)": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "SRV-01": 3
+    }
+   }
+  }
+ },
+ "Q8 don't serve SL5 models (served off)": {
+  "data": {
+   "served": false
+  }
+ },
+ "Q10 caught <10%: det x0.1": {
+  "knobs": {
+   "DETECTION_BLOCKS": {
+    "DET-01": 0.04,
+    "DEC-01": 0.01
+   }
+  }
+ },
+ "Q10 caught 10-30%: det x0.4": {
+  "knobs": {
+   "DETECTION_BLOCKS": {
+    "DET-01": 0.16,
+    "DEC-01": 0.04
+   }
+  }
+ },
+ "Q10 caught 30-60% (model): det x0.9": {
+  "knobs": {
+   "DETECTION_BLOCKS": {
+    "DET-01": 0.36,
+    "DEC-01": 0.09
+   }
+  }
+ },
+ "Q10 caught >60%: det x1.5": {
+  "knobs": {
+   "DETECTION_BLOCKS": {
+    "DET-01": 0.6,
+    "DEC-01": 0.15
+   }
+  }
+ },
+ "Q12 likely = 50% fail: tau 0.5": {
+  "data": {
+   "sliders": {
+    "sl_bar": 0.5
+   }
+  }
+ },
+ "Q12 likely = 80% fail (model): tau 0.2": {
+  "data": {
+   "sliders": {
+    "sl_bar": 0.2
+   }
+  }
+ },
+ "Q12 likely = 90% fail: tau 0.1": {
+  "data": {
+   "sliders": {
+    "sl_bar": 0.1
+   }
+  }
+ },
+ "Q12 likely = 99% fail: tau 0.01": {
+  "data": {
+   "sliders": {
+    "sl_bar": 0.01
+   }
+  }
+ },
+ "Q15 copy gets out ~5%: V-X-1/3/4 p": {
+  "data": {
+   "structuralSet": {
+    "V-X-1": 0.05,
+    "V-X-3": 0.05,
+    "V-X-4": 0.05
+   }
+  }
+ },
+ "Q15 copy gets out ~30%: V-X-1/3/4 p": {
+  "data": {
+   "structuralSet": {
+    "V-X-1": 0.3,
+    "V-X-3": 0.3,
+    "V-X-4": 0.3
+   }
+  }
+ },
+ "Q15 copy gets out ~65%: V-X-1/3/4 p": {
+  "data": {
+   "structuralSet": {
+    "V-X-1": 0.65,
+    "V-X-3": 0.65,
+    "V-X-4": 0.65
+   }
+  }
+ },
+ "Q15 copy gets out ~90%: V-X-1/3/4 p": {
+  "data": {
+   "structuralSet": {
+    "V-X-1": 0.9,
+    "V-X-3": 0.9,
+    "V-X-4": 0.9
+   }
+  }
+ },
+ "Q16 strong control stops 50%": {
+  "knobs": {
+   "STRONG_MULTIPLIER": 0.5
+  }
+ },
+ "Q16 strong control stops 70% (model)": {
+  "knobs": {
+   "STRONG_MULTIPLIER": 0.3
+  }
+ },
+ "Q16 strong control stops 90%": {
+  "knobs": {
+   "STRONG_MULTIPLIER": 0.1
+  }
+ },
+ "Q16 strong control stops 99%": {
+  "knobs": {
+   "STRONG_MULTIPLIER": 0.01
+  }
+ },
+ "Q17 vendors ship: no (vendor forced 0)": {
+  "data": {
+   "sliders": {
+    "vendor_cooperation": 0
+   }
+  }
+ },
+ "Q17 vendors ship: partly (vendor forced 0.5)": {
+  "data": {
+   "sliders": {
+    "vendor_cooperation": 0.5
+   }
+  }
+ },
+ "Q17 vendors ship: yes (vendor forced 1)": {
+  "data": {
+   "sliders": {
+    "vendor_cooperation": 1
+   }
+  }
+ },
+ "org_transformation forced 0": {
+  "data": {
+   "sliders": {
+    "org_transformation": 0
+   }
+  }
+ },
+ "org_transformation forced 1": {
+  "data": {
+   "sliders": {
+    "org_transformation": 1
+   }
+  }
+ },
+ "QG room says NET1 hardest: other three closed": {
+  "data": {
+   "gapStrong": {
+    "V-PHYS-5": {
+     "block": "HW-05",
+     "type": "hard_stop"
+    },
+    "V-X-5": {
+     "block": "SRV-01",
+     "type": "hard_stop"
+    },
+    "V-SELF-7": {
+     "block": "AI-10",
+     "type": "hard_stop"
+    },
+    "V-SELF-4": {
+     "block": "AI-02",
+     "type": "hard_stop"
+    }
+   }
+  }
+ },
+ "QG room says PHYS5 hardest: other three closed": {
+  "data": {
+   "gapStrong": {
+    "V-NET-1": {
+     "block": "NET-05",
+     "type": "hard_stop"
+    },
+    "V-X-5": {
+     "block": "SRV-01",
+     "type": "hard_stop"
+    },
+    "V-SELF-7": {
+     "block": "AI-10",
+     "type": "hard_stop"
+    },
+    "V-SELF-4": {
+     "block": "AI-02",
+     "type": "hard_stop"
+    }
+   }
+  }
+ },
+ "QG room says X5 hardest: other three closed": {
+  "data": {
+   "gapStrong": {
+    "V-NET-1": {
+     "block": "NET-05",
+     "type": "hard_stop"
+    },
+    "V-PHYS-5": {
+     "block": "HW-05",
+     "type": "hard_stop"
+    },
+    "V-SELF-7": {
+     "block": "AI-10",
+     "type": "hard_stop"
+    },
+    "V-SELF-4": {
+     "block": "AI-02",
+     "type": "hard_stop"
+    }
+   }
+  }
+ },
+ "QG room says SELF hardest: other three closed": {
+  "data": {
+   "gapStrong": {
+    "V-NET-1": {
+     "block": "NET-05",
+     "type": "hard_stop"
+    },
+    "V-PHYS-5": {
+     "block": "HW-05",
+     "type": "hard_stop"
+    },
+    "V-X-5": {
+     "block": "SRV-01",
+     "type": "hard_stop"
+    }
+   }
+  }
+ },
+ "QG all four closed": {
+  "data": {
+   "gapStrong": {
+    "V-NET-1": {
+     "block": "NET-05",
+     "type": "hard_stop"
+    },
+    "V-PHYS-5": {
+     "block": "HW-05",
+     "type": "hard_stop"
+    },
+    "V-X-5": {
+     "block": "SRV-01",
+     "type": "hard_stop"
+    },
+    "V-SELF-7": {
+     "block": "AI-10",
+     "type": "hard_stop"
+    },
+    "V-SELF-4": {
+     "block": "AI-02",
+     "type": "hard_stop"
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,236 @@
+diff --git a/app/src/engine/ai-curve.ts b/app/src/engine/ai-curve.ts
+index f070135..3e27175 100644
+--- a/app/src/engine/ai-curve.ts
++++ b/app/src/engine/ai-curve.ts
+@@ -1,6 +1,7 @@
++import { knob } from "./knobs";
+ import type { AiCapabilityCurve } from "./types";
+ 
+-const DEFAULT_CURVE: AiCapabilityCurve = {
++const DEFAULT_CURVE__DEFAULT: AiCapabilityCurve = {
+   default_curve: [
+     { year: 2024, capability: 0.0 },
+     { year: 2025, capability: 0.15 },
+@@ -13,6 +14,7 @@ const DEFAULT_CURVE: AiCapabilityCurve = {
+   optimistic_multiplier: 0.7,
+   pessimistic_multiplier: 1.5,
+ };
++const DEFAULT_CURVE = { ...DEFAULT_CURVE__DEFAULT, ...knob("AI_CURVE", {}) } as typeof DEFAULT_CURVE__DEFAULT;
+ 
+ /**
+  * Interpolate AI capability for a given year, adjusted by the AI timeline slider.
+diff --git a/app/src/engine/breach.ts b/app/src/engine/breach.ts
+index 33d90cd..4d2515b 100644
+--- a/app/src/engine/breach.ts
++++ b/app/src/engine/breach.ts
+@@ -1,10 +1,12 @@
++import { knob } from "./knobs";
+ import type { AttackChain, Block, BlockState, Sliders } from "./types";
+ import { getAiCapability } from "./ai-curve";
+ import { blockEffectiveness, HYBRID_STRUCTURAL_SHARE } from "./scoring";
+ import { SUPPORTING_WEIGHT, supportingBlocks } from "./supporting";
+ import { resolveLayer } from "../utils/ring-geometry";
+ 
+-const DEFAULT_SIGMOID_STEEPNESS = 1.5;
++const DEFAULT_SIGMOID_STEEPNESS__DEFAULT = 1.5;
++const DEFAULT_SIGMOID_STEEPNESS = knob("BYPASS_STEEPNESS", DEFAULT_SIGMOID_STEEPNESS__DEFAULT);
+ 
+ // --- Breach model constants (monotonic get-past + capability gate) ---
+ // Capability gate calibration: OC tiers are qualitative jumps, so the gate is
+@@ -12,8 +14,10 @@ const DEFAULT_SIGMOID_STEEPNESS = 1.5;
+ // steepness ≈ 3.9, offset ≈ 0.44 — rounded to 4.0 / 0.45. An adversary a full
+ // tier below a chain's minimum is largely locked out until AI capability
+ // lifts its effective OC.
+-const GATE_STEEPNESS = 4.0;
+-const GATE_OFFSET = 0.45;
++const GATE_STEEPNESS__DEFAULT = 4.0;
++const GATE_STEEPNESS = knob("GATE_STEEPNESS", GATE_STEEPNESS__DEFAULT);
++const GATE_OFFSET__DEFAULT = 0.45;
++const GATE_OFFSET = knob("GATE_OFFSET", GATE_OFFSET__DEFAULT);
+ // How reliably a fully-deployed defense resists, by type:
+ // Hard stops are structural (an air gap either exists or it doesn't), so they
+ // resist far better than probabilistic controls and degrade only slowly with
+@@ -23,18 +27,24 @@ const GATE_OFFSET = 0.45;
+ // the block's exploitation threshold — a much narrower band than the
+ // probabilistic one (0.98→0.86 against 0.95→0.40), which is what still makes
+ // hard stops the best buy.
+-const HARD_STOP_BYPASS_SCALE = 0.12;
+-const HARD_STOP_RESIST_FLOOR = 0.86;
+-const HARD_STOP_RESIST_CEIL = 0.98;
++const HARD_STOP_BYPASS_SCALE__DEFAULT = 0.12;
++const HARD_STOP_BYPASS_SCALE = knob("HARD_STOP_BYPASS_SCALE", HARD_STOP_BYPASS_SCALE__DEFAULT);
++const HARD_STOP_RESIST_FLOOR__DEFAULT = 0.86;
++const HARD_STOP_RESIST_FLOOR = knob("HARD_STOP_RESIST_FLOOR", HARD_STOP_RESIST_FLOOR__DEFAULT);
++const HARD_STOP_RESIST_CEIL__DEFAULT = 0.98;
++const HARD_STOP_RESIST_CEIL = knob("HARD_STOP_RESIST_CEIL", HARD_STOP_RESIST_CEIL__DEFAULT);
+ // Probabilistic defenses lose up to PROB_BYPASS_SCALE of their resist against a
+ // strong adversary, so `1 − scale × bypass` asymptotes at 0.40 — that, not the
+ // clamp below, is the effective floor. PROB_RESIST_FLOOR sits under that
+ // asymptote and is unreachable today (bypass is sigmoid-bounded to (0, 1), so
+ // no retune of the scale alone can cross it); it guards future changes — an
+ // erosion coefficient past 0.65, or a bypass that stops being sigmoid-bounded.
+-const PROB_BYPASS_SCALE = 0.6;
+-const PROB_RESIST_FLOOR = 0.35;
+-const PROB_RESIST_CEIL = 0.95;        // vs a much weaker adversary, resists this much (not 100% — nothing is perfect)
++const PROB_BYPASS_SCALE__DEFAULT = 0.6;
++const PROB_BYPASS_SCALE = knob("PROB_BYPASS_SCALE", PROB_BYPASS_SCALE__DEFAULT);
++const PROB_RESIST_FLOOR__DEFAULT = 0.35;
++const PROB_RESIST_FLOOR = knob("PROB_RESIST_FLOOR", PROB_RESIST_FLOOR__DEFAULT);
++const PROB_RESIST_CEIL__DEFAULT = 0.95;        // vs a much weaker adversary, resists this much (not 100% — nothing is perfect)
++const PROB_RESIST_CEIL = knob("PROB_RESIST_CEIL", PROB_RESIST_CEIL__DEFAULT);
+ 
+ // Defense-in-depth: each additional effective layer multiplies breach by this.
+ // Deliberately mild, because the per-block `∏ getPast` product ALREADY rewards
+@@ -42,13 +52,16 @@ const PROB_RESIST_CEIL = 0.95;        // vs a much weaker adversary, resists thi
+ // being *independent* (different failure modes), not a second helping of depth.
+ // It was 0.6, which double-counted depth hard enough that a chain collapsed to
+ // near-zero once a handful of blocks matured.
+-const PER_ADDITIONAL_LAYER_FACTOR = 0.85;
++const PER_ADDITIONAL_LAYER_FACTOR__DEFAULT = 0.85;
++const PER_ADDITIONAL_LAYER_FACTOR = knob("DEPTH_FACTOR", PER_ADDITIONAL_LAYER_FACTOR__DEFAULT);
+ // A layer whose block shares a failure mode with another block on the chain
+ // (same `shared_dependencies` entry) earns only half a layer of depth credit.
+-const CORRELATED_LAYER_WEIGHT = 0.5;
++const CORRELATED_LAYER_WEIGHT__DEFAULT = 0.5;
++const CORRELATED_LAYER_WEIGHT = knob("CORRELATED_LAYER_WEIGHT", CORRELATED_LAYER_WEIGHT__DEFAULT);
+ // Blocks still implementing provide partial depth, so the discount phases in
+ // smoothly instead of jumping at the implementing→deployed transition.
+-const IMPLEMENTING_LAYER_WEIGHT = 0.5;
++const IMPLEMENTING_LAYER_WEIGHT__DEFAULT = 0.5;
++const IMPLEMENTING_LAYER_WEIGHT = knob("IMPLEMENTING_LAYER_WEIGHT", IMPLEMENTING_LAYER_WEIGHT__DEFAULT);
+ 
+ // --- Irreducible residual risk ---
+ // No posture drives a live chain to zero. Even a fully mature program faces the
+@@ -62,7 +75,8 @@ const IMPLEMENTING_LAYER_WEIGHT = 0.5;
+ // adversary can actually attempt: an OC2 actor does not get a free 3% shot at a
+ // chain that needs OC4+. It is NOT applied to a chain held inert by a
+ // precondition (external serving), which stays exactly 0.
+-const RESIDUAL_RISK = 0.03;
++const RESIDUAL_RISK__DEFAULT = 0.03;
++const RESIDUAL_RISK = knob("RESIDUAL_RISK", RESIDUAL_RISK__DEFAULT);
+ 
+ function clamp(x: number, lo: number, hi: number): number {
+   return Math.max(lo, Math.min(hi, x));
+diff --git a/app/src/engine/maturation.ts b/app/src/engine/maturation.ts
+index 9123e59..3e98961 100644
+--- a/app/src/engine/maturation.ts
++++ b/app/src/engine/maturation.ts
+@@ -1,3 +1,4 @@
++import { knob } from "./knobs";
+ import type { BlockState } from "./types";
+ 
+ const STATE_ORDER: BlockState[] = [
+@@ -8,8 +9,10 @@ const STATE_ORDER: BlockState[] = [
+   "mature",
+ ];
+ 
+-const DEFAULT_INVESTING_FRACTION = 0.3;
+-const DEFAULT_MATURE_MONTHS = 12;
++const DEFAULT_INVESTING_FRACTION__DEFAULT = 0.3;
++const DEFAULT_INVESTING_FRACTION = knob("INVESTING_FRACTION", DEFAULT_INVESTING_FRACTION__DEFAULT);
++const DEFAULT_MATURE_MONTHS__DEFAULT = 12;
++const DEFAULT_MATURE_MONTHS = knob("MATURE_MONTHS", DEFAULT_MATURE_MONTHS__DEFAULT);
+ 
+ /**
+  * Given a block's time_to_deploy and when investment started,
+diff --git a/app/src/engine/scoring.ts b/app/src/engine/scoring.ts
+index 07b0e3b..e87c2c2 100644
+--- a/app/src/engine/scoring.ts
++++ b/app/src/engine/scoring.ts
+@@ -1,3 +1,4 @@
++import { knob } from "./knobs";
+ import type { AttackChain, Block, BlockState, Category, Sliders } from "./types";
+ import { getAiCapability } from "./ai-curve";
+ import { SUPPORTING_WEIGHT, supportingBlocks } from "./supporting";
+@@ -12,10 +13,11 @@ export interface ScoringConfig {
+   baseline_floor: number;
+ }
+ 
+-const DEFAULT_CONFIG: ScoringConfig = {
++const DEFAULT_CONFIG__DEFAULT: ScoringConfig = {
+   weakest_link_weight: 0.3,
+   baseline_floor: 1.0,
+ };
++const DEFAULT_CONFIG = { ...DEFAULT_CONFIG__DEFAULT, ...knob("SCORING_CONFIG", {}) } as typeof DEFAULT_CONFIG__DEFAULT;
+ 
+ /**
+  * How much each block counts toward the SL score, keyed by block id.
+@@ -66,7 +68,7 @@ export function relevantBlockIds(chains?: AttackChain[], allBlocks?: Block[]): R
+ // and callers that read those files directly (scoring.test.ts) need a sane value.
+ // The store coerces any out-of-cycle baseline to `not_started`, so the running app
+ // never scores a block at 0.6.
+-const STATE_EFFECTIVENESS: Record<string, number> = {
++const STATE_EFFECTIVENESS__DEFAULT: Record<string, number> = {
+   not_started: 0.0,
+   investing: 0.1,
+   implementing: 0.4,
+@@ -74,6 +76,7 @@ const STATE_EFFECTIVENESS: Record<string, number> = {
+   deployed: 0.85,
+   mature: 1.0,
+ };
++const STATE_EFFECTIVENESS = { ...STATE_EFFECTIVENESS__DEFAULT, ...knob("STATE_EFFECTIVENESS", {}) } as typeof STATE_EFFECTIVENESS__DEFAULT;
+ 
+ export function getStateEffectiveness(state: BlockState | string): number {
+   return STATE_EFFECTIVENESS[state] ?? 0.0;
+@@ -97,7 +100,8 @@ export function getStateEffectiveness(state: BlockState | string): number {
+  * hybrid blocks fell through to the pure-probabilistic path — NET-05 got no credit
+  * at all for the half of it that is physics.
+  */
+-export const HYBRID_STRUCTURAL_SHARE = 0.5;
++const HYBRID_STRUCTURAL_SHARE__DEFAULT = 0.5;
++export const HYBRID_STRUCTURAL_SHARE = knob("HYBRID_STRUCTURAL_SHARE", HYBRID_STRUCTURAL_SHARE__DEFAULT);
+ 
+ /**
+  * AI degrades probabilistic blocks over time. Hard stops are immune; hybrids
+@@ -112,7 +116,7 @@ export function aiDegradation(
+   const aiShift = block.adversary_exploitation.ai_oc_shift;
+   const aiCap = getAiCapability(year, aiTimelineSlider);
+   // Max degradation: ai_oc_shift=3, ai_cap=1.0 → 30%
+-  const full = aiShift * aiCap * 0.1;
++  const full = aiShift * aiCap * knob("AI_DEGRADATION_COEF", 0.1);
+   return block.defense_type === "hybrid" ? full * (1 - HYBRID_STRUCTURAL_SHARE) : full;
+ }
+ 
+@@ -172,20 +176,20 @@ export function enablementFactor(
+ function orgTransformMultiplier(block: Block, orgTransformation: number): number {
+   const readiness = block.dimensions.organizational_readiness.value;
+   if (readiness >= 50) return 1.0;
+-  const penalty = (1 - orgTransformation) * (1 - readiness / 100) * 0.3;
++  const penalty = (1 - orgTransformation) * (1 - readiness / 100) * knob("ORG_PENALTY", 0.3);
+   return 1 - penalty;
+ }
+ 
+ function vendorCoopMultiplier(block: Block, vendorCooperation: number): number {
+   const dep = block.dimensions.vendor_dependency.value;
+   if (dep <= 50) return 1.0;
+-  const penalty = (1 - vendorCooperation) * (dep / 100) * 0.3;
++  const penalty = (1 - vendorCooperation) * (dep / 100) * knob("VENDOR_PENALTY", 0.3);
+   return 1 - penalty;
+ }
+ 
+ function govCoopMultiplier(block: Block, govCooperation: number): number {
+   if (block.category !== "supply_chain" && block.category !== "personnel") return 1.0;
+-  const penalty = (1 - govCooperation) * 0.25;
++  const penalty = (1 - govCooperation) * knob("GOV_PENALTY", 0.25);
+   return 1 - penalty;
+ }
+ 
+diff --git a/app/src/engine/supporting.ts b/app/src/engine/supporting.ts
+index 0af2a71..06e1fca 100644
+--- a/app/src/engine/supporting.ts
++++ b/app/src/engine/supporting.ts
+@@ -1,3 +1,4 @@
++import { knob } from "./knobs";
+ import type { AttackChain, Block } from "./types";
+ 
+ /**
+@@ -40,7 +41,8 @@ const EXTRA_GROUP_CHAINS: Record<string, string[]> = {
+  * get-past product, SL uses it as the block's weight in the category mean. If
+  * they diverged, a supporting block would move one number more than the other.
+  */
+-export const SUPPORTING_WEIGHT = 0.34;
++const SUPPORTING_WEIGHT__DEFAULT = 0.34;
++export const SUPPORTING_WEIGHT = knob("SUPPORTING_WEIGHT", SUPPORTING_WEIGHT__DEFAULT);
+ 
+ export function supportingBlocks(chain: AttackChain, allBlocks: Block[]): Block[] {
+   const named = new Set<string>([...chain.blocks_exploited, ...(chain.stoppers ?? [])]);

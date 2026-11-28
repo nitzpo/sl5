@@ -1,0 +1,299 @@
+{
+ "Q3 zero-days by 2028: still OC3 (x0.0 on NET-01/HW-07/HW-09/PER-08)": {
+  "data": {
+   "aiShiftByBlock": {
+    "NET-01": 0.0,
+    "HW-07": 0.0,
+    "HW-09": 0.0,
+    "PER-08": 0.0
+   }
+  }
+ },
+ "Q3 zero-days by 2028: halfway (x0.735 on NET-01/HW-07/HW-09/PER-08)": {
+  "data": {
+   "aiShiftByBlock": {
+    "NET-01": 0.735,
+    "HW-07": 0.735,
+    "HW-09": 0.735,
+    "PER-08": 0.735
+   }
+  }
+ },
+ "Q3 zero-days by 2028: OC4 (x1.471 on NET-01/HW-07/HW-09/PER-08)": {
+  "data": {
+   "aiShiftByBlock": {
+    "NET-01": 1.471,
+    "HW-07": 1.471,
+    "HW-09": 1.471,
+    "PER-08": 1.471
+   }
+  }
+ },
+ "Q3 zero-days by 2028: beyond OC4 (x2.206 on NET-01/HW-07/HW-09/PER-08)": {
+  "data": {
+   "aiShiftByBlock": {
+    "NET-01": 2.206,
+    "HW-07": 2.206,
+    "HW-09": 2.206,
+    "PER-08": 2.206
+   }
+  }
+ },
+ "Q4 insider recruiting by 2028: still OC3 (x0.0 on PER-03/04/05)": {
+  "data": {
+   "aiShiftByBlock": {
+    "PER-03": 0.0,
+    "PER-04": 0.0,
+    "PER-05": 0.0
+   }
+  }
+ },
+ "Q4 insider recruiting by 2028: halfway (x0.735 on PER-03/04/05)": {
+  "data": {
+   "aiShiftByBlock": {
+    "PER-03": 0.735,
+    "PER-04": 0.735,
+    "PER-05": 0.735
+   }
+  }
+ },
+ "Q4 insider recruiting by 2028: OC4 (x1.471 on PER-03/04/05)": {
+  "data": {
+   "aiShiftByBlock": {
+    "PER-03": 1.471,
+    "PER-04": 1.471,
+    "PER-05": 1.471
+   }
+  }
+ },
+ "Q4 insider recruiting by 2028: beyond OC4 (x2.206 on PER-03/04/05)": {
+  "data": {
+   "aiShiftByBlock": {
+    "PER-03": 2.206,
+    "PER-04": 2.206,
+    "PER-05": 2.206
+   }
+  }
+ },
+ "Q5 attackers much more: defender erosion coef 0.2": {
+  "knobs": {
+   "AI_DEGRADATION_COEF": 0.2
+  }
+ },
+ "Q5 attackers somewhat (model): defender erosion coef 0.1": {
+  "knobs": {
+   "AI_DEGRADATION_COEF": 0.1
+  }
+ },
+ "Q5 equally: defender erosion coef 0.05": {
+  "knobs": {
+   "AI_DEGRADATION_COEF": 0.05
+  }
+ },
+ "Q5 defenders more: defender erosion coef 0.0": {
+  "knobs": {
+   "AI_DEGRADATION_COEF": 0.0
+  }
+ },
+ "Q6 SCIF accredited 2027": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "PHY-01": 0.25
+    }
+   }
+  }
+ },
+ "Q6 SCIF accredited 2028": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "PHY-01": 0.5
+    }
+   }
+  }
+ },
+ "Q6 SCIF accredited 2029": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "PHY-01": 0.75
+    }
+   }
+  }
+ },
+ "Q6 SCIF accredited 2030 (model max 48 mo)": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "PHY-01": 1.0
+    }
+   }
+  }
+ },
+ "Q6 SCIF accredited later (72 mo)": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "PHY-01": 1.5
+    }
+   }
+  }
+ },
+ "QA go-to-SL5 <6 mo: all lead x0.1": {
+  "data": {
+   "leadTime": {
+    "all": 0.1
+   }
+  }
+ },
+ "QA go-to-SL5 1-2 yr: all lead x0.3": {
+  "data": {
+   "leadTime": {
+    "all": 0.3
+   }
+  }
+ },
+ "QA go-to-SL5 2-4 yr: all lead x0.6": {
+  "data": {
+   "leadTime": {
+    "all": 0.6
+   }
+  }
+ },
+ "QA go-to-SL5 >4 yr (model): all lead x1.0": {
+  "data": {
+   "leadTime": {
+    "all": 1.0
+   }
+  }
+ },
+ "Q7 longest pole x1.5: GPU conf computing HW-07": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "HW-07": 1.5
+    }
+   }
+  }
+ },
+ "Q7 longest pole x1.5: chip tamper HW-04": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "HW-04": 1.5
+    }
+   }
+  }
+ },
+ "Q7 longest pole x1.5: AI-control AI-01+AI-02": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "AI-01": 1.5,
+     "AI-02": 1.5
+    }
+   }
+  }
+ },
+ "Q7 longest pole x1.5: SCIF PHY-01": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "PHY-01": 1.5
+    }
+   }
+  }
+ },
+ "Q7 longest pole x1.5: cleared personnel PER-04": {
+  "data": {
+   "leadTime": {
+    "blocks": {
+     "PER-04": 1.5
+    }
+   }
+  }
+ },
+ "Q8 don't serve (served off)": {
+  "data": {
+   "served": false
+  }
+ },
+ "Q16 strong control stops 50%: prob asymptote & hard floor 0.5": {
+  "knobs": {
+   "PROB_BYPASS_SCALE": 0.5,
+   "PROB_RESIST_FLOOR": 0.35,
+   "PROB_RESIST_CEIL": 0.95,
+   "HARD_STOP_BYPASS_SCALE": 0.48,
+   "HARD_STOP_RESIST_FLOOR": 0.5
+  }
+ },
+ "Q16 strong control stops 70%: prob asymptote & hard floor 0.7": {
+  "knobs": {
+   "PROB_BYPASS_SCALE": 0.3,
+   "PROB_RESIST_FLOOR": 0.35,
+   "PROB_RESIST_CEIL": 0.95,
+   "HARD_STOP_BYPASS_SCALE": 0.28,
+   "HARD_STOP_RESIST_FLOOR": 0.7
+  }
+ },
+ "Q16 strong control stops 90%: prob asymptote & hard floor 0.9": {
+  "knobs": {
+   "PROB_BYPASS_SCALE": 0.1,
+   "PROB_RESIST_FLOOR": 0.35,
+   "PROB_RESIST_CEIL": 0.95,
+   "HARD_STOP_BYPASS_SCALE": 0.08,
+   "HARD_STOP_RESIST_FLOOR": 0.9
+  }
+ },
+ "Q16 strong control stops 99%: prob asymptote & hard floor 0.97": {
+  "knobs": {
+   "PROB_BYPASS_SCALE": 0.03,
+   "PROB_RESIST_FLOOR": 0.35,
+   "PROB_RESIST_CEIL": 0.97,
+   "HARD_STOP_BYPASS_SCALE": 0.01,
+   "HARD_STOP_RESIST_FLOOR": 0.97
+  }
+ },
+ "Q17 vendors ship: no (vendor forced 0)": {
+  "data": {
+   "sliders": {
+    "vendor_cooperation": 0
+   }
+  }
+ },
+ "Q17 vendors ship: partly (vendor forced 0.5)": {
+  "data": {
+   "sliders": {
+    "vendor_cooperation": 0.5
+   }
+  }
+ },
+ "Q17 vendors ship: yes (vendor forced 1)": {
+  "data": {
+   "sliders": {
+    "vendor_cooperation": 1
+   }
+  }
+ },
+ "org_transformation forced 0": {
+  "data": {
+   "sliders": {
+    "org_transformation": 0
+   }
+  }
+ },
+ "org_transformation forced 1": {
+  "data": {
+   "sliders": {
+    "org_transformation": 1
+   }
+  }
+ },
+ "prob asymptote 0.25 (weaker)": {
+  "knobs": {
+   "PROB_BYPASS_SCALE": 0.75,
+   "PROB_RESIST_FLOOR": 0.2
+  }
+ }
+}

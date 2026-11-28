@@ -5,7 +5,7 @@ Built on 28 Nov 2026 while planning the SL5Con session (Dec 4 2026). The idea of
 1. **Which authored numbers move the results?** A one-at-a-time sensitivity sweep ("tornado"): each constant set low, then high, with the effect recorded on the baseline, the stories and the full catalogue.
 2. **What does the model say on the room's numbers?** `medians.mjs` turns each poll answer into a model value (e.g. "2 of 10 campaigns may succeed" → bar τ = 0.2), reruns the engine and prints "the model on my numbers vs. on yours". It's the offline prototype of the live finale. The deck needs a browser version, but this defines the answer → value mapping and lets you rehearse every possible ending.
 
-The plan and question bank live in the Notion page "SL5Con talk (Dec 4): plan and question bank".
+The plan and question bank live in the Notion page "SL5Con talk (Dec 4): plan and question bank". Recent public sources that bear on v2 (searched 28 Nov 2026) are in `recent-sources-2026-11.md`.
 
 ## What's here
 

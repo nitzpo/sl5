@@ -667,12 +667,13 @@
     "stages_skipped": [],
     "headline": true,
     "assumes_defense": [
-      "KEY-01"
+      "KEY-01",
+      "HW-04"
     ],
     "transcription_note": "One of nine vectors scored 1 at OC1-OC3 and >1 above. RAND's text (L1609) says eight; an independent check against the rand.org PDF confirms nine, so RAND's 'eight' is a slip in its prose (likely omitting military takeover). Scores stand as transcribed.",
     "ai_shift": 0.25,
     "ai_shift_basis": "Hardware probing is lab work; modest help with analysis.",
-    "residual_note": "RAND scored hardware penetration against the tamper protection that exists today (commercial HSMs, secure elements). KEY-01 is assumed; HW-04 as specified (FIPS 140-3 Level 4 at chip scale, not yet validated anywhere) goes beyond it and counters the vector."
+    "residual_note": "RAND scored hardware penetration with tamper protection already in place (Box 5.1 uses this vector as its example), so its 1/1/1/2/3 already assume HSM-class protection; HW-04 is assumed, not a counter. (The Nov 2026 recalibration had made HW-04 a counter; the second review, D28, reverted it: RAND's SL5 text says FIPS 140-3 Level 4 'may not be a sufficient requirement'.)"
   },
   {
     "id": "V-PHYS-6",

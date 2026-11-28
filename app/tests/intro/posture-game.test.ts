@@ -101,8 +101,13 @@ describe("choices matter", () => {
   });
 
   it("the headline is never stuck: some single pick moves the bar toward the next level", () => {
+    // Since the second review (D28) the binding 2028 path is remote, so the air
+    // gap and the mantraps are the single picks that move the bar by more than
+    // a point; the personnel picks move it by less and pay off in combination.
     const moves = list.filter((id) => evaluatePosture(data, [id]).score.sl.value > start.score.sl.value + 0.01);
-    expect(moves.length).toBeGreaterThan(2);
+    expect(moves.length).toBeGreaterThanOrEqual(2);
+    const any = list.filter((id) => evaluatePosture(data, [id]).score.sl.value > start.score.sl.value + 1e-9);
+    expect(any.length).toBeGreaterThan(5);
   });
 
   it("the air gap is the big buy: no year gets back to the next level without it, nor with it alone", () => {

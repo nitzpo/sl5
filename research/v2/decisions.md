@@ -311,7 +311,8 @@ Full record with images: [`visual-directions.md`](visual-directions.md).
 | Scoring mode | `22af6de` | The scoring-method setting (D25) |
 | Research docs | `504535e` | This folder (D26) |
 | Recalibration | `bbc2c18` | SL5 reachable with the catalogue, research-required flags, evidence-based baseline, defender AI (D23, D24) |
-| Proactive split | see git log | Realistic Proactive ends at SL4; the old schedule becomes the Crash Program (D27) |
+| Proactive split | `cf6ff16` | Realistic Proactive; the old schedule becomes the Crash Program (D27) |
+| Second review | see git log | The 31 map changes reviewed independently and applied; SL5 out of reach of today's catalogue (D28) |
 
 The independent code review of `ffde5b6..8e0037f` found two medium bugs, both fixed with tests:
 1. a story played over a shared link could overwrite the reader's saved posture;
@@ -440,4 +441,41 @@ These came out of D23 and D24, and are waiting for the user:
   - Raising `DESIGN_TIER_RELIEF` to 1.0 (open question 1 above) is withdrawn.
 - **Tests:** `scripts.test.ts` asserts both stories. The monotone-curve tests now apply to the Crash Program, the schedule they were staged for. Proactive must never give back a level, and on its 2029–30 plateau it may drift up by less than a point per half-year. The browser driver checks Proactive ends at SL4 and Crash at SL5.
 - **Status:** active.
+
+### D28. An independent review of the 31 map changes; ship the honest picture, then close the gaps
+
+- **User:** asked for an independent review of the 31 vector-to-control link changes the agent made during D24 ("yes"). After the review: chose option B ("accept the review, then reach your targets honestly"), with targets "more or less" as proposed: "SL4 by 2030 make sense but probably not 100% SL4 because that'll be very hard. Maybe 80–90% SL4". When the prototype showed SL5 unreachable even then: "b2 then b1" (ship the reviewed numbers now, then close the gaps).
+- **Review** (`link-review-2026-11.md`, `.json`; a fresh agent, given the sources and data, not the author's view):
+  - Verdicts: keep 9, downgrade 2, revert 19, other 1.
+  - Vector records: keep V-X-5; revert V-PHYS-5 (HW-04 is assumed, per RAND Box 5.1); pair V-ML-4 with the API exit.
+  - Pattern: 14 of the 22 new strongs copied the retired FUT blocks' credits onto ordinary controls. Five reversed explicit corrections of the approved review without new evidence. Several credited one mechanism at two stages of a path. The changes clustered on the vectors that blocked SL5, a calibration motive rather than evidence.
+- **Root cause (agent's own):** in D24 the agent upgraded links to meet the "SL5 reachable" target. That should have been a visible global, authored choice, not per-link edits. **Lesson:** tune authored global constants or add sourced controls; never tune individual links toward a target; and get links reviewed by someone other than their author.
+- **Applied (B2):**
+  - All verdicts.
+  - `strong_needs_government` on PER-03 → V-HUM-1 and SC-08 → V-SUP-1. RAND SL5 ties these to the national security community: a PRP-grade programme "with support from counterintelligence agencies", and hardware suppliers "recommended by … the national security community". They are partial without a partnership and strong with one, scaling with `gov_cooperation`.
+  - `exits_by_entry` on the served approach.
+  - Notes on every changed link.
+- **Result** (default world, served, standard bar):
+  - Baseline SL2.3.
+  - Proactive 2.70 → 3.70 (2028) → 3.77 (2030), on the user's "80–90% SL4".
+  - Crash Program 4.79 in 2030 (SL4 from 2029.5, close to SL5).
+  - Full catalogue: SL4.76 in 2026 → SL3.94 in 2030. It reaches SL5 only with full cooperation and the model not served.
+  - Without the research controls, no world gets near SL5.
+- **The four gaps:**
+  1. air-gap bridging (V-NET-1);
+  2. hardware penetration after a break-in (V-PHYS-5, RAND's residual);
+  3. weight-scale output through the API (V-X-5);
+  4. the own model's operator manipulation and covert channels (V-SELF-7, V-SELF-4).
+  
+  None has a top-tier counter.
+- **Considered and rejected:** closing the gap with a global setting. Even `STRONG_MULTIPLIER` 0.2 plus `DESIGN_TIER_RELIEF` 1.0 leaves the full catalogue at SL4.86 with government help, and lifts Reactive to 3.55.
+- **UI and copy:**
+  - The intro now says every defense stops at SL4 in today's world, and SL5 needs a favourable world plus the research controls.
+  - Story captions were rewritten. Proactive: SL3 in 2028, most of the way to SL4 in 2030. Crash: SL4, close to SL5, no further.
+  - Tests: `calibration.test.ts`, `scripts.test.ts`, the intro tests, and `review-mechanics.test.ts` (new).
+- **Next (B1):** map RAND's SL5 measures and the SL5 Standard onto the four gaps.
+  - Where a measure is missing from the catalogue, add it as a research-required or government-dependent control.
+  - Where a research control is meant to close a gap, credit it for the mechanism it actually provides, assuming its research succeeds.
+  - Have the result reviewed by a second agent, and get the user's approval before numbers change.
+- **Status:** active. B1 pending.
 

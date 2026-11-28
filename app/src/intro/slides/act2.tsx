@@ -213,7 +213,7 @@ export function YourLevel() {
           <>
             The instrument shows your security level as a level and a bar toward the next one, with a mark when you are
             only just holding it. Below that, each tier's band, and the tier and approach that stop you going higher.
-            Try the settings: SL5 needs every defense, the research-required ones included.
+            Try the settings: even every defense stops short of SL5 in today's world.
           </>
         }
       />
@@ -222,8 +222,9 @@ export function YourLevel() {
         label="The verdict, on the instrument's engine · change the settings"
         caption={
           <>
-            With every defense mature, SL5 holds: only just in today's world, comfortably in a favourable one.
-            Without the research-required defenses it does not, and they cannot be built yet.
+            With every defense mature, today's world stops at SL4: a few attack steps still have no top-tier defense.
+            SL5 holds only in a favourable world, and only with the research-required defenses, which cannot be built
+            yet.
           </>
         }
       >

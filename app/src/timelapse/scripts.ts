@@ -4,7 +4,7 @@ export const SCRIPTS: TimeLapseScript[] = [
   {
     id: "proactive-program",
     name: "Proactive Program",
-    description: "Start early, SL4 first, then the SL5 build. Ahead of the AI curve.",
+    description: "Start early: the SL3–SL4 groundwork first, then the top-tier build.",
     type: "scripted",
     // A realistic, well-funded lab that took RAND's 2024 report seriously. It
     // builds the SL3–SL4 programme first (2024–25), starts the research-gated
@@ -15,11 +15,12 @@ export const SCRIPTS: TimeLapseScript[] = [
     // Same 49 programmes and budget as the Crash Program (~$3,890M of $4,000M at
     // risk_tolerance 0.65, nothing unfunded); only the timing and the world differ.
     //
-    // What it buys (Nov 2026 calibration, scripts.test.ts): SL2 contesting SL3 in
-    // 2026, SL3 when the inference-channel defenses land (2027.5), SL4 when the
-    // hardware root of trust and the weight keys are in (2028.5), and still SL4 in
-    // 2030 — OC5 contested — because the SCIF-grade facility and the research-gated
-    // controls are still being built. SL5 by 2030 takes the Crash Program.
+    // What it buys (second review, Nov 2026, D28; scripts.test.ts): SL2
+    // contesting SL3 through 2027, SL3 when the hardware root of trust, the
+    // weight keys and the inference-channel defenses are in (2028), and SL3 most
+    // of the way to SL4 in 2030 — OC4 still contested through the served model —
+    // because the facility and the research-gated controls are still being built.
+    // The user's target: "SL4 by 2030 ... probably not 100%, maybe 80–90%".
     sliderOverrides: { budget_millions: 4000, org_transformation: 0.5, vendor_cooperation: 0.6, gov_cooperation: 0.5, risk_tolerance: 0.65 },
     deployments: [
       // 2024 — the SL3–SL4 groundwork and every cheap quick win.
@@ -82,15 +83,15 @@ export const SCRIPTS: TimeLapseScript[] = [
       { atYear: 2025, message: "The quick wins land first — identity, patching, custody, dual authorization — before any long project finishes" },
       { atYear: 2026.5, message: "The new standards name the controls that still need research: a hardened serving interface, AI-control protocols, verified access control. They start now, five to six years out.", highlight: { type: "block", id: "SRV-01" } },
       { atYear: 2027, message: "The top-tier build breaks ground: a SCIF-grade facility, emanation shielding, one-way links, chip-level tamper protection.", highlight: { type: "block", id: "PHY-01" } },
-      { atYear: 2027.5, message: "The inference-channel defenses land: SL3, OC3 now usually fails.", highlight: { type: "block", id: "AI-07" } },
-      { atYear: 2028.5, message: "The hardware root of trust lands and unlocks the weight keys: SL4, only just.", highlight: { type: "block", id: "KEY-01" } },
-      { atYear: 2030, message: "$3.9B, 49 programmes: SL4, and OC5 is still contested — the facility and the research-gated controls are still being built. SL5 comes in the early 2030s; by 2030 it takes the Crash Program.", highlight: { type: "block", id: "PHY-01" } },
+      { atYear: 2028, message: "The hardware root of trust lands and unlocks the weight keys, and the inference-channel defenses are in: SL3, OC3 now usually fails — only just.", highlight: { type: "block", id: "KEY-01" } },
+      { atYear: 2029, message: "The curve flattens: AI lifts state actors on the served model about as fast as defenses land.", highlight: { type: "block", id: "SRV-01" } },
+      { atYear: 2030, message: "$3.9B, 49 programmes: SL3, most of the way to SL4. OC4 is still contested, through the served model, and the facility and the research-gated controls are still being built.", highlight: { type: "block", id: "SRV-01" } },
     ],
   },
   {
     id: "crash-program",
     name: "Crash Program",
-    description: "Everything at once from 2024, with national-security help. What SL5 by 2030 takes.",
+    description: "Everything at once from 2024, with national-security help. As far as the catalogue goes.",
     type: "scripted",
     // "Proactive plus": the most aggressive plan the catalogue allows, and not a
     // realistic one. Every programme starts at once in 2024, including the
@@ -105,11 +106,12 @@ export const SCRIPTS: TimeLapseScript[] = [
     // PHY-01, the building; about $1,000M is the six research-required controls
     // (HW-04, HW-06, SRV-01, ACA-01, AI-02, AI-10).
     //
-    // What it buys, by the threat-relative SL: SL3 when the air gap lands
-    // (2026.5), SL4 when the hardware root of trust and the weight keys land
-    // (2028), and SL5 from 2029 as the research-required controls land — only
-    // just, with the model served. The same plan started in 2026 is SL4 in 2030
-    // (asserted by scripts.test.ts): their lead times are four to six years.
+    // What it buys (second review, Nov 2026, D28): SL3 when the air gap lands
+    // (2026.5), SL4 only once the hardened serving interface lands (2029.5), and
+    // SL4 close to SL5 in 2030 — no further. Four attack steps have no top-tier
+    // counter in today's catalogue (air-gap bridging, hardware penetration after
+    // a break-in, weight-scale output through the API, the own model's
+    // manipulation and covert channels); closing them is the next step (B1).
     //
     // The schedule is staged so every half-year step holds the line against
     // OC4 (asserted by scripts.test.ts): SRV-01 starts in 2024.5 so its
@@ -179,9 +181,9 @@ export const SCRIPTS: TimeLapseScript[] = [
       { atYear: 2027, message: "The curve flattens. Concrete and silicon are still curing, and OC4 is still contested.", highlight: { type: "chain", id: "long-game" } },
       // The biggest steps: the 48-month hardware root of trust completes in 2028
       // and unlocks the weight keys; the research-gated controls land 2029–2030.
-      { atYear: 2028, message: "The hardware root of trust lands and unlocks the weight keys: stolen disks and stray copies now yield ciphertext. SL4, only just.", highlight: { type: "block", id: "KEY-01" } },
-      { atYear: 2029, message: "The research-gated controls start landing, AI-control protocols first: SL5, only just.", highlight: { type: "block", id: "AI-10" } },
-      { atYear: 2030, message: "$3.9B, 49 programmes, government help: SL5, reached in 2029 — and only because it all started in 2024. Started in 2026, the same plan is SL4 in 2030.", highlight: { type: "block", id: "HW-04" } },
+      { atYear: 2028, message: "The hardware root of trust lands and unlocks the weight keys: stolen disks and stray copies now yield ciphertext. Still SL3: OC4 is still contested, through the served model.", highlight: { type: "block", id: "KEY-01" } },
+      { atYear: 2029.5, message: "The hardened serving interface lands, the first research-gated control to finish: SL4, only just.", highlight: { type: "block", id: "SRV-01" } },
+      { atYear: 2030, message: "$3.9B, everything from 2024, government help: SL4, close to SL5, and no further. Four attack steps still have no top-tier counter in the catalogue.", highlight: { type: "block", id: "HW-04" } },
     ],
   },
   {

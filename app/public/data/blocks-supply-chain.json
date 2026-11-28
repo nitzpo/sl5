@@ -731,7 +731,8 @@
         "vector_id": "V-SUP-1",
         "strength": "strong",
         "why": "Buying through tracked, authenticated channels with provenance checks is the standing counter to interdicted or counterfeit equipment.",
-        "note": "Strong since the Nov 2026 recalibration: SL5 Standard hardware provenance requirements."
+        "note": "Strong only with a national-security partnership (gov_cooperation); partial without. RAND SL5: hardware 'thoroughly and continuously vetted and recommended by ... the national security community (a short list of highly trusted providers)'. Without that, provenance checks authenticate a vendor that may itself be compromised, so partial. (Second review, Nov 2026, D28.)",
+        "strong_needs_government": true
       },
       {
         "vector_id": "V-ML-2",

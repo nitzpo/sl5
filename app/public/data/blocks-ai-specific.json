@@ -281,9 +281,9 @@
       },
       {
         "vector_id": "V-SELF-4",
-        "strength": "strong",
+        "strength": "partial",
         "why": "Decorrelated models reviewing outputs and actions are the main proposed counter to steganography and coordination signals a same-family monitor would miss.",
-        "note": "Strong since the Nov 2026 recalibration: "
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. Decorrelated review reads outputs and actions, so at best it sees steganography in text; the timing, resource-usage and EM channels that V-SELF-4 also covers never pass through it."
       },
       {
         "vector_id": "V-SELF-7",
@@ -292,9 +292,9 @@
       },
       {
         "vector_id": "V-SELF-8",
-        "strength": "strong",
+        "strength": "partial",
         "why": "Decorrelated review of what the model sends out is what catches encoded or self-distilled payloads in permitted channels.",
-        "note": "Strong since the Nov 2026 recalibration: "
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. Self-distilled data looks like ordinary high-quality output and leaves through permitted channels."
       }
     ],
     "defender_ai": true,
@@ -877,8 +877,8 @@
       {
         "vector_id": "V-ML-4",
         "strength": "partial",
-        "why": "Outbound fingerprinting and coordinated-account detection catch extraction campaigns in progress; the volume itself is countered on V-X-5.",
-        "note": "Was strong; its strong effect moved to V-X-5, the volume stage it actually meters."
+        "why": "Output perturbation and extraction-pattern detection degrade what each query reveals.",
+        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28)."
       },
       {
         "vector_id": "V-SELF-1",
@@ -892,8 +892,9 @@
       },
       {
         "vector_id": "V-X-5",
-        "strength": "strong",
-        "why": "Outbound inference-channel defense meters what leaves through the API: per-account and coordinated-account volume limits and behavioural fingerprinting, the inference-channel analogue of NET-04 on the enclave boundary."
+        "strength": "partial",
+        "why": "Outbound inference-channel defense meters what leaves through the API: per-account and coordinated-account volume limits and behavioural fingerprinting, the inference-channel analogue of NET-04 on the enclave boundary.",
+        "note": "Second review (Nov 2026, D28): downgrade, strong → partial. AI-07's own current_state says fingerprinting and coordinated-account detection 'detect rather than prevent', and per-account limits fall to account farms (about 24,000 accounts in the case it cites)."
       }
     ],
     "defender_ai": true,
@@ -1039,11 +1040,6 @@
         "vector_id": "V-ML-1",
         "strength": "partial",
         "why": "Filters inputs crafted to trigger serving-stack or output-handling bugs"
-      },
-      {
-        "vector_id": "V-ML-4",
-        "strength": "partial",
-        "why": "Inbound query analysis flags the systematic, high-volume probing that parameter extraction needs."
       }
     ],
     "defender_ai": true,
@@ -1320,9 +1316,9 @@
       },
       {
         "vector_id": "V-SELF-7",
-        "strength": "strong",
+        "strength": "partial",
         "why": "Control protocols put a trusted monitor and a human approval gate between the model and any consequential action; persuasion has to get past both.",
-        "note": "Strong since the Nov 2026 recalibration: AI control (Greenblatt et al.) is the protocol for exactly this."
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. V-SELF-7 targets the humans in the loop, so the human approval gate is the thing being persuaded, and a weaker trusted monitor judging persuasion by a stronger model is a problem AI control has not solved (AI-10 is research-required and validated only in evaluations)."
       },
       {
         "vector_id": "V-ML-3",

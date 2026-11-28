@@ -138,7 +138,18 @@
         "V-X-5"
       ]
     },
-    "notes": "Exists only if the model is served externally (world-state toggle). Prompt-triggered code execution or serving-stack bugs give a foothold on infrastructure that holds weights; model extraction (V-ML-4) needs nothing but the API, but a weight-scale volume of responses still has to leave through it (V-X-5, metered by AI-07). NET-01 does not apply: RAND exempts production serving."
+    "notes": "Exists only if the model is served externally (world-state toggle). Prompt-triggered code execution or serving-stack bugs give a foothold on infrastructure that holds weights; model extraction (V-ML-4) needs nothing but the API, but a weight-scale volume of responses still has to leave through it (V-X-5, metered by AI-07). NET-01 does not apply: RAND exempts production serving. Exits are paired with entries (second review, D28): extraction leaves only through the API (V-X-5); a foothold on the serving stack leaves by network egress (V-X-3), never metered by API volume controls.",
+    "exits_by_entry": {
+      "V-ML-4": [
+        "V-X-5"
+      ],
+      "V-ML-3": [
+        "V-X-3"
+      ],
+      "V-ML-1": [
+        "V-X-3"
+      ]
+    }
   },
   {
     "id": "ai_insider",

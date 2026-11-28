@@ -751,9 +751,9 @@
     "counters": [
       {
         "vector_id": "V-NET-1",
-        "strength": "strong",
+        "strength": "partial",
         "why": "The only sanctioned crossing is a one-way, content-inspected diode: nothing can be pushed out across it, and what comes in is filtered.",
-        "note": "Strong since the Nov 2026 recalibration: cross-domain solutions are the standard control for the crossing RAND scores."
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. RAND's vector bridges air gaps through USB media, manipulated insiders and induced emergency links, and cites about 300 unintended communication events a year on classified networks; a diode touches none of those paths."
       },
       {
         "vector_id": "V-SELF-1",
@@ -782,9 +782,9 @@
       },
       {
         "vector_id": "V-X-3",
-        "strength": "strong",
+        "strength": "partial",
         "why": "A one-way diode on the enclave boundary passes data inward only, and the cross-domain guard inspects anything allowed out: bulk weights have no outbound path through it.",
-        "note": "Strong since the Nov 2026 recalibration: blocking bulk egress is what data diodes are for."
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. Weight enclaves have permitted outbound flows (inference responses, results), and the SL5 Standard bounds them with physical bandwidth limits (NET-04, already a strong hard stop), not with the diode."
       }
     ]
   },
@@ -1315,7 +1315,8 @@
       {
         "vector_id": "V-X-5",
         "strength": "partial",
-        "why": "Security operations watch for the sustained, anomalous query volume weight-scale extraction needs."
+        "why": "Security operations watch for the sustained, anomalous query volume weight-scale extraction needs.",
+        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28)."
       }
     ],
     "defender_ai": true,
@@ -1573,7 +1574,8 @@
       {
         "vector_id": "V-PHYS-2",
         "strength": "partial",
-        "why": "Endpoint control (device control, binary allowlisting) keeps a planted device from running anything."
+        "why": "Endpoint control (device control, binary allowlisting) keeps a planted device from running anything.",
+        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28)."
       }
     ],
     "defender_ai": true,

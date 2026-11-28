@@ -252,14 +252,15 @@
       },
       {
         "vector_id": "V-X-4",
-        "strength": "strong",
+        "strength": "partial",
         "why": "Two-person integrity means nobody is ever alone with media or hardware, and exits are paired: carrying weights out needs two colluding people.",
-        "note": "Strong since the Nov 2026 recalibration: TPI is the standing counter to carry-out in nuclear and vault practice."
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. RAND SL5 'supervised access for everyone' supports TPI, but the standing barrier to carry-out is keeping media out and screening exits, which is PHY-08 (already strong)."
       },
       {
         "vector_id": "V-PHYS-4",
         "strength": "partial",
-        "why": "Under two-person integrity nobody works alone inside the red zone, so an intruder who spoofed the badge system is still out of place."
+        "why": "Under two-person integrity nobody works alone inside the red zone, so an intruder who spoofed the badge system is still out of place.",
+        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28)."
       }
     ]
   },
@@ -376,7 +377,8 @@
         "vector_id": "V-HUM-1",
         "strength": "strong",
         "why": "A continuous insider-threat programme (financial and behavioural indicators, access anomalies) is the standing counter to an employee who has been paid.",
-        "note": "Strong since the Nov 2026 recalibration: RAND SL4 advanced insider-threat programme."
+        "note": "Strong only with a national-security partnership (gov_cooperation); partial without. RAND SL5: a Personnel Reliability Program-grade programme 'and, if possible, support from counterintelligence agencies'. Without that partnership it is detection that misses a paid insider for years (Montes, Hanssen), so partial; with it, the standing counter. (Second review, Nov 2026, D28.)",
+        "strong_needs_government": true
       },
       {
         "vector_id": "V-HUM-2",
@@ -675,9 +677,9 @@
       },
       {
         "vector_id": "V-HUM-5",
-        "strength": "strong",
+        "strength": "partial",
         "why": "Releasing weights needs more than one authoriser, under a defined sensitivity tier, so leadership approval alone does not hand them over; only compulsion from outside overrules that, which is the needs-government part.",
-        "note": "Strong since the Nov 2026 recalibration: "
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. V-HUM-5 is access approved by leadership, the authority that appoints the authorisers and sets the release policy, and dual authorisation assumes that authority is honest."
       },
       {
         "vector_id": "V-X-1",
@@ -791,9 +793,9 @@
       },
       {
         "vector_id": "V-SUP-3",
-        "strength": "strong",
+        "strength": "partial",
         "why": "With no remote access and no out-of-facility maintenance, a vendor has no channel into the systems that hold the weights.",
-        "note": "Strong since the Nov 2026 recalibration: removing vendor remote access is exactly this block."
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. RAND's vector covers vendors with standing access to data and systems (GitHub, security tools, MSSPs, IBM staff configuring servers), and its examples are an on-site mechanic at Natanz and a subcontractor credential at OPM."
       },
       {
         "vector_id": "V-CODE-1",

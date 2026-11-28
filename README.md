@@ -25,7 +25,7 @@ The tool is built around **two simultaneous races**:
 
 ### Ideas it tries to make tangible
 
-- **SL5 is extremely hard** — it takes every defense in the catalogue, and some of them still need research and take five years or more to land, so it is out of reach today, as RAND says it currently is.
+- **SL5 is extremely hard** — even every defense in the catalogue stops at SL4 in today's world; some still need research and take five years or more to land, and some attack steps have no top-tier defense yet, so it is out of reach today, as RAND says it currently is.
 - **OC4 → OC5 is a qualitative jump**, not just a bigger budget.
 - **Strong AI shifts the OC scale** — on code, credential and ML-stack attacks, an attacker with strong AI does what the next tier up does today.
 - **Insider threat is a distinct, hard-to-mitigate class** — including the lab's own model acting as an insider.
@@ -38,7 +38,7 @@ The tool is built around **two simultaneous races**:
 - **Approaches** shows one lane per broad way in (remote intrusion, insider, physical, supply chain, the served model, the lab's own model) along the attacker's easiest path, with your defenses at each stage. **Race** sets long-lead defenses against the moment AI lifts the attacker to the next tier, and plots your SL over the years beside the five scripted stories.
 - **Scoring mode**: the rail's *Scored by* switch (also at the top of Parameters) chooses how the headline level is scored, by attack-path analysis (the default) or by v1's control coverage, and the rail always notes what the other method gives.
 - **Parameters** holds the advanced settings: the scoring mode, how strict "stops" is (strict, standard, lenient), the adversary, model serving, AI propensity, and the world sliders.
-- **Scenarios** plays one-minute stories (Proactive Program, which ends at SL4 in 2030; Crash Program, the everything-from-2024 plan that reaches SL5; Reactive CISO; Budget-Constrained; Do Nothing; or your own posture run forward in time) with captions in the rail, and saves and reloads postures you name. **Share** copies a link to your posture.
+- **Scenarios** plays one-minute stories (Proactive Program, which ends 2030 most of the way to SL4; Crash Program, the everything-from-2024 plan that gets close to SL5 but not there; Reactive CISO; Budget-Constrained; Do Nothing; or your own posture run forward in time) with captions in the rail, and saves and reloads postures you name. **Share** copies a link to your posture.
 
 ### The introduction
 
@@ -145,13 +145,18 @@ every formula, constant and the calibration table, is in
   level (how far that tier has come from certain success to the bar, on a log scale), a
   *marginal* flag, what limits it, and a word per tier — *usually fails*, *contested*,
   *usually succeeds* — rather than a percentage.
-- **SL5 is reached with the catalogue — and out of reach today.** Every defense, mature,
-  holds OC5 and the lab's own model (only just in today's world, clearly with a
-  government partnership). But seven controls are flagged **research required**
-  (chip-level tamper protection, execution integrity verification, a hardened ML
-  serving interface, a verified access-control stack, decorrelated multi-model review,
-  AI-control protocols, training-data screening): without them SL5 is lost, and their
-  lead times mean a programme starting now lands them after 2030.
+- **SL5 is out of reach today, even with the whole catalogue.** Every defense, mature,
+  reaches SL4 in today's world and SL5 only in the most favourable one (full government,
+  vendor and organisational cooperation, the model not served). Four attack steps still
+  have no top-tier defense: bridging the air gap, breaking into hardware after an armed
+  break-in, taking the model out through the API, and the lab's own model manipulating
+  its operators or using covert channels. Seven controls are flagged **research
+  required** (chip-level tamper protection, execution integrity verification, a hardened
+  ML serving interface, a verified access-control stack, decorrelated multi-model review,
+  AI-control protocols, training-data screening): without them no world gets near SL5,
+  and their lead times mean a programme starting now lands them after 2030. Two links
+  are strong only with a government partnership, as RAND's SL5 text requires
+  (research/v2/decisions.md D28).
 - **Things no lab can do alone** — military takeover, access the organisation itself
   approves — are still scored, flagged, and relieved only by government cooperation.
 - **Outside the SL**: API distillation copies capability rather than weights, so it is a

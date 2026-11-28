@@ -154,6 +154,12 @@ export interface CounterLink {
   /** The block's declared type is wrong for this vector (a kill-switch is a
    * response, not a hard stop, against an escaping model). */
   type_override?: DefenseType;
+  /** A `strong` link whose strong form needs the national-security community
+   * (RAND SL5: a personnel reliability programme with counter-intelligence
+   * support; suppliers vetted by the national security community). Without a
+   * government partnership it works as a partial counter; its strong rung
+   * scales with `gov_cooperation`. */
+  strong_needs_government?: boolean;
   note?: string;
 }
 
@@ -217,6 +223,10 @@ export interface Approach {
   requires_external_serving?: boolean;
   meter?: "capability_leakage" | "integrity";
   stages: Record<Stage, string[]>;
+  /** Entry vector → the only exit vectors a path starting with it can use
+   * (e.g. model extraction leaves through the API, never by network egress).
+   * Entries not listed may use any exit. */
+  exits_by_entry?: Record<string, string[]>;
   notes: string;
 }
 

@@ -66,42 +66,58 @@ describe("calibration targets", () => {
     expect(at(2030).level).toBeGreaterThanOrEqual(1);
   });
 
-  it("the full catalogue, matured, reaches SL5 in 2026 and still in 2030 (default world, served, standard bar)", () => {
+  // Second review (Nov 2026, D28): judged on mechanism, today's catalogue does
+  // not reach SL5 in today's world. Four attack steps have no top-tier counter
+  // (air-gap bridging, hardware penetration after a break-in, weight-scale API
+  // output, the own model's manipulation and covert channels). Closing them is
+  // the next step (B1); until then these pin the honest picture.
+  it("the full catalogue, matured, is SL4 in today's world, never SL5 (default world, served, standard bar)", () => {
     // Today's catalogue only: there are no future-capability blocks to add.
     expect(blocks.some((b) => b.id.startsWith("FUT-"))).toBe(false);
-    for (const year of [2026, 2028, 2030]) {
-      const r = score({ blockStates: FULL, year, sliders: UNBOUND });
-      expect(r.sl.level, `${year}: SL ${r.sl.value.toFixed(2)}`).toBe(5);
-      expect(r.aiInsider.held, `${year}`).toBe(true);
-    }
+    const at = (year: number) => score({ blockStates: FULL, year, sliders: UNBOUND });
+    expect(at(2026).sl.level, `2026: SL ${at(2026).sl.value.toFixed(2)}`).toBe(4);
+    expect(at(2026).sl.value).toBeGreaterThan(4.5);
+    // By 2030 AI has lifted state actors on the served model: OC4 is on the
+    // bar (SL3, all but SL4), and that is the approach that limits it.
+    const late = at(2030);
+    expect(late.sl.level).toBeGreaterThanOrEqual(3);
+    expect(late.sl.value).toBeGreaterThan(3.85);
+    expect(late.sl.limitedBy?.approach).toBe("served");
+    for (const year of [2026, 2028, 2030]) expect(at(year).sl.level, `${year}`).toBeLessThan(5);
   });
 
-  it("...in every world: not served, and with full cooperation, where it is no longer marginal", () => {
+  it("...and reaches SL5 only in the most favourable world: full cooperation and the model not served", () => {
+    const fav = (year: number, served: boolean) =>
+      score({ blockStates: FULL, year, sliders: FAVOURABLE_SLIDERS, modelServedExternally: served });
+    expect(fav(2026, false).sl.level).toBe(5);
+    expect(fav(2026, true).sl.level, "serving the model costs SL5").toBeLessThan(5);
+    expect(score({ blockStates: FULL, year: 2026, sliders: UNBOUND, modelServedExternally: false }).sl.level).toBeLessThan(5);
+  });
+
+  it("the research-required controls still matter: without them, no world gets near SL5", () => {
+    expect(RESEARCH.length).toBeGreaterThanOrEqual(5);
     for (const year of [2026, 2030]) {
       for (const served of [true, false]) {
         for (const sliders of [UNBOUND, FAVOURABLE_SLIDERS]) {
-          expect(score({ blockStates: FULL, year, sliders, modelServedExternally: served }).sl.level).toBe(5);
+          const withR = score({ blockStates: FULL, year, sliders, modelServedExternally: served }).sl.value;
+          const withoutR = score({ blockStates: without(RESEARCH), year, sliders, modelServedExternally: served }).sl.value;
+          expect(withoutR, `${year} served=${served}`).toBeLessThan(5);
+          expect(withoutR, `${year} served=${served}`).toBeLessThanOrEqual(withR);
         }
       }
-      expect(score({ blockStates: FULL, year, sliders: FAVOURABLE_SLIDERS, modelServedExternally: false }).sl.marginal).toBe(false);
     }
+    // Served, the hardened serving interface is worth most of a level by 2030.
+    expect(score({ blockStates: without(RESEARCH), year: 2030, sliders: UNBOUND }).sl.level).toBe(3);
   });
 
-  it("SL5 waits on research: without the research-required controls it is out of reach (default world, served)", () => {
-    expect(RESEARCH.length).toBeGreaterThanOrEqual(5);
-    for (const year of [2024, 2026, 2028, 2030]) {
-      const r = score({ blockStates: without(RESEARCH), year, sliders: UNBOUND });
-      expect(r.sl.level, `${year}`).toBeLessThan(5);
-    }
-    // By 2030 the gap is a whole level: OC4 gets through too.
-    expect(score({ blockStates: without(RESEARCH), year: 2030, sliders: UNBOUND }).sl.level).toBeLessThanOrEqual(4);
-    // The served model is the clearest case: no hardened serving interface, no SL5.
-    expect(score({ blockStates: without(["SRV-01"]), year: 2026, sliders: UNBOUND }).sl.level).toBeLessThan(5);
-    // And the lab's own model: without the AI-control research (AI-02, AI-10) it
-    // climbs to the bar by 2030.
-    const own = (states: typeof FULL) => score({ blockStates: states, year: 2030, sliders: UNBOUND }).aiInsider.p;
-    expect(own(without(["AI-02", "AI-10"]))).toBeGreaterThan(own(FULL) + 0.02);
-    expect(own(without(["AI-02", "AI-10"]))).toBeGreaterThan(0.9 * APP_SLIDERS.sl_bar);
+  it("a government partnership strengthens the links RAND ties to the national security community", () => {
+    // PER-03 against bribery and SC-08 against compromised suppliers are strong
+    // only with gov_cooperation; raising it never lowers the level.
+    const gov = (g: number) => score({ blockStates: FULL, year: 2026, sliders: { ...UNBOUND, gov_cooperation: g } }).sl.value;
+    expect(gov(1)).toBeGreaterThanOrEqual(gov(0.5));
+    expect(gov(0.5)).toBeGreaterThanOrEqual(gov(0));
+    const flagged = blocks.flatMap((b) => (b.counters ?? []).filter((c) => c.strong_needs_government).map((c) => `${b.id}>${c.vector_id}`));
+    expect(flagged.sort()).toEqual(["PER-03>V-HUM-1", "SC-08>V-SUP-1"]);
   });
 
   it("the AI insider is reported below SL5 but only required for it", () => {

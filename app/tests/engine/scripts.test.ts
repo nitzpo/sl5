@@ -4,7 +4,7 @@
 // worst-chain breach and coverage SL. Retargeted in the Nov 2026
 // recalibration (research/scoring-model.md, "Calibration targets and evidence"),
 // then split: the old all-at-once Proactive is now the Crash Program, and
-// Proactive is the realistic plan that ends at SL4 (research/v2/decisions.md D27).
+// Proactive is the realistic plan (research/v2/decisions.md D27, D28).
 import { describe, it, expect } from "vitest";
 import { SCRIPTS } from "../../src/timelapse/scripts";
 import { computeScriptBlockStates } from "../../src/timelapse/compute-script-state";
@@ -213,35 +213,33 @@ describe("time-lapse scripts", () => {
     expect(storyAt("reactive-ciso", 2028).sl.value).toBeLessThan(storyAt("reactive-ciso", 2026).sl.value);
   });
 
-  it("land Proactive at SL3 by 2028 and SL4 by 2030, not SL5", () => {
-    // The realistic plan: SL4 first, the SL5 build from 2026.5–2027. By 2030 the
-    // facility and the research-gated controls are still being built, so OC5 is
-    // still contested. User target (Nov 2026): "even if we are proactive, we
-    // won't reach SL5 by 2030. Maybe we reach SL4."
+  it("land Proactive at SL3 by 2028 and most of the way to SL4 by 2030", () => {
+    // The realistic plan: SL3–SL4 groundwork first, the top-tier build from
+    // 2026.5–2027. User target (Nov 2026): "SL4 by 2030 makes sense but probably
+    // not 100% SL4 ... maybe 80–90%". By 2030 OC4 is still contested through the
+    // served model (second review, D28).
     const script = SCRIPTS.find((s) => s.id === "proactive-program")!;
     expect(scriptSliders(script).budget_millions, "proactive must calibrate at its own budget").toBe(4000);
     expect(storyAt("proactive-program", 2026).sl.level).toBe(2);
-    for (const served of [true, false]) {
-      const r = storyAt("proactive-program", 2030, served);
-      expect(r.sl.level, `served=${served}: SL ${r.sl.value.toFixed(2)}`).toBe(4);
-      expect(storyAt("proactive-program", 2028, served).sl.level).toBeGreaterThanOrEqual(3);
-    }
-    // OC5 contested, not merely a whisker from the bar.
+    expect(storyAt("proactive-program", 2028).sl.level).toBe(3);
     const r = storyAt("proactive-program", 2030);
-    expect(r.tiers[4].p).toBeGreaterThanOrEqual(r.sl.bar * 1.2);
+    expect(r.sl.level, `SL ${r.sl.value.toFixed(2)}`).toBe(3);
+    expect(r.sl.value, "most of the way to SL4").toBeGreaterThanOrEqual(3.7);
+    // Not served it does no worse.
+    expect(storyAt("proactive-program", 2030, false).sl.value).toBeGreaterThanOrEqual(r.sl.value - 1e-9);
   });
 
-  it("land the Crash Program at SL5 by 2030, only just, and only because it all started in 2024", () => {
+  it("land the Crash Program at SL4 by 2030, close to SL5 and no further", () => {
     // "Proactive plus": every programme from 2024 with national-security help.
-    // It reaches SL5 in 2029–2030, served and not; in 2028, before the research
-    // controls land, it is not SL5. Without them, or started in 2026, it is not
-    // SL5 in 2030.
+    // It reaches SL4 only once the hardened serving interface lands (2029.5) and
+    // ends close to SL5. Today's catalogue cannot close four attack steps at the
+    // top tier (D28), so SL5 is out of reach even here.
     const script = SCRIPTS.find((s) => s.id === "crash-program")!;
     expect(scriptSliders(script).budget_millions, "crash must calibrate at its own budget").toBe(4000);
-    for (const served of [true, false]) {
-      expect(storyAt("crash-program", 2030, served).sl.level, `served=${served}`).toBe(5);
-      expect(storyAt("crash-program", 2028, served).sl.level).toBeLessThan(5);
-    }
+    const r = storyAt("crash-program", 2030);
+    expect(r.sl.level, `SL ${r.sl.value.toFixed(2)}`).toBe(4);
+    expect(r.sl.value).toBeGreaterThan(4.5);
+    expect(storyAt("crash-program", 2028).sl.level).toBeLessThan(4);
     const research = blocks.filter((b) => b.research_required).map((b) => b.id);
     for (const id of research) {
       const dep = script.deployments!.find((d) => d.blockId === id);
@@ -260,10 +258,10 @@ describe("time-lapse scripts", () => {
       });
     const raw = computeScriptBlockStates(script, 2030, blocks) as Record<string, BlockState>;
     const without = score({ ...raw, ...Object.fromEntries(research.map((id) => [id, "not_started" as BlockState])) });
-    expect(without.sl.level).toBeLessThan(5);
+    expect(without.sl.level, "without its research controls it is not SL4").toBeLessThan(4);
     const late = { ...script, deployments: script.deployments!.map((d) => ({ ...d, startYear: d.startYear + 2 })) };
     const startedIn2026 = score(computeScriptBlockStates(late, 2030, blocks) as Record<string, BlockState>);
-    expect(startedIn2026.sl.level, `started 2026: SL ${startedIn2026.sl.value.toFixed(2)}`).toBe(4);
+    expect(startedIn2026.sl.level, `started 2026: SL ${startedIn2026.sl.value.toFixed(2)}`).toBeLessThan(4);
   });
 
   it("never leave a scripted deployment stuck before deployed by 2030", () => {

@@ -481,13 +481,7 @@
         "vector_id": "V-X-2",
         "strength": "strong",
         "why": "Chip-level tamper response zeroises keys and plaintext when the package is opened, probed or glitched: hardware in hand yields nothing readable.",
-        "note": "Strong since the Nov 2026 recalibration: this is what chip-level tamper protection is for; it is also why it needs research (no FIPS 140-3 Level 4 module exists)."
-      },
-      {
-        "vector_id": "V-PHYS-5",
-        "strength": "strong",
-        "why": "Chip-level tamper response at FIPS 140-3 Level 4 grade (detect and zeroise on probing, glitching or decapping) is beyond the hardware security RAND scored this vector against; it is the counter the vector needs.",
-        "note": "Strong since the Nov 2026 recalibration: V-PHYS-5 no longer lists HW-04 as assumed: RAND scored it against the tamper protection that exists, and no module is validated at the level HW-04 specifies."
+        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28)."
       }
     ],
     "research_required": true,
@@ -641,7 +635,9 @@
       {
         "vector_id": "V-PHYS-5",
         "strength": "partial",
-        "why": "Tamper-evident rack enclosures reveal the access hardware penetration needs."
+        "why": "Tamper-evident rack enclosures reveal the access hardware penetration needs.",
+        "type_override": "probabilistic",
+        "note": "Tamper-evident is detection, not prevention. Second review (Nov 2026, D28): probabilistic, like HW-05's other tamper-evidence links."
       }
     ]
   },
@@ -796,15 +792,15 @@
       },
       {
         "vector_id": "V-ML-2",
-        "strength": "strong",
+        "strength": "partial",
         "why": "Only signed, verified code executes on the accelerators, so a poisoned ML dependency cannot run there unnoticed.",
-        "note": "Strong since the Nov 2026 recalibration: execution integrity across the composed stack (formerly HW-10) is the research half of this block."
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. Signing proves a binary came through the lab's pipeline, not that it is benign: a poisoned upstream dependency gets built and signed in the normal way, and HW-06's own V-CODE-1 note says signing 'stops payload loading, not exploitation of signed code'."
       },
       {
         "vector_id": "V-SELF-6",
-        "strength": "strong",
+        "strength": "partial",
         "why": "Only signed, approved workloads execute on the accelerators: a model cannot launch compute jobs nobody sanctioned.",
-        "note": "Strong since the Nov 2026 recalibration: execution integrity is the hard counter to rogue internal deployments."
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. A rogue job can run the lab's own signed training or inference binaries; whether a job is sanctioned is a question for whoever signs or approves workloads, and at scale that is the automated pipeline the AI agent already uses."
       },
       {
         "vector_id": "V-SELF-2",
@@ -1208,9 +1204,9 @@
       },
       {
         "vector_id": "V-ACS-4",
-        "strength": "strong",
+        "strength": "partial",
         "why": "Key material lives in HSM-backed KMS and is released only on attestation, so there is no secret to steal from a person or a host.",
-        "note": "Strong since the Nov 2026 recalibration: "
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. RAND's vector is stealing secrets that may 'not belong to the victim': CA roots and Windows, Intel or Cisco signing keys (Comodo, DigiNotar, Flame)."
       },
       {
         "vector_id": "V-PHYS-1",
@@ -1275,9 +1271,9 @@
       },
       {
         "vector_id": "V-X-1",
-        "strength": "strong",
+        "strength": "partial",
         "why": "Weight keys are released only to attested workloads, never to people: an insider with storage access holds ciphertext.",
-        "note": "Strong since the Nov 2026 recalibration: attestation-gated key release is the SL4-5 answer to standing human access."
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. Attestation proves which code receives the key, not what that code outputs."
       },
       {
         "vector_id": "V-X-2",
@@ -1646,7 +1642,7 @@
         "vector_id": "V-X-1",
         "strength": "strong",
         "why": "Weights are reached only through the hardened interface; no person has a path to read or copy raw weights, so recruiting someone with access buys an interface, not the weights.",
-        "note": "Strong since the Nov 2026 recalibration: RAND SL4-5 permitted interfaces; Google DeepMind FSF v1 top level: weights generally not accessible to humans."
+        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28)."
       },
       {
         "vector_id": "V-SELF-2",
@@ -1656,13 +1652,14 @@
       {
         "vector_id": "V-ML-4",
         "strength": "strong",
-        "why": "A narrow serving interface returns sampled tokens only (no logits or logprobs, no logit bias), quantises what it returns and enforces per-tenant query budgets below the hardware: what each response leaks about the weights is bounded by design, which is what RAND says limits extraction.",
-        "note": "Strong since the Nov 2026 recalibration: RAND SL5 asks for an ML-specific HSM-like interface for production models; this is that block."
+        "why": "The serving interface returns tokens only (no logits or log-probabilities), so the queries that reconstruct weights do not get the signal they need (RAND's ML-specific HSM).",
+        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28)."
       },
       {
         "vector_id": "V-X-5",
         "strength": "partial",
-        "why": "Query budgets enforced in the serving interface cap the total a tenant can draw out."
+        "why": "Query budgets enforced in the serving interface cap the total a tenant can draw out.",
+        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28)."
       }
     ],
     "research_required": true,

@@ -1,6 +1,7 @@
 // The introduction's demos ask the engine questions through engine-views.ts.
 // These run those helpers on the shipped data and pin the claims the slides
-// make in prose: SL5 needs every defense, the research-required ones included; weak
+// make in prose: every defense stops at SL4 in today's world, and SL5 needs a
+// favourable world and the research-required defenses too; weak
 // counters don't add up to a strong one; the threat front moves with the AI
 // pace; doing nothing is a decline.
 
@@ -74,13 +75,16 @@ describe("the security level demo", () => {
     expect(scoreScene(data, { posture: "typical-lab" }).sl.level).toBe(2);
   });
 
-  it("reaches SL5 with every defense, in either world, at the standard bar", () => {
-    for (const world of worlds) expect(scoreScene(data, { posture: "every-defense", world }).sl.level).toBe(5);
+  it("every defense reaches SL4 in today's world and SL5 only in the favourable one, at the standard bar", () => {
+    expect(scoreScene(data, { posture: "every-defense", world: "as-today" }).sl.level).toBe(4);
+    expect(scoreScene(data, { posture: "every-defense", world: "favourable" }).sl.level).toBe(5);
     expect(bars.length).toBe(3);
   });
 
-  it("...but not in today's world without the research-required defenses, which can't be built yet", () => {
-    expect(scoreScene(data, { posture: "every-defense", world: "as-today", research: false }).sl.level).toBeLessThan(5);
+  it("...and not even there without the research-required defenses, which can't be built yet", () => {
+    for (const world of worlds) {
+      expect(scoreScene(data, { posture: "every-defense", world, research: false }).sl.level).toBeLessThan(5);
+    }
   });
 
   it("a stricter bar never raises the level", () => {

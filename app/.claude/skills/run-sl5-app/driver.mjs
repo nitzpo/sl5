@@ -326,10 +326,10 @@ async function story() {
   const caption = await page.locator('[data-testid="story-caption"]').innerText();
   check("the end shows a takeaway with the level", /SL\d/.test(caption) && /Replay/.test(caption), caption.split("\n").slice(1, 2).join(" "));
   const sl = await page.locator('[data-testid="sl-level"]').innerText();
-  check("Proactive Program ends at SL4 in 2030 (SL5 takes the Crash Program)", sl.replace(/\s+/g, "") === "SL4", sl);
+  check("Proactive Program ends 2030 at SL3, most of the way to SL4", sl.replace(/\s+/g, "") === "SL3", sl);
   await page.screenshot({ path: `${OUT}/story-end.png` });
-  // The Crash Program (everything from 2024, government help) is the one that
-  // reaches SL5 by 2030. Switching stories mid-playback must work too.
+  // The Crash Program (everything from 2024, government help) gets furthest:
+  // SL4, close to SL5 (D28). Switching stories mid-playback must work too.
   await page.getByRole("button", { name: /Scenarios/ }).click();
   await page.getByRole("menuitem", { name: /Crash Program/ }).click();
   await page.getByRole("button", { name: "Pause" }).click();
@@ -340,7 +340,7 @@ async function story() {
   }
   await page.waitForTimeout(600);
   const crashSl = await page.locator('[data-testid="sl-level"]').innerText();
-  check("Crash Program reaches SL5 by 2030", crashSl.replace(/\s+/g, "") === "SL5", crashSl);
+  check("Crash Program ends 2030 at SL4, close to SL5", crashSl.replace(/\s+/g, "") === "SL4", crashSl);
   await page.getByRole("button", { name: /Stop the story/ }).click();
   await page.locator('[data-testid="playback-bar"]').waitFor({ state: "detached", timeout: 3000 });
   const yearAfter = await page.locator("header").getByLabel(/^Year \d/).first().innerText();

@@ -127,6 +127,9 @@ export interface CounterInForce {
   designTier?: number;
   /** The block is AI-augmented (`defender_ai`). */
   defenderAi?: boolean;
+  /** For a `strong_needs_government` link: the share of its strong rung in
+   * force (= gov_cooperation). Absent: 1. On the ladder it counts in full. */
+  strongShare?: number;
 }
 
 /** Vector id → the counters the deployed posture puts on it. */
@@ -161,6 +164,9 @@ export function buildCounterIndex(
         effectiveness,
         designTier: block.sl_requirement?.first_required ?? 1,
         defenderAi: !!block.defender_ai,
+        ...(c.strong_needs_government && c.strength === "strong"
+          ? { strongShare: opts.idealCounters ? 1 : Math.min(1, Math.max(0, sliders.gov_cooperation)) }
+          : {}),
       });
       index.set(c.vector_id, list);
     }
@@ -226,6 +232,12 @@ export interface AppliedCounter {
  *
  * Partials alone can never beat one strong counter: with three rungs the best
  * they reach is 0.8·0.9·0.95 = 0.684 > 0.3.
+ *
+ * A `strong_needs_government` link (RAND: the SL5 version needs the national
+ * security community) takes the strong rung scaled by `strongShare`
+ * (gov_cooperation): at 0 it can only sit on the ladder, like a partial; at 1
+ * it is a full strong counter. Monotone in gov_cooperation for the same reason
+ * as above: the share only raises one assignment's reach.
  */
 export function stackCounters(
   counters: CounterInForce[],
@@ -255,7 +267,10 @@ export function stackCounters(
   let best = ladder(counters);
   for (const c of [...counters].sort(byReach)) {
     if (c.strength !== "strong") continue;
-    const f = 1 - (1 - STRONG_MULTIPLIER) * reach(c);
+    // A government-dependent strong link takes the strong rung only in the
+    // share a national-security partnership puts in force; at none it is just
+    // a partial (the ladder assignment, above, already counts it in full).
+    const f = 1 - (1 - STRONG_MULTIPLIER) * reach(c) * (c.strongShare ?? 1);
     const rest = ladder(counters.filter((x) => x !== c));
     const m = f * rest.multiplier;
     if (m < best.multiplier - 1e-15) {
@@ -409,6 +424,35 @@ export function evaluateApproach(
     best.set(s, top);
   }
 
+  // `exits_by_entry`: an entry that lists exits pairs only with those. The
+  // anchor loop below stays exact: an entry anchor restricts its exit; an exit
+  // anchor takes the best entry that may use it; a reach anchor takes the best
+  // compatible (entry, exit) pair.
+  const pairs = approach.exits_by_entry;
+  const mayExit = (entry: string | null, exit: string) => !entry || !pairs?.[entry] || pairs[entry].includes(exit);
+  const bestOf = (stage: Stage, ok: (vid: string) => boolean) => {
+    let top: { p: number; vectorId: string | null } = { p: 0, vectorId: null };
+    for (const vid of approach.stages[stage]) {
+      if (!ok(vid)) continue;
+      const e = evalVector(vid);
+      if (e && (top.vectorId === null || e.p > top.p)) top = { p: e.p, vectorId: vid };
+    }
+    return top;
+  };
+  /** Best (entry, exit) pair that respects `exits_by_entry`. */
+  const bestPair = () => {
+    let top: { p: number; entry: { p: number; vectorId: string | null }; exit: { p: number; vectorId: string | null } } | null = null;
+    for (const eid of approach.stages.entry) {
+      const e = evalVector(eid);
+      if (!e) continue;
+      const x = bestOf("exfil", (xid) => mayExit(eid, xid));
+      if (x.vectorId === null) continue;
+      const p = e.p * x.p;
+      if (!top || p > top.p) top = { p, entry: { p: e.p, vectorId: eid }, exit: x };
+    }
+    return top;
+  };
+
   let result: ApproachEval = { approachId: approach.id, p: 0, path: [] };
   let found = false;
   for (const s of stages) {
@@ -416,6 +460,21 @@ export function evaluateApproach(
       const e = evalVector(vid);
       if (!e) continue;
       const skipped = vectorsById.get(vid)?.stages_skipped ?? [];
+      // The other stages' picks, given this anchor.
+      const picks = new Map<Stage, { p: number; vectorId: string | null }>();
+      if (pairs && stages.includes("entry") && stages.includes("exfil")) {
+        if (s === "entry") {
+          if (!skipped.includes("exfil")) picks.set("exfil", bestOf("exfil", (xid) => mayExit(vid, xid)));
+        } else if (s === "exfil") {
+          if (!skipped.includes("entry")) picks.set("entry", bestOf("entry", (eid) => mayExit(eid, vid)));
+        } else if (!skipped.includes("entry") && !skipped.includes("exfil")) {
+          const bp = bestPair();
+          if (bp) {
+            picks.set("entry", bp.entry);
+            picks.set("exfil", bp.exit);
+          }
+        }
+      }
       let p = e.p;
       const path: PathStep[] = [];
       for (const t of stages) {
@@ -424,7 +483,7 @@ export function evaluateApproach(
           continue;
         }
         if (skipped.includes(t)) continue;
-        const b = best.get(t)!;
+        const b = picks.get(t) ?? best.get(t)!;
         p *= b.p;
         if (b.vectorId) path.push({ stage: t, vectorId: b.vectorId, p: b.p });
       }

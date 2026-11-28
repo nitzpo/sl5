@@ -16,11 +16,11 @@ v1, frozen at commit `ec5d9bd` and live at `/sl5/v1/`, scored seven hand-written
 
 > **For anything the app computes, the code wins:** [`app/src/engine/`](../../app/src/engine/), the data in [`app/public/data/`](../../app/public/data/), and the model reference [`research/scoring-model.md`](../scoring-model.md).
 
-This folder explains *why*. It is a historical record: numbers in it come from probes and drafts at the time, and several were later changed. In particular, the recalibration of 28 Nov (commit `bbc2c18`) landed after most of this folder was written. It made SL5 reachable with the full catalogue, retired the invented "future capabilities" (FUT) blocks in favour of `research_required` flags on seven existing controls, and moved today's baseline from SL1 to SL2. [`decisions.md`](decisions.md) D23–D25 record what was done and the questions it left open. Mentions of the FUT blocks elsewhere in this folder are history. If a number here disagrees with `scoring-model.md`, trust `scoring-model.md`.
+This folder explains *why*. It is a historical record: numbers in it come from probes and drafts at the time, and several were later changed. In particular, the recalibration of 28 Nov (commit `bbc2c18`) landed after most of this folder was written. It made SL5 reachable with the full catalogue, retired the invented "future capabilities" (FUT) blocks in favour of `research_required` flags on seven existing controls, and moved today's baseline from SL1 to SL2. [`decisions.md`](decisions.md) D23–D25 record what was done and the questions it left open; D27 split the Proactive story; D28 (an independent review of the recalibration's map changes) reverted most of them, so SL5 is again out of reach of today's catalogue in today's world. Mentions of the FUT blocks elsewhere in this folder are history. If a number here disagrees with `scoring-model.md`, trust `scoring-model.md`.
 
 ## Reading order
 
-1. **[`decisions.md`](decisions.md)**: the decision log. Twenty-six decisions in order, each with the options, what was chosen, why, who decided, and the user's words. **Start here.**
+1. **[`decisions.md`](decisions.md)**: the decision log. Twenty-eight decisions in order, each with the options, what was chosen, why, who decided, and the user's words. **Start here.**
 2. **[`2026-11-review.md`](2026-11-review.md)**: the review of v1 that started it all. Every finding with evidence and sources, plus a table of what v2 did with each.
 3. **[`threat-relative-sl.md`](threat-relative-sl.md)**: how the SL rule was designed, cut down by an independent reviewer, corrected by the user ("a top-priority operation DEFINITELY will try all strategies"), and probed.
 4. **[`vector-model/README.md`](vector-model/README.md)**: how RAND's table was transcribed and verified, how controls were mapped, the reviewer's corrections, the staging fix, and the seven approved decisions.
@@ -33,7 +33,8 @@ This folder explains *why*. It is a historical record: numbers in it come from p
 ```
 research/v2/
 ├── README.md                  this file
-├── decisions.md               the decision log (D1–D26)
+├── decisions.md               the decision log (D1–D28)
+├── link-review-2026-11.md     the independent second review of the 31 map changes (D28), + .json
 ├── 2026-11-review.md          the initial review of v1, converted from HTML
 ├── threat-relative-sl.md      SL design → independent review → user correction → adopted rule
 ├── scope-and-rogue-ai.md      SL5 scope, versions, AI705 losses, rogue AI, chosen scope

@@ -31,7 +31,7 @@ import {
   type VectorEval,
 } from "./vector-model";
 import { distillationProgress } from "./distillation";
-import { applyLinkOverrides, type EngineOverrides } from "./overrides";
+import { applyLinkOverrides, applyVectorAiShift, type EngineOverrides } from "./overrides";
 import { servedInYear } from "./serving";
 import {
   bandWord,
@@ -211,15 +211,23 @@ export interface PostureScore {
     floor: number;
     path: ApproachPathStep[];
   };
-  /** API distillation (V-ML-5): capability copied, not weights. Outside SL. */
+  /**
+   * CONTEXT, not a meter: API distillation (V-ML-5 → V-X-7), capability
+   * copied rather than weights. Since B1 (Nov 2026) distillation is an
+   * approach inside the SL (`capability_copy`, in `tiers` and `approaches`),
+   * so `p` repeats that approach at the adversary OC and must not be read as a
+   * second count. `cumulative` is the context the rail keeps.
+   */
   capabilityLeakage: {
+    /** Always "context" (see above). */
+    role: "context";
     active: boolean;
-    /** Per campaign at the adversary OC. */
+    /** Per campaign at the adversary OC: the SL approach's own value. */
     p: number;
     band: BandWord;
     detail: Icd203Word;
     /** Cumulative extraction since 2026 (`distillationProgress`), with the
-     * rate cut by the counters on V-ML-5. */
+     * rate cut by every counter on the distillation path. */
     cumulative: number;
     path: ApproachPathStep[];
   };
@@ -337,9 +345,12 @@ function scenarioSuccess(s: Scenario, evalV: (id: string) => VectorEval | undefi
 
 /** Score a posture. */
 export function scorePosture(input: PostureInput): PostureScore {
-  const model = input.model;
-  const vectorsById = new Map(model.vectors.map((v) => [v.id, v]));
   const overrides = input.overrides ?? input.options?.overrides;
+  // Per-vector AI shifts (`overrides.vectorAiShift`) edit the vectors every
+  // evaluation below reads. Without them these are the model's own.
+  const vectors = applyVectorAiShift(input.model.vectors, overrides?.vectorAiShift);
+  const model = vectors === input.model.vectors ? input.model : { ...input.model, vectors };
+  const vectorsById = new Map(model.vectors.map((v) => [v.id, v]));
   // Link overrides edit the catalogue's vector map; everything below — the
   // counters, the relevance, programme completeness — reads the edited one.
   // Without them this is `input.blocks` itself.
@@ -441,14 +452,19 @@ export function scorePosture(input: PostureInput): PostureScore {
     });
   }
 
-  // Meters outside SL.
+  // Context and meters outside the SL. Distillation (the capability_copy
+  // approach) is inside the SL since B1 (Nov 2026); its readout here is
+  // context: the same approach at the adversary tier, and how much has been
+  // copied since 2026.
   const capApproach = model.approaches.find((a) => a.meter === "capability_leakage");
   const capEval = capApproach ? evaluateApproach(capApproach, evalAt, vectorsById) : { p: 0, path: [] };
   const capActive = !!capApproach && (!capApproach.requires_external_serving || served);
   const capP = capActive ? capEval.p : 0;
-  const capVector = capEval.path[0] ? evalAt(capEval.path[0].vectorId) : undefined;
+  // The extraction rate is cut by every counter on the distillation path: what
+  // each answer teaches (entry) and how much leaves (the API exit).
+  const capMultiplier = capEval.path.reduce((m, s) => m * (evalAt(s.vectorId)?.multiplier ?? 1), 1);
   const cumulative = capActive
-    ? distillationProgress(input.year, 2026, 1 - (capVector?.multiplier ?? 1), sliders.ai_timeline, {}, aiAfterTopRate)
+    ? distillationProgress(input.year, 2026, 1 - capMultiplier, sliders.ai_timeline, {}, aiAfterTopRate)
     : 0;
   const intApproach = model.approaches.find((a) => a.meter === "integrity");
   const intEval = intApproach ? evaluateApproach(intApproach, evalAi, vectorsById) : { p: 0, path: [] };
@@ -551,6 +567,7 @@ export function scorePosture(input: PostureInput): PostureScore {
       path: aiPath,
     },
     capabilityLeakage: {
+      role: "context",
       active: capActive,
       p: capP,
       band: bandWord(capP, bar),

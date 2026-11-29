@@ -40,6 +40,11 @@ export interface StoryPlan {
   /** Programmes the deployment track has in build (started, not yet deployed)
    * at once. `EngineOverrides.waveCapacity` replaces it. */
   waveCapacity: number;
+  /** "everything": the story's budget is what the whole plan costs at its cost
+   * basis, computed from the catalogue (`storySliderOverrides` in plan.ts), so
+   * the budget never leaves anything out, however the catalogue grows. The
+   * script then sets no `budget_millions` of its own. */
+  budget?: "everything";
 }
 
 export interface TimeLapseScript {

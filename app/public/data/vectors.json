@@ -367,7 +367,7 @@
     "stage": "entry",
     "stages_skipped": [],
     "headline": true,
-    "stage_note": "Also a reach candidate (GPU-driver memory reads).",
+    "stage_note": "Also a reach candidate (GPU-driver memory reads). On the served approach a path that enters by an ML-stack bug reaches the weights by another step, never by V-ML-1 again (reach_by_entry).",
     "transcription_note": "Category label 'Attack Vectors' is interleaved into the name lines at L1185; scores unaffected.",
     "ai_shift": 1.0,
     "ai_shift_basis": "RAND flags it as rapidly changing; AI finds ML-stack bugs as it finds other code bugs."
@@ -464,14 +464,13 @@
     "appendix_a_ref": 3682,
     "stage": "entry",
     "stages_skipped": [
-      "reach",
-      "exfil"
+      "reach"
     ],
-    "headline": false,
-    "stage_note": "Complete via the API, but yields a capability copy, not weights: shown on its own meter, not the headline.",
-    "ai_shift": 1.0,
-    "ai_shift_basis": "RAND flags it as rapidly changing; distillation is a machine-learning problem.",
-    "lane": "capability"
+    "headline": true,
+    "stage_note": "Inside the SL (the user, Nov 2026, Q1), as in RAND 2024, where it is one of the 38 vectors. Entry is the query campaign and the student's training; there is no reach stage (nothing inside the lab is touched) and no weight exfiltration. The responses still have to leave through the API at the scale a training corpus needs (V-X-7), and that volume is where account and volume controls act. Exists only when the model is served externally. What counts as a success is `success_definition`.",
+    "ai_shift": 0.5,
+    "ai_shift_basis": "RAND flags it as rapidly changing. Under the success definition, what bounds it is money and compute (an industrial campaign runs to tens or hundreds of millions of exchanges, plus training) and the strength of the attacker's own base model, which AI help does not supply (Gudibande et al. 2023: imitation copies style, not capability, without a strong base). Half a tier, as for model extraction (V-ML-4). Was 1.0 while the vector sat outside the SL, where it was never load-bearing. Proposed after a borderline result was seen (disclosed on the independent review); the user confirmed half a tier (Nov 2026, Q3). The talk can show 1.0 with the engine override `vectorAiShift`.",
+    "success_definition": "A successful distillation gives the attacker, while the target is still ahead of what the attacker could otherwise get (months, not a year), a model trained on the target's outputs that crosses the same capability thresholds the lab protects the weights for (those its frontier safety framework gates on, such as offensive cyber, CBRN uplift and autonomous AI R&D). Copying style, one narrow skill, or getting part of the way does not count. Under this reading the 2026 record is consistent with RAND's Table 5.2 scores, which are used unchanged: the best open-weight models, from labs named as distillers, trail the frontier by about four months (Epoch), so distillation shortened a lag that still exists rather than reaching parity while the target led. RAND Box 5.1: a successful step 'directly contributes to the attacker's ability to steal model weights', and distillation 'replicate[s] the functionality'. Amended on the independent review and adopted by the user (Nov 2026, Q2)."
   },
   {
     "id": "V-NET-1",
@@ -1340,5 +1339,51 @@
     "stages_skipped": [],
     "headline": true,
     "stage_note": "The armed break-in's exit. RAND scores the break-in as getting in by force: a successful step is one that 'directly contributes' to theft, not the whole theft (Box 5.1, rand_full.txt L1560-1562). Leaving with the take is a separate step. At an SL1-grade victim nothing stops it: RAND's example ends with the attackers gone with the servers (L4050-4051). The site force (PHY-04, PHY-11) is credited once, at entry; this step's counter is what only a state has off site: pursuit, interdiction and borders (PHY-12)."
+  },
+  {
+    "id": "V-X-7",
+    "category": "structural",
+    "category_name": "Structural stage (not a RAND vector)",
+    "name": "Capability-scale output through the inference API",
+    "source": "structural",
+    "rand_feasibility": null,
+    "structural_p": {
+      "oc1": 1.0,
+      "oc2": 1.0,
+      "oc3": 1.0,
+      "oc4": 1.0,
+      "oc5": 1.0
+    },
+    "assumption": true,
+    "assumption_note": "STRUCTURAL, not RAND: stands for 'nothing meters how much of a training corpus leaves through the API' at an SL1-grade victim (p = 1.0 at every tier), so the account and volume controls have a stage to act on, as V-X-5 does for weight extraction. RAND scored distillation (V-ML-5) as one step against an SL1 victim, which has none of these controls.",
+    "description": "The responses a distillation campaign needs leave through the public API: millions to hundreds of millions of exchanges, spread over thousands of accounts (Anthropic, Feb 2026: about 24,000 accounts, 16 million exchanges; Sep 2026: over 151 million exchanges from one campaign in three months, peaking near 3 million a day).",
+    "source_ref": null,
+    "stage": "exfil",
+    "stages_skipped": [],
+    "headline": true,
+    "stage_note": "Separate from V-X-5: a distillation corpus is much smaller than the information in the weights and rides a channel built to carry public traffic, so per-credential weight-scale limits (RAND SL3 'oracle protection', SRV-01's query budget) do not bound it; account farms spread it. NET-04's enclave bandwidth cap is not on this path: RAND exempts production use (rand_full.txt L2621-2623)."
+  },
+  {
+    "id": "V-X-8",
+    "category": "structural",
+    "category_name": "Structural stage (not a RAND vector)",
+    "name": "Bulk output through the public serving boundary",
+    "source": "structural",
+    "rand_feasibility": null,
+    "structural_p": {
+      "oc1": 1.0,
+      "oc2": 1.0,
+      "oc3": 1.0,
+      "oc4": 1.0,
+      "oc5": 1.0
+    },
+    "assumption": true,
+    "assumption_note": "STRUCTURAL, not RAND: p = 1.0 at every tier at an SL1-grade victim, as the other V-X exits.",
+    "description": "With a foothold on a host that serves the public, the attacker sends the weights out through the serving path itself, hidden in ordinary responses or in the response stream. In public serving that path carries more than the weights' size every few days, so neither an air gap nor a physical byte cap can sit on it.",
+    "source_ref": null,
+    "stage": "exfil",
+    "stages_skipped": [],
+    "headline": true,
+    "stage_note": "RAND 2024 exempts production serving from isolation ('Except for production use, weights are stored in a completely network-isolated setup'), and the SL5 Standard's cap assumes outputs much smaller than the model (SC-7(10)), so NET-01 and NET-04 cannot be strong on a public serving host's egress. Public serving only: a restricted mode for vetted customers (deferred) would keep V-X-3, where the cap can be set. Adopted by the user (Nov 2026, Q4)."
   }
 ]

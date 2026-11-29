@@ -110,6 +110,41 @@ export interface PlannedSchedule {
 
 const tierOf = (b: Block) => b.sl_requirement?.first_required ?? 5;
 
+/** The blocks a plan buys from this catalogue. */
+export function planMembers(plan: StoryPlan, blocks: Block[]): Block[] {
+  if (plan.buys === "catalogue") return blocks.filter((b) => plan.leaveOut?.[b.id] === undefined);
+  const byId = new Map(blocks.map((b) => [b.id, b]));
+  return plan.buys.map((id) => {
+    const b = byId.get(id);
+    if (!b) throw new Error(`story plan: unknown block ${id}`);
+    return b;
+  });
+}
+
+/** What a plan costs in all, upfront, at a cost basis: the budget that leaves
+ * nothing of it out (the same sum `planSchedule` spends). */
+export function planCostMillions(plan: StoryPlan, blocks: Block[], riskTolerance: number): number {
+  return planMembers(plan, blocks).reduce((s, b) => s + blockCostBasis(b, riskTolerance), 0);
+}
+
+/**
+ * A story's own slider overrides in this catalogue. A plan with
+ * `budget: "everything"` (the Crash Program, "the money for all of it") gets
+ * the budget its whole plan costs at its cost basis, computed here so it stays
+ * "everything" as the catalogue grows (the user, Nov 2026, Q5). Everything
+ * that builds a story's world goes through this: playback (`storyWorld`), the
+ * race's story lines and `storySlOutcome`, the schedule.
+ */
+export function storySliderOverrides(
+  script: Pick<TimeLapseScript, "id" | "sliderOverrides" | "plan">,
+  blocks?: Block[]
+): Partial<Sliders> {
+  const own = script.sliderOverrides ?? {};
+  if (script.plan?.budget !== "everything") return own;
+  if (!blocks) throw new Error(`story "${script.id}" is budgeted at its plan's cost: its sliders need the catalogue`);
+  return { ...own, budget_millions: planCostMillions(script.plan, blocks, own.risk_tolerance ?? 0.5) };
+}
+
 /** The plan as start years, in this world. Deterministic. */
 export function planSchedule(
   plan: StoryPlan,
@@ -123,19 +158,12 @@ export function planSchedule(
   const leftOut: PlannedSchedule["leftOut"] = [];
 
   // Membership.
-  let members: Block[];
+  const members = planMembers(plan, blocks);
   if (plan.buys === "catalogue") {
-    members = blocks.filter((b) => {
+    for (const b of blocks) {
       const note = plan.leaveOut?.[b.id];
       if (note !== undefined) leftOut.push({ blockId: b.id, reason: "plan", note });
-      return note === undefined;
-    });
-  } else {
-    members = plan.buys.map((id) => {
-      const b = byId.get(id);
-      if (!b) throw new Error(`story plan: unknown block ${id}`);
-      return b;
-    });
+    }
   }
   const inPlan = new Set(members.map((b) => b.id));
   const requires = (b: Block) => (b.dependencies?.requires ?? []).filter((id) => inPlan.has(id));
@@ -250,8 +278,9 @@ const cache = new WeakMap<Block[], Map<string, PlannedSchedule>>();
  * options (playback asks for it every frame). */
 export function storySchedule(script: TimeLapseScript, blocks: Block[], opts: ScheduleOptions = {}): PlannedSchedule | null {
   if (!script.plan) return null;
-  const budgetMillions = opts.budgetMillions ?? script.sliderOverrides?.budget_millions ?? Infinity;
-  const riskTolerance = opts.riskTolerance ?? script.sliderOverrides?.risk_tolerance ?? 0.5;
+  const own = storySliderOverrides(script, blocks);
+  const budgetMillions = opts.budgetMillions ?? own.budget_millions ?? Infinity;
+  const riskTolerance = opts.riskTolerance ?? own.risk_tolerance ?? 0.5;
   const startYear = script.startYear ?? TIMELINE_START;
   const k = JSON.stringify([
     script.id,

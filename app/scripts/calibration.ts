@@ -10,7 +10,7 @@ import { scorePosture, type PostureScore } from "../src/engine/posture";
 import { baselineStates } from "../src/engine/baseline";
 import { SCRIPTS } from "../src/timelapse/scripts";
 import { computeScriptBlockStates, scriptAdvanceOrder } from "../src/timelapse/compute-script-state";
-import { scheduleOptionsFor } from "../src/timelapse/plan";
+import { scheduleOptionsFor, storySliderOverrides } from "../src/timelapse/plan";
 import type { Block, BlockState, Sliders, ThreatModel } from "../src/engine/types";
 
 const DATA = path.join(import.meta.dirname, "../public/data");
@@ -85,7 +85,7 @@ const rows: Row[] = [
       run: (year, served, world) => {
         const script = SCRIPTS.find((s) => s.id === id)!;
         const base = world === "app" ? NEUTRAL : { ...FAVOURABLE, budget_millions: NEUTRAL.budget_millions };
-        const sliders = { ...base, ...(script.sliderOverrides ?? {}) } as Sliders;
+        const sliders = { ...base, ...storySliderOverrides(script, blocks) } as Sliders;
         // The story's schedule in this world: its build pace and government
         // partnership (which shortens construction, B2), as playback has it.
         const schedule = scheduleOptionsFor(sliders);

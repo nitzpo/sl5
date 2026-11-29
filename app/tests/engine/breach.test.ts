@@ -295,11 +295,25 @@ describe("the lab's own model (the rogue-AI meter)", () => {
     expect(r.integrity.p).toBeGreaterThan(0);
   });
 
-  it("keeps distillation (V-ML-5) out of the campaign and on the capability meter", () => {
-    for (const a of model.approaches.filter((x) => x.headline)) {
-      expect(Object.values(a.stages).flat()).not.toContain("V-ML-5");
-    }
-    expect(score().capabilityLeakage.path.map((s) => s.vectorId)).toEqual(["V-ML-5"]);
+  it("puts distillation (V-ML-5 → V-X-7) in the campaign when served, and keeps its readout as context", () => {
+    // B1 (the user, Nov 2026, Q1): RAND lists distillation among its vectors,
+    // so it is an approach inside the SL, on the public API only.
+    const withIt = model.approaches.filter((x) => x.headline && Object.values(x.stages).flat().includes("V-ML-5"));
+    expect(withIt.map((a) => a.id)).toEqual(["capability_copy"]);
+    expect(withIt[0].requires_external_serving).toBe(true);
+    const served = score({ modelServedExternally: true });
+    const copy = served.approaches.find((a) => a.id === "capability_copy")!;
+    expect(copy.active).toBe(true);
+    expect(copy.path.map((s) => s.vectorId)).toEqual(["V-ML-5", "V-X-7"]);
+    expect(served.capabilityLeakage.role).toBe("context");
+    expect(served.capabilityLeakage.p).toBe(copy.p);
+    expect(served.capabilityLeakage.path.map((s) => s.vectorId)).toEqual(["V-ML-5", "V-X-7"]);
+    // Not served, it does not exist.
+    const internal = score({ modelServedExternally: false });
+    expect(internal.approaches.find((a) => a.id === "capability_copy")!.active).toBe(false);
+    expect(internal.capabilityLeakage.active).toBe(false);
+    // A successful distillation is defined in the data (Q2).
+    expect(model.vectors.find((v) => v.id === "V-ML-5")!.success_definition).toMatch(/while the target is still ahead/);
   });
 });
 

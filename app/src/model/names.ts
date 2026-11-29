@@ -38,6 +38,7 @@ export const BLOCK_NAMES: Readonly<Record<string, string>> = {
   "CUS-01": "Weight|custody",
   "ACA-01": "Verified|access gates",
   "SRV-01": "Hardened|inference API",
+  "SRV-02": "Public-scale|serving",
   "PHY-01": "SCIF|construction",
   "PHY-02": "TEMPEST|shielding",
   "PHY-03": "Mantraps",
@@ -145,6 +146,8 @@ export const VECTOR_NAMES: Readonly<Record<string, string>> = {
   "V-X-4": "Carrying media out",
   "V-X-5": "Bulk output via the API",
   "V-X-6": "Getting seized hardware away",
+  "V-X-7": "Training data out through the API",
+  "V-X-8": "Weights out through the serving path",
 };
 
 export function vectorName(id: string, fallback?: string): string {

@@ -5,7 +5,7 @@ import { servedInYear, type ServingTrigger } from "../engine/serving";
 import type { AttackVector, Block, Sliders, ThreatModel } from "../engine/types";
 import { SCRIPTS } from "../timelapse/scripts";
 import { computeScriptBlockStates, scriptAdvanceOrder } from "../timelapse/compute-script-state";
-import { scheduleOptionsFor } from "../timelapse/plan";
+import { scheduleOptionsFor, storySliderOverrides } from "../timelapse/plan";
 import type { TimeLapseScript } from "../timelapse/types";
 import { TIMELINE_END, TIMELINE_START } from "../utils/timeline";
 
@@ -125,7 +125,7 @@ export function storySlSeries(
   input: { blocks: Block[]; model: ThreatModel; world: StoryWorld; overrides?: EngineOverrides; years?: number[] }
 ): SlSample[] {
   const { blocks, model, world, overrides } = input;
-  const sliders = { ...world.sliders, ...script.sliderOverrides, ...world.forced } as Sliders;
+  const sliders = { ...world.sliders, ...storySliderOverrides(script, blocks), ...world.forced } as Sliders;
   const schedule = scheduleOptionsFor(sliders, overrides);
   const advanceOrder = scriptAdvanceOrder(script, blocks, schedule);
   const servesIt = world.modelServedExternally ?? script.modelServedExternally ?? true;

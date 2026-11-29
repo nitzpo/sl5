@@ -630,6 +630,12 @@
         "vector_id": "V-X-3",
         "strength": "strong",
         "why": "Hardware cap makes moving terabytes take impractically long"
+      },
+      {
+        "vector_id": "V-X-8",
+        "strength": "partial",
+        "why": "At public scale the physical cap can only be sized to legitimate serving traffic, more than the weights every few days, so it slows a bulk dump and makes it visible but cannot stop it (SL5 Standard SC-7(10): the cap assumes outputs much smaller than the model).",
+        "note": "Partial, against NET-04's strong link on V-X-3, where a cap below the weights' size can be set. A6-b, the public serving boundary (Nov 2026)."
       }
     ]
   },
@@ -1492,6 +1498,18 @@
         "strength": "partial",
         "why": "Security operations watch for the sustained, anomalous query volume weight-scale extraction needs.",
         "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28)."
+      },
+      {
+        "vector_id": "V-X-7",
+        "strength": "partial",
+        "why": "Security operations aggregate query behaviour across accounts and attribute campaigns to the organisation behind them (RAND SL3 monitoring: anomalies 'aggregated across a user's interactions … and across all users'; Anthropic Sep 2026), which stops some campaigns while they run.",
+        "note": "B1, distillation inside the SL (Nov 2026; accepted on the independent review). DET-01 also counts in detection q, the existing 'DET-01 acts twice' convention."
+      },
+      {
+        "vector_id": "V-X-8",
+        "strength": "partial",
+        "why": "The SOC can see a compromised serving host's anomalous output.",
+        "note": "A6-b, the public serving boundary (Nov 2026)."
       }
     ],
     "defender_ai": true,

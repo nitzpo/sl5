@@ -205,9 +205,14 @@ export interface AttackVector {
   ai_shift_basis?: string;
   rapidly_changing?: boolean;
   headline: boolean;
-  /** Off the weights-theft headline: `integrity` (sabotage) or `capability`
-   * (distillation) have their own meters. */
+  /** Off the weights-theft headline: `integrity` (sabotage) has its own
+   * meter. (`capability` was distillation's until B1, Nov 2026, put it inside
+   * the SL; no vector carries it now.) */
   lane?: "integrity" | "capability";
+  /** What counts as this vector succeeding, where that needs saying (V-ML-5:
+   * a copy, made while the target is still ahead, that crosses the capability
+   * thresholds the lab protects the weights for). */
+  success_definition?: string;
   description: string;
   assumption?: boolean;
   assumption_note?: string;

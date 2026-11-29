@@ -1777,8 +1777,148 @@
         "strength": "partial",
         "why": "Query budgets enforced in the serving interface cap the total a tenant can draw out.",
         "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28)."
+      },
+      {
+        "vector_id": "V-X-8",
+        "strength": "partial",
+        "why": "Fixed-function channel controllers pass tokens only, one message type per channel, so a compromised host cannot open a bulk channel; it can still choose which tokens to send.",
+        "note": "A6-b, the public serving boundary (Nov 2026)."
       }
     ]
+  },
+  {
+    "id": "SRV-02",
+    "name": "Hardened Serving at Public Scale",
+    "category": "machine",
+    "summary_group": "weight_protection",
+    "description": "Hardening that lets the covered model be served to the public without relying on a byte cap. SRV-01's interface is secure for a few users because the total it lets out can be held below the size of the weights; the SL5 Standard's bandwidth cap 'assumes covered models are substantially larger than required outputs crossing the boundary; if this assumption does not hold, alternative controls are required' (SC-7(10)). A public API sends out more than the weights' size every few days, so no cap can be set. This control is those alternative controls, in two parts: (1) output integrity: only outputs proven or verified to be the approved model's response to a logged request cross the serving boundary, so a compromised serving host cannot hide the weights in ordinary responses; (2) an extraction bound: what the responses reveal about the weights is accounted across every account and serving device, so many accounts gain an attacker no more than one. Candidate routes, none shown at production scale: GPU confidential computing whose attested code 'outputs only the model response' (RAND 2024, SL4), with protection against physical attack that current GPUs lack; an ML-specific HSM whose hardware limits what its inference and fine-tuning interface can reveal over its lifetime (RAND 2024, SL5 storage alternative B: 'We are unaware of an existing implementation'); and proofs that each output came from the committed model (provable inference: Anthropic's prototype, Nov 2026; Attestable's zero-knowledge proofs, a vendor claim not checked here). Research-required.",
+    "current_state": {
+      "summary": "Research prototypes only: provable inference runs at about 110 tokens a second per H100 for up to 1,024 tokens of context (Anthropic, Nov 2026); inference re-verification reduces what a compromised server can hide in responses to under 0.5% in a research setting (Rinberg et al., 2026); no ML-specific HSM exists; GPU confidential computing does not protect against physical attack.",
+      "deployed_by": [],
+      "baseline_state": "not_started"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 25,
+        "notes": "Research: RAND 2024 calls protecting models 'interacting with the internet against the most capable threat actors ... currently not feasible' and asks for R&D on HSM-like devices for production serving; the field agenda (arXiv 2607.26069): 'The gap between confidential computing demos and production systems is substantial.' Proof systems are research prototypes at roughly a hundred tokens a second per GPU, against production serving at far higher throughput.",
+        "trajectory": "improving"
+      },
+      "time_to_deploy_months": {
+        "min": 60,
+        "max": 96,
+        "notes": "RAND 2024: the measures for internet-facing models 'may take significant time (e.g., five years)' (60 months, the minimum). The maximum allows a second accelerator generation: hardware security features 'must be designed into silicon before tapeout' (SL5 Standard SA-4) (authored)."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 200,
+          "max": 800
+        },
+        "annual_ongoing_millions": {
+          "min": 50,
+          "max": 200
+        },
+        "notes": "Authored. Upfront: a hardware-security programme on the scale of chip-level tamper protection (HW-04, $200-1,000M), since two of the three routes need silicon. Ongoing: proving or re-verifying outputs costs serving compute; Anthropic's prototype proves about 110 tokens a second per H100."
+      },
+      "vendor_dependency": {
+        "value": 90,
+        "key_vendors": [
+          "accelerator_vendors",
+          "proof_system_developers"
+        ],
+        "notes": "Confidential computing with physical-attack protection and HSM-class devices need accelerator vendors; proofs at production speed need specialised proving systems."
+      },
+      "supply_scarcity": {
+        "value": 85,
+        "bottleneck": "Applied cryptographers and hardware-security engineers who know ML serving",
+        "notes": "Very scarce."
+      },
+      "organizational_readiness": {
+        "value": 40,
+        "barriers": [
+          "latency_and_cost",
+          "serving_flexibility"
+        ],
+        "notes": "Proofs and attested fixed code slow serving and freeze the serving stack."
+      }
+    },
+    "defense_type": "hybrid",
+    "sl_requirement": {
+      "first_recommended": 5,
+      "first_required": 5
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 5,
+      "ai_oc_shift": 0.5,
+      "exploit_narrative": "Without it, a public API is an output channel larger than the weights every few days. A state actor extracts through it with many accounts, or, with a foothold on a serving host, hides the weights in ordinary responses."
+    },
+    "dependencies": {
+      "requires": [],
+      "enhances": [
+        "SRV-01",
+        "AI-07"
+      ],
+      "enabled_by": [
+        "HW-07"
+      ],
+      "completed_by": {
+        "blocks": [
+          "SRV-01",
+          "HW-07"
+        ],
+        "standalone_share": 0.6,
+        "why": "An extraction bound and output proofs assume the serving interface returns tokens only and runs attested, fixed code. Without them a foothold on the host goes around both."
+      }
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "host_security",
+        "access_control"
+      ],
+      "shared_dependencies": [
+        "serving_infrastructure_integrity",
+        "accelerator_manufacturer_firmware"
+      ]
+    },
+    "open_questions": [
+      {
+        "question": "Can what sampled tokens reveal about the weights be bounded and accounted across millions of accounts without a byte cap?",
+        "uncertainty_level": "high",
+        "impact_if_resolved_negatively": "Then a covered model on a public API stays below SL5 against a state actor, and taking it off the API is the only route (the SL5 Standard's premise)."
+      },
+      {
+        "question": "Can output proofs or re-verification run at production throughput and latency?",
+        "uncertainty_level": "high",
+        "impact_if_resolved_negatively": "Output integrity then holds only for a sample of traffic, which a compromised host can learn to avoid."
+      }
+    ],
+    "real_world_parallels": [
+      {
+        "description": "Root certificate authority keys are used at scale only through HSMs that never release them; RAND 2024 draws the analogy for ML.",
+        "source": "RAND RR-A2849-1",
+        "year": 2024
+      },
+      {
+        "description": "Provable inference: zero-knowledge proofs that a committed model produced the output tokens, about 110 tokens a second per H100, a research prototype.",
+        "source": "Anthropic, Progress on provable inference for large language models",
+        "year": 2026
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-X-5",
+        "strength": "strong",
+        "why": "An extraction bound on what the responses reveal about the weights, accounted across every account and serving device, replaces the byte cap a public API cannot have (SL5 Standard SC-7(10): 'alternative controls are required'). Credited for its mechanism, assuming the research succeeds (D28).",
+        "note": "Strong is the user's decision (Nov 2026: SL5 with a public API is possible only after research), not evidence: no route provides this bound today, and RAND 2024 lists preventing extraction 'through gradients and inference results' as open. Credited for its mechanism, assuming the research succeeds (D28). With SRV-01's strong link on V-ML-4 this puts two strong rungs on the extraction path, for two mechanisms: SRV-01 limits what each query can return, this bounds the total across every account (disclosed on the independent review). Not on V-X-7: a distillation corpus is far smaller than the weights, so a bound on weight information does not touch it."
+      },
+      {
+        "vector_id": "V-X-8",
+        "strength": "strong",
+        "why": "Only outputs proven or verified to be the approved model's response to a logged request leave the serving boundary, so a compromised serving host cannot hide the weights in responses (provable inference; inference re-verification, Rinberg et al. 2026: under 0.5% exfiltratable).",
+        "note": "On the public serving boundary (A6-b). Strong follows the user's decision, as on V-X-5; the mechanism (output proofs, inference re-verification) exists in research prototypes, not at production throughput."
+      }
+    ],
+    "research_required": true,
+    "research_note": "Serving a covered model to the public without a byte cap: bounding what a public API's outputs reveal about the weights, and proving each output genuine, at production throughput. No ML-specific HSM exists, GPU confidential computing does not resist physical attack, and output proofs run at about a hundred tokens a second per GPU."
   },
   {
     "id": "KEY-02",

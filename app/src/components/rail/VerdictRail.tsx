@@ -564,17 +564,11 @@ function RogueAiMeter({ score }: { score: PostureScore }) {
 }
 
 function Meters({ score }: { score: PostureScore }) {
+  // Distillation counts inside the SL (B1, Nov 2026); what has been copied
+  // since 2026 stays here as context, not as a second meter.
   const leak = score.capabilityLeakage;
+  const copied = leak.cumulative < 0.2 ? "little" : leak.cumulative < 0.6 ? "a partial copy" : "most of the capability";
   const rows: { label: string; note: string; band: PostureScore["integrity"]["band"] | null; title: string }[] = [
-    {
-      label: "Leakage",
-      note: "capability, via API",
-      band: leak.active ? leak.band : null,
-      title: leak.active
-        ? bandTitle(leak.band, leak.detail, "Capability copied through the API, per campaign") +
-          `. Copied since 2026: ${leak.cumulative < 0.2 ? "little" : leak.cumulative < 0.6 ? "a partial copy" : "most of the capability"}.`
-        : "Off: the model is not served externally",
-    },
     {
       label: "Integrity",
       note: "sabotage",
@@ -601,6 +595,15 @@ function Meters({ score }: { score: PostureScore }) {
           </li>
         ))}
       </ul>
+      {leak.active && (
+        <p
+          className="mt-2 text-[12px] leading-snug text-ink-2"
+          data-testid="distillation-context"
+          title="Distillation counts in the SL, as one of the approaches. This is context: how much of the model's capability campaigns have copied through the API since 2026."
+        >
+          Copied through the API since 2026: {copied} (context; distillation itself counts in the SL).
+        </p>
+      )}
     </Section>
   );
 }

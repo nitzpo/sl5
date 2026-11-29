@@ -870,11 +870,6 @@
     ],
     "counters": [
       {
-        "vector_id": "V-ML-5",
-        "strength": "partial",
-        "why": "Rate limits and detection slow distillation; account-farm campaigns persist"
-      },
-      {
         "vector_id": "V-ML-4",
         "strength": "partial",
         "why": "Output perturbation and extraction-pattern detection degrade what each query reveals.",
@@ -895,6 +890,24 @@
         "strength": "partial",
         "why": "Outbound inference-channel defense meters what leaves through the API: per-account and coordinated-account volume limits and behavioural fingerprinting, the inference-channel analogue of NET-04 on the enclave boundary.",
         "note": "Second review (Nov 2026, D28): downgrade, strong → partial. AI-07's own current_state says fingerprinting and coordinated-account detection 'detect rather than prevent', and per-account limits fall to account farms (about 24,000 accounts in the case it cites)."
+      },
+      {
+        "vector_id": "V-ML-5",
+        "strength": "partial",
+        "why": "What each answer teaches: reasoning traces summarised or withheld, no log-probabilities, output perturbation. Partial: campaigns route around it (Anthropic Sep 2026: cross-session replay bypassed the reasoning-signature control).",
+        "note": "B1 (Nov 2026): the volume half of this link moved to V-X-7, so AI-07 counts once per mechanism: what each answer teaches here, how much leaves there."
+      },
+      {
+        "vector_id": "V-X-7",
+        "strength": "partial",
+        "why": "How much leaves: per-account and coordinated-account volume limits, behavioural fingerprinting and bans. Partial: banned account pools are replaced (Anthropic Feb 2026: 'a new one takes its place'; Sep 2026: a second pool of 3,500+ accounts after the first was banned).",
+        "note": "B1, distillation inside the SL (Nov 2026; accepted on the independent review)."
+      },
+      {
+        "vector_id": "V-X-8",
+        "strength": "partial",
+        "why": "Anti-exfiltration inspection of outputs catches some data encoded into responses (AI-07's description: 'preventing compromised model from encoding stolen data into outputs').",
+        "note": "A6-b, the public serving boundary (Nov 2026)."
       }
     ],
     "defender_ai": true,
@@ -1040,6 +1053,12 @@
         "vector_id": "V-ML-1",
         "strength": "partial",
         "why": "Filters inputs crafted to trigger serving-stack or output-handling bugs"
+      },
+      {
+        "vector_id": "V-ML-5",
+        "strength": "partial",
+        "why": "Classifiers flag and block distillation-style prompts, such as chain-of-thought elicitation (RAND SL3: block 'queries that appear to try to apply distillation'; Anthropic Feb and Sep 2026). Partial: classifiers are bypassable.",
+        "note": "B1, distillation inside the SL (Nov 2026; accepted on the independent review)."
       }
     ],
     "defender_ai": true,

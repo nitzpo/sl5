@@ -1,4 +1,4 @@
-import type { Block, CounterLink, DefenseType } from "./types";
+import type { AttackVector, Block, CounterLink, DefenseType } from "./types";
 import type { ServingTrigger } from "./serving";
 
 /**
@@ -81,6 +81,12 @@ export interface EngineOverrides {
    * counts, as speed only: on how fast counters erode (and the defender-AI
    * offset), never on feasibility, which stays capped at OC5 (0.25). 0–1. */
   aboveTopShare?: number;
+  /** Per-vector AI shift (`AttackVector.ai_shift`: the share of a tier AI
+   * adds to a human attacker at full capability), over the data's, by vector
+   * id. The SL5Con question on distillation: V-ML-5 at 1.0 instead of the
+   * shipped 0.5 (`{ "V-ML-5": 1 }`; the user, Nov 2026, Q3). Unknown ids
+   * throw. */
+  vectorAiShift?: Readonly<Record<string, number>>;
 }
 
 /** A link's strength, or "none" to remove it. */
@@ -153,6 +159,32 @@ export function applyLinkOverrides(
   return out;
 }
 
+const shiftCache = new WeakMap<AttackVector[], WeakMap<object, AttackVector[]>>();
+
+/**
+ * The vectors with these AI shifts set (`EngineOverrides.vectorAiShift`).
+ * Returns `vectors` itself when there is nothing to apply, and the same array
+ * for the same (`vectors`, `shifts`) pair. Unknown vector ids throw.
+ */
+export function applyVectorAiShift(
+  vectors: AttackVector[],
+  shifts: Readonly<Record<string, number>> | undefined
+): AttackVector[] {
+  if (!shifts || Object.keys(shifts).length === 0) return vectors;
+  let byShifts = shiftCache.get(vectors);
+  const hit = byShifts?.get(shifts);
+  if (hit) return hit;
+  const ids = new Set(vectors.map((v) => v.id));
+  for (const id of Object.keys(shifts)) if (!ids.has(id)) throw new Error(`vectorAiShift: unknown vector ${id}`);
+  const out = vectors.map((v) => (shifts[v.id] === undefined ? v : { ...v, ai_shift: shifts[v.id] }));
+  if (!byShifts) {
+    byShifts = new WeakMap();
+    shiftCache.set(vectors, byShifts);
+  }
+  byShifts.set(shifts, out);
+  return out;
+}
+
 // --------------------------------------------------------------------------
 // The four gap presets — a TALK TOOL, not calibration
 // --------------------------------------------------------------------------
@@ -178,8 +210,9 @@ export type GapId = "V-NET-1X" | "V-PHYS-5" | "V-X-5" | "V-SELF";
 export type GapState = "closed" | "research" | "open";
 
 /**
- * Which block hosts each gap, and why that one. Today's catalogue (D29) has
- * V-NET-1X closed (NET-08 strong) and the other three at `research`.
+ * Which block hosts each gap, and why that one. Today's catalogue has
+ * V-NET-1X closed (NET-08 strong, D29), V-X-5 closed (SRV-02 strong, A6,
+ * Nov 2026) and the other two at `research`.
  */
 export const GAP_HOSTS: Readonly<Record<GapId, ReadonlyArray<{ vectorId: string; blockId: string }>>> = {
   // Air-gap exit (getting data out of the isolated network). NET-08, the
@@ -202,16 +235,17 @@ export const GAP_HOSTS: Readonly<Record<GapId, ReadonlyArray<{ vectorId: string;
     { vectorId: "V-PHYS-5", blockId: "HW-05" },
     { vectorId: "V-PHYS-5S", blockId: "HW-05" },
   ],
-  // Weight-scale output through the inference API. SRV-01, the hardened
-  // inference interface, is the narrow interface that would bound what the
-  // API can return. Since the serving rescope (Nov 2026) it is engineering,
-  // not research_required: RAND RR-A4827-1 builds it with no research
-  // breakthroughs, but bounds what leaves with cleared users, people screening
-  // every request and a narrow one-way link, which a public API does not have.
-  // So its link here stays partial (query budgets), and a strong form for
-  // serving at scale is still an open problem: the gap's "research" state.
-  // AI-07's output filtering only slows the step.
-  "V-X-5": [{ vectorId: "V-X-5", blockId: "SRV-01" }],
+  // Weight-scale output through the inference API. SRV-02, hardened serving
+  // at public scale (A6, Nov 2026), is the research control written for this
+  // step: an extraction bound across every account in place of the byte cap a
+  // public API cannot have. It ships strong, by the user's decision and
+  // assuming the research succeeds, so "closed" is the shipped map; "research"
+  // and "open" show the step without that assumption. SRV-01's query budgets
+  // (engineering since the serving rescope) and AI-07's output filtering only
+  // narrow the step and stay partial. Closing it no longer lifts a public-API
+  // lab past SL3 on its own: distillation (V-ML-5, inside the SL since B1)
+  // binds first.
+  "V-X-5": [{ vectorId: "V-X-5", blockId: "SRV-02" }],
   // The lab's own model manipulating its operators (V-SELF-7) and using covert
   // and side channels (V-SELF-4): one gap, two steps. AI-10, AI-control
   // protocols (trusted monitors on every agent action, audited routing), is

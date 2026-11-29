@@ -117,9 +117,27 @@ describe("exits_by_entry", () => {
     }
   });
 
-  it("the shipped served approach: extraction leaves only through the API, footholds only by network", () => {
+  it("the shipped served approach: extraction leaves only through the API, footholds by network or the serving boundary", () => {
     const served = loadModel().approaches.find((a) => a.id === "served")!;
-    expect(served.exits_by_entry).toEqual({ "V-ML-4": ["V-X-5"], "V-ML-3": ["V-X-3"], "V-ML-1": ["V-X-3"] });
+    // A6-b (Nov 2026): a foothold on a public serving host can also leave
+    // through the serving path itself (V-X-8), where no air gap or cap sits.
+    expect(served.exits_by_entry).toEqual({ "V-ML-4": ["V-X-5"], "V-ML-3": ["V-X-3", "V-X-8"], "V-ML-1": ["V-X-3", "V-X-8"] });
+    // And a serving-stack bug as the way in reaches the weights by another step.
+    expect(served.reach_by_entry).toEqual({ "V-ML-1": ["V-CRED-4", "V-BYP-1"] });
+  });
+
+  it("no evaluated path on the shipped data uses a vector twice (V-ML-1 on the served approach, fixed Nov 2026)", () => {
+    const blocks = loadBlocks();
+    const model = loadModel();
+    for (const states of [allAt(blocks, "not_started"), allAt(blocks, "deployed"), allAt(blocks, "mature")])
+      for (const year of [2024, 2026, 2030, 2035])
+        for (const oc of [1, 2, 3, 4, 5]) {
+          const r = scorePosture({ blocks, model, blockStates: states, year, sliders: { ...APP_SLIDERS, budget_millions: 1e6 }, adversaryOc: oc, modelServedExternally: true });
+          for (const a of r.approaches) {
+            const ids = a.path.map((s) => s.vectorId);
+            expect(new Set(ids).size, `${a.id} OC${oc} ${year}: ${ids.join(" > ")}`).toBe(ids.length);
+          }
+        }
   });
 });
 

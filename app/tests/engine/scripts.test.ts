@@ -13,7 +13,7 @@
 import { describe, it, expect } from "vitest";
 import { SCRIPTS, STORY_START } from "../../src/timelapse/scripts";
 import { computeScriptBlockStates, scriptAdvanceOrder } from "../../src/timelapse/compute-script-state";
-import { scheduleMonths, scheduleOptionsFor, storyDeployments, storySchedule, type ScheduleOptions } from "../../src/timelapse/plan";
+import { planCostMillions, scheduleMonths, scheduleOptionsFor, storyDeployments, storySchedule, storySliderOverrides, type ScheduleOptions } from "../../src/timelapse/plan";
 import { greedyBudgetPicks } from "../../src/timelapse/greedy-plan";
 import { applyBudgetConstraint, blockCostBasis } from "../../src/engine/budget";
 import { baselineStates } from "../../src/engine/baseline";
@@ -33,7 +33,9 @@ const scripted = SCRIPTS.filter((s) => s.type === "scripted");
 const planned = scripted.filter((s) => s.plan);
 
 /** The sliders a story plays at for a reader on the defaults. */
-const sliders = (s: TimeLapseScript, over: Partial<Sliders> = {}): Sliders => ({ ...DEFAULT_SLIDERS, ...over, ...s.sliderOverrides }) as Sliders;
+// The story's own overrides as this catalogue resolves them (the Crash Program's budget is
+// its plan's cost, `storySliderOverrides`).
+const sliders = (s: TimeLapseScript, over: Partial<Sliders> = {}): Sliders => ({ ...DEFAULT_SLIDERS, ...over, ...storySliderOverrides(s, blocks) }) as Sliders;
 const optionsFor = (s: TimeLapseScript, over: Partial<Sliders> = {}, o?: Parameters<typeof scheduleOptionsFor>[1]): ScheduleOptions =>
   scheduleOptionsFor(sliders(s, over), o);
 
@@ -198,10 +200,29 @@ describe("plan membership", () => {
     expect(crash.plan!.buys).toEqual(pro.plan!.buys);
     expect(crash.plan!.order).toEqual(pro.plan!.order);
     expect(crash.plan!.waveCapacity).toBeGreaterThan(pro.plan!.waveCapacity);
-    expect(crash.sliderOverrides!.budget_millions!).toBeGreaterThan(pro.sliderOverrides!.budget_millions!);
+    // Its budget is the whole catalogue's cost at its cost basis, computed from
+    // the data (the user, Nov 2026, Q5): the money for all of it, however the
+    // catalogue grows.
+    expect(crash.plan!.budget).toBe("everything");
+    expect(crash.sliderOverrides!.budget_millions).toBeUndefined();
+    const budget = storySliderOverrides(crash, blocks).budget_millions!;
+    expect(budget).toBeCloseTo(planCostMillions(crash.plan!, blocks, 0.65), 9);
+    expect(budget).toBeGreaterThan(pro.sliderOverrides!.budget_millions!);
     expect(crash.sliderOverrides!.gov_cooperation).toBe(0.9);
-    // It can pay for all of it.
-    expect(storySchedule(crash, blocks, optionsFor(crash))!.leftOut).toEqual([]);
+    // It can pay for all of it, and stays so with one more block in the catalogue.
+    const sched = storySchedule(crash, blocks, optionsFor(crash))!;
+    expect(sched.leftOut).toEqual([]);
+    expect(sched.costMillions).toBeCloseTo(budget, 6);
+    const bigger = [...blocks, { ...blocks.find((b) => b.id === "SRV-02")!, id: "ZZ-TEST" }];
+    const grown = storySchedule(crash, bigger, scheduleOptionsFor({ ...DEFAULT_SLIDERS, ...storySliderOverrides(crash, bigger) }))!;
+    expect(grown.leftOut).toEqual([]);
+    // Playback funds what the plan bought: nothing is past the budget line.
+    const opts = optionsFor(crash);
+    const posture = applyBudgetConstraint(blocks, computeScriptBlockStates(crash, TIMELINE_END, blocks, opts), budget, {
+      order: scriptAdvanceOrder(crash, blocks, opts),
+      riskTolerance: 0.65,
+    });
+    expect([...posture.exceededIds]).toEqual([]);
   });
 
   it("Budget-Constrained buys what the next-defense ranking picks, best value first, until nothing affordable moves a number", () => {
@@ -229,7 +250,7 @@ describe("the budget", () => {
 
   it("every story plans within the budget it claims to have, in any world", () => {
     for (const s of scripted) {
-      const budget = s.sliderOverrides?.budget_millions;
+      const budget = storySliderOverrides(s, blocks).budget_millions;
       if (budget === undefined) continue;
       for (const w of WORLDS) {
         const deps = storyDeployments(s, blocks, optionsFor(s, w.over, w.o));
@@ -243,7 +264,7 @@ describe("the budget", () => {
     // Checked through the engine: no story narrates a block the funding queue
     // has frozen.
     for (const s of scripted) {
-      const budget = s.sliderOverrides?.budget_millions;
+      const budget = storySliderOverrides(s, blocks).budget_millions;
       if (budget === undefined) continue;
       const opts = optionsFor(s);
       const raw = computeScriptBlockStates(s, TIMELINE_END, blocks, opts);

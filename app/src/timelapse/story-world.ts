@@ -1,7 +1,8 @@
-import type { Sliders } from "../engine/types";
+import type { Block, Sliders } from "../engine/types";
 import type { ScoringMode } from "../model/scoring-mode";
 import { DEFAULT_SLIDERS } from "../store/simulation";
 import type { TimeLapseScript } from "./types";
+import { storySliderOverrides } from "./plan";
 
 /**
  * Every story, scripted or the reader's own posture run forward, is scored by
@@ -36,15 +37,17 @@ const PINNED_STORY_SLIDERS = ["sl_bar", "ai_timeline", "ai_after_2030", "ai_prop
  * (`StoryCaption`).
  *
  * (`DEFAULT_SLIDERS` is read at call time, not at module load: the store
- * imports the playback store, which imports this.)
+ * imports the playback store, which imports this.) A story budgeted at its
+ * plan's cost (`plan.budget: "everything"`) needs the catalogue, `blocks`.
  */
 export function storyWorld(
-  script: Pick<TimeLapseScript, "sliderOverrides" | "modelServedExternally">,
-  reader: { sliders: Sliders }
+  script: Pick<TimeLapseScript, "id" | "sliderOverrides" | "modelServedExternally" | "plan">,
+  reader: { sliders: Sliders },
+  blocks?: Block[]
 ): { sliders: Sliders; modelServedExternally: boolean } {
   const pinned: Partial<Sliders> = Object.fromEntries(PINNED_STORY_SLIDERS.map((key) => [key, DEFAULT_SLIDERS[key]]));
   return {
-    sliders: { ...reader.sliders, ...pinned, ...script.sliderOverrides },
+    sliders: { ...reader.sliders, ...pinned, ...storySliderOverrides(script, blocks) },
     modelServedExternally: script.modelServedExternally ?? true,
   };
 }

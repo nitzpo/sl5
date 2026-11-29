@@ -265,8 +265,8 @@ export function OwnModel() {
             body: "Sandboxed execution, quotas, no access to its own weights, and monitoring by other models. Today's catalogue has no strong counter to manipulating its operators.",
           },
           {
-            label: "Outside the level",
-            body: "The rogue-AI meter sits beside the level, not inside it. So do sabotage of the oversight the model helped build and copying capability through the API, which damage rather than steal.",
+            label: "Beside the level",
+            body: "The rogue-AI meter sits beside the level, not inside it, and so does sabotage of the oversight the model helped build. Copying capability through the API (distillation) counts inside it: a success is a copy, made while your model is still ahead, that crosses the capability thresholds you protect the weights for.",
           },
         ]}
       />

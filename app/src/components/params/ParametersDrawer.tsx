@@ -368,7 +368,7 @@ export function ParametersDrawer() {
         <Group title="The model">
           <Toggle
             label="Model served externally"
-            hint="An API others can query: adds the served-model approach and the distillation meter. Not served: always internal."
+            hint="An API others can query: adds the served-model and distillation approaches. Not served: always internal."
             on={served}
             onChange={setServed}
             onText="Served"

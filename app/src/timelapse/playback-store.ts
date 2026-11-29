@@ -122,7 +122,7 @@ export const usePlaybackStore = create<PlaybackStore>()(
         // sliders: switching stories while one is active would otherwise leak
         // the prior script's overrides (e.g. an unset vendor_cooperation) into
         // the next. What its captions turn on is pinned (`storyWorld`).
-        const world = storyWorld(script, mine);
+        const world = storyWorld(script, mine, sim.blocks);
 
         const newBlockStates: Record<string, BlockState> = {};
         for (const b of sim.blocks) {

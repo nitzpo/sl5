@@ -19,8 +19,9 @@ function StateSwatch({ fill, mature }: { fill: number; mature?: boolean }) {
   );
 }
 
-/** Shapes, fills and marks, explained once. */
-export function Legend() {
+/** Shapes, fills and marks, explained once. `paths: false` for the clusters
+ * view, which draws no attack paths. */
+export function Legend({ paths = true }: { paths?: boolean }) {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-2" aria-label="Legend">
       <Item glyph={<TypeBar type="hard_stop" width={5} height={14} />} label="Hard stop" />
@@ -34,17 +35,21 @@ export function Legend() {
         <StateSwatch fill={1} mature />
         <span className="ml-0.5">not started → mature</span>
       </span>
-      <Item glyph={<span className="inline-block h-[8px] w-[22px] bg-signal" aria-hidden="true" />} label="Easiest attack path" />
-      <Item
-        glyph={
-          <svg width={18} height={14} aria-hidden="true">
-            <rect x={0} y={4} width={18} height={6} fill="var(--signal)" />
-            <path d="M5 13 L9 1" stroke="var(--paper)" strokeWidth={5} />
-            <path d="M4 13 L8 1 M9 13 L13 1" stroke="var(--ink)" strokeWidth={2} />
-          </svg>
-        }
-        label="Held by a deployed block"
-      />
+      {paths && (
+        <>
+          <Item glyph={<span className="inline-block h-[8px] w-[22px] bg-signal" aria-hidden="true" />} label="Easiest attack path" />
+          <Item
+            glyph={
+              <svg width={18} height={14} aria-hidden="true">
+                <rect x={0} y={4} width={18} height={6} fill="var(--signal)" />
+                <path d="M5 13 L9 1" stroke="var(--paper)" strokeWidth={5} />
+                <path d="M4 13 L8 1 M9 13 L13 1" stroke="var(--ink)" strokeWidth={2} />
+              </svg>
+            }
+            label="Held by a deployed block"
+          />
+        </>
+      )}
       <Item
         glyph={
           <span className="flex h-[16px] w-[16px] items-center justify-center border border-signal font-plex text-[12px] font-semibold text-signal-ink" aria-hidden="true">

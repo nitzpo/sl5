@@ -94,13 +94,15 @@ export function ViewBar() {
         )}
         {tab === "catalogue" && <PathCaption />}
         <div className="ml-auto flex shrink-0 items-center gap-4 text-[13px]">
-          <label className="flex cursor-pointer items-center gap-1.5 font-semibold whitespace-nowrap">
-            <input type="checkbox" checked={showAll} onChange={toggleAll} className="h-4 w-4 accent-[var(--ink)]" />
-            All approaches
-          </label>
+          {!(tab === "catalogue" && view === "clusters") && (
+            <label className="flex cursor-pointer items-center gap-1.5 font-semibold whitespace-nowrap">
+              <input type="checkbox" checked={showAll} onChange={toggleAll} className="h-4 w-4 accent-[var(--ink)]" />
+              All approaches
+            </label>
+          )}
         </div>
       </div>
-      {tab === "catalogue" && <Legend />}
+      {tab === "catalogue" && <Legend paths={view !== "clusters"} />}
     </div>
   );
 }

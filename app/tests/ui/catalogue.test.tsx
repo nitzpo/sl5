@@ -23,6 +23,8 @@ import { BlockDrawer } from "../../src/components/detail/BlockDrawer";
 import { ParametersDrawer } from "../../src/components/params/ParametersDrawer";
 import { BottomDock } from "../../src/components/dock/BottomDock";
 import { Legend } from "../../src/components/catalogue/Legend";
+import { STAGE_STEP, blockColumn, pathAnchors, shownApproach } from "../../src/model/catalogue-layout";
+import { approachName } from "../../src/model/names";
 import { BAND_WORDS, levelSentence } from "../../src/model/words";
 import { ownModelVectorIds, rogueAiRole } from "../../src/model/rogue-ai";
 import { usePlaybackStore } from "../../src/timelapse/playback-store";
@@ -48,7 +50,7 @@ beforeEach(() => {
   useSimulationStore.getState().loadData(blocks, model, loadWorldState().oc_definitions);
   // The meters, the served note and the ranking sit under the rail's "More"
   // fold; most tests read them with it open (the fold has its own test).
-  useUiStore.setState({ detailId: null, paramsOpen: false, focusApproach: null, highlightIds: [], showAllApproaches: false, moreOpen: true });
+  useUiStore.setState({ detailId: null, paramsOpen: false, focusApproach: null, highlightIds: [], moreOpen: true });
 });
 afterEach(() => cleanup());
 
@@ -104,6 +106,49 @@ describe("the stage matrix", () => {
     expect(useSimulationStore.getState().blockStates[id]).not.toBe(before);
     fireEvent.contextMenu(tile);
     expect(useSimulationStore.getState().blockStates[id]).toBe(before);
+  });
+});
+
+describe("the attack path in By stage", () => {
+  it("numbers the blocks the engine picks for each step, for the header's tier, and the rail names the same path", () => {
+    for (const oc of [2, 3, 4]) {
+      act(() => useSimulationStore.getState().setAdversaryOc(oc));
+      const score = deriveScore(useSimulationStore.getState());
+      const shown = shownApproach(score, null)!;
+      expect(shown, `OC${oc}`).toBeTruthy();
+      const vById = new Map(model.vectors.map((v) => [v.id, v]));
+      const anchors = pathAnchors(shown, score.catalogue, score.effectiveStates, (b) => blockColumn(b, vById));
+      const { container, getByTestId, unmount } = render(
+        <div>
+          <div data-testid="matrix">
+            <StageMatrix />
+          </div>
+          <VerdictRail />
+        </div>
+      );
+      // Marks, not lines: no path overlay is drawn on the matrix.
+      expect(getByTestId("matrix").querySelectorAll("svg.absolute")).toHaveLength(0);
+      const marked = Array.from(container.querySelectorAll<HTMLElement>("[data-path-step]")).map((el) => ({
+        id: el.closest<HTMLElement>("[data-block-id]")!.dataset.blockId,
+        step: Number(el.dataset.pathStep),
+        kind: el.dataset.pathKind,
+      }));
+      const expected = anchors
+        .filter((a) => a.anchorId)
+        .map((a) => ({ id: a.anchorId!, step: STAGE_STEP[a.stage], kind: a.kind ?? undefined }));
+      expect(marked.length, `OC${oc}`).toBeGreaterThan(0);
+      expect(marked.sort((a, b) => a.step - b.step)).toEqual(expected.sort((a, b) => a.step - b.step));
+      // A gap says so in the tile's label.
+      for (const a of anchors.filter((x) => x.kind === "gap" && x.anchorId)) {
+        const label = container.querySelector(`[data-block-id="${a.anchorId}"] button`)!.getAttribute("aria-label")!;
+        expect(label).toContain(`step ${STAGE_STEP[a.stage]} of the easiest attack path, a gap`);
+      }
+      // The rail describes the same approach, for the same tier.
+      const rail = getByTestId("gets-through").textContent!;
+      expect(rail).toMatch(score.tiers[oc - 1].band === "usually fails" ? `OC${oc} usually fails. Its easiest way in would be` : `OC${oc}'s easiest way in is`);
+      expect(rail).toContain(approachName(shown.id, shown.name));
+      unmount();
+    }
   });
 });
 

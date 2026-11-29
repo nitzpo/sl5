@@ -6,12 +6,12 @@ import { useScore } from "../../store/derived";
 import { useUiStore } from "../../store/ui";
 import {
   CHOKE_MIN,
+  STAGE_STEP,
   blockColumn,
   chokeCount,
-  headlineApproaches,
-  leadingApproaches,
   matrixCells,
   pathAnchors,
+  shownApproach,
   stageCoverage,
   type MatrixColumn,
   type PathStepAnchor,
@@ -22,8 +22,15 @@ import { ownModelVectorIds, rogueAiRole, type RogueAiRole } from "../../model/ro
 export interface DrawnPath {
   approach: ApproachResult;
   anchors: PathStepAnchor[];
-  /** Leading (thick) or one of the rest (thin). */
+  /** The path the rail describes (always true: one path is shown). */
   lead: boolean;
+}
+
+/** One step of the shown path, marked on the block it crosses. */
+export interface PathMark {
+  step: 1 | 2 | 3;
+  anchor: PathStepAnchor;
+  approach: ApproachResult;
 }
 
 export interface CatalogueModel {
@@ -33,9 +40,10 @@ export interface CatalogueModel {
   cells: ReturnType<typeof matrixCells>;
   columnOf: (b: Block) => MatrixColumn;
   coverage: ReturnType<typeof stageCoverage>;
+  /** The one path on screen (the rail's), or none. */
   paths: DrawnPath[];
-  /** Block id → the paths whose line runs through it. */
-  onPath: Map<string, DrawnPath[]>;
+  /** Block id → the steps of that path it is marked for. */
+  onPath: Map<string, PathMark[]>;
   /** Block id → choke count (only ≥ CHOKE_MIN). */
   choke: Map<string, number>;
   startNow: Set<string>;
@@ -51,7 +59,6 @@ export function useCatalogueModel(): CatalogueModel {
   const blockStates = useSimulationStore((s) => s.blockStates);
   const year = useSimulationStore((s) => s.year);
   const buildPace = useSimulationStore((s) => buildPaceOf(s.sliders));
-  const showAll = useUiStore((s) => s.showAllApproaches);
   const focus = useUiStore((s) => s.focusApproach);
 
   const layout = useMemo(() => {
@@ -71,32 +78,16 @@ export function useCatalogueModel(): CatalogueModel {
   const derived = useMemo(() => {
     const { cells, columnOf } = layout;
     const coverage = stageCoverage(score, cells, score.effectiveStates);
-    const leading = leadingApproaches(score);
-    const leadIds = new Set(leading.map((a) => a.id));
-    const active = headlineApproaches(score);
-    let chosen: ApproachResult[];
-    if (focus && active.some((a) => a.id === focus)) {
-      chosen = active.filter((a) => a.id === focus || (showAll && a.id !== focus));
-      leadIds.clear();
-      leadIds.add(focus);
-    } else if (showAll) {
-      chosen = active;
-    } else {
-      chosen = leading;
-    }
-    // Thin ones first so the leading line paints on top.
-    const paths: DrawnPath[] = chosen
-      .map((approach) => ({
-        approach,
-        anchors: pathAnchors(approach, score.catalogue, score.effectiveStates, columnOf),
-        lead: leadIds.has(approach.id),
-      }))
-      .sort((a, b) => Number(a.lead) - Number(b.lead) || a.approach.p - b.approach.p);
-    const onPath = new Map<string, DrawnPath[]>();
+    // One path: the one the rail describes, at the selected tier.
+    const shown = shownApproach(score, focus);
+    const paths: DrawnPath[] = shown
+      ? [{ approach: shown, anchors: pathAnchors(shown, score.catalogue, score.effectiveStates, columnOf), lead: true }]
+      : [];
+    const onPath = new Map<string, PathMark[]>();
     for (const p of paths) {
       for (const a of p.anchors) {
         if (!a.anchorId) continue;
-        onPath.set(a.anchorId, [...(onPath.get(a.anchorId) ?? []), p]);
+        onPath.set(a.anchorId, [...(onPath.get(a.anchorId) ?? []), { step: STAGE_STEP[a.stage], anchor: a, approach: p.approach }]);
       }
     }
     const choke = new Map<string, number>();
@@ -105,7 +96,7 @@ export function useCatalogueModel(): CatalogueModel {
       if (n >= CHOKE_MIN) choke.set(b.id, n);
     }
     return { coverage, paths, onPath, choke };
-  }, [score, layout, focus, showAll]);
+  }, [score, layout, focus]);
 
   const startNow = useMemo(() => {
     const windows = computeDecisionWindows(layout.blocks, blockStates, year, { buildPace });

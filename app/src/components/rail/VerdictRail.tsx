@@ -29,6 +29,8 @@ import {
 } from "../../model/scoring-mode";
 import { StoryCaption } from "../timelapse/StoryCaption";
 import { candidateUpfrontRange } from "../../utils/ciso-recommendations";
+import { shownApproach } from "../../model/catalogue-layout";
+import { bandWord } from "../../engine/threat-sl";
 
 export function Section({ title, aside, children, className = "" }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) {
   return (
@@ -347,42 +349,71 @@ function TierLadder({ score, adversaryOc }: { score: PostureScore; adversaryOc: 
   );
 }
 
-function GetsThrough({ score }: { score: PostureScore }) {
+/**
+ * What still gets through: the selected tier's easiest approach and its path,
+ * step by step — the same path By stage numbers on the catalogue
+ * (`shownApproach`), so the screen never shows two different paths. A story
+ * beat can pin one of its scenarios' approaches instead.
+ */
+function GetsThrough({ score, adversaryOc }: { score: PostureScore; adversaryOc: number }) {
   const vectors = useSimulationStore((s) => s.threatModel.vectors);
   const scenarios = useSimulationStore((s) => s.threatModel.scenarios);
-  const setFocus = useUiStore((s) => s.setFocusApproach);
   const focus = useUiStore((s) => s.focusApproach);
-  const lim = score.sl.limitedBy;
-  if (!lim) {
+  const view = useUiStore((s) => s.catalogueView);
+  const tab = useUiStore((s) => s.tab);
+  const setView = useUiStore((s) => s.setCatalogueView);
+  const shown = shownApproach(score, focus);
+  if (!shown) {
     return (
       <Section title="What still gets through">
-        <p className="text-[14px]">Nothing at this bar: every tier is held.</p>
+        <p className="text-[14px]">Nothing: no approach is open to OC{adversaryOc}.</p>
       </Section>
     );
   }
-  const story = scenarios.find((s) => s.approach === lim.approach);
+  // The tier's band (the ladder) counts every approach an attacker can try;
+  // this one alone can sit a band lower, so its own band is only on hover.
+  const alone = bandWord(shown.p, score.sl.bar);
+  const tierBand = score.tiers[adversaryOc - 1]?.band;
+  const story = scenarios.find((s) => s.approach === shown.id);
   const vById = new Map(vectors.map((v) => [v.id, v]));
+  const onStage = tab === "catalogue" && view === "matrix";
+  const name = (
+    <b className={tierBand === "usually fails" ? "text-ink" : "text-signal-ink"} title={`This approach alone: ${alone}`}>
+      {approachName(shown.id, shown.name)}
+    </b>
+  );
   return (
     <Section
       title="What still gets through"
       aside={
-        lim.approach && (
+        onStage ? (
+          "numbered in By stage"
+        ) : (
           <button
             type="button"
             className="underline decoration-rule-2 underline-offset-2 hover:decoration-ink"
-            onClick={() => setFocus(focus === lim.approach ? null : lim.approach)}
+            onClick={() => setView("matrix")}
+            title="Show where this path crosses the catalogue: By stage numbers the blocks for each step"
           >
-            {focus === lim.approach ? "show leading" : "trace it"}
+            show it By stage
           </button>
         )
       }
     >
-      <p className="text-[16px] leading-snug font-medium">
-        OC{lim.tier} gets in through{" "}
-        <b className="text-signal-ink">{approachName(lim.approach)}</b>.
+      <p className="text-[15px] leading-snug" data-testid="gets-through">
+        {focus === shown.id ? "From the story: " : ""}
+        {tierBand === "usually fails" ? (
+          <>
+            OC{adversaryOc} usually fails. Its easiest way in would be {name}.
+          </>
+        ) : (
+          <>
+            OC{adversaryOc}'s easiest way in is {name}.
+          </>
+        )}
       </p>
       <ol className="mt-1.5 flex flex-col gap-0.5">
-        {lim.path.map((step, i) => {
+        {shown.path.map((step, i) => {
           const v = vById.get(step.vectorId);
           return (
             <li key={i} className="flex items-baseline gap-2 text-[13px] leading-snug">
@@ -649,7 +680,7 @@ export function VerdictRail() {
         <>
           <SlBlock score={score} adversaryOc={adversaryOc} />
           <TierLadder score={score} adversaryOc={adversaryOc} />
-          <GetsThrough score={score} />
+          <GetsThrough score={score} adversaryOc={adversaryOc} />
         </>
       )}
       <BudgetWarning score={score} />

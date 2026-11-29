@@ -9,8 +9,9 @@ import { ROGUE_AI_WORDS, type RogueAiRole } from "../../model/rogue-ai";
 
 export interface TileFlags {
   state: BlockState;
-  /** Path line runs through it (the leading path when `lead`). */
-  onPath: "lead" | "other" | null;
+  /** The steps of the shown attack path this block is marked for (By stage):
+   * 1 get in, 2 reach the weights, 3 get out, and why it is the one. */
+  path: { step: 1 | 2 | 3; kind: "holds" | "working" | "gap" | null; title: string }[] | null;
   choke: number;
   startNow: boolean;
   /** Not funded, or capped by a missing prerequisite. */
@@ -65,7 +66,9 @@ export const BlockTile = memo(function BlockTile({
     `${name}, ${block.id}${block.research_required ? ", research required" : ""}${rogue ? `, ${rogue}` : ""}. ` +
     `${TYPE_WORDS[block.defense_type]}, ${STATE_WORDS[flags.state].toLowerCase()}` +
     (flags.constrained === "unfunded" ? ", not funded" : flags.constrained === "capped" ? ", waiting on a prerequisite" : "") +
-    (flags.onPath ? ", on an easiest attack path" : "") +
+    (flags.path
+      ? flags.path.map((p) => `, step ${p.step} of the easiest attack path${p.kind === "gap" ? ", a gap" : p.kind === "holds" ? ", held here" : ""}`).join("")
+      : "") +
     (flags.choke ? `, on ${flags.choke} approaches' paths` : "") +
     (flags.startNow ? ", long lead: start now" : "") +
     ". Enter advances, Backspace steps back, I opens details.";
@@ -77,7 +80,10 @@ export const BlockTile = memo(function BlockTile({
       <button
         type="button"
         aria-label={label}
-        title={`${block.name} (${block.id})${rogue ? ` · ${rogue}` : ""} — click to advance, right-click to step back, Shift-click for details`}
+        title={
+          `${block.name} (${block.id})${rogue ? ` · ${rogue}` : ""} — click to advance, right-click to step back, Shift-click for details` +
+          (flags.path ? `\n\n${flags.path.map((p) => p.title).join("\n")}` : "")
+        }
         className="flex h-[28px] w-full cursor-pointer items-stretch text-left"
         {...handlers}
       >
@@ -114,14 +120,30 @@ export const BlockTile = memo(function BlockTile({
               className="absolute top-0 right-0 h-0 w-0 border-t-[9px] border-l-[9px] border-t-ink-2 border-l-transparent"
             />
           )}
-          {flags.onPath && (
+          {flags.path && (
             <span
               aria-hidden="true"
-              className={`pointer-events-none absolute -inset-px border-signal ${flags.onPath === "lead" ? "border-2" : "border"}`}
+              className={`pointer-events-none absolute inset-0 rounded-[3px] border-2 border-signal ${
+                flags.path.every((p) => p.kind === "gap") ? "border-dashed" : ""
+              }`}
             />
           )}
         </span>
       </button>
+      {flags.path && (
+        <span className="pointer-events-none absolute -top-[7px] -left-[6px] z-10 flex gap-[2px]" aria-hidden="true">
+          {flags.path.map((p) => (
+            <span
+              key={p.step}
+              data-path-step={p.step}
+              data-path-kind={p.kind ?? undefined}
+              className="flex h-[17px] w-[17px] items-center justify-center rounded-full border-2 border-paper bg-signal-ink text-[12px] leading-none font-semibold text-paper"
+            >
+              {p.step}
+            </span>
+          ))}
+        </span>
+      )}
       {(flags.selected || flags.highlighted) && (
         <span
           aria-hidden="true"

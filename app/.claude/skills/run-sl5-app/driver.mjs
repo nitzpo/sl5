@@ -246,8 +246,13 @@ async function views() {
   await page.locator("[data-matrix-body]").waitFor();
   await page.waitForTimeout(250);
   check("by stage renders every block as a tile", same(await shownIds(page), CATALOGUE.today));
-  const paths = await page.evaluate(() => document.querySelectorAll('svg rect[fill="var(--signal)"]').length);
-  check("by stage draws the easiest path", paths > 3, `${paths} path segments`);
+  const steps = await page.locator("[data-path-step]").count();
+  const lines = await page.locator("[data-matrix-body] ~ svg, [data-matrix-body] svg.absolute").count();
+  check("by stage numbers the easiest path's blocks (1 get in, 2 reach, 3 get out), with no lines", steps >= 2 && lines === 0, `${steps} steps`);
+  const rail = await page.locator('[data-testid="gets-through"]').innerText();
+  const caption = await page.locator('[data-testid="path-caption"]').innerText();
+  const name = (caption.match(/easiest path: (.+?) ·/) ?? [])[1] ?? "?";
+  check("the rail names the same path, for the header's tier", rail.includes(name) && /OC4('s| usually fails\. Its) easiest way in/.test(rail), `${name}`);
   await page.screenshot({ path: `${OUT}/view-stage.png` });
 
   await page.getByRole("tab", { name: "Approaches", exact: true }).click();

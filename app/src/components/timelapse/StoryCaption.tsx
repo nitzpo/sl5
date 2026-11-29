@@ -6,6 +6,7 @@ import { useUiStore } from "../../store/ui";
 import { formatYear } from "../../utils/format";
 import { TIMELINE_END, TIMELINE_START } from "../../utils/timeline";
 import { approachName } from "../../model/names";
+import { shownApproach } from "../../model/catalogue-layout";
 import { money, paceWord } from "../../model/words";
 import { buildPaceOf, DEFAULT_BUILD_PACE } from "../../utils/decision-windows";
 
@@ -37,7 +38,8 @@ export function StoryCaption() {
   const range = (script.endYear ?? TIMELINE_END) - (script.startYear ?? TIMELINE_START);
   const atEnd = state === "paused" && range > 0 && playbackT >= range - 1e-6;
   const target = targetSl(adversaryOc);
-  const lim = score.sl.limitedBy;
+  // The same path as the rail's "what still gets through" and By stage.
+  const shown = shownApproach(score, null);
 
   return (
     <section className="rounded-[4px] border border-rule-2 px-3 py-2.5" aria-live="polite" data-testid="story-caption">
@@ -54,10 +56,10 @@ export function StoryCaption() {
               {formatYear(year)}: SL{score.sl.level}
             </b>{" "}
             — {score.sl.level >= target ? "meets" : "below"} the SL{target} it takes to stop OC{target}.
-            {lim && lim.approach && (
+            {shown && (
               <>
                 {" "}
-                What still gets through: <b className="text-signal-ink">{approachName(lim.approach)}</b> at OC{lim.tier}.
+                OC{adversaryOc}'s easiest way in: <b className="text-signal-ink">{approachName(shown.id, shown.name)}</b>.
               </>
             )}{" "}
             Planned spend {money(score.spentMillions)}

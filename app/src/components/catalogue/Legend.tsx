@@ -86,7 +86,7 @@ export function Legend({ paths = true }: { paths?: boolean }) {
                 glyph={
                   <span className="flex gap-[2px]" aria-hidden="true">
                     {[1, 2, 3].map((n) => (
-                      <span key={n} className="flex h-[15px] w-[15px] items-center justify-center rounded-full bg-signal text-[12px] leading-none font-semibold text-paper">
+                      <span key={n} className="flex h-[15px] w-[15px] items-center justify-center rounded-full bg-signal-ink text-[12px] leading-none font-semibold text-paper">
                         {n}
                       </span>
                     ))}

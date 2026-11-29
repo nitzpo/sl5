@@ -52,8 +52,6 @@ interface UiStore {
   moreOpen: boolean;
   /** The legend's full key. */
   keyOpen: boolean;
-  /** Draw every approach's path, not only the leading ones. */
-  showAllApproaches: boolean;
   /** Blocks to ring in the catalogue (a hovered or clicked "next defense"). */
   highlightIds: string[];
   /** Pin one approach's path (a story beat or a click in the rail). */
@@ -69,7 +67,6 @@ interface UiStore {
   togglePanel: (panel: BottomPanel) => void;
   setMoreOpen: (open: boolean) => void;
   setKeyOpen: (open: boolean) => void;
-  toggleAllApproaches: () => void;
   setHighlight: (ids: string[]) => void;
   setFocusApproach: (id: string | null) => void;
   noteChange: (blockId: string, chip: string | null) => void;
@@ -83,7 +80,6 @@ export const useUiStore = create<UiStore>((set) => ({
   panel: null,
   moreOpen: readMoreOpen(),
   keyOpen: false,
-  showAllApproaches: false,
   highlightIds: [],
   focusApproach: null,
   lastChange: null,
@@ -99,7 +95,6 @@ export const useUiStore = create<UiStore>((set) => ({
     set({ moreOpen });
   },
   setKeyOpen: (keyOpen) => set({ keyOpen }),
-  toggleAllApproaches: () => set((s) => ({ showAllApproaches: !s.showAllApproaches })),
   setHighlight: (highlightIds) => set({ highlightIds }),
   setFocusApproach: (focusApproach) => set({ focusApproach }),
   noteChange: (blockId, chip) =>

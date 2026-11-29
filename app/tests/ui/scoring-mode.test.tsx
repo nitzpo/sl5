@@ -42,7 +42,7 @@ beforeEach(() => {
   useSimulationStore.getState().loadData(blocks, model, loadWorldState().oc_definitions);
   // The scoring method, the other method's level and the ranking sit under the
   // rail's "More" fold; these tests read them with it open.
-  useUiStore.setState({ detailId: null, paramsOpen: false, focusApproach: null, highlightIds: [], showAllApproaches: false, moreOpen: true });
+  useUiStore.setState({ detailId: null, paramsOpen: false, focusApproach: null, highlightIds: [], moreOpen: true });
 });
 afterEach(() => {
   usePlaybackStore.getState().stop();

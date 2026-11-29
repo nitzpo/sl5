@@ -10,10 +10,11 @@ const DEFAULT_CURVE: AiCapabilityCurve = {
     { year: 2029, capability: 0.93 },
     { year: 2030, capability: 1.0 },
     // The axis runs to 2035 (utils/timeline.ts). The curve's top is 1.0 in
-    // 2030. What happens after it is a world setting (`Sliders.ai_after_2030`,
-    // below): with "flat" it stays at this point to 2035 and beyond; with
-    // "rising" (the default since Nov 2026) it keeps climbing past it at
-    // `AI_AFTER_TOP_RATES.rising` a year, and this point is not read.
+    // 2030, the top of the simulator's scale. What happens after it is a world
+    // setting (`Sliders.ai_after_2030`, below): with "flat" it stays at this
+    // point to 2035 and beyond; with "rising" (the default since Nov 2026) it
+    // keeps climbing past it at `AI_AFTER_TOP_RATES.rising` a year, and this
+    // point is not read.
     { year: 2035, capability: 1.0 },
   ],
   optimistic_multiplier: 0.7,

@@ -143,7 +143,7 @@ export function VectorStagesFigure() {
         {sel && (
           <>
             <p className="cap">
-              {STAGE_LABEL[sel.stage]} · {sel.source === "rand" ? "RAND attack vector" : "the instrument's placeholder"}
+              {STAGE_LABEL[sel.stage]} · {sel.source === "rand" ? "RAND attack vector" : "the simulator's placeholder"}
             </p>
             <p className="mt-1 text-[16px] font-semibold text-ink">
               {sel.name}

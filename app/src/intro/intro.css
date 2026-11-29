@@ -1,7 +1,7 @@
 /*
  * The introduction's own stylesheet. The intro is a separate Vite entry, so it
  * loads this instead of the app's index.css: the app is being restyled on its
- * own schedule, and the intro must not pick up rules meant for the instrument.
+ * own schedule, and the intro must not pick up rules meant for the simulator.
  *
  * Same "Swiss signal" system as the app, same token names and values: paper
  * and ink, one signal red reserved for the adversary, a defender ink for your

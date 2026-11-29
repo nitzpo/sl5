@@ -132,10 +132,10 @@ describe("navigation", () => {
   });
 });
 
-describe("handing off to the instrument", () => {
+describe("handing off to the simulator", () => {
   it("links to the configured base and marks the intro seen under v2's own key", () => {
     open();
-    const link = screen.getAllByText("Open the instrument →")[0].closest("a")!;
+    const link = screen.getAllByText("Open the simulator →")[0].closest("a")!;
     expect(link.getAttribute("href")).toBe(BASE);
     fireEvent.click(link);
     expect(localStorage.getItem(INTRO_SEEN_KEY)).toBe("1");

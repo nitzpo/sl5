@@ -170,7 +170,7 @@ describe("glossary", () => {
     expect(GLOSSARY.sl.definition).not.toMatch(/\bSL\b(?!\d)/);
   });
 
-  it("defines the instrument's terminology", () => {
+  it("defines the simulator's terminology", () => {
     for (const key of ["attackVector", "stage", "approach", "attackPath", "scenario", "bands"]) {
       expect(GLOSSARY, `${key} missing`).toHaveProperty(key);
     }

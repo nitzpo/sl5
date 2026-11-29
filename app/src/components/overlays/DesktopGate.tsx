@@ -1,4 +1,4 @@
-// The instrument needs a desktop: it's a pan/zoom map with two side panels and a
+// The simulator needs a desktop: it's a pan/zoom map with two side panels and a
 // timeline track, and there is no phone layout for it.
 //
 // This used to be an overlay — `md:hidden fixed inset-0` painted over a fully
@@ -34,7 +34,7 @@ export function DesktopGate() {
   const params = new URLSearchParams(window.location.search);
   const fromStory = params.has("story");
   const fromIntro =
-    fromStory || document.referrer.includes(`${import.meta.env.BASE_URL}intro`);
+    fromStory || document.referrer.includes(new URL(`${import.meta.env.BASE_URL}intro/`, window.location.href).pathname);
 
   return (
     // `fixed` and `inset-0` rather than a flow-layout screen: with nothing else
@@ -66,7 +66,7 @@ export function DesktopGate() {
               Read the six-minute introduction <span aria-hidden="true">→</span>
             </a>
             <p className="mt-2 text-[13px] leading-relaxed text-ink-2">
-              Why model weights are a target, and how the instrument works. Written to read on a phone.
+              Why model weights are a target, and how the simulator works. Written to read on a phone.
             </p>
           </>
         )}

@@ -4,7 +4,7 @@
 //
 //  1. Choices matter: from today's typical lab, the right picks within the
 //     budget reach the next level and push OC3 to contested; most picks don't.
-//  2. Its numbers are the instrument's: `scorePosture`, nothing re-implemented.
+//  2. Its numbers are the simulator's: `scorePosture`, nothing re-implemented.
 
 import { describe, it, expect } from "vitest";
 import type { BlockState } from "../../src/engine/types";
@@ -126,7 +126,7 @@ describe("choices matter", () => {
   });
 });
 
-describe("the rules are the instrument's", () => {
+describe("the rules are the simulator's", () => {
   it("never lets a defense make things worse", () => {
     let prev = evaluatePosture(data, []);
     const picked: string[] = [];

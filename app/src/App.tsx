@@ -15,6 +15,7 @@ import { VerdictRail } from "./components/rail/VerdictRail";
 import { BlockDrawer } from "./components/detail/BlockDrawer";
 import { ParametersDrawer } from "./components/params/ParametersDrawer";
 import { PlaybackBar } from "./components/timelapse/PlaybackBar";
+import { StoryTrack } from "./components/timelapse/StoryTrack";
 import { SCRIPTS } from "./timelapse/scripts";
 import { usePlaybackStore } from "./timelapse/playback-store";
 import { usePlaybackLoop } from "./timelapse/use-playback-loop";
@@ -170,6 +171,8 @@ function App() {
           <div id="main-view" role="tabpanel" className={`min-h-0 flex-1 ${fill ? "overflow-hidden" : "overflow-auto"}`}>
             <MainView />
           </div>
+          {/* The race tab has its own lines over time. */}
+          {tab !== "race" && <StoryTrack />}
           <PlaybackBar />
         </main>
         <aside className="w-[392px] shrink-0 overflow-y-auto border-l border-rule px-6" aria-label="Verdict">

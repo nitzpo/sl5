@@ -7,7 +7,7 @@ export interface Slide {
   slug: string;
   /** Shown in the progress rail and used as the document title. */
   title: string;
-  /** Act I: what you're up against. Act II: how to use the instrument. */
+  /** Act I: what you're up against. Act II: how to use the simulator. */
   act: 1 | 2;
   Component: ComponentType;
   /** Older slugs that should still land here (links shared from v1's intro). */
@@ -36,12 +36,12 @@ export const SLIDES: Slide[] = [
   { slug: "your-level", title: "Your security level", act: 2, Component: YourLevel },
   { slug: "timeline", title: "Time: lead times against the threat front", act: 2, Component: Timeline },
   { slug: "budget", title: "Budget", act: 2, Component: Budget, aliases: ["constraints"] },
-  { slug: "ready", title: "Ready: open the instrument", act: 2, Component: Ready, aliases: ["the-rest"] },
+  { slug: "ready", title: "Ready: open the simulator", act: 2, Component: Ready, aliases: ["the-rest"] },
 ];
 
 export const ACT_LABELS: Record<1 | 2, string> = {
   1: "What you're up against",
-  2: "How to use the instrument",
+  2: "How to use the simulator",
 };
 
 /** The slide a slug (or an older alias) names, or -1. */

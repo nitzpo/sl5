@@ -1,7 +1,7 @@
 import { SOURCES, SUPPLIES, type SupplyKey } from "../content";
 import { ExternalLink } from "../slides/parts";
 
-// Slide 6: five sources against what each supplies to the instrument. A solid
+// Slide 6: five sources against what each supplies to the simulator. A solid
 // square is the primary source for that part; an outline means it informs it.
 
 function Mark({ kind, label }: { kind: "primary" | "informs" | null; label: string }) {
@@ -24,7 +24,7 @@ export function SourcesFigure() {
   return (
     <div>
       {/* Desktop: a matrix. */}
-      <table className="hidden w-full border-collapse text-left md:table" aria-label="What each source supplies to the instrument">
+      <table className="hidden w-full border-collapse text-left md:table" aria-label="What each source supplies to the simulator">
         <thead>
           <tr className="border-b border-ink">
             <th className="cap pb-2 font-medium">Source</th>
@@ -54,7 +54,7 @@ export function SourcesFigure() {
       </table>
 
       {/* Phone: the same, one source at a time. */}
-      <ul className="space-y-5 md:hidden" aria-label="What each source supplies to the instrument">
+      <ul className="space-y-5 md:hidden" aria-label="What each source supplies to the simulator">
         {SOURCES.map((src) => (
           <li key={src.href} className="border-t border-rule pt-3">
             <ExternalLink href={src.href}>{src.title}</ExternalLink>

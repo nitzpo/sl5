@@ -26,7 +26,7 @@ import type { ThreatData } from "./data";
 // Worlds and postures
 // --------------------------------------------------------------------------
 
-/** The instrument's opening world (store/simulation.ts), with the budget lifted
+/** The simulator's opening world (store/simulation.ts), with the budget lifted
  * so a posture is scored as built rather than as afforded. Demos about the
  * budget set their own. */
 export const SLIDERS_AS_TODAY: Sliders = {
@@ -50,7 +50,7 @@ export const SLIDERS_FAVOURABLE: Sliders = {
 };
 
 export type World = "as-today" | "favourable";
-/** The instrument serves the model by default; the favourable world doesn't. */
+/** The simulator serves the model by default; the favourable world doesn't. */
 export const SERVED: Record<World, boolean> = { "as-today": true, favourable: false };
 export const WORLD_SLIDERS: Record<World, Sliders> = {
   "as-today": SLIDERS_AS_TODAY,
@@ -60,7 +60,7 @@ export const WORLD_SLIDERS: Record<World, Sliders> = {
 export type PostureKind = "typical-lab" | "every-defense";
 export type Strictness = keyof typeof SL_BAR_PRESETS;
 
-/** "Today's typical lab" is the instrument's researched starting posture
+/** "Today's typical lab" is the simulator's researched starting posture
  * (each block's `baseline_state`); "every defense" is the whole catalogue at
  * mature, with the research-required defenses left out when `research` is off
  * (they cannot be built at that grade today). */

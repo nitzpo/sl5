@@ -1,4 +1,4 @@
-// Slide 14: where things are on the instrument's one screen, as a labelled
+// Slide 14: where things are on the simulator's one screen, as a labelled
 // schematic. Numbers on the drawing match the list beside it.
 
 const STEPS = [
@@ -42,7 +42,7 @@ export function InstrumentMap() {
     <div className="grid gap-8 lg:grid-cols-[1.4fr_1fr] lg:gap-12">
       <div
         role="img"
-        aria-label="A schematic of the instrument's screen: a header with the year and adversary tier; the catalogue of defenses in stage columns with the attack path drawn in red; a verdict rail on the right with your security level, the tier ladder, what still gets through and the next defenses to fund; and tabs for approaches and the race."
+        aria-label="A schematic of the simulator's screen: a header with the year and adversary tier; the catalogue of defenses in stage columns with the attack path drawn in red; a verdict rail on the right with your security level, the tier ladder, what still gets through and the next defenses to fund; and tabs for approaches and the race."
         className="text-ink"
       >
         <div className="grid gap-2">

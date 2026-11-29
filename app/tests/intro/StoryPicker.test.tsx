@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
 //
-// The introduction reads on a phone; the instrument does not, and gates below
+// The introduction reads on a phone; the simulator does not, and gates below
 // 768px. Together those once made a loop: a phone reader finished the intro,
 // tapped a scenario, met the gate, and the gate's only button led back to the
-// intro. These guard both ends: the intro withholds links into the instrument
+// intro. These guard both ends: the intro withholds links into the simulator
 // on a narrow screen, and the gate doesn't offer the return leg to someone who
 // came from the intro.
 
@@ -42,7 +42,7 @@ afterEach(cleanup);
 describe("StoryPicker on a narrow screen", () => {
   beforeEach(() => setViewport(390));
 
-  it("offers no links into the instrument, and says why", () => {
+  it("offers no links into the simulator, and says why", () => {
     render(<StoryPicker />);
     expect(document.querySelectorAll("a").length).toBe(0);
     expect(screen.getByText(/needs a desktop/i)).toBeTruthy();
@@ -53,9 +53,9 @@ describe("StoryPicker on a narrow screen", () => {
 describe("StoryPicker on a desktop", () => {
   beforeEach(() => setViewport(1400));
 
-  it("opens the instrument, and links to every scripted scenario", () => {
+  it("opens the simulator, and links to every scripted scenario", () => {
     render(<StoryPicker />);
-    expect(screen.getByText("Open the instrument →").closest("a")!.getAttribute("href")).toBe(APP_URL);
+    expect(screen.getByText("Open the simulator →").closest("a")!.getAttribute("href")).toBe(APP_URL);
     fireEvent.click(screen.getByText(/Watch a 1-minute scenario/));
     const hrefs = [...document.querySelectorAll("a")].map((a) => a.getAttribute("href"));
     for (const s of SCRIPTS.filter((x) => x.type !== "passthrough")) expect(hrefs).toContain(storyUrl(s.id));
@@ -92,20 +92,20 @@ describe("IntroApp on a narrow screen", () => {
     window.history.replaceState(null, "", `/sl5/intro/#${SLIDES[SLIDES.length - 1].slug}`);
   });
 
-  it("offers no link into the instrument anywhere", () => {
+  it("offers no link into the simulator anywhere", () => {
     render(<IntroApp />);
     const appLinks = [...document.querySelectorAll("a")].filter((a) => {
       const href = a.getAttribute("href") ?? "";
       return href === APP_URL || href.includes("?story=");
     });
     expect(appLinks.length).toBe(0);
-    expect(screen.queryByText(/Open the instrument →/)).toBeNull();
+    expect(screen.queryByText(/Open the simulator →/)).toBeNull();
     expect(screen.getByText(/End of the introduction/)).toBeTruthy();
   });
 
   it("still offers them on a desktop", () => {
     setViewport(1400);
     render(<IntroApp />);
-    expect(screen.getAllByText(/Open the instrument →/).length).toBeGreaterThan(0);
+    expect(screen.getAllByText(/Open the simulator →/).length).toBeGreaterThan(0);
   });
 });

@@ -549,7 +549,9 @@
         "strength": "partial",
         "why": "Vetting extends to contractors with access"
       }
-    ]
+    ],
+    "gov_accelerable": true,
+    "gov_accelerable_note": "Clearances and vetting: with a government partnership, existing government investigation and adjudication replace building a private pipeline (RR-A4827-1: clearances 'expedited or staff are drawn from existing cleared personnel, eliminating this as a potential bottleneck')."
   },
   {
     "id": "PER-06",

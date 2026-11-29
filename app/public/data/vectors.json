@@ -571,11 +571,9 @@
     "source_ref": 1276,
     "appendix_a_ref": 3863,
     "stage": "reach",
-    "stages_skipped": [
-      "exfil"
-    ],
+    "stages_skipped": [],
     "headline": true,
-    "stage_note": "A tap on a link carrying weights captures them in transit; retrieval is folded in.",
+    "stage_note": "A tap on a link carrying weights captures them in transit. A tap inside the facility still has to be recovered or emptied, so the path needs an exit (V-X-4 or V-X-3): RAND's own examples are devices planted for later access (rand_full.txt L3876-3879), and the quiet-tap scenario already ends in V-X-4.",
     "ai_shift": 0.25,
     "ai_shift_basis": "Wiretaps need physical access; AI helps only with the take."
   },
@@ -679,7 +677,7 @@
     "id": "V-PHYS-5",
     "category": "physical",
     "category_name": "Unauthorized Physical Access to Systems",
-    "name": "Penetration of physical hardware security",
+    "name": "Penetration of physical hardware security (in place)",
     "source": "rand",
     "rand_feasibility": {
       "oc1": 1,
@@ -689,7 +687,7 @@
       "oc5": 3
     },
     "rapidly_changing": false,
-    "description": "Defeating tamper protection on HSMs, secure chips or enclosures by probing, fault injection or decapping.",
+    "description": "Defeating tamper protection on HSMs, secure chips or enclosures by probing, fault injection or decapping, on hardware still in the facility during covert access.",
     "source_ref": 1343,
     "appendix_a_ref": 4005,
     "stage": "reach",
@@ -705,6 +703,37 @@
     "residual_note": "RAND scored hardware penetration with tamper protection already in place (Box 5.1 uses this vector as its example), so its 1/1/1/2/3 already assume HSM-class protection; HW-04 is assumed, not a counter. (The Nov 2026 recalibration had made HW-04 a counter; the second review, D28, reverted it: RAND's SL5 text says FIPS 140-3 Level 4 'may not be a sufficient requirement'.) Nov 2026 gap review: no counter is added. Every SL5 measure the sources name is this assumed defense or a better grade of it: FIPS 140-3 Level 4 plus specialized guidance from national security agencies (rand_full.txt L5276-5277; sl5_novel.txt L1286-1318). The weakness is not a seized set: HSMs zeroise on tamper and give an attacker few tries. It is that an OC5 actor can develop the attack at leisure on commercially bought units of the same model, then use it once. Government-specified, non-commercial anti-tamper would close that purchase route, but no such specification exists yet, so at most it would be a government-dependent, research-grade partial."
   },
   {
+    "id": "V-PHYS-5S",
+    "category": "physical",
+    "category_name": "Unauthorized Physical Access to Systems",
+    "name": "Penetration of hardware security after an alarm (seized or held)",
+    "source": "rand",
+    "rand_feasibility": {
+      "oc1": 1,
+      "oc2": 1,
+      "oc3": 1,
+      "oc4": 2,
+      "oc5": 3
+    },
+    "rapidly_changing": false,
+    "description": "Defeating tamper protection on HSMs, secure chips or enclosures after a forcible attack has set off the alarm: on hardware a seizure has taken, or is taking, out of the facility, or on hardware in a facility a takeover holds. The aim is the keys or plaintext they held.",
+    "source_ref": 1343,
+    "appendix_a_ref": 4005,
+    "stage": "reach",
+    "stages_skipped": [],
+    "headline": true,
+    "assumes_defense": [
+      "KEY-01",
+      "HW-04"
+    ],
+    "transcription_note": "Split from V-PHYS-5 (Nov 2026 physical review). One of nine vectors scored 1 at OC1-OC3 and >1 above. RAND's text (L1609) says eight; an independent check against the rand.org PDF confirms nine, so RAND's 'eight' is a slip in its prose (likely omitting military takeover). Scores stand as transcribed.",
+    "ai_shift": 0.25,
+    "ai_shift_basis": "Hardware probing is lab work; modest help with analysis.",
+    "residual_note": "Same residual as V-PHYS-5: RAND scored it with HSM-class tamper protection in place (Box 5.1, rand_full.txt L1558-1559), so KEY-01 and HW-04 are assumed, not counters. What differs is the attacker's situation, not the device: after a seizure the device is cut off from the facility, and after any forcible attack the alarm has fired, so a control that erases keys on disconnection or on alarm (KEY-02) leaves the attacker an empty device unless they beat the live one first.",
+    "split_from": "V-PHYS-5",
+    "stage_note": "Forcible form of V-PHYS-5, with the same RAND score. RAND scores one vector for defeating hardware tamper protection; it is split so that a control that acts only once a forcible attack is detected (KEY-02's disconnect-erase keys and alarm-ordered destruction) is credited only there. The armed break-in reads what it seized off site, and the military takeover reads what it holds, through this record or V-X-2 (approaches.json reach_by_entry); covert entries keep V-PHYS-5, the in-place form on a live, connected device, and may also use this one. Named 'after an alarm' on the independent review (Nov 2026): what the two forcible entries share is that the attack has been detected, which triggers destruction."
+  },
+  {
     "id": "V-PHYS-6",
     "category": "physical",
     "category_name": "Unauthorized Physical Access to Systems",
@@ -718,15 +747,13 @@
       "oc5": 4
     },
     "rapidly_changing": false,
-    "description": "Forcible entry by armed personnel to seize hardware or data.",
+    "description": "Forcible entry by armed personnel to seize hardware or media and carry it off.",
     "source_ref": 1356,
     "appendix_a_ref": 4042,
     "stage": "entry",
-    "stages_skipped": [
-      "exfil"
-    ],
+    "stages_skipped": [],
     "headline": true,
-    "stage_note": "Seizure carries the hardware out; reading the weights from it is still a reach step (V-X-2).",
+    "stage_note": "Grab and go: the team reads what it took later, off site (V-X-2, V-PHYS-5S), and has to get it off site and out of the country (V-X-6). It does not work on live devices in place: RAND gives 'much more complex operations within the facility' to the military takeover (rand_full.txt L4054-4056).",
     "transcription_note": "One of nine vectors scored 1 at OC1-OC3 and >1 above. RAND's text (L1609) says eight; an independent check against the rand.org PDF confirms nine, so RAND's 'eight' is a slip in its prose (likely omitting military takeover). Scores stand as transcribed.",
     "ai_shift": 0.25,
     "ai_shift_basis": "An armed break-in is people and planning."
@@ -753,7 +780,7 @@
       "exfil"
     ],
     "headline": true,
-    "stage_note": "Seizure carries the hardware out; reading the weights from it is still a reach step (V-X-2).",
+    "stage_note": "The takeover holds the facility, so it skips the exit; reading what it holds is still a reach step (V-X-2, V-PHYS-5S). Met by a state, not a lab (needs_government).",
     "transcription_note": "One of nine vectors scored 1 at OC1-OC3 and >1 above. RAND's text (L1609) says eight; an independent check against the rand.org PDF confirms nine, so RAND's 'eight' is a slip in its prose (likely omitting military takeover). Scores stand as transcribed.",
     "ai_shift": 0.0,
     "ai_shift_basis": "Military force is not lifted by AI in this model.",
@@ -1290,5 +1317,28 @@
     "stages_skipped": [],
     "headline": true,
     "stage_note": "No sourced control is a standing barrier here for a production API. RAND calls serving production models at SL5 an R&D gap (rand_full.txt L2626-2628) and exempts production use from its volume limits (L2623). The SL5 Standard's bandwidth cap assumes outputs are much smaller than the model (sl5_standard.txt L1279-1281). The SL5 Task Force recommends serving a weaker model at SL4 (sl5_novel.txt L792-794), which the 'model served externally' toggle represents. The ML-HSM's per-query limit is credited once, at V-ML-4 (SRV-01); crediting it here too would count one property at two stages of one path."
+  },
+  {
+    "id": "V-X-6",
+    "category": "structural",
+    "category_name": "Structural stage (not a RAND vector)",
+    "name": "Forcible removal: getting seized hardware off site and out of the country",
+    "source": "structural",
+    "rand_feasibility": null,
+    "structural_p": {
+      "oc1": 1.0,
+      "oc2": 1.0,
+      "oc3": 1.0,
+      "oc4": 1.0,
+      "oc5": 1.0
+    },
+    "assumption": true,
+    "assumption_note": "STRUCTURAL, not RAND: stands for 'nothing stops this stage' at an SL1-grade victim (p = 1.0 at every tier), so stage controls have something to act on. RAND scores entry/reach steps; Box 5.1 treats getting the weights out of an SL1 victim as given.",
+    "description": "An armed team that has taken hardware or media leaves the site with it before the response closes in, gets clear of pursuit and moves it out of the country.",
+    "source_ref": null,
+    "stage": "exfil",
+    "stages_skipped": [],
+    "headline": true,
+    "stage_note": "The armed break-in's exit. RAND scores the break-in as getting in by force: a successful step is one that 'directly contributes' to theft, not the whole theft (Box 5.1, rand_full.txt L1560-1562). Leaving with the take is a separate step. At an SL1-grade victim nothing stops it: RAND's example ends with the attackers gone with the servers (L4050-4051). The site force (PHY-04, PHY-11) is credited once, at entry; this step's counter is what only a state has off site: pursuit, interdiction and borders (PHY-12)."
   }
 ]

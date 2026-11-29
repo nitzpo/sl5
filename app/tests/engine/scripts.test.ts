@@ -13,14 +13,13 @@
 import { describe, it, expect } from "vitest";
 import { SCRIPTS, STORY_START } from "../../src/timelapse/scripts";
 import { computeScriptBlockStates, scriptAdvanceOrder } from "../../src/timelapse/compute-script-state";
-import { scheduleOptionsFor, storyDeployments, storySchedule, type ScheduleOptions } from "../../src/timelapse/plan";
+import { scheduleMonths, scheduleOptionsFor, storyDeployments, storySchedule, type ScheduleOptions } from "../../src/timelapse/plan";
 import { greedyBudgetPicks } from "../../src/timelapse/greedy-plan";
 import { applyBudgetConstraint, blockCostBasis } from "../../src/engine/budget";
 import { baselineStates } from "../../src/engine/baseline";
 import { scorePosture } from "../../src/engine/posture";
 import { storySlSeries } from "../../src/model/race";
 import { DEFAULT_SLIDERS } from "../../src/store/simulation";
-import { schedulableDeployMonths } from "../../src/utils/decision-windows";
 import type { Sliders } from "../../src/engine/types";
 import type { TimeLapseScript } from "../../src/timelapse/types";
 import { loadBlocks, loadModel } from "../load-data";
@@ -120,8 +119,9 @@ describe("the ordering rule (planned stories)", () => {
         const opts = optionsFor(s, w.over, w.o);
         const sched = storySchedule(s, blocks, opts)!;
         const track = sched.deployments.filter((d) => !sched.research.includes(d.blockId));
-        const lands = (d: { blockId: string; startYear: number }) =>
-          d.startYear + schedulableDeployMonths(blockById.get(d.blockId)!, opts.leadTimeMonths, opts.buildPace) / 12;
+        // The schedule's own months: build pace, lead-time overrides and the
+        // government partnership's shortening (B2), through the one function.
+        const lands = (d: { blockId: string; startYear: number }) => d.startYear + scheduleMonths(blockById.get(d.blockId)!, opts) / 12;
         const waves = [...new Set(track.map((d) => d.startYear))];
         for (const t of waves) {
           expect(Number.isInteger((t - STORY_START) * 2), `${s.id} (${w.label}): a start off the half-year grid, ${t}`).toBe(true);
@@ -146,7 +146,7 @@ describe("the ordering rule (planned stories)", () => {
       const sched = storySchedule(s, blocks, opts)!;
       const start = new Map(sched.deployments.map((d) => [d.blockId, d.startYear]));
       const position = new Map(sched.queue.map((id, i) => [id, i]));
-      const months = (id: string) => schedulableDeployMonths(blockById.get(id)!, undefined, opts.buildPace);
+      const months = (id: string) => scheduleMonths(blockById.get(id)!, opts);
       const prerequisites = new Set(sched.queue.flatMap((id) => blockById.get(id)!.dependencies?.requires ?? []));
       for (let i = 1; i < sched.queue.length; i++) {
         const [a, b] = [sched.queue[i - 1], sched.queue[i]];

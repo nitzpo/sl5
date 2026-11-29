@@ -16,6 +16,7 @@ import { applyDependencyConstraint } from "./dependencies";
 import { computeCategoryScores, counterRelevance, overallSlScore, type RelevanceWeights } from "./scoring";
 import {
   acBand,
+  aiAfterTopRateFor,
   aiCapabilityFor,
   buildCounterIndex,
   detectionQ,
@@ -361,6 +362,9 @@ export function scorePosture(input: PostureInput): PostureScore {
       })
     : input.modelServedExternally;
   const aiCap = aiCapabilityFor(input.year, sliders, opts);
+  // What AI does after 2030 (the world's option, or the override), for the
+  // readouts that read the curve themselves: completeness and distillation.
+  const aiAfterTopRate = aiAfterTopRateFor(sliders, opts);
   const adversaryOc = Math.min(5, Math.max(1, Math.round(input.adversaryOc)));
 
   // Programme completeness: the old coverage score.
@@ -369,7 +373,9 @@ export function scorePosture(input: PostureInput): PostureScore {
     effectiveStates,
     input.year,
     sliders,
-    threatRelevance(blocks)
+    threatRelevance(blocks),
+    undefined,
+    aiAfterTopRate
   );
   const programCompleteness = overallSlScore(categoryScores);
 
@@ -442,7 +448,7 @@ export function scorePosture(input: PostureInput): PostureScore {
   const capP = capActive ? capEval.p : 0;
   const capVector = capEval.path[0] ? evalAt(capEval.path[0].vectorId) : undefined;
   const cumulative = capActive
-    ? distillationProgress(input.year, 2026, 1 - (capVector?.multiplier ?? 1), sliders.ai_timeline)
+    ? distillationProgress(input.year, 2026, 1 - (capVector?.multiplier ?? 1), sliders.ai_timeline, {}, aiAfterTopRate)
     : 0;
   const intApproach = model.approaches.find((a) => a.meter === "integrity");
   const intEval = intApproach ? evaluateApproach(intApproach, evalAi, vectorsById) : { p: 0, path: [] };

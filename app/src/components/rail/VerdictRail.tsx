@@ -10,12 +10,12 @@ import {
   BAR_PRESET_WORDS,
   bandTitle,
   completenessWord,
-  leadTime,
   misalignmentWord,
   money,
   moneyRange,
   presetFor,
   slTitle,
+  worldLeadTime,
 } from "../../model/words";
 import { ownModelVectorIds, rogueAiRole } from "../../model/rogue-ai";
 import {
@@ -391,6 +391,7 @@ function NextDefense({ mode }: { mode: ScoringMode }) {
   const openDetail = useUiStore((s) => s.openDetail);
   const setTab = useUiStore((s) => s.setTab);
   const playbackActive = useSimulationStore((s) => s.playbackActive);
+  const gov = useSimulationStore((s) => s.sliders.gov_cooperation);
   if (playbackActive) {
     return (
       <Section title="Next defense to fund">
@@ -417,7 +418,6 @@ function NextDefense({ mode }: { mode: ScoringMode }) {
             const ids = c.blockIds;
             const on = ids.every((id) => highlightIds.includes(id));
             const upfront = candidateUpfrontRange(c);
-            const lead = c.block.dimensions.time_to_deploy_months;
             const narrows = c.narrowed[0]?.approach.id;
             return (
               <li key={c.block.id} className="border-b border-rule last:border-b-0">
@@ -437,7 +437,7 @@ function NextDefense({ mode }: { mode: ScoringMode }) {
                       <span className="font-plex text-[12px] text-ink-3">{c.block.id}</span>
                     </span>
                     <span className="block text-[12px] leading-snug text-ink-2">
-                      {upfront ? moneyRange(upfront.min, upfront.max) : "already funded"} · {leadTime(lead.min, lead.max)}
+                      {upfront ? moneyRange(upfront.min, upfront.max) : "already funded"} · {worldLeadTime(c.block, gov)}
                       {mode === "coverage" ? (
                         <> · adds to {CATEGORY_NAMES[c.block.category]}</>
                       ) : (

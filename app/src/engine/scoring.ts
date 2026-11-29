@@ -1,5 +1,5 @@
 import type { Block, BlockState, Category, Sliders } from "./types";
-import { getAiCapability } from "./ai-curve";
+import { aiAfterTopRateOf, getAiCapability } from "./ai-curve";
 
 /**
  * Programme completeness — the coverage score that used to be "the SL".
@@ -97,19 +97,24 @@ export const HYBRID_STRUCTURAL_SHARE = 0.5;
 
 /**
  * AI degrades probabilistic blocks over time. Hard stops are immune; hybrids
- * erode only over their probabilistic share.
+ * erode only over their probabilistic share. `afterTopRate` is the world's AI
+ * rise after the curve's top (`aiAfterTopRateOf`; 0, the default here, is
+ * flat). With capability past 1 the result is clamped to 0–1, so a block never
+ * goes below nothing.
  */
 export function aiDegradation(
   block: Block,
   year: number,
-  aiTimelineSlider: number
+  aiTimelineSlider: number,
+  afterTopRate: number = 0
 ): number {
   if (block.defense_type === "hard_stop") return 0.0;
   const aiShift = block.adversary_exploitation.ai_oc_shift;
-  const aiCap = getAiCapability(year, aiTimelineSlider);
+  const aiCap = getAiCapability(year, aiTimelineSlider, undefined, afterTopRate);
   // Max degradation: ai_oc_shift=3, ai_cap=1.0 → 30%
   const full = aiShift * aiCap * 0.1;
-  return block.defense_type === "hybrid" ? full * (1 - HYBRID_STRUCTURAL_SHARE) : full;
+  const d = block.defense_type === "hybrid" ? full * (1 - HYBRID_STRUCTURAL_SHARE) : full;
+  return Math.min(1, Math.max(0, d));
 }
 
 // What counts as a companion actually being there. `implementing` deliberately
@@ -204,13 +209,17 @@ function govCoopMultiplier(block: Block, govCooperation: number): number {
  * block is scored as if fully enabled, which is the right default for the UI's
  * single-block readouts ("what is this worth once it's built") and back-compatible
  * for the 40 blocks that declare no companions at all.
+ *
+ * The AI curve after its top is the world's `ai_after_2030` option
+ * (`aiAfterTopRateOf(sliders)`), or `opts.aiAfterTopRate` when given (the
+ * engine override, `EngineOverrides.aiAfterTopRate`).
  */
 export function blockEffectiveness(
   block: Block,
   state: BlockState | string,
   year: number,
   sliders: Sliders | number = 0.5,
-  opts: { aiErosion?: boolean; blockStates?: Record<string, BlockState | string> } = {}
+  opts: { aiErosion?: boolean; blockStates?: Record<string, BlockState | string>; aiAfterTopRate?: number } = {}
 ): number {
   // Backward compat: accept bare ai_timeline number
   const s: Sliders = typeof sliders === "number"
@@ -218,7 +227,10 @@ export function blockEffectiveness(
     : sliders;
 
   const base = getStateEffectiveness(state);
-  const degradation = opts.aiErosion === false ? 0 : aiDegradation(block, year, s.ai_timeline);
+  const degradation =
+    opts.aiErosion === false
+      ? 0
+      : aiDegradation(block, year, s.ai_timeline, opts.aiAfterTopRate ?? aiAfterTopRateOf(s));
   const orgMult = orgTransformMultiplier(block, s.org_transformation);
   const vendorMult = vendorCoopMultiplier(block, s.vendor_cooperation);
   const govMult = govCoopMultiplier(block, s.gov_cooperation);
@@ -247,7 +259,8 @@ export function categoryScore(
   year: number,
   sliders: Sliders | number = 0.5,
   relevantIds?: RelevanceWeights,
-  baselineFloor: number = DEFAULT_CONFIG.baseline_floor
+  baselineFloor: number = DEFAULT_CONFIG.baseline_floor,
+  aiAfterTopRate?: number
 ): number {
   if (blocksInCategory.length === 0) return baselineFloor;
 
@@ -269,7 +282,7 @@ export function categoryScore(
     // `blockStates` is passed on so a control missing its `completed_by`
     // companions scores as the partial thing it is — the air gap with no
     // controlled crossing, not the air gap the standard describes.
-    weighted += weight * blockEffectiveness(block, state, year, sliders, { blockStates });
+    weighted += weight * blockEffectiveness(block, state, year, sliders, { blockStates, aiAfterTopRate });
     weightSum += weight;
   }
   if (weightSum <= 0) return baselineFloor;
@@ -303,6 +316,8 @@ export function overallSlScore(
  * Pass `relevantIds` (from `counterRelevance(blocks)`) so each category is
  * scored over its threat-relevant blocks at their relevance weight. Omit it and
  * categories score over the full catalog at equal weight (back-compat for tests).
+ * `aiAfterTopRate` overrides the world's AI rise after 2030 (see
+ * `blockEffectiveness`).
  */
 export function computeCategoryScores(
   blocks: Block[],
@@ -310,7 +325,8 @@ export function computeCategoryScores(
   year: number,
   sliders: Sliders | number = 0.5,
   relevantIds?: RelevanceWeights,
-  baselineFloor: number = DEFAULT_CONFIG.baseline_floor
+  baselineFloor: number = DEFAULT_CONFIG.baseline_floor,
+  aiAfterTopRate?: number
 ): Record<Category, number> {
   const categories: Record<Category, Block[]> = {
     network: [],
@@ -335,7 +351,8 @@ export function computeCategoryScores(
       year,
       sliders,
       relevantIds,
-      baselineFloor
+      baselineFloor,
+      aiAfterTopRate
     );
   }
 

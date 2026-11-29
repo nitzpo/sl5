@@ -1,6 +1,7 @@
 import { useEffect, type ReactNode } from "react";
 import { SL_BAR_PRESETS } from "../../engine/threat-sl";
-import type { Sliders } from "../../engine/types";
+import type { AiAfter2030, Sliders } from "../../engine/types";
+import { DEFAULT_AI_AFTER_2030, isAiAfter2030 } from "../../engine/ai-curve";
 import { useSimulationStore } from "../../store/simulation";
 import { useBudgetStatus } from "../../store/derived";
 import { useUiStore } from "../../store/ui";
@@ -137,6 +138,45 @@ function ScoringModeChoice() {
   );
 }
 
+/** The sliders a range control sets (every one but the AI-after-2030 option). */
+type NumericSlider = { [K in keyof Sliders]-?: NonNullable<Sliders[K]> extends number ? K : never }[keyof Sliders];
+
+const AI_AFTER_2030_CHOICES: { mode: AiAfter2030; label: string; hint: string }[] = [
+  { mode: "rising", label: "Keeps rising, slower", hint: "about 1.4× the 2030 level by 2035" },
+  { mode: "flat", label: "Stays flat", hint: "at the 2030 level" },
+];
+
+/** What AI capability does after it reaches the top of the curve (2030 on the
+ * default pace). A world setting; stories play on the default. */
+function AiAfter2030Choice() {
+  const mode = useSimulationStore((s) => (isAiAfter2030(s.sliders.ai_after_2030) ? s.sliders.ai_after_2030 : DEFAULT_AI_AFTER_2030));
+  const setSlider = useSimulationStore((s) => s.setSlider);
+  return (
+    <div>
+      <div className="text-[14px] font-semibold">AI after 2030</div>
+      <div className="text-[12px] leading-snug text-ink-2">
+        Compute growth is expected to slow after about 2030, and capability tracks it. Rising lifts the attacker's tier
+        no further than OC5, but wears defenses down faster.
+      </div>
+      <div className="mt-1.5 grid grid-cols-2 gap-[3px]" role="radiogroup" aria-label="AI after 2030">
+        {AI_AFTER_2030_CHOICES.map((c) => (
+          <button
+            key={c.mode}
+            type="button"
+            role="radio"
+            aria-checked={mode === c.mode}
+            onClick={() => setSlider("ai_after_2030", c.mode)}
+            className={`border px-2 py-1.5 text-left ${mode === c.mode ? "border-ink bg-ink text-paper" : "border-rule-2 hover:border-ink"}`}
+          >
+            <span className="block text-[13px] font-bold">{c.label}</span>
+            <span className={`block text-[12px] ${mode === c.mode ? "text-on-ink-2" : "text-ink-2"}`}>{c.hint}</span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const TRIGGER_KINDS: { kind: ServingTrigger["kind"]; label: string }[] = [
   { kind: "never", label: "Never" },
   { kind: "year", label: "In a given year" },
@@ -254,7 +294,7 @@ export function ParametersDrawer() {
   }, [open, setOpen]);
 
   if (!open) return null;
-  const set = (k: keyof Sliders) => (v: number) => setSlider(k, v);
+  const set = (k: NumericSlider) => (v: number) => setSlider(k, v);
   const preset = presetFor(sliders.sl_bar);
 
   return (
@@ -349,13 +389,14 @@ export function ParametersDrawer() {
         <Group title="The world">
           <Range
             label="AI timeline"
-            hint="How fast AI capability arrives; it lifts each attacker's effective tier. OC5, the top tier, is not lifted."
+            hint="How fast AI capability arrives; it lifts each attacker's effective tier. OC5, the top tier, gains no new attack steps: it gets a quarter of the lift as speed, and like every tier it gets harder to catch."
             value={sliders.ai_timeline}
             low="Slower"
             high="Faster"
             word={sliderWord(sliders.ai_timeline, "Slower", "Faster")}
             onChange={set("ai_timeline")}
           />
+          <AiAfter2030Choice />
           <Range
             label="Build pace"
             hint="Where each build lands in its lead-time range, from the fast estimate to the slow one. Stories, the race and the start-now marks are scheduled at it."
@@ -367,7 +408,7 @@ export function ParametersDrawer() {
           />
           <Range
             label="Government partnership"
-            hint="Clearances, counter-intelligence and classified facilities; relieves what no lab can stop alone."
+            hint="Clearances, counter-intelligence and classified facilities; relieves what no lab can stop alone, and shortens facility, clearance and guard builds."
             value={sliders.gov_cooperation}
             low="None"
             high="Full partnership"

@@ -890,7 +890,9 @@
         "strength": "partial",
         "why": "Covers cable runs only, not the systems themselves"
       }
-    ]
+    ],
+    "gov_accelerable": true,
+    "gov_accelerable_note": "Facility build and accreditation: PDS is installed during construction and approved by the accrediting authority; its contractors are 'mostly government-focused'."
   },
   {
     "id": "NET-07",

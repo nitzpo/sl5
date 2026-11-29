@@ -233,6 +233,17 @@ describe("a story plays in its own world", () => {
   });
 });
 
+describe("a story pins what AI does after 2030", () => {
+  it("plays on the default, as it does the AI pace, and gives the reader's choice back when it stops", () => {
+    sim().setSlider("ai_after_2030", "flat");
+    playback().startScript(proactive);
+    playback().pause();
+    expect(sim().sliders.ai_after_2030).toBe(DEFAULT_SLIDERS.ai_after_2030);
+    playback().stop();
+    expect(sim().sliders.ai_after_2030).toBe("flat");
+  });
+});
+
 describe("a story runs at the reader's build pace and under their serving trigger", () => {
   it("keeps the reader's pace, so a slower world schedules the same plan later", () => {
     sim().setSlider("build_pace", 1);

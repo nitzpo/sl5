@@ -1321,11 +1321,6 @@
         "note": "Second review (Nov 2026, D28): revert, strong → partial. V-SELF-7 targets the humans in the loop, so the human approval gate is the thing being persuaded, and a weaker trusted monitor judging persuasion by a stronger model is a problem AI control has not solved (AI-10 is research-required and validated only in evaluations)."
       },
       {
-        "vector_id": "V-ML-3",
-        "strength": "partial",
-        "why": "Gates actions of an agent that ingested injected prompts"
-      },
-      {
         "vector_id": "V-SELF-8",
         "strength": "partial",
         "why": "Gating catches bulk generation and transfer of training data"

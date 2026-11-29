@@ -30,12 +30,14 @@ export function maxAiShift(vectors: AttackVector[]): number {
   return vectors.reduce((m, v) => Math.max(m, v.ai_shift ?? 0), 0);
 }
 
-/** The year the front arrives, or null if it stays beyond `horizon`. Monthly. */
-export function threatFrontYear(aiTimeline: number, shift: number, horizon = 2036): number | null {
+/** The year the front arrives, or null if it stays beyond `horizon`. Monthly.
+ * `afterTopRate` is the world's AI rise after 2030 (`aiAfterTopRateOf`); it
+ * only matters for a shift below 1. */
+export function threatFrontYear(aiTimeline: number, shift: number, horizon = 2036, afterTopRate = 0): number | null {
   if (shift <= 0) return null;
   for (let m = 0; m <= (horizon - TIMELINE_START) * 12; m++) {
     const year = TIMELINE_START + m / 12;
-    if (shift * getAiCapability(year, aiTimeline) >= FRONT_LIFT - 1e-9) return year;
+    if (shift * getAiCapability(year, aiTimeline, undefined, afterTopRate) >= FRONT_LIFT - 1e-9) return year;
   }
   return null;
 }
@@ -85,8 +87,8 @@ export interface StoryWorld {
   /** Every slider the story does not set itself. The story's own
    * `sliderOverrides` win over these, as they do in playback. Pass
    * `DEFAULT_SLIDERS` (store/simulation.ts) for the world a story plays in
-   * for a reader on the defaults (playback pins the bar, AI pace and
-   * propensity to those defaults; `timelapse/story-world.ts`). The build pace
+   * for a reader on the defaults (playback pins the bar, AI pace, AI after
+   * 2030 and propensity to those defaults; `timelapse/story-world.ts`). The build pace
    * (`build_pace`) is the world's: stories don't pin it. */
   sliders: Sliders;
   /** Sliders forced over the story's own, e.g. a room's vote on vendor

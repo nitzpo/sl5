@@ -2,7 +2,8 @@
 // (PER-05, SC-02, ...) and predate the new sliders and the future toggle. They
 // must still load, onto the equivalent posture.
 import { describe, it, expect } from "vitest";
-import { migratePersistedState, type PersistedState } from "../../src/store/persistence";
+import { migratePersistedState, OLD_LINK_AI_AFTER_2030, type PersistedState } from "../../src/store/persistence";
+import { DEFAULT_SLIDERS } from "../../src/store/simulation";
 import { LEGACY_BLOCK_IDS, migrateBlockOrder, migrateBlockStates } from "../../src/engine/catalogue";
 import type { BlockState, Sliders } from "../../src/engine/types";
 import { loadBlocks } from "../load-data";
@@ -104,6 +105,21 @@ describe("saved-state migration of merged block ids", () => {
     expect(migratePersistedState({ ...oldSave({}), servingTrigger: { kind: "soon" } as never }).servingTrigger).toEqual({ kind: "never" });
     expect(migratePersistedState({ ...oldSave({}), servingTrigger: { kind: "year" } as never }).servingTrigger).toEqual({ kind: "never" });
     expect(migratePersistedState(kept)).toEqual(kept);
+  });
+
+  it("opens an old save or link with AI after 2030 as the one constant says, and keeps a link's own choice", () => {
+    // The setting arrived with the Nov 2026 batch (B5). What an older link loads
+    // as is the user's call (Q6), held in one constant: "flat" until they say.
+    expect(OLD_LINK_AI_AFTER_2030).toBe("flat");
+    expect(DEFAULT_SLIDERS.ai_after_2030).toBe("rising");
+    expect(migratePersistedState(oldSave({})).sliders.ai_after_2030).toBe(OLD_LINK_AI_AFTER_2030);
+    for (const mode of ["rising", "flat"] as const) {
+      const kept = migratePersistedState({ ...oldSave({}), sliders: { ...OLD_SLIDERS, ai_after_2030: mode } });
+      expect(kept.sliders.ai_after_2030).toBe(mode);
+      expect(migratePersistedState(kept)).toEqual(kept);
+    }
+    // A malformed value in a hand-edited link reads as an old link.
+    expect(migratePersistedState({ ...oldSave({}), sliders: { ...OLD_SLIDERS, ai_after_2030: "soon" as never } }).sliders.ai_after_2030).toBe(OLD_LINK_AI_AFTER_2030);
   });
 
   it("drops the retired future toggle and the FUT-xx blocks it counted", () => {

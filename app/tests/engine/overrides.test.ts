@@ -335,13 +335,26 @@ describe("lead-time overrides shape the schedules", () => {
   });
 
   it("buildPace overrides the world's pace, and leadTimeMonths wins over both", () => {
-    const sliders = { ...APP_SLIDERS, ...proactive.sliderOverrides, build_pace: 0 };
+    // No government partnership, so PHY-01's months are the pace's alone (a
+    // partnership shortens them too, B2: "a government partnership shortens
+    // construction" below).
+    const sliders = { ...APP_SLIDERS, ...proactive.sliderOverrides, build_pace: 0, gov_cooperation: 0 };
     expect(scheduleOptionsFor(sliders).buildPace).toBe(0);
     expect(scheduleOptionsFor(sliders, { buildPace: 1 }).buildPace).toBe(1);
     const at = (o: Parameters<typeof scheduleOptionsFor>[1]) => computeScriptBlockStates(proactive, 2029, blocks, scheduleOptionsFor(sliders, o))["PHY-01"];
     expect(at({})).toBe("mature"); // 18 months at the fast end, from 2026
     expect(at({ buildPace: 1 })).toBe("implementing"); // 48 months at the slow end
     expect(at({ buildPace: 1, leadTimeMonths: { "PHY-01": 18 } })).toBe("mature");
+  });
+
+  it("a government partnership shortens construction in a story's schedule, and leadTimeMonths still wins (B2)", () => {
+    const crash = script("crash-program");
+    const order = ["not_started", "investing", "implementing", "deployed", "mature"];
+    const at = (gov: number, o?: Parameters<typeof scheduleOptionsFor>[1]) =>
+      computeScriptBlockStates(crash, 2029, blocks, scheduleOptionsFor({ ...APP_SLIDERS, ...crash.sliderOverrides, gov_cooperation: gov }, o))["PHY-01"];
+    expect(order.indexOf(at(0.9))).toBeGreaterThan(order.indexOf(at(0)));
+    for (let g = 0; g <= 1.0001; g += 0.1) expect(order.indexOf(at(g + 0.1))).toBeGreaterThanOrEqual(order.indexOf(at(g)));
+    expect(at(1, { leadTimeMonths: { "PHY-01": 48 } })).toBe(at(0, { leadTimeMonths: { "PHY-01": 48 } }));
   });
 
   it("are not read by scorePosture, which scores the states a schedule produced", () => {

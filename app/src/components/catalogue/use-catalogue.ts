@@ -51,6 +51,7 @@ export function useCatalogueModel(): CatalogueModel {
   const blockStates = useSimulationStore((s) => s.blockStates);
   const year = useSimulationStore((s) => s.year);
   const buildPace = useSimulationStore((s) => buildPaceOf(s.sliders));
+  const govCooperation = useSimulationStore((s) => s.sliders.gov_cooperation);
   const showAll = useUiStore((s) => s.showAllApproaches);
   const focus = useUiStore((s) => s.focusApproach);
 
@@ -108,9 +109,9 @@ export function useCatalogueModel(): CatalogueModel {
   }, [score, layout, focus, showAll]);
 
   const startNow = useMemo(() => {
-    const windows = computeDecisionWindows(layout.blocks, blockStates, year, { buildPace });
+    const windows = computeDecisionWindows(layout.blocks, blockStates, year, { buildPace, govCooperation });
     return new Set(windows.filter((w) => w.urgency !== "upcoming").map((w) => w.block.id));
-  }, [layout.blocks, blockStates, year, buildPace]);
+  }, [layout.blocks, blockStates, year, buildPace, govCooperation]);
 
   return { score, ...layout, ...derived, startNow };
 }

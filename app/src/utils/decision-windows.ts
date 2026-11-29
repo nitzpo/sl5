@@ -40,24 +40,70 @@ export function buildPaceOf(sliders: { build_pace?: number } | undefined): numbe
 }
 
 /**
+ * How much a full government partnership shortens a construction-type build
+ * (B2, Nov 2026): the share of its months cut at `gov_cooperation` 1, linear
+ * in between, as every other government effect in the engine is. RAND
+ * RR-A4827-1 puts an OC5 inference facility built as a national priority at
+ * about 14 months (an existing government site, construction 20–30% faster,
+ * accreditation expedited to a month "because the U.S. government controls
+ * the accreditation process"), against two to two and a half years plus about
+ * a year of accreditation: a cut of 61–67%. Only blocks flagged
+ * `gov_accelerable` get it.
+ */
+export const GOV_LEAD_TIME_CUT = 0.6;
+/** The floor a government partnership cannot cut a build below: this share of
+ * its slow estimate (RR-A4827-1's 14 months is 33–39% of 36–42). */
+export const GOV_LEAD_FLOOR_SHARE = 1 / 3;
+
+/**
  * Months from a programme's start to deployed, as every schedule uses them
- * (stories, the race, the "start now" marks): `min + pace × (max − min)` at the
- * world's build pace (default three-quarters toward the slow end). An
- * open-ended range (a maximum at or above `NO_DEADLINE_MONTHS`, e.g. SC-03's
- * 999) keeps the fast estimate, as it did before the setting. A
- * `leadTimeMonths` entry for the block replaces all of it (the talk deck's
- * what-if, `EngineOverrides.leadTimeMonths`).
+ * (stories and playback, the race, the "start now" marks, the drawer's and the
+ * rail's lead-time ranges): THE months function, so nothing that shows or
+ * schedules a build can disagree about it.
+ *
+ *   paced = min + pace × (max − min)        at the world's build pace
+ *   lead  = min(paced, max(paced × (1 − GOV_LEAD_TIME_CUT × gov), max × GOV_LEAD_FLOOR_SHARE))
+ *                                           for `gov_accelerable` blocks only
+ *
+ * The build pace defaults to three-quarters toward the slow end. An open-ended
+ * range (a maximum at or above `NO_DEADLINE_MONTHS`, e.g. SC-03's 999) keeps
+ * the fast estimate, as it did before the setting, and its floor is a third of
+ * that. A government partnership (`govCooperation`, the world's
+ * `gov_cooperation`; 0 by default) shortens facility construction and
+ * accreditation, clearances, and guards and armed response (B2), never below
+ * the floor and never above the paced estimate. A `leadTimeMonths` entry for
+ * the block replaces all of it (the talk deck's what-if,
+ * `EngineOverrides.leadTimeMonths`).
  */
 export function schedulableDeployMonths(
   block: Block,
   leadTimeMonths?: LeadTimeMonths,
-  buildPace: number = DEFAULT_BUILD_PACE
+  buildPace: number = DEFAULT_BUILD_PACE,
+  govCooperation: number = 0
 ): number {
   const override = leadTimeMonths?.[block.id];
   if (override !== undefined) return override;
   const { min, max } = block.dimensions.time_to_deploy_months;
-  if (max >= NO_DEADLINE_MONTHS) return min;
-  return min + Math.min(1, Math.max(0, buildPace)) * (max - min);
+  const openEnded = max >= NO_DEADLINE_MONTHS;
+  const paced = openEnded ? min : min + Math.min(1, Math.max(0, buildPace)) * (max - min);
+  const gov = Math.min(1, Math.max(0, Number.isFinite(govCooperation) ? govCooperation : 0));
+  if (!block.gov_accelerable || gov <= 0) return paced;
+  const floor = GOV_LEAD_FLOOR_SHARE * (openEnded ? min : max);
+  return Math.min(paced, Math.max(paced * (1 - GOV_LEAD_TIME_CUT * gov), floor));
+}
+
+/**
+ * The lead-time range a block shows in this world (the drawer, the rail, the
+ * race's bars): `schedulableDeployMonths` at the fast end and at the slow end
+ * of the build pace, so it shortens with a government partnership exactly as
+ * the schedules do. An open-ended maximum stays open-ended.
+ */
+export function deployMonthsRange(block: Block, govCooperation: number = 0): { min: number; max: number } {
+  const { max } = block.dimensions.time_to_deploy_months;
+  return {
+    min: schedulableDeployMonths(block, undefined, 0, govCooperation),
+    max: max >= NO_DEADLINE_MONTHS ? max : schedulableDeployMonths(block, undefined, 1, govCooperation),
+  };
 }
 
 export interface DecisionWindow {
@@ -103,13 +149,14 @@ export function effectiveDeployMonths(
   allBlocks: Block[],
   blockStates?: Record<string, BlockState | string>,
   leadTimeMonths?: LeadTimeMonths,
-  buildPace: number = DEFAULT_BUILD_PACE
+  buildPace: number = DEFAULT_BUILD_PACE,
+  govCooperation: number = 0
 ): number {
   const byId = new Map(allBlocks.map((b) => [b.id, b]));
   const walk = (b: Block, seen: Set<string>): number => {
     if (seen.has(b.id)) return 0;
     seen.add(b.id);
-    let longest = schedulableDeployMonths(b, leadTimeMonths, buildPace);
+    let longest = schedulableDeployMonths(b, leadTimeMonths, buildPace, govCooperation);
     for (const id of b.dependencies?.requires ?? []) {
       // Already operational: no work left on this branch.
       if (blockStates && OPERATIONAL.has(blockStates[id] ?? "not_started")) continue;
@@ -138,6 +185,9 @@ export function computeDecisionWindows(
     leadTimeMonths?: LeadTimeMonths;
     /** The world's build pace (default `DEFAULT_BUILD_PACE`). */
     buildPace?: number;
+    /** The world's government partnership (default 0), which shortens
+     * construction-type builds (`schedulableDeployMonths`). */
+    govCooperation?: number;
   }
 ): DecisionWindow[] {
   const deadline = opts?.deadlineYear ?? DECISION_DEADLINE_YEAR;
@@ -160,7 +210,8 @@ export function computeDecisionWindows(
     // than its own duration suggests. Prerequisites already operational are
     // excluded, so the deadline reflects the work actually left.
     const mustStartBy =
-      deadline - effectiveDeployMonths(block, blocks, blockStates, opts?.leadTimeMonths, opts?.buildPace) / 12;
+      deadline -
+      effectiveDeployMonths(block, blocks, blockStates, opts?.leadTimeMonths, opts?.buildPace, opts?.govCooperation) / 12;
     if (mustStartBy > year + horizon || mustStartBy <= minYear) continue;
     const urgency: WindowUrgency =
       mustStartBy <= year ? "overdue" : mustStartBy <= year + 1 ? "urgent" : "upcoming";

@@ -13,11 +13,15 @@ import {
   enablementFactor,
   getStateEffectiveness,
   SUPPORTING_WEIGHT,
+  aiDegradation,
 } from "../../src/engine/scoring";
-import { getAiCapability } from "../../src/engine/ai-curve";
+import { AI_AFTER_TOP_RATES, DEFAULT_AI_AFTER_2030, aiAfterTopRateOf, getAiCapability } from "../../src/engine/ai-curve";
+import { detectionQ } from "../../src/engine/vector-model";
+import { scorePosture } from "../../src/engine/posture";
+import type { EngineOverrides } from "../../src/engine/overrides";
 import { TIMELINE_END, TIMELINE_START } from "../../src/utils/timeline";
-import type { Block } from "../../src/engine/types";
-import { loadBlocks as loadAll } from "../load-data";
+import type { Block, Sliders } from "../../src/engine/types";
+import { APP_SLIDERS, loadBlocks as loadAll, loadModel } from "../load-data";
 
 /** The catalogue (the Nov 2026 recalibration retired the future blocks). */
 function loadBlocks(): Block[] {
@@ -85,6 +89,75 @@ describe("AI Capability Curve", () => {
     }
     expect(getAiCapability(2030, 0)).toBeLessThan(1);
     expect(getAiCapability(2033, 0)).toBe(1);
+  });
+});
+
+describe("AI after 2030 (B5)", () => {
+  it("offers 'rising' (the default, 1/12 a year) and 'flat'; a world without the option reads as the default", () => {
+    expect(AI_AFTER_TOP_RATES).toEqual({ rising: 1 / 12, flat: 0 });
+    expect(DEFAULT_AI_AFTER_2030).toBe("rising");
+    expect(aiAfterTopRateOf(undefined)).toBe(1 / 12);
+    expect(aiAfterTopRateOf({})).toBe(1 / 12);
+    expect(aiAfterTopRateOf({ ai_after_2030: "flat" })).toBe(0);
+    expect(aiAfterTopRateOf({ ai_after_2030: "bogus" })).toBe(1 / 12);
+  });
+
+  it("rising: the curve is unchanged to its top, then climbs 1/12 a year, about 1.42 by 2035", () => {
+    const rate = AI_AFTER_TOP_RATES.rising;
+    for (let m = 2024 * 12; m <= 2030 * 12; m++) expect(getAiCapability(m / 12, 0.5, undefined, rate)).toBe(getAiCapability(m / 12));
+    expect(getAiCapability(2031, 0.5, undefined, rate)).toBeCloseTo(1 + 1 / 12, 12);
+    expect(getAiCapability(2035, 0.5, undefined, rate)).toBeCloseTo(1 + 5 / 12, 12);
+    // On every AI timeline it rises from the year that timeline reaches the top.
+    for (const slider of [0, 0.5, 1]) {
+      let prev = -Infinity;
+      for (let m = 2024 * 12; m <= 2040 * 12; m++) {
+        const c = getAiCapability(m / 12, slider, undefined, rate);
+        expect(c).toBeGreaterThanOrEqual(prev);
+        prev = c;
+      }
+      expect(getAiCapability(2040, slider, undefined, rate)).toBeGreaterThan(1);
+    }
+  });
+
+  it("clamps what capability past 1 feeds: detection never goes negative, degradation never past all", () => {
+    const blocks = loadBlocks();
+    const det01 = blocks.find((b) => b.id === "DET-01")!;
+    const states = Object.fromEntries(blocks.map((b) => [b.id, "mature"]));
+    const sliders = { ai_timeline: 0.5, gov_cooperation: 0.2, vendor_cooperation: 0.3, budget_millions: 1e6, org_transformation: 0.3, risk_tolerance: 0.5, sl_bar: 0.2, ai_propensity: 0.5 };
+    expect(detectionQ(blocks, states, 2035, sliders, 50)).toBe(0);
+    expect(detectionQ(blocks, states, 2035, sliders, 1.42)).toBeGreaterThan(0);
+    for (const b of blocks) {
+      const d = aiDegradation(b, 2200, 0.5, 1);
+      expect(d, b.id).toBeGreaterThanOrEqual(0);
+      expect(d, b.id).toBeLessThanOrEqual(1);
+    }
+    expect(aiDegradation(det01, 2035, 0.5, AI_AFTER_TOP_RATES.rising)).toBeGreaterThan(aiDegradation(det01, 2035, 0.5, 0));
+  });
+
+  it("the engine reads the world's option, and the aiAfterTopRate override wins over it", () => {
+    const blocks = loadBlocks();
+    const model = loadModel();
+    const at = (s: Partial<Sliders>, overrides?: EngineOverrides, year = 2035) =>
+      scorePosture({
+        blocks,
+        model,
+        blockStates: Object.fromEntries(blocks.map((b) => [b.id, "deployed"])),
+        year,
+        sliders: { ...APP_SLIDERS, budget_millions: 1e6, ...s },
+        adversaryOc: 4,
+        modelServedExternally: true,
+        overrides,
+      });
+    const rising = at({ ai_after_2030: "rising" });
+    const flat = at({ ai_after_2030: "flat" });
+    expect(at({}).tiers.map((t) => t.p)).toEqual(rising.tiers.map((t) => t.p));
+    expect(rising.tiers[3].p).toBeGreaterThan(flat.tiers[3].p);
+    expect(rising.programCompleteness).toBeLessThan(flat.programCompleteness);
+    expect(at({ ai_after_2030: "rising" }, { aiAfterTopRate: 0 }).tiers.map((t) => t.p)).toEqual(flat.tiers.map((t) => t.p));
+    expect(at({ ai_after_2030: "rising" }, { aiAfterTopRate: 0 }).programCompleteness).toBeCloseTo(flat.programCompleteness, 12);
+    expect(at({ ai_after_2030: "flat" }, { aiAfterTopRate: 1 / 12 }).tiers.map((t) => t.p)).toEqual(rising.tiers.map((t) => t.p));
+    // To 2030 the option changes nothing.
+    expect(at({ ai_after_2030: "rising" }, undefined, 2030).tiers.map((t) => t.p)).toEqual(at({ ai_after_2030: "flat" }, undefined, 2030).tiers.map((t) => t.p));
   });
 });
 

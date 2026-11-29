@@ -154,8 +154,9 @@ export function AiLiftFigure() {
             ))}
           </div>
           <p className="mt-3 text-[14px] leading-snug text-ink-2">
-            OC5 is the top of RAND's scale, so the instrument gives it no AI lift: SL5 is measured against today's top
-            tier.
+            OC5 is the top of RAND's scale, so AI gives it no new capability here. It gets a little speed instead: a
+            quarter of the lower tiers' lift, which wears defenses down a bit faster (our judgement, not RAND's). And
+            like every tier, it gets harder to catch as AI improves.
           </p>
         </div>
       </div>

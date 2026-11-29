@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useSimulationStore } from "../../store/simulation";
 import { usePlaybackStore } from "../../timelapse/playback-store";
 import { useUiStore } from "../../store/ui";
-import { getAiCapability } from "../../engine/ai-curve";
+import { aiAfterTopRateOf, getAiCapability } from "../../engine/ai-curve";
 import { servingTriggerYear } from "../../engine/serving";
 import { TIMELINE_END, TIMELINE_START, TIMELINE_YEARS } from "../../utils/timeline";
 import { formatYear } from "../../utils/format";
@@ -17,10 +17,15 @@ function YearControl() {
   const year = useSimulationStore((s) => s.year);
   const setYear = useSimulationStore((s) => s.setYear);
   const aiTimeline = useSimulationStore((s) => s.sliders.ai_timeline);
+  const afterTop = useSimulationStore((s) => aiAfterTopRateOf(s.sliders));
   const servesIt = useSimulationStore((s) => s.modelServedExternally);
   const trigger = useSimulationStore((s) => s.servingTrigger);
   const playing = usePlaybackStore((s) => s.state !== "idle");
-  const cap = getAiCapability(year, aiTimeline);
+  const capAt = (y: number) => getAiCapability(y, aiTimeline, undefined, afterTop);
+  const cap = capAt(year);
+  // Bars scale to the axis's highest value, so capability that keeps rising
+  // after 2030 (`ai_after_2030`) stays inside the strip.
+  const capTop = Math.max(1, ...TIMELINE_YEARS.map(capAt));
   // The serving trigger as an event on the strip: the month the top model
   // leaves the public API, if it does on this AI timeline.
   const leaves = servesIt ? servingTriggerYear(trigger, aiTimeline) : null;
@@ -69,7 +74,7 @@ function YearControl() {
             </pattern>
           </defs>
           {TIMELINE_YEARS.map((y, i) => {
-            const h = Math.max(2, getAiCapability(y, aiTimeline) * H);
+            const h = Math.max(2, (capAt(y) / capTop) * H);
             const x = cx(i) - BAR / 2;
             const current = y === whole;
             const past = y < whole;

@@ -22,7 +22,8 @@ import type { StoryPlan, TimeLapseDeployment, TimeLapseScript } from "./types";
  *    many major security programmes can a lab run at once?" plugs straight in.
  * 3. ORDER (`order: "tier"`). By the SL tier that first requires the control
  *    (`sl_requirement.first_required`, lower first); then quick wins first
- *    (months to deployed at the world's build pace); then cheaper first; then
+ *    (months to deployed at the world's build pace and government partnership,
+ *    `scheduleMonths`); then cheaper first; then
  *    id, so the order is total. A prerequisite takes the tier of the earliest
  *    control that requires it, and is queued just before it: a control can't
  *    work until what it requires is in, so a plan that wants it wants that too.
@@ -54,6 +55,10 @@ export interface ScheduleOptions {
    * `sliderOverrides`. */
   budgetMillions?: number;
   riskTolerance?: number;
+  /** The world's government partnership (`Sliders.gov_cooperation`), which
+   * shortens construction-type builds (B2; `schedulableDeployMonths`).
+   * Default 0: no shortening. */
+  govCooperation?: number;
 }
 
 /** The schedule options for a world (its sliders, after the story's own
@@ -69,7 +74,17 @@ export function scheduleOptionsFor(
     waveCapacity: overrides?.waveCapacity,
     budgetMillions: sliders?.budget_millions,
     riskTolerance: sliders?.risk_tolerance,
+    govCooperation: sliders?.gov_cooperation,
   };
+}
+
+/** A block's months to deployed in a schedule with these options: the one
+ * months function (`schedulableDeployMonths`) at their lead times, build pace
+ * and government partnership. The planner, playback, the race's story lines
+ * and the tests all go through this, so none of them can leave the
+ * government's shortening out. */
+export function scheduleMonths(block: Block, opts: ScheduleOptions = {}): number {
+  return schedulableDeployMonths(block, opts.leadTimeMonths, opts.buildPace ?? DEFAULT_BUILD_PACE, opts.govCooperation ?? 0);
 }
 
 export type LeftOutReason = "plan" | "budget" | "prerequisite";
@@ -103,8 +118,7 @@ export function planSchedule(
   opts: ScheduleOptions & { budgetMillions: number; riskTolerance: number }
 ): PlannedSchedule {
   const byId = new Map(blocks.map((b) => [b.id, b]));
-  const pace = opts.buildPace ?? DEFAULT_BUILD_PACE;
-  const months = (b: Block) => schedulableDeployMonths(b, opts.leadTimeMonths, pace);
+  const months = (b: Block) => scheduleMonths(b, opts);
   const cost = (b: Block) => blockCostBasis(b, opts.riskTolerance);
   const leftOut: PlannedSchedule["leftOut"] = [];
 
@@ -247,6 +261,7 @@ export function storySchedule(script: TimeLapseScript, blocks: Block[], opts: Sc
     budgetMillions === Infinity ? "inf" : budgetMillions,
     riskTolerance,
     opts.leadTimeMonths ?? null,
+    opts.govCooperation ?? 0,
   ]);
   let byKey = cache.get(blocks);
   if (!byKey) {

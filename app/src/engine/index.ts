@@ -1,4 +1,10 @@
-export { getAiCapability } from "./ai-curve";
+export {
+  getAiCapability,
+  AI_AFTER_TOP_RATES,
+  DEFAULT_AI_AFTER_2030,
+  aiAfterTopRateOf,
+  isAiAfter2030,
+} from "./ai-curve";
 export {
   blockEffectiveness,
   categoryScore,
@@ -21,7 +27,10 @@ export {
   GOVERNMENT_RELIEF,
   DESIGN_TIER_RELIEF,
   DEFENDER_AI_SHARE,
+  ABOVE_TOP_SPEED_SHARE,
   acBand,
+  aiAfterTopRateFor,
+  erosionInputTier,
   erosionTier,
   baseFeasibility,
   campaignSuccess,

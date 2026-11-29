@@ -5,8 +5,9 @@ import { usePostureInput } from "../../store/derived";
 import { SCRIPTS } from "../../timelapse/scripts";
 import { LONG_LEAD_MONTHS, maxAiShift, slOverYears, storySlSeries, threatFrontYear } from "../../model/race";
 import { leadTime } from "../../model/words";
-import { buildPaceOf, NO_DEADLINE_MONTHS, schedulableDeployMonths } from "../../utils/decision-windows";
+import { buildPaceOf, deployMonthsRange, NO_DEADLINE_MONTHS, schedulableDeployMonths } from "../../utils/decision-windows";
 import { servingTriggerYear } from "../../engine/serving";
+import { aiAfterTopRateOf } from "../../engine/ai-curve";
 import { paceWord } from "../../model/words";
 import { OC_LONG, blockName, isOperational } from "../../model/names";
 import { TypeBarG } from "../marks/Marks";
@@ -138,11 +139,19 @@ export function RaceView() {
   const aiTimeline = useSimulationStore((s) => s.sliders.ai_timeline);
   const vectors = useSimulationStore((s) => s.threatModel.vectors);
   const pace = useSimulationStore((s) => buildPaceOf(s.sliders));
+  const gov = useSimulationStore((s) => s.sliders.gov_cooperation);
   const servesIt = useSimulationStore((s) => s.modelServedExternally);
   const trigger = useSimulationStore((s) => s.servingTrigger);
   const { mine, stories, stale } = useRaceData();
+  // Each bar's range in this world: the schedules' own months, which a
+  // government partnership shortens for construction-type builds (B2).
+  const range = (b: Block) => deployMonthsRange(b, gov);
 
-  const front = useMemo(() => threatFrontYear(aiTimeline, maxAiShift(vectors)), [aiTimeline, vectors]);
+  const afterTop = useSimulationStore((s) => aiAfterTopRateOf(s.sliders));
+  const front = useMemo(
+    () => threatFrontYear(aiTimeline, maxAiShift(vectors), undefined, afterTop),
+    [aiTimeline, vectors, afterTop]
+  );
   // The serving trigger as an event on the timeline: the month the top model
   // leaves the public API (none if it never does, or is never served).
   const leaves = servesIt ? servingTriggerYear(trigger, aiTimeline) : null;
@@ -153,15 +162,15 @@ export function RaceView() {
   const longLead = blocks
     .filter((b) => !isOperational(states[b.id] as BlockState))
     .filter((b) => (states[b.id] ?? "not_started") !== "implementing")
-    .filter((b) => b.dimensions.time_to_deploy_months.max >= LONG_LEAD_MONTHS)
-    .sort((a, b) => b.dimensions.time_to_deploy_months.max - a.dimensions.time_to_deploy_months.max)
+    .filter((b) => range(b).max >= LONG_LEAD_MONTHS)
+    .sort((a, b) => range(b).max - range(a).max)
     .slice(0, 14);
   const late = longLead.filter((b) => {
-    const { min } = b.dimensions.time_to_deploy_months;
+    const { min } = range(b);
     return front !== null && start + min / 12 > front + 1e-6;
   });
   const maybe = longLead.filter((b) => {
-    const { max } = b.dimensions.time_to_deploy_months;
+    const { max } = range(b);
     return front !== null && !late.includes(b) && start + Math.min(max, NO_DEADLINE_MONTHS) / 12 > front + 1e-6;
   });
   const chartH = 34 + longLead.length * ROW + 24;
@@ -189,7 +198,7 @@ export function RaceView() {
         <span className="text-[13px] text-ink-2">
           {oc >= 5 ? (
             <>
-              OC5 is the top tier: no AI lift in this instrument. Threat front shown: OC4 + AI = OC5
+              OC5 is the top tier: AI only makes it faster here. Threat front shown: OC4 + AI = OC5
               {front !== null ? ` from ${formatYear(Math.round(front * 12) / 12)}` : ", not before 2036 on this AI timeline"}
             </>
           ) : (
@@ -204,7 +213,7 @@ export function RaceView() {
         Long-lead defenses you have not started, as bars from today to operational (solid to the fastest estimate,
         outline to the slowest, the tick at this world's build pace: {paceWord(pace).toLowerCase()}; shape = type).{" "}
         {oc >= 5
-          ? `OC5 is the top of RAND's scale, so AI does not lift it here: the front is when AI lifts ${OC_LONG[4].toLowerCase()} (OC4) far enough on the most AI-sensitive attack vectors to count as OC5.`
+          ? `OC5 is the top of RAND's scale, so AI gives it no new attack steps here. It gets a quarter of the lower tiers' lift as speed, which wears defenses down a little faster (our judgement, not RAND's), and like every tier it gets harder to catch as AI improves. The front is when AI lifts ${OC_LONG[4].toLowerCase()} (OC4) far enough on the most AI-sensitive attack vectors to count as OC5.`
           : `The front is when AI lifts ${OC_LONG[oc].toLowerCase()} far enough on the most AI-sensitive attack vectors to count as the next tier up.`}
       </p>
       {(late.length > 0 || maybe.length > 0) && (
@@ -252,18 +261,18 @@ export function RaceView() {
         )}
         {longLead.map((b, i) => {
           const y = 34 + i * ROW;
-          const { min, max } = b.dimensions.time_to_deploy_months;
+          const { min, max } = range(b);
           const openEnded = max >= NO_DEADLINE_MONTHS;
           const x0 = x(start);
           const x1 = x(Math.min(AXIS_END, start + min / 12));
           const xMax = openEnded ? x(AXIS_END) : x(Math.min(AXIS_END, start + max / 12));
           const landsLate = front !== null && start + min / 12 > front + 1e-6;
           const mayLandLate = !landsLate && front !== null && (openEnded || start + max / 12 > front + 1e-6);
-          const paced = schedulableDeployMonths(b, undefined, pace);
+          const paced = schedulableDeployMonths(b, undefined, pace, gov);
           const xPace = x(Math.min(AXIS_END, start + paced / 12));
           return (
             <g key={b.id}>
-              <title>{`${b.name} (${b.id}) — ${leadTime(min, max)}; ${formatYear(Math.round((start + paced / 12) * 12) / 12)} at this build pace`}</title>
+              <title>{`${b.name} (${b.id}) — ${leadTime(Math.round(min), Math.round(max))}; ${formatYear(Math.round((start + paced / 12) * 12) / 12)} at this build pace${b.gov_accelerable && gov > 0 ? " and government partnership" : ""}`}</title>
               <TypeBarG type={b.defense_type} x={0} y={y - 1} w={5} h={14} />
               <text x={12} y={y + 10} fontSize={12} className="font-plex" fill="var(--ink-2)">
                 {b.id}

@@ -132,12 +132,15 @@ describe("calibration targets", () => {
 
   it("a government partnership strengthens the links RAND ties to the national security community", () => {
     // PER-03 against bribery and SC-08 against compromised suppliers are strong
-    // only with gov_cooperation; raising it never lowers the level.
+    // only with gov_cooperation, and so, since the physical review (Nov 2026),
+    // are PHY-11's protective force against an armed break-in and PHY-12's
+    // pursuit and borders on getting seized hardware away; raising it never
+    // lowers the level.
     const gov = (g: number) => score({ blockStates: FULL, year: 2026, sliders: { ...UNBOUND, gov_cooperation: g } }).sl.value;
     expect(gov(1)).toBeGreaterThanOrEqual(gov(0.5));
     expect(gov(0.5)).toBeGreaterThanOrEqual(gov(0));
     const flagged = blocks.flatMap((b) => (b.counters ?? []).filter((c) => c.strong_needs_government).map((c) => `${b.id}>${c.vector_id}`));
-    expect(flagged.sort()).toEqual(["PER-03>V-HUM-1", "SC-08>V-SUP-1"]);
+    expect(flagged.sort()).toEqual(["PER-03>V-HUM-1", "PHY-11>V-PHYS-6", "PHY-12>V-X-6", "SC-08>V-SUP-1"]);
   });
 
   // D32 (29 Nov 2026): SL1–SL5 measure human attackers only, as RAND 2024

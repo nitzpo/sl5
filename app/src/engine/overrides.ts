@@ -69,6 +69,18 @@ export interface EngineOverrides {
    * world's. `scorePosture` applies it at its year: a served model is scored
    * as internal once the trigger has fired. */
   servingTrigger?: ServingTrigger;
+  /** AI capability's rise per effective year after the curve's top (2030 on
+   * the default pace), over the world's `ai_after_2030` option
+   * (`AI_AFTER_TOP_RATES` in engine/ai-curve.ts: rising 1/12, flat 0). The
+   * SL5Con question: "How fast does AI keep improving after 2030?" Read by
+   * `scorePosture` everywhere AI capability enters: the attacker's tier,
+   * detection, the AC band, distillation and programme completeness. */
+  aiAfterTopRate?: number;
+  /** ABOVE_TOP_SPEED_SHARE: the share of an attacker's AI lift above the top
+   * of RAND's scale (OC + ai_shift × aiCap − 5, where positive) that still
+   * counts, as speed only: on how fast counters erode (and the defender-AI
+   * offset), never on feasibility, which stays capped at OC5 (0.25). 0–1. */
+  aboveTopShare?: number;
 }
 
 /** A link's strength, or "none" to remove it. */
@@ -182,7 +194,14 @@ export const GAP_HOSTS: Readonly<Record<GapId, ReadonlyArray<{ vectorId: string;
   // and the one an intruder already inside has to defeat to touch the
   // hardware. (HW-04's chip-level tamper protection is mapped to reading
   // weights from hardware already in hand, V-X-2, the step after this one.)
-  "V-PHYS-5": [{ vectorId: "V-PHYS-5", blockId: "HW-05" }],
+  // Since the physical review (Nov 2026) the step has two records: in place
+  // (V-PHYS-5, covert entries) and after an alarm (V-PHYS-5S, the armed
+  // break-in and the takeover). HW-05 is on both, so the gap is both; KEY-02's
+  // strong link on V-PHYS-5S is a separate defense and stays.
+  "V-PHYS-5": [
+    { vectorId: "V-PHYS-5", blockId: "HW-05" },
+    { vectorId: "V-PHYS-5S", blockId: "HW-05" },
+  ],
   // Weight-scale output through the inference API. SRV-01, the hardened
   // inference interface, is the narrow interface that would bound what the
   // API can return. Since the serving rescope (Nov 2026) it is engineering,

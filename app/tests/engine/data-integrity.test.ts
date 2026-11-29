@@ -104,18 +104,23 @@ describe("block data integrity", () => {
 });
 
 describe("vector backbone integrity", () => {
-  it("has the 38 RAND vectors, 8 authored AI-insider vectors and 5 structural placeholders", () => {
+  it("has the 38 RAND vectors, 8 authored AI-insider vectors and 6 structural placeholders", () => {
     const by = (src: string) => model.vectors.filter((v) => v.source === src).length;
     // RAND vectors are counted by their distinct Table 5.2 row (`source_ref`):
-    // V-NET-1X is the exit form of V-NET-1, one RAND vector in two records.
+    // V-NET-1X is the exit form of V-NET-1, and V-PHYS-5S the after-an-alarm
+    // form of V-PHYS-5, one RAND vector in two records each. The sixth
+    // structural placeholder is V-X-6, the armed break-in's exit (Nov 2026
+    // physical review).
     const rand = new Set(model.vectors.filter((v) => v.source === "rand").map((v) => v.source_ref));
-    expect([rand.size, by("authored"), by("structural")]).toEqual([38, 8, 5]);
+    expect([rand.size, by("authored"), by("structural")]).toEqual([38, 8, 6]);
     expect(new Set(model.vectors.map((v) => v.id)).size).toBe(model.vectors.length);
   });
 
   it("a split record keeps its original's RAND score, refs, assumed defenses and AI shift", () => {
     const split = model.vectors.filter((v) => v.split_from);
-    expect(split.map((v) => `${v.split_from}>${v.id}`)).toEqual(["V-NET-1>V-NET-1X"]);
+    expect(split.map((v) => `${v.split_from}>${v.id}`)).toEqual(["V-NET-1>V-NET-1X", "V-PHYS-5>V-PHYS-5S"]);
+    // Entries whose reach steps are restricted (`reach_by_entry`), per approach.
+    const pairedReach = model.approaches.flatMap((a) => Object.values(a.reach_by_entry ?? {}));
     for (const v of split) {
       const orig = vectorById.get(v.split_from!)!;
       expect(orig, `${v.id} splits unknown ${v.split_from}`).toBeDefined();
@@ -126,8 +131,17 @@ describe("vector backbone integrity", () => {
       expect([v.source_ref, v.appendix_a_ref], v.id).toEqual([orig.source_ref, orig.appendix_a_ref]);
       expect(v.assumes_defense, v.id).toEqual(orig.assumes_defense);
       expect(v.ai_shift, v.id).toBe(orig.ai_shift);
-      // The point of a split: the two records sit at different stages.
-      expect(v.stage, v.id).not.toBe(orig.stage);
+      // The point of a split: the two records are reached differently, so a
+      // control that acts on one situation is credited only there. Either they
+      // sit at different stages (V-NET-1X, the exit form), or at the same stage
+      // with some entry restricted to the split record and not the original
+      // (V-PHYS-5S: the forcible entries read hardware after the alarm).
+      if (v.stage === orig.stage) {
+        expect(
+          pairedReach.some((list) => list.includes(v.id) && !list.includes(orig.id)),
+          `${v.id} sits at ${orig.id}'s stage but no entry is paired with it alone`
+        ).toBe(true);
+      }
     }
   });
 
@@ -172,6 +186,21 @@ describe("vector backbone integrity", () => {
     }
     const headline = model.approaches.filter((a) => a.headline).map((a) => a.id).sort();
     expect(headline).toEqual(["ai_insider", "insider", "physical", "remote", "served", "supply_chain"]);
+  });
+
+  it("every entry pairing (exits_by_entry, reach_by_entry) names the approach's own vectors, and none is empty", () => {
+    for (const a of model.approaches) {
+      for (const [field, stage] of [
+        ["exits_by_entry", "exfil"],
+        ["reach_by_entry", "reach"],
+      ] as const) {
+        for (const [entry, list] of Object.entries(a[field] ?? {})) {
+          expect(a.stages.entry, `${a.id}.${field}: ${entry} is not an entry`).toContain(entry);
+          expect(list.length, `${a.id}.${field}.${entry} is empty`).toBeGreaterThan(0);
+          for (const id of list) expect(a.stages[stage], `${a.id}.${field}.${entry}: ${id}`).toContain(id);
+        }
+      }
+    }
   });
 
   it("the lab's own model is scored only on authored vectors, and human approaches only on RAND or structural ones", () => {
@@ -230,7 +259,10 @@ describe("counter data integrity", () => {
     const research = blocks.filter((b) => b.research_required);
     // SRV-01 left the list with the serving rescope (Nov 2026): RAND RR-A4827-1
     // builds the hardened inference interface with no research breakthroughs.
-    expect(research.map((b) => b.id).sort()).toEqual(["ACA-01", "AI-02", "AI-10", "HW-04", "HW-06", "SC-03"]);
+    // ACA-01 (now verified access gates) and HW-06 (now signed code only) left
+    // it with the research-list review (B3, Nov 2026); HW-06's composition-
+    // attack prevention became its own research block, HW-11.
+    expect(research.map((b) => b.id).sort()).toEqual(["AI-02", "AI-10", "HW-04", "HW-11", "SC-03"]);
     for (const b of research) {
       expect((b.research_note ?? "").length, `${b.id} research_note`).toBeGreaterThan(40);
       // Low technical feasibility, and a lead time that lands after 2029 if started in 2024–2026.

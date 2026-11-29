@@ -29,10 +29,10 @@ describe("which controls also counter rogue AI", () => {
 
   it("marks a control by its links: also, only, or not at all", () => {
     // Every link on the own model's steps.
-    for (const id of ["AI-02", "AI-05", "AI-06", "AI-11"]) expect(role(id), id).toBe("only");
-    // AI-10 also helps on prompt-triggered code execution (V-ML-3), a step of
-    // the served approach, so it is not rogue-AI-only.
-    expect(role("AI-10")).toBe("also");
+    // AI-10 lost its partial link on prompt-triggered code execution (V-ML-3)
+    // with the research-list review (B3, the user's Notion row 41), so it is
+    // rogue-AI-only now.
+    for (const id of ["AI-02", "AI-05", "AI-06", "AI-10", "AI-11"]) expect(role(id), id).toBe("only");
     for (const id of ["KEY-01", "NET-01", "AI-01"]) expect(role(id), id).toBe("also");
     expect(role("PHY-01")).toBeNull();
     const marked = blocks.filter((b) => rogueAiRole(b, own));

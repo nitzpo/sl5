@@ -79,16 +79,41 @@
       "reach": [
         "V-X-2",
         "V-PHYS-5",
+        "V-PHYS-5S",
         "V-NET-3",
         "V-NET-2",
         "V-BYP-2"
       ],
       "exfil": [
         "V-X-4",
-        "V-X-3"
+        "V-X-3",
+        "V-X-6"
       ]
     },
-    "notes": "Someone gets to the hardware, reads or taps the weights, and carries them out. Armed break-in and military takeover (V-PHYS-6/7) skip exfil because they take the hardware, but still need a reach step to read it (KEY-01 strong). Wiretaps (V-NET-3) skip exfil."
+    "notes": "Someone gets to the hardware, reads or taps the weights, and gets them out. Two kinds of operation, paired by entry (Nov 2026 physical review). Covert entries (V-PHYS-1 direct access, V-PHYS-4 evading electronic access control) work in place: they may break a live device (V-PHYS-5), read hardware in hand (V-X-2), tap a link or listen to emanations (V-NET-3, V-NET-2), and leave by carrying the take out past exit controls (V-X-4) or over the network (V-X-3); an inside tap also has to be recovered or emptied, so V-NET-3 no longer skips the exit. Forcible seizure grabs and goes: the armed break-in (V-PHYS-6) takes hardware, reads it later off site (V-X-2, V-PHYS-5S), and has to get it off site and out of the country (V-X-6). A less-protected copy (V-BYP-2) is by definition kept somewhere weaker than the enclave a seizure targets, so it stays with the covert entries. RAND reserves 'much more complex operations within the facility' for the military takeover (rand_full.txt L4054-4056), which is countered by a state (needs_government) and still skips the exit, since it holds the facility. It reads what it holds through the same two reach steps as the break-in (V-X-2, V-PHYS-5S): a forcible attack is detected, and detection triggers destruction, so even a force that holds the site works on hardware after the alarm (independent review, Nov 2026). Detection-delay-response by the site force is credited once, at the break-in.",
+    "reach_by_entry": {
+      "V-PHYS-6": [
+        "V-X-2",
+        "V-PHYS-5S"
+      ],
+      "V-PHYS-7": [
+        "V-X-2",
+        "V-PHYS-5S"
+      ]
+    },
+    "exits_by_entry": {
+      "V-PHYS-1": [
+        "V-X-4",
+        "V-X-3"
+      ],
+      "V-PHYS-4": [
+        "V-X-4",
+        "V-X-3"
+      ],
+      "V-PHYS-6": [
+        "V-X-6"
+      ]
+    }
   },
   {
     "id": "supply_chain",

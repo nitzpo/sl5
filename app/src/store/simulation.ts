@@ -3,6 +3,7 @@ import { subscribeWithSelector } from "zustand/middleware";
 import type { Block, BlockState, Sliders, OcDefinition, ThreatModel } from "../engine/types";
 import { baselineStates, isAtOrBelowBaseline } from "../engine/baseline";
 import { DEFAULT_AI_PROPENSITY, DEFAULT_SL_BAR } from "../engine/threat-sl";
+import { DEFAULT_AI_AFTER_2030 } from "../engine/ai-curve";
 import { SERVING_NEVER, type ServingTrigger } from "../engine/serving";
 import { TIMELINE_REFERENCE } from "../utils/timeline";
 import { DEFAULT_BUILD_PACE } from "../utils/decision-windows";
@@ -60,7 +61,7 @@ interface SimulationStore {
   stepBlockState: (blockId: string, direction: 1 | -1) => void;
   setYear: (year: number) => void;
   setAdversaryOc: (oc: number) => void;
-  setSlider: (key: keyof Sliders, value: number) => void;
+  setSlider: <K extends keyof Sliders>(key: K, value: Sliders[K]) => void;
   setModelServed: (served: boolean) => void;
   setServingTrigger: (trigger: ServingTrigger) => void;
   setScoringMode: (mode: ScoringMode) => void;
@@ -93,6 +94,7 @@ export const DEFAULT_SLIDERS: Sliders = {
   sl_bar: DEFAULT_SL_BAR,
   ai_propensity: DEFAULT_AI_PROPENSITY,
   build_pace: DEFAULT_BUILD_PACE,
+  ai_after_2030: DEFAULT_AI_AFTER_2030,
 };
 
 const EMPTY_MODEL: ThreatModel = { vectors: [], approaches: [], scenarios: [] };

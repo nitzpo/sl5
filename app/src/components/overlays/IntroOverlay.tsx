@@ -127,11 +127,11 @@ export function IntroOverlay({ onClose }: IntroOverlayProps) {
           <dt className="font-semibold">Click a block</dt>
           <dd className="text-ink-2">to fund it one step further; right-click steps it back, Shift-click opens its details.</dd>
           <dt className="font-semibold">Read the rail</dt>
-          <dd className="text-ink-2">for your security level, who still gets through, and the next defense to fund.</dd>
-          <dt className="font-semibold">The red line</dt>
-          <dd className="text-ink-2">is the easiest attack path still open. It narrows as your defenses cut it.</dd>
-          <dt className="font-semibold">Move the year</dt>
-          <dd className="text-ink-2">to watch AI lift attackers past defenses that held before.</dd>
+          <dd className="text-ink-2">for your security level, who still gets through, and what still gets through. The rest is under More.</dd>
+          <dt className="font-semibold">By stage</dt>
+          <dd className="text-ink-2">numbers the blocks on the easiest attack path still open: 1 get in, 2 reach the weights, 3 get out.</dd>
+          <dt className="font-semibold">Under the map</dt>
+          <dd className="text-ink-2">the Timeline shows your level over the years as AI lifts attackers; Parameters sets the world you plan for.</dd>
         </dl>
 
         <p className="mt-5 text-[12px] text-ink-2">

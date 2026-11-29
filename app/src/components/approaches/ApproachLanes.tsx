@@ -175,7 +175,7 @@ export function ApproachLanes() {
   const oc = useSimulationStore((s) => s.adversaryOc);
   const year = useSimulationStore((s) => s.year);
   const setFocus = useUiStore((s) => s.setFocusApproach);
-  const setTab = useUiStore((s) => s.setTab);
+  const showByStage = useUiStore((s) => s.setCatalogueView);
   const byId = new Map(blocks.map((b) => [b.id, b]));
   const gov = new Set(vectors.filter((v) => v.needs_government).map((v) => v.id));
   const lanes = [...score.approaches].sort((x, y) => Number(y.active) - Number(x.active) || y.p - x.p);
@@ -214,17 +214,17 @@ export function ApproachLanes() {
           role="button"
           tabIndex={0}
           className="block w-full cursor-pointer text-left hover:bg-tint/50"
-          title="Trace this approach's path in the catalogue"
-          aria-label={`${approachName(a.id, a.name)}: trace its path in the catalogue`}
+          title="Show this approach's path By stage, and in the rail"
+          aria-label={`${approachName(a.id, a.name)}: show its path By stage`}
           onClick={() => {
             setFocus(a.id);
-            setTab("catalogue");
+            showByStage("matrix");
           }}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
               setFocus(a.id);
-              setTab("catalogue");
+              showByStage("matrix");
             }
           }}
         >

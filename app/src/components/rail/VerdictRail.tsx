@@ -359,6 +359,8 @@ function GetsThrough({ score, adversaryOc }: { score: PostureScore; adversaryOc:
   const vectors = useSimulationStore((s) => s.threatModel.vectors);
   const scenarios = useSimulationStore((s) => s.threatModel.scenarios);
   const focus = useUiStore((s) => s.focusApproach);
+  const setFocus = useUiStore((s) => s.setFocusApproach);
+  const playing = useSimulationStore((s) => s.playbackActive);
   const view = useUiStore((s) => s.catalogueView);
   const tab = useUiStore((s) => s.tab);
   const setView = useUiStore((s) => s.setCatalogueView);
@@ -401,8 +403,20 @@ function GetsThrough({ score, adversaryOc }: { score: PostureScore; adversaryOc:
       }
     >
       <p className="text-[15px] leading-snug" data-testid="gets-through">
-        {focus === shown.id ? "From the story: " : ""}
-        {tierBand === "usually fails" ? (
+        {focus === shown.id && (
+          <span className="text-ink-2">
+            {playing ? "From the story: " : "Picked in Approaches "}
+            {!playing && (
+              <button type="button" className="underline decoration-rule-2 underline-offset-2 hover:decoration-ink" onClick={() => setFocus(null)}>
+                (clear)
+              </button>
+            )}
+            {!playing && ": "}
+          </span>
+        )}
+        {shown.adversary === "ai" ? (
+          <>Your own model, if misaligned: its easiest way out is {name}.</>
+        ) : tierBand === "usually fails" ? (
           <>
             OC{adversaryOc} usually fails. Its easiest way in would be {name}.
           </>

@@ -28,16 +28,16 @@ The tool is built around **two simultaneous races**:
 - **SL5 is extremely hard** — even every defense in the catalogue stops at SL4 in today's world; some still need research and take five years or more to land, and some attack steps have no top-tier defense yet, so it is out of reach today, as RAND says it currently is.
 - **OC4 → OC5 is a qualitative jump**, not just a bigger budget.
 - **Strong AI shifts the OC scale** — on code, credential and ML-stack attacks, an attacker with strong AI does what the next tier up does today.
-- **Insider threat is a distinct, hard-to-mitigate class** — including the lab's own model acting as an insider.
+- **Insider threat is a distinct, hard-to-mitigate class.** The lab's own model, if misaligned, is an insider too. It has its own rogue-AI meter, outside the security level, which counts human attackers only, as RAND's levels do.
 - **Time pressure is real** — long-lead blocks must be started years ahead.
 
 ### What's on screen (v2)
 
 - **The catalogue** is the main screen, in two views. The **stage matrix** lays the blocks out by attack stage (get in, reach the weights, get them out, detect and respond) and category; **clusters** groups them by category around the model weights. The easiest attack path is drawn through both, with break marks where a deployed block holds and badges on choke points. Click a block to advance it (not started → investing → implementing → deployed → mature), right-click to step it back, Shift-click for its detail drawer.
-- **The verdict rail** gives the security level as a level plus a progress bar toward the next, flagged *marginal* when it only just holds; a ladder of attacker tiers OC1–OC5 and the lab's own model, each in words (*usually fails*, *contested*, *usually succeeds*); what still gets through; the engine-ranked next defense to fund; programme completeness; the budget; and meters outside the SL. There are no percentages in the UI; the exact estimative word is on hover.
+- **The verdict rail** gives the security level as a level plus a progress bar toward the next, flagged *marginal* when it only just holds; a ladder of attacker tiers OC1–OC5, each in words (*usually fails*, *contested*, *usually succeeds*); a note while the model is served on a public API (SL5 then needs research on serving at public scale); what still gets through; the engine-ranked next defense to fund; programme completeness; the budget; and meters outside the SL, led by the **rogue-AI meter**: the lab's own model, if it is misaligned, and overall this year. Controls that also counter rogue AI say so in their label and drawer. There are no percentages in the UI; the exact estimative word is on hover.
 - **Approaches** shows one lane per broad way in (remote intrusion, insider, physical, supply chain, the served model, the lab's own model) along the attacker's easiest path, with your defenses at each stage. **Race** sets long-lead defenses against the moment AI lifts the attacker to the next tier, and plots your SL over the years beside the five scripted stories.
 - **Scoring mode**: the rail's *Scored by* switch (also at the top of Parameters) chooses how the headline level is scored, by attack-path analysis (the default) or by v1's control coverage, and the rail always notes what the other method gives.
-- **Parameters** holds the advanced settings: the scoring mode, how strict "stops" is (strict, standard, lenient), the adversary, model serving, AI propensity, and the world sliders.
+- **Parameters** holds the advanced settings: the scoring mode, how strict "stops" is (strict, standard, lenient), the adversary, model serving, how likely your model is misaligned, and the world sliders.
 - **Scenarios** plays one-minute stories (Proactive Program, which ends 2030 most of the way to SL4; Crash Program, the everything-from-2024 plan that gets close to SL5 but not there; Reactive CISO; Budget-Constrained; Do Nothing; or your own posture run forward in time) with captions in the rail, and saves and reloads postures you name. **Share** copies a link to your posture.
 
 ### The introduction
@@ -79,7 +79,8 @@ each scored as a capability-gated breach probability and shown as a percentage.
   old coverage score is kept as *programme completeness*.
 - **Results are in words**, not percentages, and the level comes with progress toward the next.
 - **The catalogue went from 47 to 59 blocks** (eighteen new defenses; overlapping ones merged);
-  six are flagged as needing research, and the lab's own model is scored as an insider.
+  six are flagged as needing research, and the lab's own model is scored on a rogue-AI meter
+  beside the security level.
 - **A new interface**: the Swiss-style catalogue with its stage matrix and clusters views, the
   verdict rail, Approaches and Race views, the parameters drawer, and a 14-slide intro
   written for defenders.
@@ -109,7 +110,8 @@ every formula, constant and the calibration table, is in
   placeholders** ("nothing stops this stage" at a minimal lab, including getting a
   weight-scale volume out through the serving API).
 - **Approaches** (`approaches.json`) group the vectors into broad ways in — remote,
-  insider, physical, supply chain, the served model, and the lab's own model. An
+  insider, physical, supply chain, the served model, and the lab's own model (scored on
+  the rogue-AI meter, not in the campaign). An
   **attack path** takes one vector per stage, and the engine finds the attacker's
   easiest path in each approach. A **campaign** succeeds if any approach works: every
   attacker tries every approach, most likely first.
@@ -132,25 +134,23 @@ every formula, constant and the calibration table, is in
   (eleven, flagged `defender_ai`) win back half of the attacker's AI uplift on the
   vectors they counter, and half of AI's erosion of detection. It never exceeds the
   uplift it offsets, so a later year is never safer than an earlier one.
-- **Detection and a floor.** Security operations and deception give a chance that a
-  failed attempt is caught and the campaign stopped (about half when mature, eroded by
-  AI). And no campaign reaches zero: a residual floor of 3% of what the same attacker
-  gets against an undefended lab applies once per campaign.
+- **Detection.** Security operations and deception give a chance that a failed attempt
+  is caught and the campaign stopped (about half when mature, eroded by AI).
 - **The security level is threat-relative.** RAND's SL-n is the level meant to stop an
   OC-n actor, so **tier n holds** when fewer than τ of OC-n's campaigns succeed (τ = 0.20
   by default; strict 0.10 and lenient 0.33 in Parameters), and the **SL** is the
-  highest n with every tier up to n held. SL5 also requires holding the lab's own model
-  as an insider, scored on this year's AI-capability band and multiplied by the chance
-  it tries at all (`ai_propensity`). The SL comes with a **progress** bar toward the next
+  highest n with every tier up to n held. The tiers are RAND's human attackers and only
+  them: RAND 2024 defines its levels against human operations (research/v2/decisions.md
+  D32). The SL comes with a **progress** bar toward the next
   level (how far that tier has come from certain success to the bar, on a log scale), a
   *marginal* flag, what limits it, and a word per tier — *usually fails*, *contested*,
   *usually succeeds* — rather than a percentage.
 - **SL5 is out of reach today, even with the whole catalogue.** Every defense, mature,
   reaches SL4 in today's world and SL5 only in the most favourable one (full government,
-  vendor and organisational cooperation, the model not served). Four attack steps still
-  have no top-tier defense: bridging the air gap, breaking into hardware after an armed
-  break-in, taking the model out through the API, and the lab's own model manipulating
-  its operators or using covert channels. Six controls are flagged **research
+  vendor and organisational cooperation, the model not served). Two attack steps still
+  have no top-tier defense: breaking into hardware after an armed break-in, and taking
+  the model out through the API. While the model is served publicly the rail says so:
+  SL5 then needs research on serving at public scale. Six controls are flagged **research
   required** (chip-level tamper protection, execution integrity verification, a verified
   access-control stack, decorrelated multi-model review, AI-control protocols,
   training-data screening): without them SL5 is at best at the edge, in the most
@@ -162,7 +162,12 @@ every formula, constant and the calibration table, is in
   (research/v2/decisions.md D28).
 - **Things no lab can do alone** — military takeover, access the organisation itself
   approves — are still scored, flagged, and relieved only by government cooperation.
-- **Outside the SL**: API distillation copies capability rather than weights, so it is a
+- **Outside the SL**: the **rogue-AI meter** scores the lab's own model getting its
+  weights out or running its own jobs on lab compute, at this year's AI-capability band.
+  If the model is misaligned it tries, so the main readout assumes that; the setting
+  *How likely is your model misaligned?* (`ai_propensity`, default 0.5) weighs it into an
+  "overall this year" line. Its manipulation of operators and covert channels have no
+  top-tier counter. API distillation copies capability rather than weights, so it is a
   separate *capability leakage* meter (per campaign, and cumulative since 2026); sabotage
   by the lab's own model is a separate *integrity* meter.
 - **Scenarios** (`scenarios.json`) are the former attack chains — *The Quiet Tap*, *The
@@ -190,8 +195,8 @@ ASL-3, Google DeepMind's framework, IFP and the SL5 Task Force; see
 With the model served: a ~$1.9B reactive programme ends at about SL3 by 2030; a ~$4B
 programme that starts in 2024, research controls included, reaches SL4 in mid-2028 and
 holds it, close to SL5, to 2035. The constants that are ours rather than RAND's — the own-model
-scores, the structural placeholders, the AI shifts, defender AI, design-tier erosion,
-detection and the floor — are listed as
+scores, the structural placeholders, the AI shifts, defender AI, design-tier erosion and
+detection — are listed as
 [authored assumptions](research/scoring-model.md#authored-assumptions). The
 reviewed calibration probe is reproduced by the engine as a test fixture, and the places
 where the engine departs from it are documented. JSON schemas live in

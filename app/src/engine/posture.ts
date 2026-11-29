@@ -19,7 +19,6 @@ import {
   aiCapabilityFor,
   buildCounterIndex,
   detectionQ,
-  engineConstants,
   evaluateApproach,
   evaluateTier,
   vectorEvaluator,
@@ -46,8 +45,9 @@ import {
  * The one pipeline every derived number goes through.
  *
  *   budget → prerequisites → (catalogue in force) → vector model at every tier
- *          → campaign per tier → threat-relative SL, approaches, AI insider,
- *            meters, per-block relevance, programme completeness
+ *          → campaign per tier → threat-relative SL, approaches, the rogue-AI
+ *            meter and the other meters, per-block relevance, programme
+ *            completeness
  *
  * Before this existed the Score card, the timeline and the Policy view each
  * re-assembled the engine calls themselves and disagreed about the same
@@ -81,16 +81,12 @@ export interface PostureInput {
 
 export interface TierResult {
   tier: number;
-  /** Campaign success for OC-tier this year (after detection and the floor). */
+  /** Campaign success for OC-tier this year (after detection). */
   p: number;
   band: BandWord;
   detail: Icd203Word;
   held: boolean;
   easiestApproach: string | null;
-  /** The residual floor that applied (state-independent). */
-  floor: number;
-  /** The same attacker against an undefended lab, same year. */
-  undefended: number;
 }
 
 export interface PathCounter {
@@ -121,7 +117,8 @@ export interface ApproachResult {
   active: boolean;
   /** OC for human approaches; the AC band for the lab's own model. */
   tier: number;
-  /** For the AI insider this includes `ai_propensity`. */
+  /** For the lab's own model: if it is misaligned (it tries), as on the
+   * rogue-AI meter. */
   p: number;
   path: ApproachPathStep[];
   needsGovernment: boolean;
@@ -170,19 +167,27 @@ export interface PostureScore {
   /** OC1..OC5, index 0 = OC1. */
   tiers: TierResult[];
   sl: SlResult;
-  /** Headline approaches: human ones at the adversary OC, the AI insider at
-   * this year's AC band. */
+  /** Headline approaches: human ones at the adversary OC, the lab's own model
+   * (the rogue-AI meter's approach) at this year's AC band. */
   approaches: ApproachResult[];
-  aiInsider: {
+  /**
+   * The rogue-AI meter: the lab's own model, misaligned, getting its weights
+   * out or running its own jobs on lab compute (the `ai_insider` approach,
+   * V-SELF-*), at this year's AC band. Outside the SL, which measures human
+   * attackers only (D32).
+   */
+  rogueAi: {
     acBand: number;
-    /** propensity × path success, floored. */
+    /** If the model is misaligned: it tries, and this is its easiest path's
+     * success. The meter's main readout. */
     p: number;
-    pathP: number;
-    propensity: number;
-    held: boolean;
     band: BandWord;
     detail: Icd203Word;
-    floor: number;
+    /** `sliders.ai_propensity`, read as: how likely the model is misaligned. */
+    misalignment: number;
+    /** Overall this year: misalignment × p. The secondary readout. */
+    overall: number;
+    overallDetail: Icd203Word;
     path: ApproachPathStep[];
   };
   /** API distillation (V-ML-5): capability copied, not weights. Outside SL. */
@@ -197,7 +202,8 @@ export interface PostureScore {
     cumulative: number;
     path: ApproachPathStep[];
   };
-  /** Sabotage by the lab's own model (V-SELF-5). Outside SL. */
+  /** Sabotage by the lab's own model (V-SELF-5), overall this year:
+   * misalignment × its success if it tries. Outside SL. */
   integrity: { acBand: number; p: number; band: BandWord; detail: Icd203Word; path: ApproachPathStep[] };
   detection: { q: number };
   /** Campaign success against the adversary OC: tiers[adversaryOc − 1].p. */
@@ -323,7 +329,7 @@ export function scorePosture(input: PostureInput): PostureScore {
   const opts: ModelOptions = overrides ? { ...input.options, overrides } : (input.options ?? {});
   const sliders = input.sliders;
   const bar = sliders.sl_bar ?? DEFAULT_SL_BAR;
-  const propensity = sliders.ai_propensity ?? DEFAULT_AI_PROPENSITY;
+  const misalignment = sliders.ai_propensity ?? DEFAULT_AI_PROPENSITY;
   const served = input.modelServedExternally;
   const aiCap = aiCapabilityFor(input.year, sliders, opts);
   const adversaryOc = Math.min(5, Math.max(1, Math.round(input.adversaryOc)));
@@ -341,10 +347,9 @@ export function scorePosture(input: PostureInput): PostureScore {
   // The vector model.
   const counters: CounterIndex = buildCounterIndex(catalogue, effectiveStates, input.year, sliders, opts);
   const ctx: EvalContext = { model, vectorsById, counters, aiCap, sliders, opts };
-  const undefendedCtx: EvalContext = { ...ctx, counters: new Map() };
   const q = detectionQ(catalogue, effectiveStates, input.year, sliders, aiCap, opts);
 
-  const tierEvals: TierEval[] = [1, 2, 3, 4, 5].map((n) => evaluateTier(ctx, undefendedCtx, n, served, q));
+  const tierEvals: TierEval[] = [1, 2, 3, 4, 5].map((n) => evaluateTier(ctx, n, served, q));
   const tiers: TierResult[] = tierEvals.map((t) => {
     const easiest = t.approaches
       .filter((a) => a.active)
@@ -356,23 +361,21 @@ export function scorePosture(input: PostureInput): PostureScore {
       detail: icd203Word(t.p),
       held: t.p < bar,
       easiestApproach: easiest?.approachId ?? null,
-      floor: t.floor,
-      undefended: t.undefended,
     };
   });
 
-  // The lab's own model, at this year's AC band.
+  // The SL: human attackers only.
+  const level = securityLevel({ tierP: tiers.map((t) => t.p), bar });
+
+  // The lab's own model, at this year's AC band: the rogue-AI meter. If it is
+  // misaligned it tries (as a human attacker is scored "if they try");
+  // misalignment, the uncertain input, enters only the overall readout.
   const ac = acBand(aiCap);
   const evalAi = vectorEvaluator(ctx, ac);
-  const evalAiU = vectorEvaluator(undefendedCtx, ac);
   const aiApproach = model.approaches.find((a) => a.adversary === "ai" && a.headline);
   const aiEval = aiApproach ? evaluateApproach(aiApproach, evalAi, vectorsById) : { p: 0, path: [] };
-  const aiUndefended = aiApproach ? evaluateApproach(aiApproach, evalAiU, vectorsById).p : 0;
-  const aiFloor =
-    opts.residualFloor === false ? 0 : engineConstants(opts).residualFloorShare * propensity * aiUndefended;
-  const aiP = Math.max(propensity * aiEval.p, aiFloor);
-
-  const level = securityLevel({ tierP: tiers.map((t) => t.p), aiInsiderP: aiP, bar });
+  const aiP = aiEval.p;
+  const aiOverall = misalignment * aiP;
 
   // Approaches at the adversary tier.
   const evalAt = vectorEvaluator(ctx, adversaryOc);
@@ -397,7 +400,7 @@ export function scorePosture(input: PostureInput): PostureScore {
       adversary: "ai",
       active: true,
       tier: ac,
-      p: propensity * aiEval.p,
+      p: aiP,
       path: aiPath,
       needsGovernment: needsGov(aiEval.path),
     });
@@ -414,7 +417,7 @@ export function scorePosture(input: PostureInput): PostureScore {
     : 0;
   const intApproach = model.approaches.find((a) => a.meter === "integrity");
   const intEval = intApproach ? evaluateApproach(intApproach, evalAi, vectorsById) : { p: 0, path: [] };
-  const intP = propensity * intEval.p;
+  const intP = misalignment * intEval.p;
 
   // Scenarios (stories): each told as one specific path.
   const scenarios: Record<string, number> = {};
@@ -422,8 +425,8 @@ export function scorePosture(input: PostureInput): PostureScore {
     const approach = model.approaches.find((a) => a.id === s.approach);
     const isAi = approach?.adversary === "ai";
     const live = !s.requires_external_serving || served;
-    const p = live ? scenarioSuccess(s, isAi ? evalAi : evalAt) : 0;
-    scenarios[s.id] = isAi ? propensity * p : p;
+    // The own model's scenarios, like its meter, are told as if it is misaligned.
+    scenarios[s.id] = live ? scenarioSuccess(s, isAi ? evalAi : evalAt) : 0;
   }
 
   // Which approaches and vectors each block touches, at the current posture.
@@ -471,20 +474,16 @@ export function scorePosture(input: PostureInput): PostureScore {
   // limitedBy: the tier that blocks the next level and its easiest path there.
   let limitedBy: SlResult["limitedBy"] = null;
   if (level.blocking) {
-    if (level.blocking.aiInsider) {
-      limitedBy = { tier: 5, approach: aiApproach?.id ?? null, path: aiPath };
-    } else {
-      const t = tierEvals[level.blocking.tier - 1];
-      const top = t.approaches.filter((a) => a.active).reduce<(typeof t.approaches)[number] | null>(
-        (m, a) => (!m || a.p > m.p ? a : m),
-        null
-      );
-      limitedBy = {
-        tier: level.blocking.tier,
-        approach: top?.approachId ?? null,
-        path: top ? describePath(top.path, vectorEvaluator(ctx, level.blocking.tier)) : [],
-      };
-    }
+    const t = tierEvals[level.blocking.tier - 1];
+    const top = t.approaches.filter((a) => a.active).reduce<(typeof t.approaches)[number] | null>(
+      (m, a) => (!m || a.p > m.p ? a : m),
+      null
+    );
+    limitedBy = {
+      tier: level.blocking.tier,
+      approach: top?.approachId ?? null,
+      path: top ? describePath(top.path, vectorEvaluator(ctx, level.blocking.tier)) : [],
+    };
   }
 
   const campaign = tiers[adversaryOc - 1].p;
@@ -495,15 +494,14 @@ export function scorePosture(input: PostureInput): PostureScore {
     tiers,
     sl: { ...level, bar, limitedBy },
     approaches,
-    aiInsider: {
+    rogueAi: {
       acBand: ac,
       p: aiP,
-      pathP: aiEval.p,
-      propensity,
-      held: aiP < bar,
       band: bandWord(aiP, bar),
       detail: icd203Word(aiP),
-      floor: aiFloor,
+      misalignment,
+      overall: aiOverall,
+      overallDetail: icd203Word(aiOverall),
       path: aiPath,
     },
     capabilityLeakage: {

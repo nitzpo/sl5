@@ -11,11 +11,13 @@ import {
   bandTitle,
   completenessWord,
   leadTime,
+  misalignmentWord,
   money,
   moneyRange,
   presetFor,
   slTitle,
 } from "../../model/words";
+import { ownModelVectorIds, rogueAiRole } from "../../model/rogue-ai";
 import {
   SCORING_MODES,
   SCORING_MODE_WORDS,
@@ -94,7 +96,7 @@ function OtherMethod({ mode, score, coverage }: { mode: ScoringMode; score: Post
   const coverageHigher = coverage.level > score.sl.level;
   const lim = score.sl.limitedBy;
   const open = lim?.approach
-    ? `${lim.approach === "ai_insider" ? "your own model" : `OC${lim.tier}`} still gets ${lim.approach === "ai_insider" ? "out" : "in"} through ${approachName(lim.approach).toLowerCase()}`
+    ? `OC${lim.tier} still gets in through ${approachName(lim.approach).toLowerCase()}`
     : "an approach is still open";
   const why =
     coverage.level === score.sl.level
@@ -148,7 +150,7 @@ function SlBlock({ score, adversaryOc, coverage }: { score: PostureScore; advers
               <span className="text-[12px] text-ink-2">toward SL{sl.level + 1}</span>
             </div>
           ) : (
-            <div className="mt-1 text-[12px] text-ink-2">every tier and the own model held</div>
+            <div className="mt-1 text-[12px] text-ink-2">every tier held</div>
           )}
           {sl.marginal && (
             <span
@@ -162,6 +164,27 @@ function SlBlock({ score, adversaryOc, coverage }: { score: PostureScore; advers
       </div>
       <OtherMethod mode="paths" score={score} coverage={coverage} />
     </div>
+  );
+}
+
+/**
+ * A public API and SL5: no cap rule, the outcome is still scored (D32, rows
+ * 18 and 57), but the rail says what SL5 would take. The byte cap that makes
+ * the hardened serving interface secure is also what stops it serving many
+ * users, so SL5 with a public API waits on research; taking the top model off
+ * the API skips it.
+ */
+function ServedNote({ score }: { score: PostureScore }) {
+  if (!score.approaches.some((a) => a.id === "served" && a.active)) return null;
+  return (
+    <p
+      className="-mt-1 border-l-2 border-ink pl-2 text-[12px] leading-snug text-ink-2"
+      data-testid="served-note"
+      title="The hardened serving interface stays secure by capping how much each answer can carry, and that cap also stops it serving the public at scale. Doing both needs a control that makes up for it, which is still a research problem. Keeping the top model off the public API avoids the question."
+    >
+      <b className="text-ink">Served on a public API:</b> SL5 here needs research on serving at public scale (see
+      Parameters).
+    </p>
   );
 }
 
@@ -295,27 +318,6 @@ function TierLadder({ score, adversaryOc }: { score: PostureScore; adversaryOc: 
             </li>
           );
         })}
-        <li className="mt-1 border-t border-rule pt-1">
-          <div
-            className="flex h-[25px] items-center gap-2"
-            title={
-              bandTitle(score.aiInsider.band, score.aiInsider.detail, "Your own model, at this year's AI capability, getting its weights out") +
-              ". SL5 also needs this held."
-            }
-          >
-            <span className="min-w-0 flex-1 truncate text-[13px]">
-              <b>Own model</b> <span className="text-ink-2">(AI insider)</span>
-            </span>
-            <BandCells band={score.aiInsider.band} size={12} />
-            <span
-              className={`w-[118px] text-right text-[13px] font-bold ${
-                score.aiInsider.band === "usually succeeds" ? "text-signal-ink" : "text-ink"
-              }`}
-            >
-              {score.aiInsider.band}
-            </span>
-          </div>
-        </li>
       </ol>
     </Section>
   );
@@ -330,12 +332,10 @@ function GetsThrough({ score }: { score: PostureScore }) {
   if (!lim) {
     return (
       <Section title="What still gets through">
-        <p className="text-[14px]">Nothing at this bar: every tier and the lab's own model are held.</p>
+        <p className="text-[14px]">Nothing at this bar: every tier is held.</p>
       </Section>
     );
   }
-  const isAi = lim.approach === "ai_insider";
-  const who = isAi ? "Your own model" : `OC${lim.tier}`;
   const story = scenarios.find((s) => s.approach === lim.approach);
   const vById = new Map(vectors.map((v) => [v.id, v]));
   return (
@@ -354,7 +354,7 @@ function GetsThrough({ score }: { score: PostureScore }) {
       }
     >
       <p className="text-[16px] leading-snug font-medium">
-        {who} {isAi ? "gets out" : "gets in"} through{" "}
+        OC{lim.tier} gets in through{" "}
         <b className="text-signal-ink">{approachName(lim.approach)}</b>.
       </p>
       <ol className="mt-1.5 flex flex-col gap-0.5">
@@ -505,6 +505,64 @@ function CompletenessAndBudget({ score, showCompleteness }: { score: PostureScor
   );
 }
 
+/**
+ * The rogue-AI meter: the lab's own model, misaligned, getting its weights out
+ * or running its own jobs on lab compute. Outside the SL, which counts human
+ * attackers only. Its main readout assumes the model is misaligned (it then
+ * tries); the second line weighs that by how likely it is to be misaligned,
+ * the setting in Parameters.
+ */
+function RogueAiMeter({ score }: { score: PostureScore }) {
+  const rogue = score.rogueAi;
+  const catalogue = useSimulationStore((s) => s.blocks);
+  const approaches = useSimulationStore((s) => s.threatModel.approaches);
+  const highlightIds = useUiStore((s) => s.highlightIds);
+  const setHighlight = useUiStore((s) => s.setHighlight);
+  const setTab = useUiStore((s) => s.setTab);
+  const own = ownModelVectorIds(approaches);
+  const ids = catalogue.filter((b) => rogueAiRole(b, own)).map((b) => b.id);
+  const on = ids.length > 0 && ids.every((id) => highlightIds.includes(id));
+  return (
+    <div className="border-b border-rule pb-2" data-testid="rogue-ai-meter">
+      <div
+        className="flex h-[25px] items-center gap-2"
+        title={
+          bandTitle(rogue.band, rogue.detail, "If your own model is misaligned, it tries to get its weights out or run its own jobs on your compute") +
+          ". Outside the SL, which counts human attackers only."
+        }
+      >
+        <span className="min-w-0 flex-1 truncate text-[13px]">
+          <b>Rogue AI</b> <span className="text-ink-2">if misaligned</span>
+        </span>
+        <BandCells band={rogue.band} size={12} />
+        <span className={`w-[118px] text-right text-[13px] font-bold ${rogue.band === "usually succeeds" ? "text-signal-ink" : "text-ink"}`}>
+          {rogue.band}
+        </span>
+      </div>
+      <div className="flex items-baseline justify-between gap-2 text-[12px] leading-snug text-ink-2">
+        <span
+          title={`How likely your model is misaligned (a setting in Parameters): ${misalignmentWord(rogue.misalignment).toLowerCase()}. Weighed by that, this year's chance it gets out or runs its own jobs: ${rogue.overallDetail}.`}
+          data-testid="rogue-ai-overall"
+        >
+          Overall this year: <b className="text-ink">{rogue.overallDetail}</b>
+        </span>
+        <button
+          type="button"
+          aria-pressed={on}
+          title="Mark the controls that also counter your own model, in the catalogue"
+          className="shrink-0 underline decoration-rule-2 underline-offset-2 hover:decoration-ink"
+          onClick={() => {
+            setTab("catalogue");
+            setHighlight(on ? [] : ids);
+          }}
+        >
+          {on ? "unmark controls" : "mark its controls"}
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function Meters({ score }: { score: PostureScore }) {
   const leak = score.capabilityLeakage;
   const rows: { label: string; note: string; band: PostureScore["integrity"]["band"] | null; title: string }[] = [
@@ -521,18 +579,13 @@ function Meters({ score }: { score: PostureScore }) {
       label: "Integrity",
       note: "sabotage",
       band: score.integrity.band,
-      title: bandTitle(score.integrity.band, score.integrity.detail, "Sabotage by your own model"),
-    },
-    {
-      label: "AI insider",
-      note: "own model gets out",
-      band: score.aiInsider.band,
-      title: bandTitle(score.aiInsider.band, score.aiInsider.detail, "Your own model getting its weights out"),
+      title: bandTitle(score.integrity.band, score.integrity.detail, "Sabotage by your own model, overall this year"),
     },
   ];
   return (
     <Section title="Outside the SL">
-      <ul className="grid grid-cols-3 gap-3">
+      <RogueAiMeter score={score} />
+      <ul className="mt-2 grid grid-cols-2 gap-3">
         {rows.map((r) => (
           <li key={r.label} className="min-w-0" title={r.title}>
             <div className="truncate text-[13px] font-bold">{r.label}</div>
@@ -569,6 +622,7 @@ export function VerdictRail() {
       ) : (
         <>
           <SlBlock score={score} adversaryOc={adversaryOc} coverage={coverage} />
+          <ServedNote score={score} />
           <TierLadder score={score} adversaryOc={adversaryOc} />
           <GetsThrough score={score} />
         </>

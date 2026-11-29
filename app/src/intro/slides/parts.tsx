@@ -322,7 +322,7 @@ export interface LadderRow {
   muted?: boolean;
 }
 
-/** OC1..OC5 (and optionally the own model) with a band word each. */
+/** OC1..OC5 with a band word each. */
 export function TierLadder({ rows, label }: { rows: LadderRow[]; label: string }) {
   return (
     <table className="w-full border-collapse text-left" aria-label={label}>

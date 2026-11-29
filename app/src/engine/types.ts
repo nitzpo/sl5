@@ -222,8 +222,8 @@ export interface Approach {
   id: string;
   name: string;
   adversary: "human" | "ai";
-  /** In the campaign (human) or the AI-insider check (ai). Non-headline
-   * approaches are meters. */
+  /** In the campaign (human) or on the rogue-AI meter (ai, the lab's own
+   * model). Non-headline approaches are the other meters. */
   headline: boolean;
   requires_external_serving?: boolean;
   meter?: "capability_leakage" | "integrity";
@@ -358,7 +358,10 @@ export interface Sliders {
    * τ of its campaigns succeed. Presets: strict 0.10, standard 0.20 (default),
    * lenient 0.33 — see `SL_BAR_PRESETS`. */
   sl_bar: number;
-  /** The chance a misaligned model tries at all (0–1, default 0.5). Multiplies
-   * the AI-insider approach and the integrity meter. */
+  /** How likely the lab's own model is misaligned (0–1, default 0.5). A
+   * misaligned model is assumed to try, so this enters only the rogue-AI
+   * meter's "overall this year" readout and the integrity meter, never the
+   * SL. (Until Nov 2026 it was "the chance a misaligned model tries at all";
+   * the key is kept so saved postures and share links still load.) */
   ai_propensity: number;
 }

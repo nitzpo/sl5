@@ -5,7 +5,7 @@ import { useSimulationStore } from "../../store/simulation";
 import { useBudgetStatus } from "../../store/derived";
 import { useUiStore } from "../../store/ui";
 import { OC_LONG } from "../../model/names";
-import { BAR_PRESET_WORDS, money, presetFor, propensityWord, sliderWord, type BarPreset } from "../../model/words";
+import { BAR_PRESET_WORDS, misalignmentWord, money, presetFor, sliderWord, type BarPreset } from "../../model/words";
 import { SCORING_MODES, SCORING_MODE_WORDS, type ScoringMode } from "../../model/scoring-mode";
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
@@ -236,12 +236,12 @@ export function ParametersDrawer() {
             offText="Not served"
           />
           <Range
-            label="AI propensity"
-            hint="How likely a misaligned model is to try to get out at all."
+            label="How likely is your model misaligned?"
+            hint="A misaligned model is assumed to try to get out. This sets the rogue-AI meter's “overall this year”; it never changes the SL, which counts human attackers only."
             value={sliders.ai_propensity}
-            low="Never tries"
-            high="Always tries"
-            word={propensityWord(sliders.ai_propensity)}
+            low="Not at all"
+            high="Certainly"
+            word={misalignmentWord(sliders.ai_propensity)}
             onChange={set("ai_propensity")}
           />
         </Group>

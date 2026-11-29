@@ -26,7 +26,6 @@ import type { EngineOverrides } from "./overrides";
  *   approach p   = the attacker's easiest path within the approach
  *   campaign p   = at least one headline approach works, tried most-likely first,
  *                  with a chance q that a failed attempt is caught and stops it
- *   final        = max(campaign, residual floor)          — floor once per campaign
  *
  * A counter's erosion is read relative to the tier the control was built for
  * (`DESIGN_TIER_RELIEF`), and AI-augmented defenses win back part of the
@@ -60,10 +59,6 @@ export const LADDER: readonly number[] = [0.8, 0.9, 0.95];
 export const DETECTION_BLOCKS: Readonly<Record<string, number>> = { "DET-01": 0.4, "DEC-01": 0.1 };
 /** q falls by this share at full AI capability (AI-assisted evasion). */
 export const DETECTION_AI_EROSION = 0.4;
-
-/** The residual floor is this share of what the same attacker achieves against
- * an undefended lab in the same year. Applied once per campaign. */
-export const RESIDUAL_FLOOR_SHARE = 0.03;
 
 /** At full government cooperation, a `needs_government` vector is halved.
  * Small, but not inert: V-HUM-5 (access the organisation itself approves) is
@@ -107,8 +102,6 @@ export interface ModelOptions {
   aiCapability?: number;
   /** Campaign-level detection q (default true). */
   detection?: boolean;
-  /** Residual floor (default true). */
-  residualFloor?: boolean;
   /** Read erosion relative to each control's design tier (default true). */
   designTierRelief?: boolean;
   /** Defender AI on `defender_ai` blocks (default true). */
@@ -130,7 +123,6 @@ export interface EngineConstants {
   ladder: readonly number[];
   detectionBlocks: Readonly<Record<string, number>>;
   detectionAiErosion: number;
-  residualFloorShare: number;
   governmentRelief: number;
   designTierRelief: number;
   defenderAiShare: number;
@@ -142,7 +134,6 @@ const DEFAULT_CONSTANTS: EngineConstants = {
   ladder: LADDER,
   detectionBlocks: DETECTION_BLOCKS,
   detectionAiErosion: DETECTION_AI_EROSION,
-  residualFloorShare: RESIDUAL_FLOOR_SHARE,
   governmentRelief: GOVERNMENT_RELIEF,
   designTierRelief: DESIGN_TIER_RELIEF,
   defenderAiShare: DEFENDER_AI_SHARE,
@@ -180,7 +171,6 @@ function resolveConstants(o: EngineOverrides, baseP: Readonly<Record<number, num
     ladder: o.ladder ?? LADDER,
     detectionBlocks: o.detectionBlocks ? { ...DETECTION_BLOCKS, ...setEntries(o.detectionBlocks) } : DETECTION_BLOCKS,
     detectionAiErosion: o.detectionAiErosion ?? DETECTION_AI_EROSION,
-    residualFloorShare: o.residualFloorShare ?? RESIDUAL_FLOOR_SHARE,
     governmentRelief: o.governmentRelief ?? GOVERNMENT_RELIEF,
     designTierRelief: o.designTierRelief ?? DESIGN_TIER_RELIEF,
     defenderAiShare: o.defenderAiShare ?? DEFENDER_AI_SHARE,
@@ -637,12 +627,7 @@ export function detectionQ(
 export interface TierEval {
   tier: number;
   approaches: Array<ApproachEval & { active: boolean }>;
-  /** Campaign before the residual floor. */
-  campaignRaw: number;
-  /** What the same attacker gets against an undefended lab this year. */
-  undefended: number;
-  floor: number;
-  /** max(campaignRaw, floor). */
+  /** Campaign success: at least one active approach works. */
   p: number;
   q: number;
 }
@@ -670,30 +655,18 @@ export function humanCampaignApproaches(model: ThreatModel): Approach[] {
   return model.approaches.filter((a) => a.adversary === "human" && a.headline);
 }
 
-export function evaluateTier(
-  ctx: EvalContext,
-  undefendedCtx: EvalContext,
-  tier: number,
-  served: boolean,
-  q: number
-): TierEval {
+export function evaluateTier(ctx: EvalContext, tier: number, served: boolean, q: number): TierEval {
   const evalV = vectorEvaluator(ctx, tier);
-  const evalU = vectorEvaluator(undefendedCtx, tier);
   const approaches = humanCampaignApproaches(ctx.model).map((a) => {
     const active = !a.requires_external_serving || served;
     const r = evaluateApproach(a, evalV, ctx.vectorsById);
     return { ...r, p: active ? r.p : 0, active };
   });
-  const undefendedPs = humanCampaignApproaches(ctx.model)
-    .filter((a) => !a.requires_external_serving || served)
-    .map((a) => evaluateApproach(a, evalU, ctx.vectorsById).p);
-  const campaignRaw = campaignSuccess(
+  const p = campaignSuccess(
     approaches.filter((a) => a.active).map((a) => a.p),
     q
   );
-  const undefended = campaignSuccess(undefendedPs, 0);
-  const floor = ctx.opts.residualFloor === false ? 0 : engineConstants(ctx.opts).residualFloorShare * undefended;
-  return { tier, approaches, campaignRaw, undefended, floor, p: Math.max(campaignRaw, floor), q };
+  return { tier, approaches, p, q };
 }
 
 /** The lab's own model's AI-capability band this year: AC = 1 + 4·aiCap. */

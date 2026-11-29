@@ -165,14 +165,14 @@ describe("campaign", () => {
     expect(q({ "DET-01": "mature", "DEC-01": "mature" }, 2030)).toBeLessThan(0.5);
   });
 
-  it("the residual floor applies once per campaign, scales with the undefended attacker, and does not depend on blocks", () => {
+  it("has no residual floor (deleted, D32): a tier's success is its campaign, and goes below 3% of the undefended lab", () => {
+    // The floor was 3% of the same attacker against an undefended lab. It never
+    // changed a level or a band, and is gone; a mature catalogue now drives the
+    // low tiers below it.
     const bare = score();
     const full = score({ blockStates: allAt(blocks, "mature") });
-    for (let n = 0; n < 5; n++) {
-      expect(full.tiers[n].floor).toBeCloseTo(bare.tiers[n].floor, 12);
-      expect(full.tiers[n].floor).toBeCloseTo(0.03 * bare.tiers[n].undefended, 12);
-      expect(full.tiers[n].p).toBeGreaterThanOrEqual(full.tiers[n].floor);
-    }
+    expect(full.tiers[0].p).toBeLessThan(0.03 * bare.tiers[0].p);
+    for (const t of full.tiers) expect(Object.keys(t)).not.toContain("floor");
   });
 });
 
@@ -264,15 +264,27 @@ describe("world toggles", () => {
   });
 });
 
-describe("the lab's own model", () => {
-  it("is scored on the AC band 1 + 4·aiCapability, times the propensity to try", () => {
+describe("the lab's own model (the rogue-AI meter)", () => {
+  it("is scored on the AC band 1 + 4·aiCapability, as if misaligned; misalignment weighs only the overall readout", () => {
     const r = score({ year: 2026 });
-    expect(r.aiInsider.acBand).toBeCloseTo(1 + 4 * 0.35, 9);
+    expect(r.rogueAi.acBand).toBeCloseTo(1 + 4 * 0.35, 9);
     const half = score({ sliders: { ...NEUTRAL_SLIDERS, ai_propensity: 0.5 } });
     const full = score({ sliders: { ...NEUTRAL_SLIDERS, ai_propensity: 1 } });
-    expect(half.aiInsider.pathP).toBeCloseTo(full.aiInsider.pathP, 12);
-    expect(half.aiInsider.p).toBeCloseTo(Math.max(0.5 * half.aiInsider.pathP, half.aiInsider.floor), 12);
-    expect(full.aiInsider.p).toBeGreaterThan(half.aiInsider.p);
+    // If misaligned, it tries: the main readout does not move with the setting.
+    expect(half.rogueAi.p).toBeCloseTo(full.rogueAi.p, 12);
+    expect(half.rogueAi.p).toBeGreaterThan(0);
+    expect(half.rogueAi.misalignment).toBe(0.5);
+    expect(half.rogueAi.overall).toBeCloseTo(0.5 * half.rogueAi.p, 12);
+    expect(full.rogueAi.overall).toBeCloseTo(full.rogueAi.p, 12);
+    // ...and neither does anything human: the SL and every tier.
+    expect(half.sl).toEqual(full.sl);
+    expect(half.tiers).toEqual(full.tiers);
+  });
+
+  it("keeps the rogue internal deployment (V-SELF-6) on the meter, next to self-exfiltration", () => {
+    const ai = model.approaches.find((a) => a.id === "ai_insider")!;
+    expect(ai.stages.reach).toContain("V-SELF-6");
+    expect(ai.stages.exfil).toContain("V-SELF-1");
   });
 
   it("keeps sabotage (V-SELF-5) out of SL and on the integrity meter", () => {

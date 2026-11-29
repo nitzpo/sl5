@@ -5,8 +5,9 @@ import { scoreScene, STAGE_LABEL } from "../engine-views";
 import { BandMark, DataPending } from "../slides/parts";
 
 // Slide 5: your own model starts inside. Top: where its attack path begins,
-// against an outside attacker's. Bottom: the engine's verdict on it, by year,
-// for today's typical lab and for every defense in the catalogue.
+// against an outside attacker's. Bottom: the engine's rogue-AI meter, by year,
+// for today's typical lab and for every defense in the catalogue: if the model
+// is misaligned (it then tries), does it get out or run its own jobs?
 
 const YEARS = [2026, 2028, 2030];
 
@@ -28,7 +29,7 @@ function Verdicts() {
       label: posture === "typical-lab" ? "Today's typical lab" : "Every defense, mature",
       years: YEARS.map((year) => {
         const s = scoreScene(state.data, { posture, year });
-        return { year, band: s.aiInsider.band, detail: s.aiInsider.detail, ac: s.aiInsider.acBand };
+        return { year, band: s.rogueAi.band, detail: s.rogueAi.detail, ac: s.rogueAi.acBand };
       }),
     }));
   }, [state]);
@@ -36,7 +37,10 @@ function Verdicts() {
   if (state.status !== "ready" || !rows) return <DataPending error={state.status === "error" ? state.error : undefined} />;
 
   return (
-    <table className="w-full table-fixed border-collapse text-left" aria-label="Does your own model usually get its weights out? By year and posture.">
+    <table
+      className="w-full table-fixed border-collapse text-left"
+      aria-label="If your own model is misaligned, does it usually get its weights out or run its own jobs? By year and posture."
+    >
       <thead>
         <tr>
           {rows[0].years.map((y) => (

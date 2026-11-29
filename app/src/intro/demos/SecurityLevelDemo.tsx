@@ -28,7 +28,7 @@ interface DemoScene {
   research: boolean;
 }
 
-const bandsOf = (s: ReturnType<typeof scoreScene>) => [...s.tiers.map((t) => t.band), s.aiInsider.band];
+const bandsOf = (s: ReturnType<typeof scoreScene>) => s.tiers.map((t) => t.band);
 
 function Demo({ data }: { data: ThreatData }) {
   const [scene, setScene] = useState<DemoScene>({
@@ -53,32 +53,19 @@ function Demo({ data }: { data: ThreatData }) {
   const setWorld = (v: World) => update({ world: v });
   const setResearch = (v: boolean) => update({ research: v });
 
-  const rows: LadderRow[] = [
-    ...score.tiers.map((t, i) => ({
-      key: `oc${t.tier}`,
-      code: `OC${t.tier}`,
-      name: OC_TIERS[t.tier - 1].short,
-      band: t.band,
-      detail: t.detail,
-      chip: chips.moves[i] ?? undefined,
-      chipKey: chips.gen,
-    })),
-    {
-      key: "own",
-      code: "Own model",
-      name: "as an insider",
-      band: score.aiInsider.band,
-      detail: score.aiInsider.detail,
-      chip: chips.moves[5] ?? undefined,
-      chipKey: chips.gen,
-    },
-  ];
+  const rows: LadderRow[] = score.tiers.map((t, i) => ({
+    key: `oc${t.tier}`,
+    code: `OC${t.tier}`,
+    name: OC_TIERS[t.tier - 1].short,
+    band: t.band,
+    detail: t.detail,
+    chip: chips.moves[i] ?? undefined,
+    chipKey: chips.gen,
+  }));
 
   const limit = score.sl.limitedBy;
   const limitText = limit
-    ? limit.tier === 5 && limit.approach === "ai_insider"
-      ? "your own model, as an insider"
-      : `OC${limit.tier}, via ${(APPROACH_LABEL[limit.approach ?? ""] ?? limit.approach ?? "").toLowerCase()}`
+    ? `OC${limit.tier}, via ${(APPROACH_LABEL[limit.approach ?? ""] ?? limit.approach ?? "").toLowerCase()}`
     : null;
 
   return (

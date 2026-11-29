@@ -204,6 +204,11 @@ async function smoke() {
   check("the rail states a level", /^SL[0-5]$/.test(sl.replace(/\s+/g, "")), sl);
   const ladder = await page.locator('[data-testid="tier-ladder"]').innerText();
   check("the tier ladder speaks in band words", /usually fails|contested|usually succeeds/.test(ladder));
+  check("the ladder is human attackers only (the own model is not on it)", !/own model/i.test(ladder));
+  const rogue = await page.locator('[data-testid="rogue-ai-meter"]').innerText();
+  check("the rogue-AI meter: a band if misaligned, and overall this year", /Rogue AI/.test(rogue) && /usually fails|contested|usually succeeds/.test(rogue) && /Overall this year/.test(rogue), rogue.replace(/\s+/g, " "));
+  const served = await page.locator('[data-testid="served-note"]').innerText();
+  check("served publicly by default: the rail notes what SL5 needs", /Served on a public API: SL5 here needs research/.test(served), served);
   const paths = await page.evaluate(() => document.querySelectorAll('svg rect[fill="var(--signal)"]').length);
   check("the easiest path is drawn on the matrix", paths > 3, `${paths} path segments`);
   const text = await readerText(page);
@@ -284,8 +289,8 @@ async function interact() {
   await params.waitFor({ timeout: 3000 });
   const ptext = await params.innerText();
   check(
-    "parameters: scoring method, strictness, propensity, serving, government",
-    /How to score your security level/i.test(ptext) && /Strict/.test(ptext) && /AI propensity/.test(ptext) && /Model served/.test(ptext) && /Government partnership/.test(ptext)
+    "parameters: scoring method, strictness, misalignment, serving, government",
+    /How to score your security level/i.test(ptext) && /Strict/.test(ptext) && /How likely is your model misaligned/.test(ptext) && /Model served/.test(ptext) && /Government partnership/.test(ptext)
   );
   await page.screenshot({ path: `${OUT}/parameters.png` });
   const rail = page.locator('[data-testid="verdict-rail"]');

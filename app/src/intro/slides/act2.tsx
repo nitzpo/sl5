@@ -224,8 +224,7 @@ export function YourLevel() {
           <>
             With every defense mature, today's world stops at SL4: a few attack steps still have no top-tier defense.
             SL5 needs the favourable world, with the model kept off the public API, and even then only just. Without the
-            research-required defenses it sits right on the edge, and your own model is held mainly by an assumption:
-            how often a misaligned model tries at all.
+            research-required defenses it sits right on the edge.
           </>
         }
       >

@@ -100,11 +100,15 @@ describe("the security level demo", () => {
     expect(at(2030)).toBeLessThan(at(2026));
   });
 
-  it("the own model is held by every defense through 2030, with less margin as it climbs", () => {
-    const own = (year: number) => scoreScene(data, { posture: "every-defense", year }).aiInsider;
+  it("a misaligned own model is held by every defense in 2026, and no longer by 2030, as it climbs", () => {
+    // The rogue-AI meter assumes a misaligned model tries (D32). The rogue
+    // internal deployment (V-SELF-6) is the step no control stacks low enough.
+    const own = (year: number) => scoreScene(data, { posture: "every-defense", year }).rogueAi;
     expect(own(2026).band).toBe("usually fails");
-    expect(own(2030).band).toBe("usually fails");
+    expect(own(2030).band).not.toBe("usually fails");
     expect(own(2030).p).toBeGreaterThan(own(2026).p);
+    // Outside the level: the SL is the same whatever the misalignment setting.
+    expect(scoreScene(data, { posture: "every-defense", year: 2030 }).sl.level).toBeGreaterThanOrEqual(3);
   });
 });
 

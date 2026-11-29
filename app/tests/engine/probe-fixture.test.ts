@@ -9,9 +9,11 @@
 //
 // Probe conditions, as engine options:
 //   - a RAND "1" read as 0.05 (the app reads it as 0.02)
-//   - no AI uplift (aiCapability 0), no detection, no residual floor
+//   - no AI uplift (aiCapability 0), no detection (the probe had no residual
+//     floor; the engine's was deleted in Nov 2026, D32)
 //   - every block either absent or fully effective (`idealCounters`)
-//   - no government relief (gov_cooperation 0), AI propensity 1
+//   - no government relief (gov_cooperation 0), and the own model scored as
+//     if it tries (the rogue-AI meter's reading since D32)
 //
 // The probe ran on the reviewed vector map. The Nov 2026 recalibration changed
 // that map (new strong counters, the inference-API exfil stage V-X-5, V-ML-4 no
@@ -71,7 +73,6 @@ const PROBE_OPTS: ModelOptions = {
   scoreToP: PROBE_P,
   aiCapability: 0,
   detection: false,
-  residualFloor: false,
   idealCounters: true,
   designTierRelief: false,
   defenderAi: false,
@@ -102,7 +103,7 @@ function campaignByTier(states: Record<string, BlockState>, served: boolean, ero
 
 /** The AI insider is scored on the AC band 1 + 4·aiCap, so AC n is aiCap (n−1)/4. */
 function aiByBand(states: Record<string, BlockState>, erosion: boolean) {
-  return [1, 2, 3, 4, 5].map((n) => probeRun(states, false, erosion, (n - 1) / 4).aiInsider.pathP);
+  return [1, 2, 3, 4, 5].map((n) => probeRun(states, false, erosion, (n - 1) / 4).rogueAi.p);
 }
 
 describe("reference probe, reproduced by the engine", () => {

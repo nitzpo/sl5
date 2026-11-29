@@ -3,9 +3,10 @@ import { SL_LEVELS } from "../content";
 import { useThreatData } from "../data";
 import { scoreScene, stopsInWords } from "../engine-views";
 
-// Slide 4: what each security level stops. SL-n stops OC1..OC-n; SL5 also
-// holds your own model. The marker is the engine's verdict on today's typical
-// lab (the instrument's starting posture) in 2026.
+// Slide 4: what each security level stops. SL-n stops OC1..OC-n, RAND's human
+// attackers; the lab's own model is on its own meter (slide 5). The marker is
+// the engine's verdict on today's typical lab (the instrument's starting
+// posture) in 2026.
 
 const TIERS = [1, 2, 3, 4, 5];
 
@@ -40,7 +41,6 @@ export function SlMatrixFigure() {
             {TIERS.map((t) => (
               <col key={t} />
             ))}
-            <col className="w-[64px] sm:w-[92px]" />
           </colgroup>
           <thead>
             <tr>
@@ -50,9 +50,6 @@ export function SlMatrixFigure() {
                   OC{t}
                 </th>
               ))}
-              <th scope="col" className="mono pb-2 pl-2 text-left text-[12px] leading-tight font-semibold text-ink">
-                Own model
-              </th>
             </tr>
           </thead>
           <tbody>
@@ -64,7 +61,7 @@ export function SlMatrixFigure() {
                     <button
                       type="button"
                       aria-pressed={on}
-                      aria-label={`SL${l.level}: stops ${stopsInWords(l.level)}${l.level === 5 ? " and your own model" : ""}`}
+                      aria-label={`SL${l.level}: stops ${stopsInWords(l.level)}`}
                       onClick={() => setSelected(l.level)}
                       className={`display flex w-full items-center gap-1 py-1 pl-1 text-left text-[20px] sm:text-[28px] ${on ? "text-ink" : "text-ink-3 hover:text-ink"}`}
                     >
@@ -84,9 +81,6 @@ export function SlMatrixFigure() {
                       />
                     </td>
                   ))}
-                  <td className="py-[3px] pr-0 pl-2">
-                    {l.level === 5 && <Cell stopped label="SL5 also holds your own model" />}
-                  </td>
                 </tr>
               );
             })}
@@ -116,8 +110,7 @@ export function SlMatrixFigure() {
           SL{sl.level} · {sl.name}
         </p>
         <p className="mt-2 text-[20px] leading-snug font-semibold text-ink">
-          {stopsInWords(sl.level)} usually fail{sl.level === 1 ? "s" : ""} against you
-          {sl.level === 5 ? ", and so does your own model." : "."}
+          {stopsInWords(sl.level)} usually fail{sl.level === 1 ? "s" : ""} against you.
         </p>
         <p className="mt-2 text-[14px] leading-[1.55] text-ink-2">
           {beyond.length > 0

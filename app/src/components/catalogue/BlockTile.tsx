@@ -5,6 +5,7 @@ import { TILE_FILL } from "../marks/geometry";
 import { TypeBar } from "../marks/Marks";
 import { ChangeChip } from "./ChangeChip";
 import { blockHandlers, type useBlockActions } from "./block-actions";
+import { ROGUE_AI_WORDS, type RogueAiRole } from "../../model/rogue-ai";
 
 export interface TileFlags {
   state: BlockState;
@@ -17,6 +18,9 @@ export interface TileFlags {
   selected: boolean;
   highlighted: boolean;
   chip: { seq: number; text: string | null } | null;
+  /** It counters the lab's own model too (or only): said in the label and
+   * the hover, not drawn, so the matrix stays quiet. */
+  rogueAi: RogueAiRole;
 }
 
 function TileFace({ block, flags, inverted }: { block: Block; flags: TileFlags; inverted: boolean }) {
@@ -67,8 +71,9 @@ export const BlockTile = memo(function BlockTile({
   const fill = TILE_FILL[flags.state];
   const handlers = blockHandlers(block.id, actions);
   const name = blockName(block.id, block.name);
+  const rogue = flags.rogueAi ? ROGUE_AI_WORDS[flags.rogueAi] : null;
   const label =
-    `${name}, ${block.id}${block.research_required ? ", research required" : ""}. ` +
+    `${name}, ${block.id}${block.research_required ? ", research required" : ""}${rogue ? `, ${rogue}` : ""}. ` +
     `${TYPE_WORDS[block.defense_type]}, ${STATE_WORDS[flags.state].toLowerCase()}` +
     (flags.constrained === "unfunded" ? ", not funded" : flags.constrained === "capped" ? ", waiting on a prerequisite" : "") +
     (flags.onPath ? ", on an easiest attack path" : "") +
@@ -87,7 +92,7 @@ export const BlockTile = memo(function BlockTile({
       <button
         type="button"
         aria-label={label}
-        title={`${block.name} (${block.id}) — click to advance, right-click to step back, Shift-click for details`}
+        title={`${block.name} (${block.id})${rogue ? ` · ${rogue}` : ""} — click to advance, right-click to step back, Shift-click for details`}
         className="flex h-[28px] w-full cursor-pointer items-stretch text-left"
         {...handlers}
       >

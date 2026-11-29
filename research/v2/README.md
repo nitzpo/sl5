@@ -8,7 +8,7 @@ v1, frozen at commit `ec5d9bd` and live at `/sl5/v1/`, scored seven hand-written
 
 - **RAND's 38 attack vectors** (*Securing AI Model Weights*, Tables 5.1–5.2), plus authored vectors for the lab's own model acting as an insider. Every defensive block declares the vectors it counters.
 - **Six approaches × three stages** (get in → reach the weights → get them out). The engine finds the attacker's easiest attack path in each approach, and every attacker tries every approach it can afford.
-- **A threat-relative security level:** SL n means every attacker tier up to OC-n usually fails, i.e. succeeds less often than a configurable bar of about 1 in 5. SL5 also requires holding the lab's own model as an insider.
+- **A threat-relative security level:** SL n means every attacker tier up to OC-n usually fails, i.e. succeeds less often than a configurable bar of about 1 in 5. The tiers are human attackers only, as in RAND 2024; since 29 Nov (D32) the lab's own model is scored on its own rogue-AI meter, outside the SL. (Until then SL5 also required holding it, D10.)
 - **Deliberately vague numbers:** band words and a level with a progress bar, not percentages.
 - **A Swiss-style, defender-side interface** with the catalogue as the main screen.
 

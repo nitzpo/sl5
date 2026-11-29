@@ -131,17 +131,19 @@ const prog = (p: number) => (Math.floor(p * 100) / 100).toFixed(2);
 
 function table(world: "app" | "favourable", served: boolean): string {
   const out: string[] = [];
-  out.push("| Posture | Year | OC1 | OC2 | OC3 | OC4 | OC5 | Own model | SL | Limited by |");
+  out.push("| Posture | Year | OC1 | OC2 | OC3 | OC4 | OC5 | SL | Limited by | Rogue AI, if misaligned |");
   out.push("|---|---|---|---|---|---|---|---|---|---|");
   for (const row of rows) {
     for (const year of [2026, 2028, 2030]) {
       const s = row.run(year, served, world);
       const held = (p: number) => (p < s.sl.bar ? `**${f2(p)}**` : f2(p));
       const lim = s.sl.limitedBy ? `OC${s.sl.limitedBy.tier} ${s.sl.limitedBy.approach ?? ""}` : "—";
+      // The rogue-AI meter is outside the SL (D32): its column comes after the
+      // level, if the model is misaligned (it tries), at this year's AC band.
       out.push(
-        `| ${year === 2026 ? row.label : ""} | ${year} | ${s.tiers.map((t) => held(t.p)).join(" | ")} | ${held(
-          s.aiInsider.p
-        )} (AC${s.aiInsider.acBand.toFixed(1)}) | ${s.sl.level} + ${prog(s.sl.progress)}${s.sl.marginal ? " (marginal)" : ""} | ${lim} |`
+        `| ${year === 2026 ? row.label : ""} | ${year} | ${s.tiers.map((t) => held(t.p)).join(" | ")} | ${s.sl.level} + ${prog(
+          s.sl.progress
+        )}${s.sl.marginal ? " (marginal)" : ""} | ${lim} | ${f2(s.rogueAi.p)} (AC${s.rogueAi.acBand.toFixed(1)}) |`
       );
     }
   }

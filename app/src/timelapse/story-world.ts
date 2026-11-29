@@ -27,6 +27,14 @@ const PINNED_STORY_SLIDERS = ["sl_bar", "ai_timeline", "ai_propensity"] as const
  * win over the pins; the rest of the reader's world (government and vendor
  * cooperation, ...) carries through, as no caption turns on it.
  *
+ * Two world settings carry through on purpose although captions do turn on
+ * them (the user, 29 Nov 2026): the build pace (`build_pace`: "stories use the
+ * reader's pace") and when the top model leaves the public API (the store's
+ * `servingTrigger`, which playback never touches: "every story runs under
+ * it"). The captions are written for their defaults, three-quarters toward
+ * slow and never; on others the story's dates move, and its caption says so
+ * (`StoryCaption`).
+ *
  * (`DEFAULT_SLIDERS` is read at call time, not at module load: the store
  * imports the playback store, which imports this.)
  */

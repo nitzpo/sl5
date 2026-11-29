@@ -1,6 +1,8 @@
 import type { BlockState, Sliders } from "../engine/types";
 import { migrateBlockOrder, migrateBlockStates } from "../engine/catalogue";
 import { DEFAULT_AI_PROPENSITY, DEFAULT_SL_BAR } from "../engine/threat-sl";
+import { parseServingTrigger, type ServingTrigger } from "../engine/serving";
+import { DEFAULT_BUILD_PACE } from "../utils/decision-windows";
 import { DEFAULT_SCORING_MODE, isScoringMode, type ScoringMode } from "../model/scoring-mode";
 
 // v2 shares its origin with the frozen v1 (/sl5/v1/), so it has its own keys
@@ -27,21 +29,26 @@ export interface PersistedState {
   /** How the headline level is scored. Absent in saves and links made before
    * the setting existed, which open in attack-path mode. */
   scoringMode?: ScoringMode;
+  /** When the top model leaves the public API. Absent in saves and links made
+   * before the setting existed, which open on "never". */
+  servingTrigger?: ServingTrigger;
 }
 
 /**
  * Bring a saved posture or share link from an older catalogue up to date:
  * merged-away block ids (PER-05, SC-02, ...) map onto the blocks that
  * absorbed them, the retired FUT-xx blocks and future toggle are dropped,
- * sliders added since get their defaults, and the scoring mode defaults to
- * attack paths. Idempotent, so it is safe on every load path. Blocks added
- * since are filled in at their baseline when the store applies the state
- * (`snapshotFrom` in simulation.ts), which is where the catalogue is known.
+ * sliders added since get their defaults (the build pace three-quarters toward
+ * slow), the scoring mode defaults to attack paths and the serving trigger to
+ * never. Idempotent, so it is safe on every load path. Blocks added since are
+ * filled in at their baseline when the store applies the state (`snapshotFrom`
+ * in simulation.ts), which is where the catalogue is known.
  */
 export function migratePersistedState(state: PersistedState): PersistedState {
   const sliders = { ...(state.sliders ?? {}) } as Partial<Sliders>;
   if (typeof sliders.sl_bar !== "number") sliders.sl_bar = DEFAULT_SL_BAR;
   if (typeof sliders.ai_propensity !== "number") sliders.ai_propensity = DEFAULT_AI_PROPENSITY;
+  if (typeof sliders.build_pace !== "number") sliders.build_pace = DEFAULT_BUILD_PACE;
   const { futureCapabilities: _retired, ...rest } = state;
   void _retired;
   return {
@@ -50,6 +57,7 @@ export function migratePersistedState(state: PersistedState): PersistedState {
     ...(state.advanceOrder ? { advanceOrder: migrateBlockOrder(state.advanceOrder) } : {}),
     sliders: sliders as Sliders,
     scoringMode: isScoringMode(state.scoringMode) ? state.scoringMode : DEFAULT_SCORING_MODE,
+    servingTrigger: parseServingTrigger(state.servingTrigger),
   };
 }
 

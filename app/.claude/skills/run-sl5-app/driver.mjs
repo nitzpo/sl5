@@ -254,6 +254,18 @@ async function views() {
   await page.screenshot({ path: `${OUT}/view-race.png` });
   const tiny = await tinyText(page);
   check("nothing set below 12px on the race", tiny.length === 0, tiny.slice(0, 5).join(", ") || "all ≥ 12px");
+  // The serving trigger is an event on the timeline: set "in a given year"
+  // (2028 by default) in Parameters and it is marked on the race and the
+  // header's year strip.
+  check("no serving event while the model never leaves the API", (await page.locator('[data-testid="serving-event"]').count()) === 0);
+  await page.getByRole("button", { name: "Parameters" }).click();
+  await page.locator('[data-testid="parameters-drawer"]').getByRole("radio", { name: "In a given year" }).click();
+  await page.getByRole("button", { name: "Close parameters" }).click();
+  await page.waitForTimeout(500);
+  const events = await page.locator('[data-testid="serving-event"]').count();
+  check("race: the top model leaving the API is marked on both charts", events === 2, `${events} marks`);
+  check("header: and on the year strip", (await page.locator('[data-testid="serving-event-strip"]').count()) === 1);
+  await page.screenshot({ path: `${OUT}/view-race-serving.png` });
   check("no console errors", page.errors.length === 0, page.errors.join(" | ") || "clean");
   console.log(`  screenshots → ${OUT}/view-*.png`);
   await page.closeAll();
@@ -291,6 +303,11 @@ async function interact() {
   check(
     "parameters: scoring method, strictness, misalignment, serving, government",
     /How to score your security level/i.test(ptext) && /Strict/.test(ptext) && /How likely is your model misaligned/.test(ptext) && /Model served/.test(ptext) && /Government partnership/.test(ptext)
+  );
+  check(
+    "parameters: the build pace (three-quarters toward slow) and when the top model leaves the API (never)",
+    /Build pace/.test(ptext) && /Three-quarters toward slow/.test(ptext) && /When does the top model leave the public API/.test(ptext) &&
+      (await params.getByRole("radio", { name: "Never" }).getAttribute("aria-checked")) === "true"
   );
   await page.screenshot({ path: `${OUT}/parameters.png` });
   const rail = page.locator('[data-testid="verdict-rail"]');
@@ -348,14 +365,14 @@ async function story() {
   check("the story runs to 2035", end === "2035", end);
   check("the end shows a takeaway with the level", /SL\d/.test(caption) && /Replay/.test(caption), caption.split("\n").slice(1, 2).join(" "));
   const sl = await level();
-  check("Proactive Program ends 2035 at SL4, once the facility and the research-gated controls are in", sl === "SL4", sl);
+  check("Proactive Program ends 2035 at SL4, once confidential computing is in (2034)", sl === "SL4", sl);
   await page.screenshot({ path: `${OUT}/story-end.png` });
   const at2030 = await backTo(2030);
   const sl2030 = await level();
-  check("…and is SL3 in 2030, most of the way to SL4", at2030 && sl2030 === "SL3", `${await track.getAttribute("aria-valuetext")}: ${sl2030}`);
-  // The Crash Program (everything from 2024, government help) gets furthest:
-  // SL4, close to SL5, from 2028.5 to the end (D28; serving rescope). Switching stories
-  // mid-playback must work too.
+  check("…and is SL3 in 2030", at2030 && sl2030 === "SL3", `${await track.getAttribute("aria-valuetext")}: ${sl2030}`);
+  // The Crash Program (the same rule with twice the capacity, all the money
+  // and government help) gets furthest: SL4 from mid-2030, close to SL5, no
+  // further. Switching stories mid-playback must work too.
   await page.getByRole("button", { name: /Scenarios/ }).click();
   await page.getByRole("menuitem", { name: /Crash Program/ }).click();
   await page.getByRole("button", { name: "Pause" }).click();
@@ -364,7 +381,7 @@ async function story() {
   check("Crash Program ends 2035 at SL4, close to SL5", crashSl === "SL4", crashSl);
   const crashAt2030 = await backTo(2030);
   const crash2030 = await level();
-  check("…and is already SL4 in 2030", crashAt2030 && crash2030 === "SL4", `${await track.getAttribute("aria-valuetext")}: ${crash2030}`);
+  check("…and is SL3 in 2030, months before the hardened serving interface lands", crashAt2030 && crash2030 === "SL3", `${await track.getAttribute("aria-valuetext")}: ${crash2030}`);
   await page.getByRole("button", { name: /Stop the story/ }).click();
   await page.locator('[data-testid="playback-bar"]').waitFor({ state: "detached", timeout: 3000 });
   const yearAfter = await page.locator("header").getByLabel(/^Year \d/).first().innerText();

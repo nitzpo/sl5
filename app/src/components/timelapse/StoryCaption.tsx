@@ -5,7 +5,8 @@ import { useScore } from "../../store/derived";
 import { formatYear } from "../../utils/format";
 import { TIMELINE_END, TIMELINE_START } from "../../utils/timeline";
 import { approachName } from "../../model/names";
-import { money } from "../../model/words";
+import { money, paceWord } from "../../model/words";
+import { buildPaceOf, DEFAULT_BUILD_PACE } from "../../utils/decision-windows";
 
 /** The story's current line, pinned at the top of the rail while it plays,
  * and its takeaway when it ends. */
@@ -20,7 +21,16 @@ export function StoryCaption() {
   const year = useSimulationStore((s) => s.year);
   const adversaryOc = useSimulationStore((s) => s.adversaryOc);
   const score = useScore();
+  // Stories play at the reader's build pace and under their serving trigger
+  // (`storyWorld`); the captions are written for the defaults.
+  const pace = useSimulationStore((s) => buildPaceOf(s.sliders));
+  const trigger = useSimulationStore((s) => s.servingTrigger);
   if (state === "idle" || !script) return null;
+  const differs = [
+    pace !== DEFAULT_BUILD_PACE ? `build pace: ${paceWord(pace).toLowerCase()}` : null,
+    script.type === "scripted" && trigger.kind !== "never" ? "the top model leaves the public API" : null,
+  ].filter(Boolean);
+  const ownWorld = differs.length ? differs.join("; ") : null;
 
   const range = (script.endYear ?? TIMELINE_END) - (script.startYear ?? TIMELINE_START);
   const atEnd = state === "paused" && range > 0 && playbackT >= range - 1e-6;
@@ -69,6 +79,12 @@ export function StoryCaption() {
         </div>
       ) : (
         <p className="mt-2 min-h-[40px] text-[14px] leading-snug">{annotation ?? script.description}</p>
+      )}
+      {ownWorld && (
+        <p className="mt-2 border-t border-rule-2 pt-1.5 text-[12px] leading-snug text-ink-2" data-testid="story-world-note">
+          The captions are written for builds three-quarters toward slow and the top model on the public API throughout.
+          Your world differs ({ownWorld}), so the story's dates can too; the rail is scored in yours.
+        </p>
       )}
     </section>
   );

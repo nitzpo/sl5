@@ -129,3 +129,19 @@ export function misalignmentWord(p: number): string {
   const w = icd203Word(p);
   return w.charAt(0).toUpperCase() + w.slice(1);
 }
+
+/** The build pace (0 fast end, 1 slow end of each lead-time range), to the
+ * nearest quarter. */
+export function paceWord(pace: number): string {
+  const words = ["Fast end", "A quarter toward slow", "Middle", "Three-quarters toward slow", "Slow end"];
+  return words[Math.min(4, Math.max(0, Math.round(pace * 4)))];
+}
+
+/** AI propensity (chance a misaligned model tries at all) in words. */
+export function propensityWord(p: number): string {
+  if (p < 0.1) return "Almost never tries";
+  if (p < 0.35) return "Seldom tries";
+  if (p <= 0.65) return "Might well try";
+  if (p < 0.9) return "Likely tries";
+  return "Will try";
+}

@@ -35,6 +35,7 @@ export const APP_SLIDERS: Sliders = {
   risk_tolerance: 0.5,
   sl_bar: 0.2,
   ai_propensity: 0.5,
+  build_pace: 0.75,
 };
 
 /** Neutral sliders, the convention the story tests use. */

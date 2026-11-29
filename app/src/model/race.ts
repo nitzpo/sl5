@@ -1,9 +1,11 @@
 import { getAiCapability } from "../engine/ai-curve";
 import { scorePosture, type PostureInput } from "../engine/posture";
 import type { EngineOverrides } from "../engine/overrides";
+import { servedInYear, type ServingTrigger } from "../engine/serving";
 import type { AttackVector, Block, Sliders, ThreatModel } from "../engine/types";
 import { SCRIPTS } from "../timelapse/scripts";
 import { computeScriptBlockStates, scriptAdvanceOrder } from "../timelapse/compute-script-state";
+import { scheduleOptionsFor } from "../timelapse/plan";
 import type { TimeLapseScript } from "../timelapse/types";
 import { TIMELINE_END, TIMELINE_START } from "../utils/timeline";
 
@@ -54,10 +56,22 @@ export const RACE_YEARS: number[] = Array.from(
 );
 
 /** The current posture held fixed, scored at each year — through
- * `scorePosture`, so the strip at the store's year reads the rail's SL. */
-export function slOverYears(input: Omit<PostureInput, "year">, years: number[] = RACE_YEARS): SlSample[] {
+ * `scorePosture`, so the strip at the store's year reads the rail's SL. The
+ * world's serving trigger takes a served model off the API from the year it
+ * fires (`servedInYear`); `input.modelServedExternally` is whether the lab
+ * serves it at all. */
+export function slOverYears(
+  input: Omit<PostureInput, "year">,
+  years: number[] = RACE_YEARS,
+  servingTrigger?: ServingTrigger
+): SlSample[] {
   return years.map((year) => {
-    const { sl } = scorePosture({ ...input, year });
+    const modelServedExternally = servedInYear(year, {
+      modelServedExternally: input.modelServedExternally,
+      servingTrigger,
+      aiTimeline: input.sliders.ai_timeline,
+    });
+    const { sl } = scorePosture({ ...input, year, modelServedExternally });
     return { year, level: sl.level, progress: sl.progress, value: sl.value, marginal: sl.marginal };
   });
 }
@@ -72,22 +86,37 @@ export interface StoryWorld {
    * `sliderOverrides` win over these, as they do in playback. Pass
    * `DEFAULT_SLIDERS` (store/simulation.ts) for the world a story plays in
    * for a reader on the defaults (playback pins the bar, AI pace and
-   * propensity to those defaults; `timelapse/story-world.ts`). */
+   * propensity to those defaults; `timelapse/story-world.ts`). The build pace
+   * (`build_pace`) is the world's: stories don't pin it. */
   sliders: Sliders;
   /** Sliders forced over the story's own, e.g. a room's vote on vendor
    * cooperation. */
   forced?: Partial<Sliders>;
-  /** Default: the story's own `modelServedExternally`, else served. */
+  /** Whether the lab serves its model at all. Default: the story's own
+   * `modelServedExternally`, else served. */
   modelServedExternally?: boolean;
+  /** When the top model leaves the public API (`engine/serving.ts`). Default:
+   * never. `overrides.servingTrigger` wins over it. */
+  servingTrigger?: ServingTrigger;
   /** The adversary tier for the readouts; the SL itself is over every tier.
    * Default 4. */
   adversaryOc?: number;
 }
 
+/** The half-years a story is sampled at: from its start (2026) to the end of
+ * the axis. */
+export function storyYears(script: TimeLapseScript): number[] {
+  const start = script.startYear ?? TIMELINE_START;
+  return RACE_YEARS.filter((y) => y >= start - 1e-9);
+}
+
 /**
- * A scripted story's SL at each of `years`: its schedule (with any
- * `overrides.leadTimeMonths`) run to that year, funded in its own order, and
- * scored through `scorePosture` with the rest of the overrides.
+ * A scripted story's SL at each of `years` (default: every half-year from its
+ * start): its schedule run to that year in this world — its plan at the
+ * world's build pace and the overrides' lead times, pace and wave capacity —
+ * funded in its own order, and scored through `scorePosture` with the rest of
+ * the overrides, on the public API or not each year as the serving trigger
+ * says.
  */
 export function storySlSeries(
   script: TimeLapseScript,
@@ -95,18 +124,24 @@ export function storySlSeries(
 ): SlSample[] {
   const { blocks, model, world, overrides } = input;
   const sliders = { ...world.sliders, ...script.sliderOverrides, ...world.forced } as Sliders;
-  const advanceOrder = scriptAdvanceOrder(script);
-  const served = world.modelServedExternally ?? script.modelServedExternally ?? true;
-  return (input.years ?? RACE_YEARS).map((year) => {
+  const schedule = scheduleOptionsFor(sliders, overrides);
+  const advanceOrder = scriptAdvanceOrder(script, blocks, schedule);
+  const servesIt = world.modelServedExternally ?? script.modelServedExternally ?? true;
+  const servingTrigger = overrides?.servingTrigger ?? world.servingTrigger;
+  return (input.years ?? storyYears(script)).map((year) => {
     const { sl } = scorePosture({
       blocks,
       model,
-      blockStates: computeScriptBlockStates(script, year, blocks, overrides),
+      blockStates: computeScriptBlockStates(script, year, blocks, schedule),
       advanceOrder,
       year,
       sliders,
       adversaryOc: world.adversaryOc ?? 4,
-      modelServedExternally: served,
+      modelServedExternally: servedInYear(year, {
+        modelServedExternally: servesIt,
+        servingTrigger,
+        aiTimeline: sliders.ai_timeline,
+      }),
       overrides,
     });
     return { year, level: sl.level, progress: sl.progress, value: sl.value, marginal: sl.marginal };
@@ -121,24 +156,32 @@ export function heldFromYear(samples: SlSample[], level: number): number | null 
   return from;
 }
 
+/** The first sample at or above `level`, whether or not it holds; null if none. */
+export function firstReachedYear(samples: SlSample[], level: number): number | null {
+  return samples.find((s) => s.level >= level)?.year ?? null;
+}
+
 export interface StoryOutcome {
   storyId: string;
-  /** The SL at each half-year, 2024 to 2035 (`RACE_YEARS`). */
+  /** The SL at each half-year from the story's start (2026) to 2035. */
   samples: SlSample[];
   /** For SL3, SL4 and SL5: the first half-year the story holds the level and
    * keeps holding it to 2035; null if it never does. */
   heldFrom: Record<3 | 4 | 5, number | null>;
+  /** For SL3, SL4 and SL5: the first half-year the story reaches the level,
+   * even if it slips back later; null if it never does. */
+  firstReached: Record<3 | 4 | 5, number | null>;
 }
 
 /**
  * For the SL5Con deck: one story, in one world, with the room's overrides.
  *
  *   storySlOutcome({ blocks, model, storyId: "crash-program",
- *                    world: { sliders: DEFAULT_SLIDERS },
- *                    overrides: { strongMultiplier: 0.2, leadTimeMonths: { "PHY-01": 30 } } })
+ *                    world: { sliders: DEFAULT_SLIDERS, servingTrigger: { kind: "year", year: 2028 } },
+ *                    overrides: { strongMultiplier: 0.2, waveCapacity: 8, leadTimeMonths: { "PHY-01": 30 } } })
  *
  * With `world.sliders` = `DEFAULT_SLIDERS` and no overrides it is what the
- * story plays in the app, sampled every half-year.
+ * story plays in the app for a reader on the defaults, sampled every half-year.
  */
 export function storySlOutcome(input: {
   blocks: Block[];
@@ -154,5 +197,6 @@ export function storySlOutcome(input: {
     storyId: script.id,
     samples,
     heldFrom: { 3: heldFromYear(samples, 3), 4: heldFromYear(samples, 4), 5: heldFromYear(samples, 5) },
+    firstReached: { 3: firstReachedYear(samples, 3), 4: firstReachedYear(samples, 4), 5: firstReachedYear(samples, 5) },
   };
 }

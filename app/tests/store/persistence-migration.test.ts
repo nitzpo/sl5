@@ -86,6 +86,26 @@ describe("saved-state migration of merged block ids", () => {
     expect(kept.sliders.ai_propensity).toBe(0.9);
   });
 
+  it("opens an old save or link at the default build pace and with the model never leaving the API", () => {
+    // Both settings arrived on 29 Nov 2026 (Notion rows 11, 21–22). A save from
+    // before them reads as the defaults: three-quarters toward slow, never.
+    const m = migratePersistedState(oldSave({}));
+    expect(m.sliders.build_pace).toBe(0.75);
+    expect(m.servingTrigger).toEqual({ kind: "never" });
+    const kept = migratePersistedState({
+      ...oldSave({}),
+      sliders: { ...OLD_SLIDERS, build_pace: 0.25 },
+      servingTrigger: { kind: "capability", level: 0.8 },
+    });
+    expect(kept.sliders.build_pace).toBe(0.25);
+    expect(kept.servingTrigger).toEqual({ kind: "capability", level: 0.8 });
+    expect(migratePersistedState({ ...oldSave({}), servingTrigger: { kind: "year", year: 2029 } }).servingTrigger).toEqual({ kind: "year", year: 2029 });
+    // A malformed trigger in a hand-edited link is "never", not a crash.
+    expect(migratePersistedState({ ...oldSave({}), servingTrigger: { kind: "soon" } as never }).servingTrigger).toEqual({ kind: "never" });
+    expect(migratePersistedState({ ...oldSave({}), servingTrigger: { kind: "year" } as never }).servingTrigger).toEqual({ kind: "never" });
+    expect(migratePersistedState(kept)).toEqual(kept);
+  });
+
   it("drops the retired future toggle and the FUT-xx blocks it counted", () => {
     // Saves and links from before the Nov 2026 recalibration may carry both.
     const m = migratePersistedState({

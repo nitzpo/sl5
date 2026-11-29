@@ -5,8 +5,12 @@ import { useSimulationStore } from "../../store/simulation";
 import { useBudgetStatus } from "../../store/derived";
 import { useUiStore } from "../../store/ui";
 import { OC_LONG } from "../../model/names";
-import { BAR_PRESET_WORDS, misalignmentWord, money, presetFor, sliderWord, type BarPreset } from "../../model/words";
+import { aiWord, BAR_PRESET_WORDS, misalignmentWord, money, paceWord, presetFor, sliderWord, type BarPreset } from "../../model/words";
 import { SCORING_MODES, SCORING_MODE_WORDS, type ScoringMode } from "../../model/scoring-mode";
+import { SERVING_NEVER, servingTriggerYear, type ServingTrigger } from "../../engine/serving";
+import { buildPaceOf } from "../../utils/decision-windows";
+import { TIMELINE_END, TIMELINE_START } from "../../utils/timeline";
+import { formatYear } from "../../utils/format";
 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
@@ -133,6 +137,101 @@ function ScoringModeChoice() {
   );
 }
 
+const TRIGGER_KINDS: { kind: ServingTrigger["kind"]; label: string }[] = [
+  { kind: "never", label: "Never" },
+  { kind: "year", label: "In a given year" },
+  { kind: "capability", label: "Once AI passes a level" },
+];
+/** Where a trigger starts when first chosen: 2028, when the SL5 Standard
+ * expects value to come from internal automated R&D; "very strong" AI. */
+const DEFAULT_TRIGGER_YEAR = 2028;
+const DEFAULT_TRIGGER_LEVEL = 0.75;
+
+/** "When does the top model leave the public API?" A world setting: an outside
+ * trigger (regulation, or models too dangerous to serve), not the lab's plan.
+ * Stories run under it; the timeline marks it. */
+function ServingTriggerChoice() {
+  const served = useSimulationStore((s) => s.modelServedExternally);
+  const trigger = useSimulationStore((s) => s.servingTrigger);
+  const setTrigger = useSimulationStore((s) => s.setServingTrigger);
+  const aiTimeline = useSimulationStore((s) => s.sliders.ai_timeline);
+  const year = useSimulationStore((s) => s.year);
+  const when = servingTriggerYear(trigger, aiTimeline);
+  const choose = (kind: ServingTrigger["kind"]) =>
+    setTrigger(
+      kind === "never"
+        ? SERVING_NEVER
+        : kind === "year"
+          ? { kind, year: trigger.kind === "year" ? trigger.year : DEFAULT_TRIGGER_YEAR }
+          : { kind, level: trigger.kind === "capability" ? trigger.level : DEFAULT_TRIGGER_LEVEL }
+    );
+  return (
+    <div className={served ? "" : "opacity-60"}>
+      <div className="text-[14px] font-semibold">When does the top model leave the public API?</div>
+      <div className="text-[12px] leading-snug text-ink-2">
+        An outside trigger — regulation, or models too dangerous to serve — not part of the lab's security plan. Every
+        story runs under it; the timeline marks it.
+      </div>
+      <div className="mt-1.5 grid grid-cols-3 gap-[3px]" role="radiogroup" aria-label="When does the top model leave the public API?">
+        {TRIGGER_KINDS.map(({ kind, label }) => (
+          <button
+            key={kind}
+            type="button"
+            role="radio"
+            aria-checked={trigger.kind === kind}
+            disabled={!served}
+            onClick={() => choose(kind)}
+            className={`border px-2 py-1.5 text-left text-[13px] font-bold disabled:cursor-not-allowed ${
+              trigger.kind === kind ? "border-ink bg-ink text-paper" : "border-rule-2 enabled:hover:border-ink"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      {trigger.kind === "year" && (
+        <div className="mt-2">
+          <Range
+            label="Leaves the API in"
+            value={trigger.year}
+            min={TIMELINE_START}
+            max={TIMELINE_END}
+            step={1}
+            low={String(TIMELINE_START)}
+            high={String(TIMELINE_END)}
+            word={String(trigger.year)}
+            onChange={(v) => setTrigger({ kind: "year", year: v })}
+          />
+        </div>
+      )}
+      {trigger.kind === "capability" && (
+        <div className="mt-2">
+          <Range
+            label="Leaves once AI capability reaches"
+            value={trigger.level}
+            min={0.2}
+            max={1}
+            step={0.05}
+            low="Emerging"
+            high="Frontier"
+            word={`${aiWord(trigger.level)}${when !== null ? `, ${formatYear(Math.round(when * 12) / 12)}` : ", not by 2036"}`}
+            onChange={(v) => setTrigger({ kind: "capability", level: v })}
+          />
+        </div>
+      )}
+      <p className="mt-1 text-[12px] leading-snug text-ink-2">
+        {!served
+          ? "The model is not served, so it is internal every year."
+          : when === null
+            ? "On the public API every year."
+            : year >= when
+              ? `Off the public API since ${formatYear(Math.round(when * 12) / 12)}: this year is scored as internal.`
+              : `On the public API until ${formatYear(Math.round(when * 12) / 12)}, internal from then.`}
+      </p>
+    </div>
+  );
+}
+
 export function ParametersDrawer() {
   const open = useUiStore((s) => s.paramsOpen);
   const setOpen = useUiStore((s) => s.setParamsOpen);
@@ -229,12 +328,13 @@ export function ParametersDrawer() {
         <Group title="The model">
           <Toggle
             label="Model served externally"
-            hint="An API others can query: adds the served-model approach and the distillation meter."
+            hint="An API others can query: adds the served-model approach and the distillation meter. Not served: always internal."
             on={served}
             onChange={setServed}
             onText="Served"
             offText="Not served"
           />
+          <ServingTriggerChoice />
           <Range
             label="How likely is your model misaligned?"
             hint="A misaligned model is assumed to try to get out. This sets the rogue-AI meter's “overall this year”; it never changes the SL, which counts human attackers only."
@@ -255,6 +355,15 @@ export function ParametersDrawer() {
             high="Faster"
             word={sliderWord(sliders.ai_timeline, "Slower", "Faster")}
             onChange={set("ai_timeline")}
+          />
+          <Range
+            label="Build pace"
+            hint="Where each build lands in its lead-time range, from the fast estimate to the slow one. Stories, the race and the start-now marks are scheduled at it."
+            value={buildPaceOf(sliders)}
+            low="Fast end"
+            high="Slow end"
+            word={paceWord(buildPaceOf(sliders))}
+            onChange={set("build_pace")}
           />
           <Range
             label="Government partnership"

@@ -1,4 +1,5 @@
 import type { Block, CounterLink, DefenseType } from "./types";
+import type { ServingTrigger } from "./serving";
 
 /**
  * Engine overrides: what-ifs on the authored constants, the vector map and the
@@ -10,9 +11,10 @@ import type { Block, CounterLink, DefenseType } from "./types";
  * `tests/engine/overrides.test.ts` pins that number for number. Nothing here
  * changes a default.
  *
- *   scorePosture({ ..., overrides })                  the constants and links
- *   computeScriptBlockStates(script, year, blocks, overrides)   lead times
- *   storySlOutcome({ ..., overrides })  (model/race.ts)        both, for a story
+ *   scorePosture({ ..., overrides })        the constants, links and serving trigger
+ *   computeScriptBlockStates(script, year, blocks, overrides)
+ *                                           lead times, build pace, wave capacity
+ *   storySlOutcome({ ..., overrides })  (model/race.ts)   all of it, for a story
  *
  * The bar τ (what "held" means) is not here: it is already the `sl_bar` slider
  * (`Sliders.sl_bar`, presets in `SL_BAR_PRESETS`), so set it on the sliders.
@@ -48,11 +50,25 @@ export interface EngineOverrides {
    * four gap presets. */
   linkOverrides?: readonly LinkOverride[];
   /** Months from a programme's start to deployed, per block id, replacing its
-   * worst-case estimate in every schedule: story playback
+   * estimate at the build pace in every schedule: story playback
    * (`computeScriptBlockStates`), the decision windows and the race's story
-   * lines. `scorePosture` does not read it: it scores the states a schedule
-   * produced. */
+   * lines. Wins over `buildPace` for the blocks it names. `scorePosture` does
+   * not read it: it scores the states a schedule produced. */
   leadTimeMonths?: Readonly<Record<string, number>>;
+  /** The build pace, 0 (fast end of every lead-time range) to 1 (slow end),
+   * over the world's `Sliders.build_pace` (default 0.75). Schedules only, as
+   * `leadTimeMonths`. */
+  buildPace?: number;
+  /** Management capacity: programmes a planned story's deployment track has in
+   * build at once (`StoryPlan.waveCapacity`; Proactive 12, Crash 24,
+   * Budget-Constrained 12). Replaces every planned story's own. Its research
+   * track is not counted. Schedules only. The SL5Con question: "How many major
+   * security programmes can a lab run at once?" */
+  waveCapacity?: number;
+  /** When the top model leaves the public API (`engine/serving.ts`), over the
+   * world's. `scorePosture` applies it at its year: a served model is scored
+   * as internal once the trigger has fired. */
+  servingTrigger?: ServingTrigger;
 }
 
 /** A link's strength, or "none" to remove it. */

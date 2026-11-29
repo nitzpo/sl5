@@ -11,6 +11,37 @@ export interface TimeLapseAnnotation {
   highlight?: { type: "chain" | "block"; id: string };
 }
 
+/**
+ * A story's plan as a rule instead of hand-picked start years (the user, 29
+ * Nov 2026, Notion rows 14 and 17: "story ordering follows a rule with two
+ * tracks"). `timelapse/plan.ts` turns it into deployments, in the world the
+ * story is scored in (its build pace and lead times, its budget).
+ *
+ * 1. Research track: every `research_required` control in the plan starts its
+ *    research on the plan's first day, outside the management capacity.
+ * 2. Deployment track: everything else, in half-year waves limited by
+ *    management capacity (`waveCapacity` programmes in build at once), in the
+ *    plan's order — quick wins first within each SL tier (`order: "tier"`), or
+ *    as listed (`order: "listed"`).
+ * 3. The budget still caps: a programme the rest of the budget can't pay for
+ *    is left out, and so is anything that requires it.
+ */
+export interface StoryPlan {
+  /** What the plan buys: the whole catalogue less `leaveOut`, or these block
+   * ids. */
+  buys: "catalogue" | readonly string[];
+  /** For `buys: "catalogue"`: blocks left out, each with its one-line reason. */
+  leaveOut?: Readonly<Record<string, string>>;
+  /** "tier": by the SL tier that first requires the control (a prerequisite
+   * goes with the earliest control that needs it), then quick wins first
+   * (lead time at the world's build pace), then cost. "listed": as `buys`
+   * lists them. Either way a programme comes after what it requires. */
+  order: "tier" | "listed";
+  /** Programmes the deployment track has in build (started, not yet deployed)
+   * at once. `EngineOverrides.waveCapacity` replaces it. */
+  waveCapacity: number;
+}
+
 export interface TimeLapseScript {
   id: string;
   name: string;
@@ -21,9 +52,13 @@ export interface TimeLapseScript {
   initialBlockStates?: Record<string, BlockState>;
   /** Sliders the story sets, over the pinned story world (`story-world.ts`). */
   sliderOverrides?: Partial<Sliders>;
-  /** Whether the story's model is served through an API. Default: served. */
+  /** Whether the story's model is served through an API. Default: served. The
+   * world's serving trigger can still take it off the API (`engine/serving.ts`). */
   modelServedExternally?: boolean;
+  /** Hand-set start years (Reactive CISO, the incident-driven story). A story
+   * with a `plan` has its deployments computed from it instead. */
   deployments?: TimeLapseDeployment[];
+  plan?: StoryPlan;
   annotations?: TimeLapseAnnotation[];
 }
 

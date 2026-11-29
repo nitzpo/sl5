@@ -31,6 +31,7 @@ import {
 } from "./vector-model";
 import { distillationProgress } from "./distillation";
 import { applyLinkOverrides, type EngineOverrides } from "./overrides";
+import { servedInYear } from "./serving";
 import {
   bandWord,
   DEFAULT_AI_PROPENSITY,
@@ -68,14 +69,17 @@ export interface PostureInput {
   /** The adversary tier the approach and scenario readouts are for (1–5). The
    * SL itself is computed over every tier. */
   adversaryOc: number;
+  /** Whether the model is on the public API in `year`. The app resolves the
+   * world's serving trigger into this per year (`servedInYear` in
+   * engine/serving.ts); `overrides.servingTrigger` applies one here. */
   modelServedExternally: boolean;
   /** Model switches for tests and the reference-probe fixture. */
   options?: ModelOptions;
   /** What-ifs on the authored constants and the vector map (the talk deck's
    * reruns; `engine/overrides.ts`). Omitted: the engine as shipped. Its
-   * `leadTimeMonths` is not read here — lead times shape the schedules that
-   * produce `blockStates` (`computeScriptBlockStates`). The bar is
-   * `sliders.sl_bar`. */
+   * `leadTimeMonths`, `buildPace` and `waveCapacity` are not read here — they
+   * shape the schedules that produce `blockStates` (`computeScriptBlockStates`).
+   * Its `servingTrigger` is. The bar is `sliders.sl_bar`. */
   overrides?: EngineOverrides;
 }
 
@@ -346,7 +350,16 @@ export function scorePosture(input: PostureInput): PostureScore {
   const sliders = input.sliders;
   const bar = sliders.sl_bar ?? DEFAULT_SL_BAR;
   const misalignment = sliders.ai_propensity ?? DEFAULT_AI_PROPENSITY;
-  const served = input.modelServedExternally;
+  // The serving trigger, when an override sets one: a served model counts as
+  // internal from the year it fires (`engine/serving.ts`). The app passes the
+  // already-resolved value for each year instead (`servedInYear`).
+  const served = overrides?.servingTrigger
+    ? servedInYear(input.year, {
+        modelServedExternally: input.modelServedExternally,
+        servingTrigger: overrides.servingTrigger,
+        aiTimeline: sliders.ai_timeline,
+      })
+    : input.modelServedExternally;
   const aiCap = aiCapabilityFor(input.year, sliders, opts);
   const adversaryOc = Math.min(5, Math.max(1, Math.round(input.adversaryOc)));
 

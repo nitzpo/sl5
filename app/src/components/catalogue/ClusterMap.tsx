@@ -125,14 +125,17 @@ function HexBlock({
     (choke ? `, on ${choke} approaches' paths` : "") +
     ". Enter advances, Backspace steps back, I opens details.";
   const withId = mode === "full";
-  const lead = nameSize + 2;
+  // Names sit above the line a half-built block's fill reaches (y + 10), so
+  // the fill's edge never runs through a word.
+  const lead = nameSize + 1;
+  const mid = y - 9 + nameSize * 0.36;
   const ys = withId
     ? lines.length === 2
       ? [y - 9, y + 7]
       : [y]
     : lines.length === 2
-      ? [y - lead / 2 + nameSize * 0.36, y + lead / 2 + nameSize * 0.36]
-      : [y + nameSize * 0.36];
+      ? [mid - lead / 2, mid + lead / 2]
+      : [y - 3 + nameSize * 0.36];
   const text = (inv: boolean) =>
     mode === "overview" ? null : (
       <g pointerEvents="none">

@@ -274,8 +274,13 @@ async function views() {
   await page.waitForTimeout(500);
   const events = await page.locator('[data-testid="serving-event"]').count();
   check("race: the top model leaving the API is marked on both charts", events === 2, `${events} marks`);
-  check("header: and on the year strip", (await page.locator('[data-testid="serving-event-strip"]').count()) === 1);
   await page.screenshot({ path: `${OUT}/view-race-serving.png` });
+  await page.getByRole("tab", { name: "Timeline" }).click();
+  await page.locator('[data-testid="timeline-chart"]').waitFor();
+  await page.waitForTimeout(400);
+  check("the timeline chart marks it too", (await page.locator('[data-testid="serving-event-timeline"]').count()) === 1);
+  check("the header is quiet: year and adversary, no AI histogram", (await page.locator("header svg").count()) === 0);
+  await page.screenshot({ path: `${OUT}/view-timeline-serving.png` });
   check("no console errors", page.errors.length === 0, page.errors.join(" | ") || "clean");
   console.log(`  screenshots → ${OUT}/view-*.png`);
   await page.closeAll();

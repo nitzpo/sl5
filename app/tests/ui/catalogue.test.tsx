@@ -22,6 +22,7 @@ import { RaceView } from "../../src/components/race/RaceView";
 import { BlockDrawer } from "../../src/components/detail/BlockDrawer";
 import { ParametersDrawer } from "../../src/components/params/ParametersDrawer";
 import { BottomDock } from "../../src/components/dock/BottomDock";
+import { Legend } from "../../src/components/catalogue/Legend";
 import { BAND_WORDS, levelSentence } from "../../src/model/words";
 import { ownModelVectorIds, rogueAiRole } from "../../src/model/rogue-ai";
 import { usePlaybackStore } from "../../src/timelapse/playback-store";
@@ -110,6 +111,19 @@ describe("the clusters", () => {
   it("render the same blocks", () => {
     const { container } = render(<ClusterMap />);
     expect(shownIds(container)).toEqual(today);
+  });
+});
+
+describe("the legend", () => {
+  it("is one short line, with a Key for the rest", () => {
+    useUiStore.setState({ keyOpen: false });
+    const { getByRole, getByLabelText, queryByTestId, getByTestId } = render(<Legend paths />);
+    const legend = getByLabelText("Legend");
+    expect(legend.textContent).toMatch(/not started → built.*choke point.*start now/);
+    expect(queryByTestId("legend-key")).toBeNull();
+    fireEvent.click(getByRole("button", { name: "Key" }));
+    const key = getByTestId("legend-key");
+    for (const w of ["hard stop", "probabilistic", "hybrid", "not funded", "easiest attack path"]) expect(key.textContent).toContain(w);
   });
 });
 

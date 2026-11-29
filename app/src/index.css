@@ -33,6 +33,10 @@
   --on-fill-2: var(--on-ink-2);
   --weights: #2a2a28;
   --on-weights: #f4f3ee;
+  /* Defense type, as in v1: blue hard stop, orange probabilistic, teal hybrid. */
+  --type-hard: #2f62b0;
+  --type-prob: #c2711c;
+  --type-hyb: #1f8a7e;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -54,6 +58,9 @@
     --on-select: #eeede7;
     --weights: #3a3a40;
     --on-weights: #eeede7;
+    --type-hard: #6f9be0;
+    --type-prob: #e0954a;
+    --type-hyb: #4fbfae;
   }
 }
 

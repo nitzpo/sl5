@@ -2,7 +2,7 @@ import { useId, type ReactNode } from "react";
 import type { BandWord } from "../../engine/threat-sl";
 import type { BlockState, DefenseType } from "../../engine/types";
 import { bandIndex } from "../../model/words";
-import { STATE_FILL, hexPath, hexRun, typeBarRects } from "./geometry";
+import { STATE_FILL, hexPath, hexRun, typeBarRects, typeColor, typeFill } from "./geometry";
 
 /** The type bar as SVG rects, for use inside a larger SVG. */
 export function TypeBarG({
@@ -11,7 +11,7 @@ export function TypeBarG({
   y,
   w,
   h,
-  fill = "var(--ink)",
+  fill,
 }: {
   type: DefenseType;
   x: number;
@@ -23,7 +23,7 @@ export function TypeBarG({
   return (
     <g>
       {typeBarRects(type, x, y, w, h).map((r, i) => (
-        <rect key={i} {...r} fill={fill} />
+        <rect key={i} {...r} fill={fill ?? typeColor(type)} />
       ))}
     </g>
   );
@@ -45,7 +45,7 @@ export function TypeBar({
 }) {
   return (
     <svg width={width} height={height} className={className} aria-hidden="true" focusable="false">
-      <TypeBarG type={type} x={0} y={0} w={width} h={height} fill={fill} />
+      <TypeBarG type={type} x={0} y={0} w={width} h={height} fill={fill ?? typeColor(type)} />
     </svg>
   );
 }
@@ -80,14 +80,15 @@ export function HexGlyph({
   const inset = Math.max(2.6, r * 0.1);
   const top = cy + r - fill * 2 * r;
   const n = Math.max(6, Math.round((r * 6) / (stroke * 2.4)));
+  const edge = typeColor(type);
   const dot = {
-    stroke: "var(--ink)",
+    stroke: edge,
     strokeWidth: stroke * 1.2,
     strokeLinecap: "round" as const,
     strokeDasharray: `0 ${((r * 6) / n).toFixed(3)}`,
     fill: "none",
   };
-  const solid = { stroke: "var(--ink)", strokeWidth: stroke, fill: "none", strokeLinejoin: "miter" as const };
+  const solid = { stroke: edge, strokeWidth: stroke, fill: "none", strokeLinejoin: "round" as const };
   return (
     <g>
       <path d={hexPath(cx, cy, r)} fill="var(--paper)" />
@@ -115,12 +116,12 @@ export function HexGlyph({
             <rect x={cx - r} y={top} width={2 * r} height={cy + r - top} />
           </clipPath>
           <g clipPath={`url(#${clip})`}>
-            <path d={hexPath(cx, cy, r - inset)} fill="var(--ink)" />
+            <path d={hexPath(cx, cy, r - inset)} fill={typeFill(type)} />
             {state === "mature" && (
               <path
                 d={hexPath(cx, cy, r - inset - Math.max(2.5, r * 0.09))}
                 fill="none"
-                stroke="var(--paper)"
+                stroke={edge}
                 strokeWidth={Math.max(1, r * 0.03)}
               />
             )}
@@ -145,12 +146,12 @@ export function BandCells({ band, size = 14 }: { band: BandWord; size?: number }
       {[0, 1, 2].map((j) => {
         const x = j * (w + gap);
         if (j !== v)
-          return <rect key={j} x={x + 0.5} y={0.5} width={w - 1} height={size - 1} fill="none" stroke="var(--rule-2)" />;
-        if (v === 0) return <rect key={j} x={x} y={0} width={w} height={size} fill="var(--ink)" />;
-        if (v === 2) return <rect key={j} x={x} y={0} width={w} height={size} fill="var(--signal)" />;
+          return <rect key={j} x={x + 0.5} y={0.5} width={w - 1} height={size - 1} rx={1.5} fill="none" stroke="var(--rule-2)" />;
+        if (v === 0) return <rect key={j} x={x} y={0} width={w} height={size} rx={1.5} fill="var(--ink-2)" />;
+        if (v === 2) return <rect key={j} x={x} y={0} width={w} height={size} rx={1.5} fill="var(--signal)" />;
         return (
           <g key={j}>
-            <path d={`M${x} 0 h${w} L${x} ${size} Z`} fill="var(--ink)" />
+            <path d={`M${x} 0 h${w} L${x} ${size} Z`} fill="var(--ink-2)" />
             <path d={`M${x + w} 0 v${size} H${x} Z`} fill="var(--signal)" />
           </g>
         );
@@ -168,9 +169,9 @@ export function ProgressTicks({ progress, size = 10, count = 5 }: { progress: nu
     <svg width={count * w + (count - 1) * gap} height={size} aria-hidden="true" focusable="false">
       {Array.from({ length: count }, (_, i) =>
         i < filled ? (
-          <rect key={i} x={i * (w + gap)} y={0} width={w} height={size} fill="var(--ink)" />
+          <rect key={i} x={i * (w + gap)} y={0} width={w} height={size} rx={1.5} fill="var(--ink-2)" />
         ) : (
-          <rect key={i} x={i * (w + gap) + 0.5} y={0.5} width={w - 1} height={size - 1} fill="none" stroke="var(--ink-3)" />
+          <rect key={i} x={i * (w + gap) + 0.5} y={0.5} width={w - 1} height={size - 1} rx={1.5} fill="none" stroke="var(--rule-2)" />
         )
       )}
     </svg>
@@ -184,7 +185,7 @@ export function Hourglass({ x, y, size = 10 }: { x: number; y: number; size?: nu
   return (
     <path
       d={`M${x - w / 2} ${y - h / 2} h${w} l${-w * 0.4} ${h / 2} l${w * 0.4} ${h / 2} h${-w} l${w * 0.4} ${-h / 2} z`}
-      fill="var(--ink)"
+      fill="var(--ink-2)"
     />
   );
 }

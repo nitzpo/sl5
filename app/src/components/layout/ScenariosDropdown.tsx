@@ -61,7 +61,7 @@ export function ScenariosDropdown() {
         Scenarios ▾
       </button>
       {open && (
-        <div className="absolute top-full right-0 z-[60] mt-2 w-[340px] border-2 border-ink bg-paper p-4" role="menu">
+        <div className="absolute top-full right-0 z-[60] mt-2 w-[340px] rounded-[6px] border border-rule-2 bg-paper p-4 shadow-[0_8px_24px_rgb(0_0_0/0.10)]" role="menu">
           <h3 className="cap">Watch a 1-minute story</h3>
           <ul className="mt-2 flex flex-col border-t border-rule">
             {SCRIPTS.map((s) => (
@@ -75,7 +75,7 @@ export function ScenariosDropdown() {
                     startScript(s);
                   }}
                 >
-                  <span className="block text-[14px] font-bold">▶ {s.name}</span>
+                  <span className="block text-[14px] font-semibold">▶ {s.name}</span>
                   <span className="block text-[12px] leading-snug text-ink-2">{s.description}</span>
                 </button>
               </li>
@@ -94,14 +94,14 @@ export function ScenariosDropdown() {
               onKeyDown={(e) => e.key === "Enter" && save()}
               placeholder="Name this posture"
               aria-label="Name this posture"
-              className="min-w-0 flex-1 border border-ink bg-paper px-2 py-1 text-[14px] text-ink placeholder:text-ink-3"
+              className="min-w-0 flex-1 rounded-[3px] border border-rule-2 bg-paper px-2 py-1 text-[14px] text-ink placeholder:text-ink-3"
             />
             <button
               type="button"
               onClick={save}
               disabled={!name.trim() || playing}
               title={playing ? "Stop the story to save your posture" : undefined}
-              className="border border-ink bg-ink px-3 text-[13px] font-semibold text-paper disabled:opacity-40"
+              className="rounded-[3px] border border-select bg-select px-3 text-[13px] text-on-select disabled:opacity-40"
             >
               {confirmOverwrite ? "Overwrite?" : "Save"}
             </button>
@@ -115,7 +115,7 @@ export function ScenariosDropdown() {
                 <li key={`${s.name}-${s.savedAt}`} className="flex items-center gap-2 border-b border-rule py-1">
                   <button
                     type="button"
-                    className={`min-w-0 flex-1 truncate text-left text-[14px] hover:underline ${scenarioName === s.name ? "font-bold" : ""}`}
+                    className={`min-w-0 flex-1 truncate text-left text-[14px] hover:underline ${scenarioName === s.name ? "font-semibold" : ""}`}
                     onClick={() => {
                       loadScenario(i);
                       setOpen(false);

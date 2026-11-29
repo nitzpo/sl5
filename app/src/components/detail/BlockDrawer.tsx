@@ -37,7 +37,7 @@ function StateControl({ block, state }: { block: Block; state: BlockState }) {
           disabled={playing}
           onClick={() => setBlockState(block.id, s)}
           className={`relative h-9 border text-[12px] leading-tight font-semibold disabled:cursor-default ${
-            i === idx ? "border-ink bg-ink text-paper" : i < idx ? "border-tint bg-tint text-ink-2" : "border-rule-2 text-ink-2 hover:border-ink"
+            i === idx ? "border-select bg-select text-on-select" : i < idx ? "border-tint bg-tint text-ink-2" : "border-rule-2 text-ink-2 hover:border-ink-2"
           }`}
         >
           {STATE_WORDS[s]}
@@ -81,8 +81,8 @@ function MiniBlock({
     <button type="button" onClick={() => onOpen(id)} className="block w-full py-1 text-left hover:bg-tint">
       <span className="flex items-center gap-2">
         <TypeBar type={b.defense_type} width={5} height={18} />
-        <span className="relative h-[14px] w-[22px] shrink-0 border border-ink-2" aria-hidden="true">
-          <span className="absolute inset-x-0 bottom-0 bg-ink" style={{ height: `${fill * 100}%` }} />
+        <span className="relative h-[14px] w-[22px] shrink-0 overflow-hidden rounded-[2px] border border-ink-3" aria-hidden="true">
+          <span className="absolute inset-x-0 bottom-0 bg-ink-2" style={{ height: `${fill * 100}%` }} />
         </span>
         <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{blockName(id, b.name)}</span>
         <span className="font-plex text-[12px] text-ink-3">{id}</span>
@@ -142,18 +142,18 @@ export function BlockDrawer() {
 
   return (
     <aside
-      className="absolute top-0 right-0 bottom-0 z-40 flex w-[460px] flex-col border-l-2 border-ink bg-paper"
+      className="absolute top-0 right-0 bottom-0 z-40 flex w-[460px] flex-col border-l border-rule-2 bg-paper shadow-[-8px_0_24px_rgb(0_0_0/0.08)]"
       aria-label={`Details: ${blockName(block.id, block.name)}`}
       data-testid="block-drawer"
     >
-      <div className="flex items-start gap-3 border-b border-ink px-6 pt-4 pb-3">
+      <div className="flex items-start gap-3 border-b border-rule px-6 pt-4 pb-3">
         <div className="min-w-0 flex-1">
           <div className="cap">
             {CATEGORY_NAMES[block.category]} · {column === "detect" ? "Detect & respond" : STAGE_LABELS[column]}
           </div>
           <div className="mt-1.5 flex items-center gap-2.5">
             <TypeBar type={block.defense_type} width={8} height={32} />
-            <h2 className="text-[28px] leading-[1.05] font-extrabold tracking-tight">{blockName(block.id, block.name)}</h2>
+            <h2 className="text-[24px] leading-[1.1] font-semibold">{blockName(block.id, block.name)}</h2>
           </div>
           <div className="mt-1 text-[13px] text-ink-2">
             <span className="font-plex font-semibold text-ink">{block.id}</span> · {block.name}
@@ -182,7 +182,7 @@ export function BlockDrawer() {
           type="button"
           onClick={() => openDetail(null)}
           aria-label="Close details"
-          className="flex h-8 w-8 items-center justify-center border border-ink text-[16px] hover:bg-ink hover:text-paper"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[3px] border border-rule-2 text-[15px] hover:border-ink-2"
         >
           ✕
         </button>
@@ -190,7 +190,7 @@ export function BlockDrawer() {
 
       <div className="flex-1 overflow-y-auto px-6 pt-3 pb-8">
         {block.research_required && (
-          <div className="mb-3 border-2 border-ink p-2.5 text-[13px] leading-snug">
+          <div className="mb-3 rounded-[4px] border border-rule-2 p-2.5 text-[13px] leading-snug">
             <b>Research required.</b> <span data-prose>{block.research_note}</span>
           </div>
         )}
@@ -212,24 +212,24 @@ export function BlockDrawer() {
           </p>
         )}
 
-        <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-ink pt-2.5">
+        <dl className="mt-4 grid grid-cols-3 gap-3 border-t border-rule pt-3">
           <div>
             <dt className="cap">Upfront</dt>
-            <dd className="mt-0.5 text-[20px] leading-tight font-bold">{moneyRange(cost.min, cost.max)}</dd>
+            <dd className="mt-0.5 text-[18px] leading-tight font-medium">{moneyRange(cost.min, cost.max)}</dd>
             <dd className="text-[12px] text-ink-2">+ {moneyRange(annual.min, annual.max)} a year</dd>
           </div>
           <div>
             <dt className="cap">Lead time</dt>
-            <dd className="mt-0.5 text-[20px] leading-tight font-bold">{leadTime(lead.min, lead.max)}</dd>
+            <dd className="mt-0.5 text-[18px] leading-tight font-medium">{leadTime(lead.min, lead.max)}</dd>
           </div>
           <div>
             <dt className="cap">On its own</dt>
-            <dd className="mt-0.5 text-[20px] leading-tight font-bold">{comp ? shareWord(comp.standalone_share) : "the whole job"}</dd>
+            <dd className="mt-0.5 text-[18px] leading-tight font-medium">{comp ? shareWord(comp.standalone_share) : "the whole job"}</dd>
           </div>
         </dl>
 
         {comp && (
-          <section className="mt-4 border-t border-ink pt-2.5">
+          <section className="mt-4 border-t border-rule pt-3">
             <div className="flex items-baseline justify-between">
               <h3 className="cap">Needs these to hold</h3>
               <span className="text-[12px] text-ink-2">
@@ -248,7 +248,7 @@ export function BlockDrawer() {
         )}
 
         {requires.length > 0 && (
-          <section className="mt-4 border-t border-ink pt-2.5">
+          <section className="mt-4 border-t border-rule pt-3">
             <h3 className="cap">Prerequisites</h3>
             <p className="text-[12px] text-ink-2">It cannot be deployed before these are.</p>
             <div className="mt-1">
@@ -259,7 +259,7 @@ export function BlockDrawer() {
           </section>
         )}
 
-        <section className="mt-4 border-t border-ink pt-2.5">
+        <section className="mt-4 border-t border-rule pt-3">
           <div className="flex items-baseline justify-between">
             <h3 className="cap">Counters</h3>
             <span className="text-[12px] text-ink-2">
@@ -291,7 +291,7 @@ export function BlockDrawer() {
           )}
         </section>
 
-        <section className="mt-4 border-t border-ink pt-2.5">
+        <section className="mt-4 border-t border-rule pt-3">
           <h3 className="cap">Where it does the work</h3>
           {binding.length > 0 ? (
             <p className="mt-1 text-[14px] leading-snug">
@@ -313,7 +313,7 @@ export function BlockDrawer() {
 
         {/* Research prose from the data, quoted as written (it may cite
             measured figures); the model's own numbers never appear as one. */}
-        <section className="mt-4 border-t border-ink pt-2.5" data-prose>
+        <section className="mt-4 border-t border-rule pt-3" data-prose>
           <h3 className="cap">Where labs are today</h3>
           <p className="mt-1 text-[13px] leading-relaxed">{block.current_state.summary}</p>
           {block.current_state.deployed_by.length > 0 && (
@@ -322,7 +322,7 @@ export function BlockDrawer() {
         </section>
 
         {block.open_questions.length > 0 && (
-          <section className="mt-4 border-t border-ink pt-2.5" data-prose>
+          <section className="mt-4 border-t border-rule pt-3" data-prose>
             <h3 className="cap">Open questions</h3>
             <ul className="mt-1 flex flex-col gap-1.5">
               {block.open_questions.map((q, i) => (
@@ -334,7 +334,7 @@ export function BlockDrawer() {
           </section>
         )}
 
-        <section className="mt-4 border-t border-ink pt-2.5" data-prose>
+        <section className="mt-4 border-t border-rule pt-3" data-prose>
           <h3 className="cap">What it is</h3>
           <p className="mt-1 text-[13px] leading-relaxed">{block.description}</p>
           {block.reclassified && (

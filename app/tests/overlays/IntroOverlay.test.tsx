@@ -35,15 +35,16 @@ describe("the introduction is the primary call to action", () => {
     expect(interactive[0].textContent).toContain(INTRO_CTA);
   });
 
-  it("links to the intro page and is the only ink-filled action", () => {
+  it("links to the intro page and is the only filled action", () => {
     render(<IntroOverlay onClose={() => {}} />);
     const cta = screen.getByText(INTRO_CTA).closest("a")!;
     expect(cta.getAttribute("href")).toBe(`${import.meta.env.BASE_URL}intro/`);
 
-    // The solid ink fill is the visual weight that makes it read as primary.
-    // The two secondary buttons are outlined and must not share it.
+    // The solid fill (the `select` token since the calm pass) is the visual
+    // weight that makes it read as primary. The two secondary buttons are
+    // outlined and must not share it.
     const filled = Array.from(document.querySelectorAll("a, button")).filter((el) =>
-      /(^|\s)bg-ink(\s|$)/.test(el.className)
+      /(^|\s)bg-(ink|select)(\s|$)/.test(el.className)
     );
     expect(filled).toHaveLength(1);
     expect(filled[0].textContent).toContain(INTRO_CTA);

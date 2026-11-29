@@ -1,7 +1,7 @@
 import { memo } from "react";
 import type { Block, BlockState } from "../../engine/types";
 import { blockName, STATE_WORDS, TYPE_WORDS } from "../../model/names";
-import { TILE_FILL } from "../marks/geometry";
+import { TILE_FILL, typeColor, typeFill } from "../marks/geometry";
 import { TypeBar } from "../marks/Marks";
 import { ChangeChip } from "./ChangeChip";
 import { blockHandlers, type useBlockActions } from "./block-actions";
@@ -23,33 +23,22 @@ export interface TileFlags {
   rogueAi: RogueAiRole;
 }
 
-function TileFace({ block, flags, inverted }: { block: Block; flags: TileFlags; inverted: boolean }) {
+/** The tile's text. Drawn twice (over the paper and over the fill) so the
+ * fill's edge never cuts a word; on both it is ink, since the fill is a light
+ * tint of the defense type. */
+function TileFace({ block, flags }: { block: Block; flags: TileFlags }) {
   const name = blockName(block.id, block.name);
   return (
     <span className="flex h-[24px] min-w-0 items-center gap-1.5 pr-1.5 pl-1.5">
-      <span
-        className={`min-w-0 flex-1 truncate text-[13px] leading-none font-semibold [font-stretch:88%] @max-[140px]:[font-stretch:76%] ${
-          inverted ? "text-on-ink" : "text-ink"
-        }`}
-      >
+      <span className="min-w-0 flex-1 truncate text-[13px] leading-none font-medium text-on-fill [font-stretch:90%] @max-[140px]:[font-stretch:78%]">
         {name}
       </span>
       {flags.choke > 0 && (
-        <span
-          className={`flex h-[16px] min-w-[16px] shrink-0 items-center justify-center border px-[3px] font-plex text-[12px] leading-none font-semibold ${
-            inverted ? "border-signal bg-ink text-on-ink" : "border-signal bg-paper text-signal-ink"
-          }`}
-        >
+        <span className="flex h-[16px] min-w-[16px] shrink-0 items-center justify-center rounded-[2px] border border-signal bg-paper px-[3px] text-[12px] leading-none font-semibold text-signal-ink">
           {flags.choke}
         </span>
       )}
-      <span
-        className={`hidden shrink-0 font-plex text-[12px] leading-none @min-[210px]:inline ${
-          inverted ? "text-on-ink-2" : "text-ink-3"
-        }`}
-      >
-        {block.id}
-      </span>
+      <span className="hidden shrink-0 font-plex text-[12px] leading-none text-ink-3 @min-[210px]:inline">{block.id}</span>
     </span>
   );
 }
@@ -80,12 +69,8 @@ export const BlockTile = memo(function BlockTile({
     (flags.choke ? `, on ${flags.choke} approaches' paths` : "") +
     (flags.startNow ? ", long lead: start now" : "") +
     ". Enter advances, Backspace steps back, I opens details.";
-  const border =
-    flags.state === "not_started"
-      ? "border-rule-2"
-      : flags.state === "investing" || flags.state === "implementing"
-        ? "border-ink-2"
-        : "border-ink";
+  // Built blocks take their type's colour on the edge and as a tint inside.
+  const built = flags.state === "deployed" || flags.state === "mature";
 
   return (
     <div className="group relative @container" data-block-id={block.id}>
@@ -96,31 +81,37 @@ export const BlockTile = memo(function BlockTile({
         className="flex h-[28px] w-full cursor-pointer items-stretch text-left"
         {...handlers}
       >
-        <span className="flex w-[9px] shrink-0 items-stretch bg-paper">
-          <TypeBar type={block.defense_type} width={6} height={28} />
+        <span className="flex w-[9px] shrink-0 items-stretch">
+          <TypeBar type={block.defense_type} width={5} height={28} />
         </span>
         <span
-          className={`relative min-w-0 flex-1 border bg-paper ${border} ${
+          className={`relative min-w-0 flex-1 overflow-hidden rounded-[3px] border bg-paper ${built ? "" : "border-rule-2"} ${
             flags.constrained ? "border-dashed" : ""
-          } group-hover:border-ink`}
+          } group-hover:border-ink-2`}
+          style={built ? { borderColor: typeColor(block.defense_type) } : undefined}
         >
-          <TileFace block={block} flags={flags} inverted={false} />
+          <TileFace block={block} flags={flags} />
           {fill > 0 && (
             <span
               aria-hidden="true"
-              className="absolute -inset-px bg-ink"
-              style={{ clipPath: `inset(${((1 - fill) * 100).toFixed(1)}% 0 0 0)` }}
+              className="absolute -inset-px"
+              style={{ background: typeFill(block.defense_type), clipPath: `inset(${((1 - fill) * 100).toFixed(1)}% 0 0 0)` }}
             >
-              <TileFace block={block} flags={flags} inverted={true} />
+              <span className="absolute inset-px">
+                <TileFace block={block} flags={flags} />
+              </span>
               {flags.state === "mature" && (
-                <span className="pointer-events-none absolute inset-[3px] border border-on-ink-2" />
+                <span
+                  className="pointer-events-none absolute inset-[3px] rounded-[2px] border"
+                  style={{ borderColor: typeColor(block.defense_type) }}
+                />
               )}
             </span>
           )}
           {flags.startNow && (
             <span
               aria-hidden="true"
-              className="absolute -top-px -right-px h-0 w-0 border-t-[9px] border-l-[9px] border-t-ink border-l-transparent"
+              className="absolute top-0 right-0 h-0 w-0 border-t-[9px] border-l-[9px] border-t-ink-2 border-l-transparent"
             />
           )}
           {flags.onPath && (
@@ -134,7 +125,7 @@ export const BlockTile = memo(function BlockTile({
       {(flags.selected || flags.highlighted) && (
         <span
           aria-hidden="true"
-          className={`pointer-events-none absolute -inset-[4px] border-2 ${flags.selected ? "border-ink" : "border-dashed border-ink"}`}
+          className={`pointer-events-none absolute -inset-[4px] rounded-[4px] border-2 ${flags.selected ? "border-ink" : "border-dashed border-ink-2"}`}
         />
       )}
       <button
@@ -142,7 +133,7 @@ export const BlockTile = memo(function BlockTile({
         tabIndex={-1}
         aria-hidden="true"
         onClick={() => actions.open(block.id)}
-        className="absolute top-[3px] right-[3px] hidden h-[18px] items-center bg-paper px-1 font-plex text-[12px] leading-none text-ink outline outline-1 outline-ink group-hover:flex"
+        className="absolute top-[4px] right-[4px] hidden h-[18px] items-center rounded-[2px] bg-paper px-1 text-[12px] leading-none text-ink outline outline-1 outline-rule-2 group-hover:flex"
       >
         ⋯
       </button>

@@ -40,10 +40,10 @@ export function StoryCaption() {
   const lim = score.sl.limitedBy;
 
   return (
-    <section className="border-2 border-ink p-3" aria-live="polite" data-testid="story-caption">
+    <section className="rounded-[4px] border border-rule-2 px-3 py-2.5" aria-live="polite" data-testid="story-caption">
       <div className="flex items-baseline justify-between gap-2">
         <span className="cap">Story · {script.name}</span>
-        <span key={formatYear(year)} className="sl5-year bg-ink px-1.5 py-[2px] font-plex text-[13px] font-semibold text-paper">
+        <span key={formatYear(year)} className="sl5-year rounded-[3px] bg-tint px-1.5 py-[2px] text-[13px] font-medium text-ink">
           {formatYear(year)}
         </span>
       </div>
@@ -86,7 +86,7 @@ export function StoryCaption() {
         <p className="mt-2 min-h-[40px] text-[14px] leading-snug">{annotation ?? script.description}</p>
       )}
       {ownWorld && (
-        <p className="mt-2 border-t border-rule-2 pt-1.5 text-[12px] leading-snug text-ink-2" data-testid="story-world-note">
+        <p className="mt-2 border-t border-rule pt-1.5 text-[12px] leading-snug text-ink-2" data-testid="story-world-note">
           The captions are written for builds three-quarters toward slow and the top model on the public API throughout.
           Your world differs ({ownWorld}), so the story's dates can too; the rail is scored in yours.
         </p>

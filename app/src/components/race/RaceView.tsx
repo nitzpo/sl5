@@ -10,6 +10,7 @@ import { servingTriggerYear } from "../../engine/serving";
 import { paceWord } from "../../model/words";
 import { OC_LONG, blockName, isOperational } from "../../model/names";
 import { TypeBarG } from "../marks/Marks";
+import { typeColor } from "../marks/geometry";
 import { formatYear } from "../../utils/format";
 import { TIMELINE_END, TIMELINE_START } from "../../utils/timeline";
 
@@ -85,13 +86,13 @@ function LeadBar({ block, x0, x1, xMax, xPace, y, landsLate, mayLandLate }: { bl
     <g>
       {block.defense_type === "hybrid" ? (
         <>
-          <rect x={x0} y={y} width={x1 - x0} height={h / 2} fill="var(--ink)" />
+          <rect x={x0} y={y} width={x1 - x0} height={h / 2} fill={typeColor(block.defense_type)} />
           {Array.from({ length: Math.max(1, Math.floor((x1 - x0) / 6)) }, (_, k) => (
-            <rect key={k} x={x0 + k * 6} y={y + h / 2 + 1} width={4} height={h / 2 - 1} fill="var(--ink)" />
+            <rect key={k} x={x0 + k * 6} y={y + h / 2 + 1} width={4} height={h / 2 - 1} fill={typeColor(block.defense_type)} />
           ))}
         </>
       ) : (
-        rects.map((r, k) => <rect key={k} x={r.x} y={y} width={Math.max(1, Math.min(r.w, x1 - r.x))} height={h} fill="var(--ink)" />)
+        rects.map((r, k) => <rect key={k} x={r.x} y={y} width={Math.max(1, Math.min(r.w, x1 - r.x))} height={h} fill={typeColor(block.defense_type)} />)
       )}
       {xMax > x1 && <rect x={x1 + 0.5} y={y + 0.5} width={xMax - x1 - 1} height={h - 1} fill="none" stroke="var(--ink)" />}
       {/* The build pace: where in the range this world's schedules put it. */}
@@ -185,7 +186,7 @@ export function RaceView() {
   return (
     <div className="pt-4 pb-6" data-testid="race-view">
       <div className="flex items-baseline justify-between gap-6">
-        <h2 className="text-[28px] leading-tight font-extrabold tracking-tight">The race</h2>
+        <h2 className="text-[22px] leading-tight font-semibold">The race</h2>
         <span className="text-[13px] text-ink-2">
           {oc >= 5 ? (
             <>
@@ -208,7 +209,7 @@ export function RaceView() {
           : `The front is when AI lifts ${OC_LONG[oc].toLowerCase()} far enough on the most AI-sensitive attack vectors to count as the next tier up.`}
       </p>
       {(late.length > 0 || maybe.length > 0) && (
-        <p className="mt-2 text-[16px] font-bold">
+        <p className="mt-2 text-[16px] font-semibold">
           {late.length > 0 && (
             <span className="text-signal-ink">
               {late.length === longLead.length ? `All ${late.length}` : `${late.length} of ${longLead.length}`} land after the front.{" "}
@@ -222,7 +223,7 @@ export function RaceView() {
         </p>
       )}
       {late.length === 0 && maybe.length === 0 && longLead.length > 0 && (
-        <p className="mt-2 text-[16px] font-bold">Started now, every one of them lands before the front.</p>
+        <p className="mt-2 text-[16px] font-semibold">Started now, every one of them lands before the front.</p>
       )}
 
       <svg viewBox={`0 0 ${W} ${chartH}`} className="mt-3 w-full" role="img" aria-label="Long-lead defenses against the threat front">
@@ -278,7 +279,7 @@ export function RaceView() {
         })}
       </svg>
 
-      <div className="mt-6 flex items-baseline justify-between border-t border-ink pt-2.5">
+      <div className="mt-6 flex items-baseline justify-between border-t border-rule pt-3">
         <h3 className="cap">Your posture over time, held as it is</h3>
         <span className="text-[12px] text-ink-2">{stale ? "updating…" : "thin lines: the 1-minute stories"}</span>
       </div>

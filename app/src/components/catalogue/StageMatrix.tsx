@@ -131,18 +131,18 @@ function PathLayer({ model, geom }: { model: CatalogueModel; geom: Geometry }) {
           y={geom.bodyTop}
           width={geom.cols.weights.x1 - geom.cols.weights.x0}
           height={geom.bodyBottom - geom.bodyTop}
-          fill="var(--ink)"
+          rx={3}
+          fill="var(--weights)"
         />
         <text
           transform={`translate(${(geom.cols.weights.x0 + geom.cols.weights.x1) / 2 + 4.5} ${(geom.bodyTop + geom.bodyBottom) / 2}) rotate(-90)`}
           textAnchor="middle"
-          className="font-plex"
           fontSize={12}
-          fontWeight={600}
-          letterSpacing="0.4em"
-          fill="var(--paper)"
+          fontWeight={500}
+          letterSpacing="0.08em"
+          fill="var(--on-weights)"
         >
-          MODEL WEIGHTS
+          Model weights
         </text>
         {routes.map(({ p, segs }) => (
           <g key={p.approach.id} opacity={p.lead ? 1 : 0.55}>
@@ -184,8 +184,8 @@ function PathLayer({ model, geom }: { model: CatalogueModel; geom: Geometry }) {
 
 function StageHeader({ model }: { model: CatalogueModel }) {
   return (
-    <div className={`${GRID} border-b-2 border-ink pb-2`}>
-      <div className="flex flex-col justify-end gap-1">
+    <div className={`${GRID} border-b border-rule-2 pb-2.5`}>
+      <div className="flex flex-col justify-end gap-0.5">
         <span className="cap">Stage →</span>
         <span className="cap">Category ↓</span>
       </div>
@@ -194,18 +194,12 @@ function StageHeader({ model }: { model: CatalogueModel }) {
         return (
           <div key={col} data-col={col} className="min-w-0">
             <div className="flex items-baseline gap-1.5">
-              <span className="text-[20px] leading-none font-extrabold">{i + 1}</span>
-              <span className="text-[16px] leading-tight font-bold" style={{ fontStretch: "90%" }}>
-                {COLUMN_TITLES[col]}
-              </span>
+              <span className="text-[15px] leading-none text-ink-3">{i + 1}</span>
+              <span className="text-[15px] leading-tight font-semibold">{COLUMN_TITLES[col]}</span>
             </div>
             <div className="mt-1 flex items-center gap-1.5 text-[13px] leading-tight" title={coverageTitle(col, c.cut)}>
-              <span className={`font-bold ${c.weakest ? "text-signal-ink" : "text-ink"}`}>{c.word}</span>
-              {c.weakest && (
-                <span className="bg-ink px-1 py-[1px] font-plex text-[12px] leading-none font-semibold tracking-wider text-paper">
-                  WEAKEST
-                </span>
-              )}
+              <span className={`font-medium ${c.weakest ? "text-signal-ink" : "text-ink"}`}>{c.word}</span>
+              {c.weakest && <span className="text-[12px] text-signal-ink">· weakest</span>}
             </div>
             <div className="mt-0.5 truncate text-[12px] leading-tight text-ink-2">
               {c.inPlace} of {c.total} deployed
@@ -306,12 +300,12 @@ function CategoryRow({
     return st === "investing" || st === "implementing";
   }).length;
   return (
-    <div className={`${GRID} border-b border-rule py-2.5`}>
+    <div className={`${GRID} border-b border-rule py-3`}>
       <div className="min-w-0 pr-1">
-        <div className="text-[16px] leading-tight font-bold">{CATEGORY_NAMES[cat]}</div>
+        <div className="text-[15px] leading-tight font-semibold">{CATEGORY_NAMES[cat]}</div>
         {coverage && (
           <div
-            className={`mt-0.5 text-[12px] leading-snug font-bold ${coverage.weakest ? "text-signal-ink" : "text-ink"}`}
+            className={`mt-0.5 text-[12px] leading-snug font-semibold ${coverage.weakest ? "text-signal-ink" : "text-ink"}`}
             data-coverage-share
             title={`Control coverage: ${CATEGORY_NAMES[cat]} scores ${coverage.score.toFixed(2)} on the 1–5 scale${coverage.weakest ? ", the weakest category" : ""}`}
           >

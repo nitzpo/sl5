@@ -1,7 +1,20 @@
 import type { BlockState, DefenseType } from "../../engine/types";
 
+const TYPE_KEY: Readonly<Record<DefenseType, string>> = { hard_stop: "hard", probabilistic: "prob", hybrid: "hyb" };
+
+/** A defense type's colour (edges, glyphs) and its built fill, as CSS
+ * variables (index.css). The colour is a second channel: the shape below is
+ * the first, so colour-blind readers lose nothing. */
+export function typeColor(type: DefenseType): string {
+  return `var(--type-${TYPE_KEY[type]})`;
+}
+export function typeFill(type: DefenseType): string {
+  return `var(--type-${TYPE_KEY[type]}-fill)`;
+}
+
 /**
- * Defense type is shown by SHAPE, never by colour:
+ * Defense type is shown by SHAPE, and since the calm pass also by a quiet
+ * colour (v1's: blue hard stop, orange probabilistic, teal hybrid):
  *   hard stop     → a solid bar / solid hexagon edge
  *   probabilistic → a perforated bar / dotted edge
  *   hybrid        → split: solid top, perforated bottom / half and half

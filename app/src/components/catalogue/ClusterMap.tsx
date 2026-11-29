@@ -128,7 +128,7 @@ function HexBlock({
   // Names sit above the line a half-built block's fill reaches (y + 10), so
   // the fill's edge never runs through a word.
   const lead = nameSize + 1;
-  const mid = y - 9 + nameSize * 0.36;
+  const mid = y - 7.5 + nameSize * 0.36;
   const ys = withId
     ? lines.length === 2
       ? [y - 9, y + 7]
@@ -171,27 +171,26 @@ function HexBlock({
       <HexGlyph cx={x} cy={y} r={HEX_R} type={block.defense_type} state={state} dashed={constrained}>
         {text}
       </HexGlyph>
-      {startNow && <Hourglass x={x - (choke ? 9 * k : 0)} y={y - 28} size={11 * Math.min(k, 1.6)} />}
+      {startNow && <Hourglass x={x - (choke ? 9 * k : 0)} y={y - 31} size={11 * Math.min(k, 1.6)} />}
       {choke > 0 && (
         <g>
           <rect
             x={x + (startNow ? 2 : -badge / 2)}
-            y={y - 28 - badge / 2}
+            y={y - 31 - badge / 2}
             width={badge}
             height={badge}
             rx={2 * k}
-            fill={isOperational(state) ? "var(--ink)" : "var(--paper)"}
+            fill="var(--paper)"
             stroke="var(--signal)"
-            strokeWidth={1.4 * k}
+            strokeWidth={1.2 * k}
           />
           <text
             x={x + (startNow ? 2 + badge / 2 : 0)}
-            y={y - 28 + 4.5 * k}
+            y={y - 31 + 4.5 * k}
             textAnchor="middle"
             fontSize={13 * k}
             fontWeight={600}
-            className="font-plex"
-            fill={isOperational(state) ? "var(--paper)" : "var(--signal-ink)"}
+            fill="var(--signal-ink)"
           >
             {choke}
           </text>

@@ -150,7 +150,7 @@ function App() {
   if (loadError) {
     return (
       <div className="sl5 flex h-screen flex-col items-center justify-center gap-3 bg-paper font-archivo text-ink">
-        <span className="text-[16px] font-bold">The model's data didn't load.</span>
+        <span className="text-[16px] font-semibold">The model's data didn't load.</span>
         <span className="font-plex text-[12px] text-ink-2">{loadError}</span>
         <button
           type="button"
@@ -158,7 +158,7 @@ function App() {
             setLoadError(null);
             setLoadAttempt((n) => n + 1);
           }}
-          className="border border-ink px-4 py-1.5 text-[14px] font-semibold hover:bg-ink hover:text-paper"
+          className="rounded-[3px] border border-rule-2 px-4 py-1.5 text-[14px] font-medium hover:border-ink-2"
         >
           Retry
         </button>

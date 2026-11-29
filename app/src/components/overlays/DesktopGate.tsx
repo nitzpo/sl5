@@ -46,9 +46,9 @@ export function DesktopGate() {
       style={{ minHeight: "100dvh" }}
     >
       <div className="mx-auto w-full max-w-[340px]">
-        <div className="text-[44px] leading-none font-black tracking-tight">SL5</div>
-        <div className="mt-1 border-b-2 border-ink pb-3 text-[16px] font-medium text-ink-2">Explorable</div>
-        <h1 className="mt-5 text-[28px] leading-tight font-extrabold">Desktop required</h1>
+        <div className="text-[28px] leading-none font-semibold">SL5</div>
+        <div className="mt-1 border-b border-rule pb-3 text-[16px] text-ink-2">Explorable</div>
+        <h1 className="mt-5 text-[24px] leading-tight font-semibold">Desktop required</h1>
         <p className="mt-2 text-[16px] leading-relaxed text-ink-2">
           {fromStory
             ? "That story runs inside the explorable — a catalogue of defenses beside a verdict rail, which needs a wider screen. Open this link on a desktop or laptop to watch it."
@@ -61,7 +61,7 @@ export function DesktopGate() {
           <>
             <a
               href={`${import.meta.env.BASE_URL}intro/`}
-              className="mt-6 flex items-center justify-between bg-ink px-5 py-4 text-[16px] font-bold text-paper"
+              className="mt-6 flex items-center justify-between rounded-[4px] bg-select px-5 py-4 text-[16px] font-medium text-on-select"
             >
               Read the six-minute introduction <span aria-hidden="true">→</span>
             </a>

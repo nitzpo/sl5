@@ -50,10 +50,10 @@ function Tab({ active, onClick, children, controls }: { active: boolean; onClick
       aria-selected={active}
       aria-controls={controls}
       onClick={onClick}
-      className={`relative pt-2 pb-2 text-[16px] ${active ? "font-bold text-ink" : "font-medium text-ink-2 hover:text-ink"}`}
+      className={`relative pt-2 pb-2 text-[15px] ${active ? "font-semibold text-ink" : "text-ink-2 hover:text-ink"}`}
     >
       {children}
-      {active && <span className="absolute -top-[2px] right-0 left-0 h-[5px] bg-ink" />}
+      {active && <span className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-ink-2" />}
     </button>
   );
 }
@@ -77,7 +77,7 @@ export function ViewBar() {
           ))}
         </div>
         {tab === "catalogue" && (
-          <div className="flex border border-ink" role="radiogroup" aria-label="Catalogue layout">
+          <div className="flex gap-1" role="radiogroup" aria-label="Catalogue layout">
             {(["clusters", "matrix"] as const).map((v) => (
               <button
                 key={v}
@@ -85,7 +85,9 @@ export function ViewBar() {
                 role="radio"
                 aria-checked={view === v}
                 onClick={() => setView(v)}
-                className={`px-2.5 py-1 text-[13px] font-semibold whitespace-nowrap ${view === v ? "bg-ink text-paper" : "text-ink hover:bg-tint"}`}
+                className={`rounded-[3px] border px-2.5 py-[3px] text-[13px] whitespace-nowrap ${
+                  view === v ? "border-select bg-select text-on-select" : "border-rule-2 text-ink hover:border-ink-2"
+                }`}
               >
                 {VIEW_LABELS[v]}
               </button>
@@ -96,7 +98,7 @@ export function ViewBar() {
         {tab === "catalogue" && view === "matrix" && <PathCaption />}
         <div className="ml-auto flex shrink-0 items-center gap-4 text-[13px]">
           {!(tab === "catalogue" && view === "clusters") && (
-            <label className="flex cursor-pointer items-center gap-1.5 font-semibold whitespace-nowrap">
+            <label className="flex cursor-pointer items-center gap-1.5 whitespace-nowrap">
               <input type="checkbox" checked={showAll} onChange={toggleAll} className="h-4 w-4 accent-[var(--ink)]" />
               All approaches
             </label>

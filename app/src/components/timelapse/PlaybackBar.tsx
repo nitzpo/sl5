@@ -9,7 +9,7 @@ import { money } from "../../model/words";
 
 const SPEED_CYCLE: PlaybackSpeed[] = [0.5, 1, 2, 4];
 
-const BTN = "flex h-8 min-w-8 items-center justify-center border border-ink px-2 text-[13px] font-semibold hover:bg-ink hover:text-paper";
+const BTN = "flex h-7 min-w-7 items-center justify-center rounded-[3px] border border-rule-2 px-2 text-[13px] hover:border-ink-2";
 
 /** The story transport: under the catalogue while a story plays. Its caption
  * lives in the rail, next to the verdict it is talking about. */
@@ -38,8 +38,7 @@ export function PlaybackBar() {
 
   return (
     <div className="flex items-center gap-3" data-testid="playback-bar">
-      <span className="cap shrink-0">Story</span>
-      <span className="max-w-[160px] shrink-0 truncate text-[14px] font-bold">{script.name}</span>
+      <span className="max-w-[170px] shrink-0 truncate text-[14px] font-semibold" title={`Story: ${script.name}`}>{script.name}</span>
       <div className="flex shrink-0 gap-1">
         <button type="button" className={BTN} onClick={stepBack} aria-label="Previous beat" title="Previous beat">
           ◀◀
@@ -86,9 +85,9 @@ export function PlaybackBar() {
         }}
       >
         <div className="absolute top-1/2 right-0 left-0 h-[2px] -translate-y-1/2 bg-rule-2" />
-        <div className="absolute top-1/2 left-0 h-[4px] -translate-y-1/2 bg-ink" style={{ width: `${progress * 100}%` }} />
-        <span className="absolute top-0 left-0 font-plex text-[12px] leading-none text-ink-3">{start}</span>
-        <span className="absolute top-0 right-0 font-plex text-[12px] leading-none text-ink-3">{end}</span>
+        <div className="absolute top-1/2 left-0 h-[3px] -translate-y-1/2 rounded-full bg-ink-2" style={{ width: `${progress * 100}%` }} />
+        <span className="absolute top-0 left-0 text-[12px] leading-none text-ink-3">{start}</span>
+        <span className="absolute top-0 right-0 text-[12px] leading-none text-ink-3">{end}</span>
         {Array.from({ length: Math.max(0, range - 1) }, (_, i) => (
           <span
             key={i}
@@ -105,10 +104,10 @@ export function PlaybackBar() {
           />
         ))}
       </div>
-      <span className="w-[72px] shrink-0 text-right font-plex text-[14px] font-semibold">{formatYear(year)}</span>
+      <span className="w-[72px] shrink-0 text-right text-[14px] font-medium">{formatYear(year)}</span>
       <span className="shrink-0 text-[12px] text-ink-2" title="Planned upfront spend against the story's budget">
         {money(spentMillions)} of {money(budgetMillions)}
-        {budgetExceededIds.size > 0 && <b className="ml-1 text-ink">· {budgetExceededIds.size} unfunded</b>}
+        {budgetExceededIds.size > 0 && <b className="ml-1 font-medium text-ink">· {budgetExceededIds.size} unfunded</b>}
       </span>
       <button type="button" className={BTN} onClick={stop} aria-label="Stop the story and restore my posture" title="Stop and restore my posture">
         Stop

@@ -1,15 +1,15 @@
 // The budget mini-game's rules and arithmetic, with no React in it.
 //
-// The reader starts where a typical frontier lab is today (the instrument's
+// The reader starts where a typical frontier lab is today (the simulator's
 // researched starting posture), gets one year and a fixed budget, and picks
 // defenses. What they see is which attacker tiers they now usually stop, in
 // words, and the security level with its bar toward the next one.
 //
-// Every number is `scorePosture`, the pipeline the instrument runs: budget
+// Every number is `scorePosture`, the pipeline the simulator runs: budget
 // (funded in pick order, unfunded blocks stay at the lab's baseline), then
 // prerequisites (a block whose `requires` isn't running is capped at
 // implementing), then the vector model at every tier. The price is the same
-// `blockCostBasis` the instrument's budget line charges.
+// `blockCostBasis` the simulator's budget line charges.
 
 import { blockCostBasis } from "../engine/budget";
 import { baselineStates, baselineStateFor } from "../engine/baseline";
@@ -29,7 +29,7 @@ export const BUDGET_MILLIONS = 150;
  * SL1, so the year's choice is whether you get back to SL2. */
 export const YEAR = 2028;
 /** Kept off the public API in this exercise: serving the model adds an
- * approach of its own, which the reader meets in the instrument. */
+ * approach of its own, which the reader meets in the simulator. */
 export const SERVED = false;
 
 /**
@@ -77,7 +77,7 @@ export const SLIDERS: Sliders = {
   ai_propensity: 0.5,
 };
 
-/** What the game charges for a block: the instrument's planning cost at the
+/** What the game charges for a block: the simulator's planning cost at the
  * same risk tolerance. */
 export function costOf(block: Block): number {
   return blockCostBasis(block, SLIDERS.risk_tolerance);
@@ -106,7 +106,7 @@ export interface GameResult {
 
 /**
  * Score one posture. `chosen` is the reader's pick order, which is also the
- * funding order, as in the instrument: the first pick is paid for first, so a
+ * funding order, as in the simulator: the first pick is paid for first, so a
  * later pick can only ever cap itself.
  */
 export function evaluatePosture(data: ThreatData, chosen: string[], year = YEAR): GameResult {

@@ -5,7 +5,7 @@ import { scoreScene, stopsInWords } from "../engine-views";
 
 // Slide 4: what each security level stops. SL-n stops OC1..OC-n, RAND's human
 // attackers; the lab's own model is on its own meter (slide 5). The marker is
-// the engine's verdict on today's typical lab (the instrument's starting
+// the engine's verdict on today's typical lab (the simulator's starting
 // posture) in 2026.
 
 const TIERS = [1, 2, 3, 4, 5];
@@ -128,7 +128,7 @@ export function SlMatrixFigure() {
         )}
         {typical && (
           <p className="mt-4 border-t border-rule pt-3 text-[14px] leading-[1.55] text-ink-2">
-            The instrument starts a typical frontier lab, in 2026, at{" "}
+            The simulator starts a typical frontier lab, in 2026, at{" "}
             <strong className="font-semibold text-ink">
               SL{typical.level}
               {typical.marginal ? ", marginal" : ""}

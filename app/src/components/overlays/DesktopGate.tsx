@@ -1,4 +1,4 @@
-// The instrument needs a desktop: it's a pan/zoom map with two side panels and a
+// The simulator needs a desktop: it's a pan/zoom map with two side panels and a
 // timeline track, and there is no phone layout for it.
 //
 // This used to be an overlay — `md:hidden fixed inset-0` painted over a fully
@@ -66,7 +66,7 @@ export function DesktopGate() {
               Read the six-minute introduction <span aria-hidden="true">→</span>
             </a>
             <p className="mt-2 text-[13px] leading-relaxed text-ink-2">
-              Why model weights are a target, and how the instrument works. Written to read on a phone.
+              Why model weights are a target, and how the simulator works. Written to read on a phone.
             </p>
           </>
         )}

@@ -89,7 +89,7 @@ export function AiLiftFigure() {
     return { ...g, lifted, words: liftInWords(oc, lifted) };
   });
   const capWords =
-    cap < 0.05 ? "about where it was in 2024" : cap < 0.5 ? "rising" : cap < 0.95 ? "most of the way up" : "at the top of the instrument's curve";
+    cap < 0.05 ? "about where it was in 2024" : cap < 0.5 ? "rising" : cap < 0.95 ? "most of the way up" : "at the top of the simulator's curve";
 
   return (
     <div>
@@ -154,7 +154,7 @@ export function AiLiftFigure() {
             ))}
           </div>
           <p className="mt-3 text-[14px] leading-snug text-ink-2">
-            OC5 is the top of RAND's scale, so the instrument gives it no AI lift: SL5 is measured against today's top
+            OC5 is the top of RAND's scale, so the simulator gives it no AI lift: SL5 is measured against today's top
             tier.
           </p>
         </div>

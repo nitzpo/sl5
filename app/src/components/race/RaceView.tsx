@@ -189,7 +189,7 @@ export function RaceView() {
         <span className="text-[13px] text-ink-2">
           {oc >= 5 ? (
             <>
-              OC5 is the top tier: no AI lift in this instrument. Threat front shown: OC4 + AI = OC5
+              OC5 is the top tier: no AI lift in this simulator. Threat front shown: OC4 + AI = OC5
               {front !== null ? ` from ${formatYear(Math.round(front * 12) / 12)}` : ", not before 2036 on this AI timeline"}
             </>
           ) : (

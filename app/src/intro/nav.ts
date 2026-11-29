@@ -1,4 +1,4 @@
-// Links from the introduction back to the instrument.
+// Links from the introduction back to the simulator.
 //
 // BASE_URL is Vite's configured base: '/sl5/' in dev, '/sl5/v2/' on Pages
 // (`vite build --base /sl5/v2/`). Building every link from it means the intro

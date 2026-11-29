@@ -71,7 +71,7 @@ describe("the security level demo", () => {
   const worlds: World[] = ["as-today", "favourable"];
   const bars = Object.keys(SL_BAR_PRESETS) as Strictness[];
 
-  it("starts today's typical lab at SL2 in 2026, as the instrument does", () => {
+  it("starts today's typical lab at SL2 in 2026, as the simulator does", () => {
     expect(scoreScene(data, { posture: "typical-lab" }).sl.level).toBe(2);
   });
 

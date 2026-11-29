@@ -75,7 +75,7 @@ export function IntroOverlay({ onClose }: IntroOverlayProps) {
         </p>
 
         {/* The primary path: the long-form introduction answers "why does any
-            of this matter" before the instrument asks for choices. */}
+            of this matter" before the simulator asks for choices. */}
         <a
           href={`${import.meta.env.BASE_URL}intro/`}
           onClick={markIntroSeen}

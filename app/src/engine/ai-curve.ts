@@ -10,7 +10,7 @@ const DEFAULT_CURVE: AiCapabilityCurve = {
     { year: 2029, capability: 0.93 },
     { year: 2030, capability: 1.0 },
     // The axis runs to 2035 (utils/timeline.ts). The curve tops out in 2030 and
-    // stays there: 1.0 is the top of the instrument's scale ("AI as capable as
+    // stays there: 1.0 is the top of the simulator's scale ("AI as capable as
     // the scale measures"), not a forecast that progress stops. Spelled out so
     // nobody reads 2030 as where the curve ends and extrapolates past it.
     { year: 2035, capability: 1.0 },

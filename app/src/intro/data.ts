@@ -3,7 +3,7 @@
 // The deck itself inlines the little copy it needs (content.ts), so the first
 // slides render with no requests at all. The demos that run the real engine
 // need the real data, so the first slide that shows one fetches the same JSON
-// the instrument loads, and every later demo reuses the same promise.
+// the simulator loads, and every later demo reuses the same promise.
 
 import { useEffect, useState } from "react";
 import type { Block, ThreatModel } from "../engine/types";

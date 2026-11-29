@@ -20,7 +20,7 @@ export function Start() {
           <>
             A <Term term="frontier">frontier</Term> model's <Term term="weights">weights</Term> are the model. Copy the
             file and you have the capability: nothing to rebuild, nothing missing at the lab. This introduction is for
-            the people who defend them. It covers the threat, then the instrument: a planning tool where you choose
+            the people who defend them. It covers the threat, then the simulator: a planning tool where you choose
             defenses and see which attackers you would usually stop, and what still gets through.
           </>
         }
@@ -77,7 +77,7 @@ export function WhyItGetsWorse() {
             <ExternalLink href="https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold">
               Google, Nov 2026
             </ExternalLink>
-            ), less so stealthy state operations. In the instrument this happens in one place, the attacker. The default
+            ), less so stealthy state operations. In the simulator this happens in one place, the attacker. The default
             curve is about a third of a tier in 2026 and a full tier by 2030, when an OC3 group does what an OC4 agency
             did in 2024 on the steps AI helps most; the faster AI setting is closer to what the 2026 reports describe for
             weaker attackers. Defenses don't decay on their own; the attackers grow into them.
@@ -90,7 +90,7 @@ export function WhyItGetsWorse() {
         caption={
           <>
             AI helps most with code, credentials and the ML stack, and least with people and places. The curve is the
-            instrument's default pace; a setting makes it faster or slower.
+            simulator's default pace; a setting makes it faster or slower.
           </>
         }
       >
@@ -151,7 +151,7 @@ export function OcLadderSlide() {
         items={[
           {
             label: "Plan against a tier",
-            body: "The instrument asks which tier you are defending against. Its default is OC4, a leading state cyber agency.",
+            body: "The simulator asks which tier you are defending against. Its default is OC4, a leading state cyber agency.",
           },
           {
             label: "OC4 → OC5 is a different kind of attacker",
@@ -181,7 +181,7 @@ export function SecurityLevels() {
         lede={
           <>
             RAND defines each <Term term="sl">security level</Term> by the attacker it is meant to stop: SL3 stops OC3.
-            The instrument takes that literally. You are at SL3 when OC1, OC2 and OC3{" "}
+            The simulator takes that literally. You are at SL3 when OC1, OC2 and OC3{" "}
             <Term term="bands">usually fail</Term> against your defenses this year. Like RAND's, the levels count human
             attackers only; your own model has a meter of its own.
           </>
@@ -193,7 +193,7 @@ export function SecurityLevels() {
         caption={
           <>
             How rarely an attacker must succeed to count as stopped is a bar you can make stricter or more lenient in
-            the instrument. Below it a tier usually fails; well above it, it usually succeeds; in between it is
+            the simulator. Below it a tier usually fails; well above it, it usually succeeds; in between it is
             contested.
           </>
         }
@@ -217,7 +217,7 @@ export function SecurityLevels() {
           },
           {
             label: "SL5 is out of reach today",
-            body: "RAND: achieving SL5 is currently not possible. The instrument agrees. Built and matured, the whole catalogue reaches SL4 in today's world. SL5 needs full government help and the model kept off the public API, and even then only just. A few attack steps still have no top-tier defense, and some defenses still need research.",
+            body: "RAND: achieving SL5 is currently not possible. The simulator agrees. Built and matured, the whole catalogue reaches SL4 in today's world. SL5 needs full government help and the model kept off the public API, and even then only just. A few attack steps still have no top-tier defense, and some defenses still need research.",
           },
         ]}
       />
@@ -236,7 +236,7 @@ export function OwnModel() {
             The SL5 Novel Recommendations treat a frontier AI agent as its own class of{" "}
             <Term term="insider">insider</Term>. It doesn't need to get in: it runs on your compute, with credentials
             and tools. If it is misaligned, it may try to reach its own weights and get them out, or run its own jobs on
-            your compute. RAND's security levels don't cover this, so the instrument shows it on its own rogue-AI
+            your compute. RAND's security levels don't cover this, so the simulator shows it on its own rogue-AI
             meter, outside the level.
           </>
         }
@@ -246,7 +246,7 @@ export function OwnModel() {
         label="Where its attack path starts, and how it fares by year"
         caption={
           <>
-            These steps and their ratings are the instrument's own assumptions, not RAND's. Each year's model is rated
+            These steps and their ratings are the simulator's own assumptions, not RAND's. Each year's model is rated
             at that year's AI capability, assuming it is misaligned and tries. How likely it is to be misaligned is a
             setting.
           </>
@@ -280,9 +280,9 @@ export function Sources() {
       <SlideHead
         eyebrow="06 · Where this comes from"
         title="Five public documents, one interpretation."
-        lede="None of the framing is invented here. The instrument is a model built on these sources, and where it adds assumptions of its own, it says so."
+        lede="None of the framing is invented here. The simulator is a model built on these sources, and where it adds assumptions of its own, it says so."
       />
-      <Figure n={6} label="What each source supplies to the instrument">
+      <Figure n={6} label="What each source supplies to the simulator">
         <SourcesFigure />
       </Figure>
       <Notes

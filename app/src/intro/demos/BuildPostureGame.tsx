@@ -1,4 +1,4 @@
-// The budget mini-game: a playable slice of the instrument on the budget
+// The budget mini-game: a playable slice of the simulator on the budget
 // slide. The reader starts from today's typical lab, has one year and a fixed
 // budget, picks defenses, and reads which attacker tiers they now usually stop.
 // All arithmetic is in `../posture-game`, which runs `scorePosture`.

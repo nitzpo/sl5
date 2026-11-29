@@ -1,4 +1,4 @@
-// Act II — how to use the instrument.
+// Act II — how to use the simulator.
 
 import { AttackPathDemo } from "../demos/AttackPathDemo";
 import { BuildPostureGame } from "../demos/BuildPostureGame";
@@ -22,7 +22,7 @@ export function Blocks() {
         title={`${CATALOG.blocks} defenses, read by shape and fill.`}
         lede={
           <>
-            The instrument's catalogue holds {CATALOG.blocks} defenses in {CATALOG.categories} categories, drawn from
+            The simulator's catalogue holds {CATALOG.blocks} defenses in {CATALOG.categories} categories, drawn from
             RAND, the SL5 Standard and its Novel Recommendations. Each one counters the attack vectors it makes harder,
             strongly or partially. Its shape says what kind of defense it is; its fill says how far along you are.
           </>
@@ -79,7 +79,7 @@ export function AttackVectors() {
         lede={
           <>
             RAND lists {CATALOG.randVectors} <Term term="attackVector">attack vectors</Term>, from exploiting an
-            unpatched server to bribing an employee. The instrument places each at a <Term term="stage">stage</Term>:
+            unpatched server to bribing an employee. The simulator places each at a <Term term="stage">stage</Term>:
             get in, reach the weights, get them out. Your defenses work by making vectors harder at some stage.
           </>
         }
@@ -90,7 +90,7 @@ export function AttackVectors() {
         caption={
           <>
             RAND rates each vector for each tier against a lab with minimal defenses. It doesn't rate getting the
-            weights out of such a lab, treating that as given, so the instrument adds placeholders that stand for
+            weights out of such a lab, treating that as given, so the simulator adds placeholders that stand for
             “nothing stops this stage” until a defense does.
           </>
         }
@@ -123,7 +123,7 @@ export function AttackPaths() {
           <>
             An <Term term="approach">approach</Term> is a broad way of going about it: remote intrusion, a human
             insider, physical access, the supply chain, and the API if you serve the model. Within each, an{" "}
-            <Term term="attackPath">attack path</Term> takes one vector per stage, and the instrument finds the
+            <Term term="attackPath">attack path</Term> takes one vector per stage, and the simulator finds the
             attacker's easiest one. Strengthen a stage and the path moves.
           </>
         }
@@ -146,14 +146,14 @@ export function AttackPaths() {
             label: "Scenarios",
             body: (
               <>
-                The instrument also tells some paths as stories, called <Term term="scenario">scenarios</Term>, with a
+                The simulator also tells some paths as stories, called <Term term="scenario">scenarios</Term>, with a
                 one-minute playback. They illustrate; the level is computed over every approach.
               </>
             ),
           },
           {
             label: "Choke points",
-            body: "A defense on many approaches' easiest paths is worth more than its name suggests. The instrument marks those.",
+            body: "A defense on many approaches' easiest paths is worth more than its name suggests. The simulator marks those.",
           },
         ]}
       />
@@ -211,7 +211,7 @@ export function YourLevel() {
         title="A level, a bar, and what still gets through."
         lede={
           <>
-            The instrument shows your security level as a level and a bar toward the next one, with a mark when you are
+            The simulator shows your security level as a level and a bar toward the next one, with a mark when you are
             only just holding it. Below that, each tier's band, and the tier and approach that stop you going higher.
             Try the settings: even every defense stops short of SL5 in today's world.
           </>
@@ -219,7 +219,7 @@ export function YourLevel() {
       />
       <Figure
         n={11}
-        label="The verdict, on the instrument's engine · change the settings"
+        label="The verdict, on the simulator's engine · change the settings"
         caption={
           <>
             With every defense mature, today's world stops at SL4: a few attack steps still have no top-tier defense.
@@ -258,7 +258,7 @@ export function Timeline() {
           <>
             An air gap takes {monthRange(airGap.deployMonths.min, airGap.deployMonths.max)} to build; chip-level tamper
             protection, {monthRange(chip.deployMonths.min, chip.deployMonths.max)}. Meanwhile AI keeps lifting the
-            attackers. The instrument's race view puts the two on one axis.
+            attackers. The simulator's race view puts the two on one axis.
           </>
         }
       />
@@ -281,7 +281,7 @@ export function Budget() {
         title="A budget, spent in the order you choose."
         lede={
           <>
-            Every defense has a cost range. The instrument funds them in the order you picked them: what doesn't fit
+            Every defense has a cost range. The simulator funds them in the order you picked them: what doesn't fit
             isn't built, and stays where your lab already was. Some need another running first. Try it with one year
             and {money(BUDGET_MILLIONS)}.
           </>
@@ -292,7 +292,7 @@ export function Budget() {
         label={`${money(BUDGET_MILLIONS)} for ${YEAR}, starting from today's typical lab · pick defenses`}
         caption={
           <>
-            Every number is the instrument's engine. In the instrument, a <Em>risk tolerance</Em> setting decides which
+            Every number is the simulator's engine. In the simulator, a <Em>risk tolerance</Em> setting decides which
             end of each cost range you plan against.
           </>
         }
@@ -308,10 +308,10 @@ export function Ready() {
     <section>
       <SlideHead
         eyebrow="14 · Ready"
-        title="Open the instrument."
+        title="Open the simulator."
         lede="Everything you've seen is on one screen. Start from a typical lab today, choose your adversary, and fund defenses until the tier you care about usually fails, or until you learn why it won't."
       />
-      <Figure n={14} label="The instrument's screen, and the order to read it in">
+      <Figure n={14} label="The simulator's screen, and the order to read it in">
         <InstrumentMap />
       </Figure>
       <div className="mt-8">

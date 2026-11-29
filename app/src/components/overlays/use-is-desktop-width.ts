@@ -7,7 +7,7 @@ import { useCallback, useSyncExternalStore } from "react";
 export const MIN_WIDTH_PX = 768;
 const QUERY = `(min-width: ${MIN_WIDTH_PX}px)`;
 
-/** True when the viewport is wide enough to run the instrument.
+/** True when the viewport is wide enough to run the simulator.
  *
  * `useSyncExternalStore` rather than state + an effect: `matchMedia` IS an
  * external store, and the snapshot is re-read on every render. That covers the

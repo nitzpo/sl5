@@ -1,4 +1,4 @@
-// The introduction's building blocks, in the instrument's Swiss system: rules
+// The introduction's building blocks, in the simulator's Swiss system: rules
 // and space instead of cards, hierarchy from scale and weight, mono small caps
 // for labels, one signal red for the adversary.
 

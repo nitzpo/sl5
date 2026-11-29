@@ -15,7 +15,7 @@ const pad = (n: number) => String(n).padStart(2, "0");
 
 export function IntroApp() {
   const [index, setIndex] = useState(indexFromHash);
-  // The introduction reads fine on a phone; the instrument it links to does
+  // The introduction reads fine on a phone; the simulator it links to does
   // not. Links into the app are withheld below its width gate rather than
   // leading to a "desktop required" screen whose only way out is back here.
   const isDesktop = useIsDesktopWidth();
@@ -112,7 +112,7 @@ export function IntroApp() {
                 onClick={markIntroSeen}
                 className="inline-flex min-h-[32px] items-center border border-ink px-3 text-[14px] font-semibold text-ink hover:bg-ink hover:text-paper"
               >
-                Open the instrument →
+                Open the simulator →
               </a>
             )}
           </div>
@@ -155,7 +155,7 @@ export function IntroApp() {
               onClick={markIntroSeen}
               className="inline-flex min-h-[44px] items-center bg-ink px-4 text-[14px] font-semibold text-paper hover:bg-ink-2"
             >
-              Open the instrument →
+              Open the simulator →
             </a>
           ) : atEnd ? (
             <span className="text-[14px] text-ink-2">End of the introduction</span>

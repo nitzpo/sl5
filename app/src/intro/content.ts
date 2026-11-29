@@ -52,17 +52,17 @@ export const GLOSSARY = {
   attackPath: {
     label: "Attack path",
     definition:
-      "One attack vector per stage, chained together. Within each approach the instrument finds the attacker's easiest path, and it moves when you strengthen a stage.",
+      "One attack vector per stage, chained together. Within each approach the simulator finds the attacker's easiest path, and it moves when you strengthen a stage.",
   },
   scenario: {
     label: "Scenario",
     definition:
-      "A specific attack path told as a story, with a one-minute playback in the instrument. Scenarios illustrate; the security level is computed over every approach.",
+      "A specific attack path told as a story, with a one-minute playback in the simulator. Scenarios illustrate; the security level is computed over every approach.",
   },
   bands: {
     label: "Usually fails · contested · usually succeeds",
     definition:
-      "How the instrument reports an attacker's chances, on purpose without precise numbers. Below the bar a tier usually fails against you and counts as stopped; well above it, it usually succeeds; between the two it is contested.",
+      "How the simulator reports an attacker's chances, on purpose without precise numbers. Below the bar a tier usually fails against you and counts as stopped; well above it, it usually succeeds; between the two it is contested.",
   },
   hardStop: {
     label: "Hard stop",
@@ -97,7 +97,7 @@ export const GLOSSARY = {
   ownModel: {
     label: "Own model as insider",
     definition:
-      "The lab's own AI model, running with credentials and tools on the lab's compute. If misaligned, it may try to reach its own weights and get them out, or run its own jobs. It starts already inside. The instrument scores it on a rogue-AI meter, outside the security level.",
+      "The lab's own AI model, running with credentials and tools on the lab's compute. If misaligned, it may try to reach its own weights and get them out, or run its own jobs. It starts already inside. The simulator scores it on a rogue-AI meter, outside the security level.",
   },
   researchRequired: {
     label: "Research required",
@@ -365,7 +365,7 @@ export const OWN_MODEL_STEPS = {
  * fetched data. */
 export const RACE_BLOCKS = ["HW-04", "HW-06", "PHY-01", "HW-01", "HW-07", "NET-01"] as const;
 
-/** What each source supplies to the instrument, for the sources figure. */
+/** What each source supplies to the simulator, for the sources figure. */
 export const SUPPLIES = [
   { key: "tiers", label: "Attacker tiers" },
   { key: "vectors", label: "Attack vectors" },

@@ -13,7 +13,7 @@ import {
 } from "../engine-views";
 import { DataPending, Segmented, SlMeter, Switch, TierLadder, type LadderRow } from "../slides/parts";
 
-// Slide 11: the verdict the instrument shows, on the real engine. Two postures,
+// Slide 11: the verdict the simulator shows, on the real engine. Two postures,
 // the strictness bar, the world outside the lab, and whether the
 // research-required defenses are built: enough to see that every defense
 // stops at SL4 in today's world, and SL5 needs a favourable world (the model
@@ -105,7 +105,7 @@ function Demo({ data }: { data: ThreatData }) {
             : "Model kept off the public API; full government, vendor and organisational cooperation."}
         </p>
         <Switch label="Research-required defenses built" note="(not possible yet)" checked={research} onChange={setResearch} />
-        <p className="text-[14px] text-ink-2">2026 · every number from the instrument's engine.</p>
+        <p className="text-[14px] text-ink-2">2026 · every number from the simulator's engine.</p>
       </div>
 
       <div aria-live="polite">

@@ -5,7 +5,9 @@ import { usePostureInput } from "../../store/derived";
 import { SCRIPTS } from "../../timelapse/scripts";
 import { LONG_LEAD_MONTHS, maxAiShift, slOverYears, storySlSeries, threatFrontYear } from "../../model/race";
 import { leadTime } from "../../model/words";
-import { NO_DEADLINE_MONTHS } from "../../utils/decision-windows";
+import { buildPaceOf, NO_DEADLINE_MONTHS, schedulableDeployMonths } from "../../utils/decision-windows";
+import { servingTriggerYear } from "../../engine/serving";
+import { paceWord } from "../../model/words";
 import { OC_LONG, blockName, isOperational } from "../../model/names";
 import { TypeBarG } from "../marks/Marks";
 import { formatYear } from "../../utils/format";
@@ -37,12 +39,19 @@ const RACE_INPUTS = [
  * redraws only your line.
  */
 function useRaceData() {
-  const input = usePostureInput();
+  const live = usePostureInput();
+  // The lines score each year's serving themselves, so they read whether the
+  // lab serves its model at all and the trigger, not the selected year's
+  // resolved value.
+  const servesIt = useSimulationStore((s) => s.modelServedExternally);
+  const liveTrigger = useSimulationStore((s) => s.servingTrigger);
+  const input = useMemo(() => ({ ...live, modelServedExternally: servesIt }), [live, servesIt]);
   const deferred = useDeferredValue(input);
+  const servingTrigger = useDeferredValue(liveTrigger);
   const { blocks, model, blockStates, advanceOrder, sliders, adversaryOc, modelServedExternally } = deferred;
   const mine = useMemo(
-    () => slOverYears({ blocks, model, blockStates, advanceOrder, sliders, adversaryOc, modelServedExternally }),
-    [blocks, model, blockStates, advanceOrder, sliders, adversaryOc, modelServedExternally]
+    () => slOverYears({ blocks, model, blockStates, advanceOrder, sliders, adversaryOc, modelServedExternally }, undefined, servingTrigger),
+    [blocks, model, blockStates, advanceOrder, sliders, adversaryOc, modelServedExternally, servingTrigger]
   );
   const stories = useMemo(
     () =>
@@ -50,18 +59,23 @@ function useRaceData() {
         id: script.id,
         name: script.name,
         // Each story's plan in YOUR world, so the lines compare like with like
-        // as you change the bar, the AI pace or serving. (Played, a story pins
-        // those, as its captions state fixed outcomes; see `storyWorld`.)
-        samples: storySlSeries(script, { blocks, model, world: { sliders, modelServedExternally, adversaryOc } }),
+        // as you change the bar, the AI pace, the build pace or serving.
+        // (Played, a story pins the bar, AI pace and serving, as its captions
+        // state fixed outcomes; see `storyWorld`.)
+        samples: storySlSeries(script, {
+          blocks,
+          model,
+          world: { sliders, modelServedExternally, servingTrigger, adversaryOc },
+        }),
       })),
-    [blocks, model, sliders, adversaryOc, modelServedExternally]
+    [blocks, model, sliders, adversaryOc, modelServedExternally, servingTrigger]
   );
   // Behind only if a field the lines read is: a year change alone is not.
-  const stale = RACE_INPUTS.some((k) => deferred[k] !== input[k]);
+  const stale = RACE_INPUTS.some((k) => deferred[k] !== input[k]) || servingTrigger !== liveTrigger;
   return { mine, stories, stale };
 }
 
-function LeadBar({ block, x0, x1, xMax, y, landsLate, mayLandLate }: { block: Block; x0: number; x1: number; xMax: number; y: number; landsLate: boolean; mayLandLate: boolean }) {
+function LeadBar({ block, x0, x1, xMax, xPace, y, landsLate, mayLandLate }: { block: Block; x0: number; x1: number; xMax: number; xPace: number; y: number; landsLate: boolean; mayLandLate: boolean }) {
   const h = 10;
   const rects =
     block.defense_type === "hard_stop"
@@ -80,6 +94,9 @@ function LeadBar({ block, x0, x1, xMax, y, landsLate, mayLandLate }: { block: Bl
         rects.map((r, k) => <rect key={k} x={r.x} y={y} width={Math.max(1, Math.min(r.w, x1 - r.x))} height={h} fill="var(--ink)" />)
       )}
       {xMax > x1 && <rect x={x1 + 0.5} y={y + 0.5} width={xMax - x1 - 1} height={h - 1} fill="none" stroke="var(--ink)" />}
+      {/* The build pace: where in the range this world's schedules put it. */}
+      <rect x={xPace - 1} y={y - 3} width={2} height={h + 6} fill="var(--ink)" />
+
       {(landsLate || mayLandLate) && (
         <text
           x={xMax + 150 > W ? xMax - 6 : xMax + 6}
@@ -96,6 +113,23 @@ function LeadBar({ block, x0, x1, xMax, y, landsLate, mayLandLate }: { block: Bl
   );
 }
 
+/** The serving trigger on a time axis: the month the top model leaves the
+ * public API (a world setting; `engine/serving.ts`). */
+function ServingEvent({ x, y1, y2, labelY, year }: { x: number; y1: number; y2: number; labelY: number; year: number }) {
+  const flip = x > W - 330;
+  const LABEL_W = 172;
+  return (
+    <g data-testid="serving-event">
+      <title>{`${formatYear(Math.round(year * 12) / 12)}: the top model leaves the public API (an outside trigger, set in Parameters)`}</title>
+      <line x1={x} y1={y1} x2={x} y2={y2} stroke="var(--ink)" strokeWidth={2} strokeDasharray="6 3" />
+      <rect x={flip ? x - 3 - LABEL_W : x + 3} y={labelY - 12} width={LABEL_W} height={16} fill="var(--paper)" />
+      <text x={flip ? x - 6 : x + 6} y={labelY} fontSize={12} fontWeight={700} textAnchor={flip ? "end" : "start"} fill="var(--ink)">
+        top model off the public API
+      </text>
+    </g>
+  );
+}
+
 export function RaceView() {
   const blocks = useSimulationStore((s) => s.blocks);
   const states = useSimulationStore((s) => s.blockStates);
@@ -103,9 +137,15 @@ export function RaceView() {
   const oc = useSimulationStore((s) => s.adversaryOc);
   const aiTimeline = useSimulationStore((s) => s.sliders.ai_timeline);
   const vectors = useSimulationStore((s) => s.threatModel.vectors);
+  const pace = useSimulationStore((s) => buildPaceOf(s.sliders));
+  const servesIt = useSimulationStore((s) => s.modelServedExternally);
+  const trigger = useSimulationStore((s) => s.servingTrigger);
   const { mine, stories, stale } = useRaceData();
 
   const front = useMemo(() => threatFrontYear(aiTimeline, maxAiShift(vectors)), [aiTimeline, vectors]);
+  // The serving trigger as an event on the timeline: the month the top model
+  // leaves the public API (none if it never does, or is never served).
+  const leaves = servesIt ? servingTriggerYear(trigger, aiTimeline) : null;
   const start = Math.round(year * 12) / 12;
   const axis0 = Math.min(Math.floor(start), TIMELINE_START + 2);
   const x = (y: number) => LABEL_W + ((y - axis0) / (AXIS_END - axis0)) * (W - LABEL_W - 120);
@@ -162,7 +202,7 @@ export function RaceView() {
       </div>
       <p className="mt-1 max-w-[780px] text-[13px] leading-snug text-ink-2">
         Long-lead defenses you have not started, as bars from today to operational (solid to the fastest estimate,
-        outline to the slowest; shape = type).{" "}
+        outline to the slowest, the tick at this world's build pace: {paceWord(pace).toLowerCase()}; shape = type).{" "}
         {oc >= 5
           ? `OC5 is the top of RAND's scale, so AI does not lift it here: the front is when AI lifts ${OC_LONG[4].toLowerCase()} (OC4) far enough on the most AI-sensitive attack vectors to count as OC5.`
           : `The front is when AI lifts ${OC_LONG[oc].toLowerCase()} far enough on the most AI-sensitive attack vectors to count as the next tier up.`}
@@ -207,6 +247,9 @@ export function RaceView() {
             </text>
           </>
         )}
+        {leaves !== null && leaves > axis0 && leaves <= AXIS_END && (
+          <ServingEvent x={x(leaves)} y1={22} y2={chartH - 24} labelY={chartH - 28} year={leaves} />
+        )}
         {longLead.map((b, i) => {
           const y = 34 + i * ROW;
           const { min, max } = b.dimensions.time_to_deploy_months;
@@ -216,9 +259,11 @@ export function RaceView() {
           const xMax = openEnded ? x(AXIS_END) : x(Math.min(AXIS_END, start + max / 12));
           const landsLate = front !== null && start + min / 12 > front + 1e-6;
           const mayLandLate = !landsLate && front !== null && (openEnded || start + max / 12 > front + 1e-6);
+          const paced = schedulableDeployMonths(b, undefined, pace);
+          const xPace = x(Math.min(AXIS_END, start + paced / 12));
           return (
             <g key={b.id}>
-              <title>{`${b.name} (${b.id}) — ${leadTime(min, max)}`}</title>
+              <title>{`${b.name} (${b.id}) — ${leadTime(min, max)}; ${formatYear(Math.round((start + paced / 12) * 12) / 12)} at this build pace`}</title>
               <TypeBarG type={b.defense_type} x={0} y={y - 1} w={5} h={14} />
               <text x={12} y={y + 10} fontSize={12} className="font-plex" fill="var(--ink-2)">
                 {b.id}
@@ -227,7 +272,7 @@ export function RaceView() {
                 {blockName(b.id, b.name)}
                 {(states[b.id] ?? "not_started") === "investing" ? " · under way" : ""}
               </text>
-              <LeadBar block={b} x0={x0} x1={x1} xMax={xMax} y={y + 1} landsLate={landsLate} mayLandLate={mayLandLate} />
+              <LeadBar block={b} x0={x0} x1={x1} xMax={xMax} xPace={xPace} y={y + 1} landsLate={landsLate} mayLandLate={mayLandLate} />
             </g>
           );
         })}
@@ -266,6 +311,9 @@ export function RaceView() {
           </circle>
         ))}
         <line x1={sx(start)} y1={8} x2={sx(start)} y2={S_H - 22} stroke="var(--ink)" strokeDasharray="2 3" />
+        {leaves !== null && leaves <= TIMELINE_END && (
+          <ServingEvent x={sx(leaves)} y1={8} y2={S_H - 22} labelY={S_H - 26} year={leaves} />
+        )}
         <text x={12} y={sy(2.5)} fontSize={13} fontWeight={700} fill="var(--ink)">
           Your posture
         </text>

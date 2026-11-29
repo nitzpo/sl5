@@ -1,0 +1,276 @@
+import { blockCostBasis } from "../engine/budget";
+import type { Block, Sliders } from "../engine/types";
+import type { EngineOverrides } from "../engine/overrides";
+import { buildPaceOf, DEFAULT_BUILD_PACE, schedulableDeployMonths, type LeadTimeMonths } from "../utils/decision-windows";
+import { TIMELINE_START } from "../utils/timeline";
+import type { StoryPlan, TimeLapseDeployment, TimeLapseScript } from "./types";
+
+/**
+ * Turning a story's plan (`StoryPlan`, the ordering rule) into start years.
+ *
+ * The rule (the user, 29 Nov 2026, Notion rows 14 and 17; brief A4):
+ *
+ * 1. RESEARCH TRACK. Every `research_required` control in the plan starts its
+ *    research on the plan's first day. Research is run by researchers and
+ *    vendors, not by the security organisation's programme managers, so it
+ *    takes no place in the management capacity.
+ * 2. DEPLOYMENT TRACK. Everything else waits in one queue and starts in
+ *    half-year waves: each wave starts as many programmes as there are places
+ *    free, a place being one programme in build (started, not yet deployed),
+ *    `waveCapacity` places in all. That is management capacity as the user
+ *    put it ("how many programmes run at once"), and the SL5Con question "How
+ *    many major security programmes can a lab run at once?" plugs straight in.
+ * 3. ORDER (`order: "tier"`). By the SL tier that first requires the control
+ *    (`sl_requirement.first_required`, lower first); then quick wins first
+ *    (months to deployed at the world's build pace); then cheaper first; then
+ *    id, so the order is total. A prerequisite takes the tier of the earliest
+ *    control that requires it, and is queued just before it: a control can't
+ *    work until what it requires is in, so a plan that wants it wants that too.
+ *    (`order: "listed"` keeps the plan's own order, prerequisites still first.)
+ * 4. BUDGET. Funded in start order, research first. A programme the rest of the
+ *    budget can't pay for is left out, and so is anything that requires it;
+ *    cheaper programmes after it can still be bought. Nothing a planned story
+ *    starts is ever past its budget line (`scripts.test.ts`).
+ *
+ * Every input is authored (plan membership, capacity, budget) or data (tiers,
+ * lead times, costs, prerequisites); nothing is chosen for the dates or levels
+ * it produces (D28/D29).
+ */
+
+/** Waves start every half-year. */
+export const WAVE_YEARS = 0.5;
+
+/** What shapes a schedule: the world's lead times and build pace, the
+ * management capacity, and the budget that caps the plan. */
+export interface ScheduleOptions {
+  /** Per-block months to deployed, over the build pace
+   * (`EngineOverrides.leadTimeMonths`). */
+  leadTimeMonths?: LeadTimeMonths;
+  /** 0 (fast end) to 1 (slow end). Default `DEFAULT_BUILD_PACE`. */
+  buildPace?: number;
+  /** Over the plan's own `waveCapacity` (`EngineOverrides.waveCapacity`). */
+  waveCapacity?: number;
+  /** The budget and cost basis the plan is capped by. Default: the story's own
+   * `sliderOverrides`. */
+  budgetMillions?: number;
+  riskTolerance?: number;
+}
+
+/** The schedule options for a world (its sliders, after the story's own
+ * overrides) and any engine overrides, which win: `leadTimeMonths` over
+ * `buildPace` over `sliders.build_pace`. */
+export function scheduleOptionsFor(
+  sliders: Partial<Sliders> | undefined,
+  overrides?: Pick<EngineOverrides, "leadTimeMonths" | "buildPace" | "waveCapacity">
+): ScheduleOptions {
+  return {
+    leadTimeMonths: overrides?.leadTimeMonths,
+    buildPace: overrides?.buildPace ?? buildPaceOf(sliders),
+    waveCapacity: overrides?.waveCapacity,
+    budgetMillions: sliders?.budget_millions,
+    riskTolerance: sliders?.risk_tolerance,
+  };
+}
+
+export type LeftOutReason = "plan" | "budget" | "prerequisite";
+
+export interface PlannedSchedule {
+  deployments: TimeLapseDeployment[];
+  /** Ids on the research track (they start on day one). */
+  research: string[];
+  /** Blocks the plan would have bought but doesn't, and why: left out of the
+   * plan by its author, past what the budget can pay, or requiring one of
+   * those. */
+  leftOut: { blockId: string; reason: LeftOutReason; note?: string }[];
+  /** Upfront $M the plan commits, at its cost basis. */
+  costMillions: number;
+  /** The deployment track's funded programmes in queue order. */
+  queue: string[];
+  /** Each member's ordering tier: the SL tier that first requires it, or an
+   * earlier one it takes from a control that requires it. */
+  tier: Record<string, number>;
+  /** Programmes in build at once on the deployment track. */
+  capacity: number;
+}
+
+const tierOf = (b: Block) => b.sl_requirement?.first_required ?? 5;
+
+/** The plan as start years, in this world. Deterministic. */
+export function planSchedule(
+  plan: StoryPlan,
+  startYear: number,
+  blocks: Block[],
+  opts: ScheduleOptions & { budgetMillions: number; riskTolerance: number }
+): PlannedSchedule {
+  const byId = new Map(blocks.map((b) => [b.id, b]));
+  const pace = opts.buildPace ?? DEFAULT_BUILD_PACE;
+  const months = (b: Block) => schedulableDeployMonths(b, opts.leadTimeMonths, pace);
+  const cost = (b: Block) => blockCostBasis(b, opts.riskTolerance);
+  const leftOut: PlannedSchedule["leftOut"] = [];
+
+  // Membership.
+  let members: Block[];
+  if (plan.buys === "catalogue") {
+    members = blocks.filter((b) => {
+      const note = plan.leaveOut?.[b.id];
+      if (note !== undefined) leftOut.push({ blockId: b.id, reason: "plan", note });
+      return note === undefined;
+    });
+  } else {
+    members = plan.buys.map((id) => {
+      const b = byId.get(id);
+      if (!b) throw new Error(`story plan: unknown block ${id}`);
+      return b;
+    });
+  }
+  const inPlan = new Set(members.map((b) => b.id));
+  const requires = (b: Block) => (b.dependencies?.requires ?? []).filter((id) => inPlan.has(id));
+
+  // A prerequisite takes the tier of the earliest control that needs it.
+  const tier = new Map(members.map((b) => [b.id, tierOf(b)]));
+  for (let changed = true, guard = members.length + 1; changed && guard-- > 0; ) {
+    changed = false;
+    for (const d of members) {
+      for (const id of requires(d)) {
+        if (tier.get(d.id)! < tier.get(id)!) {
+          tier.set(id, tier.get(d.id)!);
+          changed = true;
+        }
+      }
+    }
+  }
+  const listed = new Map(members.map((b, i) => [b.id, i]));
+  const key = (a: Block, b: Block) =>
+    plan.order === "listed"
+      ? listed.get(a.id)! - listed.get(b.id)!
+      : tier.get(a.id)! - tier.get(b.id)! || months(a) - months(b) || cost(a) - cost(b) || a.id.localeCompare(b.id);
+
+  const research = members.filter((b) => b.research_required).sort(key);
+  const deployment = members.filter((b) => !b.research_required).sort(key);
+
+  // Prerequisites first, each in the plan's order.
+  const queue: Block[] = [];
+  const placed = new Set<string>();
+  const onTrack = new Set(deployment.map((b) => b.id));
+  const place = (b: Block) => {
+    if (placed.has(b.id)) return;
+    placed.add(b.id);
+    const prereqs = requires(b)
+      .filter((id) => onTrack.has(id))
+      .map((id) => byId.get(id)!)
+      .sort(key);
+    for (const p of prereqs) place(p);
+    queue.push(b);
+  };
+  for (const b of deployment) place(b);
+
+  // The budget, in funding order (research first). A research programme whose
+  // prerequisite the budget then drops is dropped too, and the pass rerun
+  // without it, so the money goes to what can work.
+  let dropped = new Set<string>();
+  let funded: Block[] = [];
+  let reasons = new Map<string, LeftOutReason>();
+  let spent = 0;
+  for (let pass = 0; pass < members.length + 1; pass++) {
+    funded = [];
+    reasons = new Map();
+    spent = 0;
+    const skipped = new Set<string>(dropped);
+    for (const id of dropped) reasons.set(id, "prerequisite");
+    for (const b of [...research, ...queue]) {
+      if (dropped.has(b.id)) continue;
+      if (requires(b).some((id) => skipped.has(id))) {
+        skipped.add(b.id);
+        reasons.set(b.id, "prerequisite");
+        continue;
+      }
+      const c = cost(b);
+      if (spent + c - opts.budgetMillions > 1e-9) {
+        skipped.add(b.id);
+        reasons.set(b.id, "budget");
+        continue;
+      }
+      spent += c;
+      funded.push(b);
+    }
+    const stranded = research.filter((b) => !skipped.has(b.id) && requires(b).some((id) => skipped.has(id)));
+    if (stranded.length === 0) break;
+    dropped = new Set([...dropped, ...stranded.map((b) => b.id)]);
+  }
+  for (const b of members) {
+    const reason = reasons.get(b.id);
+    if (reason) leftOut.push({ blockId: b.id, reason });
+  }
+
+  // Research on day one; the deployment track in waves.
+  const fundedIds = new Set(funded.map((b) => b.id));
+  const deployments: TimeLapseDeployment[] = research
+    .filter((b) => fundedIds.has(b.id))
+    .map((b) => ({ blockId: b.id, startYear }));
+  const capacity = Math.max(1, Math.floor(opts.waveCapacity ?? plan.waveCapacity));
+  const waiting = queue.filter((b) => fundedIds.has(b.id));
+  let inBuild: number[] = [];
+  for (let wave = 0, i = 0; i < waiting.length && wave < 400; wave++) {
+    const t = startYear + wave * WAVE_YEARS;
+    inBuild = inBuild.filter((deployedAt) => deployedAt > t + 1e-9);
+    for (let free = capacity - inBuild.length; free > 0 && i < waiting.length; free--, i++) {
+      deployments.push({ blockId: waiting[i].id, startYear: t });
+      inBuild.push(t + months(waiting[i]) / 12);
+    }
+  }
+
+  return {
+    deployments,
+    research: research.filter((b) => fundedIds.has(b.id)).map((b) => b.id),
+    leftOut,
+    costMillions: spent,
+    queue: waiting.map((b) => b.id),
+    tier: Object.fromEntries(tier),
+    capacity,
+  };
+}
+
+const cache = new WeakMap<Block[], Map<string, PlannedSchedule>>();
+
+/** The schedule a planned story runs in this world, memoised per catalogue and
+ * options (playback asks for it every frame). */
+export function storySchedule(script: TimeLapseScript, blocks: Block[], opts: ScheduleOptions = {}): PlannedSchedule | null {
+  if (!script.plan) return null;
+  const budgetMillions = opts.budgetMillions ?? script.sliderOverrides?.budget_millions ?? Infinity;
+  const riskTolerance = opts.riskTolerance ?? script.sliderOverrides?.risk_tolerance ?? 0.5;
+  const startYear = script.startYear ?? TIMELINE_START;
+  const k = JSON.stringify([
+    script.id,
+    startYear,
+    opts.buildPace ?? DEFAULT_BUILD_PACE,
+    opts.waveCapacity ?? null,
+    budgetMillions === Infinity ? "inf" : budgetMillions,
+    riskTolerance,
+    opts.leadTimeMonths ?? null,
+  ]);
+  let byKey = cache.get(blocks);
+  if (!byKey) {
+    byKey = new Map();
+    cache.set(blocks, byKey);
+  }
+  let hit = byKey.get(k);
+  if (!hit) {
+    hit = planSchedule(script.plan, startYear, blocks, { ...opts, budgetMillions, riskTolerance });
+    byKey.set(k, hit);
+  }
+  return hit;
+}
+
+/** A story's deployments: its own, or its plan's in this world. */
+export function storyDeployments(script: TimeLapseScript, blocks: Block[] | undefined, opts: ScheduleOptions = {}): TimeLapseDeployment[] {
+  if (!script.plan) return script.deployments ?? [];
+  if (!blocks) throw new Error(`story "${script.id}" is planned by a rule: its schedule needs the catalogue`);
+  return storySchedule(script, blocks, opts)!.deployments;
+}
+
+/** The story with its deployments written out, for code that reads
+ * `deployments` (the transport's stops, the beats). */
+export function resolveStory(script: TimeLapseScript, blocks: Block[], opts: ScheduleOptions = {}): TimeLapseScript {
+  if (!script.plan) return script;
+  return { ...script, deployments: storyDeployments(script, blocks, opts) };
+}

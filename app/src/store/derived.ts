@@ -4,6 +4,7 @@ import { applyBudgetConstraint, scorePosture } from "../engine";
 import type { PostureInput, PostureScore } from "../engine/posture";
 import type { Block, BlockState, Sliders, ThreatModel } from "../engine/types";
 import { recommendInvestments, type InvestmentAnalysis } from "../utils/ciso-recommendations";
+import { servedInYear, type ServingTrigger } from "../engine/serving";
 
 /**
  * Just the money: planned spend and which blocks the budget can't pay for.
@@ -41,9 +42,16 @@ export interface SimulationSnapshot {
   year: number;
   sliders: Sliders;
   adversaryOc: number;
+  /** Whether the lab serves its model at all. */
   modelServedExternally: boolean;
+  /** When it leaves the public API (default never). */
+  servingTrigger?: ServingTrigger;
 }
 
+/** The engine's input for the snapshot's year. The model is on the public API
+ * this year only if the lab serves it and the world's serving trigger has not
+ * fired yet (`servedInYear`), so the rail, the catalogue and the next-defense
+ * ranking all read the selected year's serving, as a story does. */
 export function postureInput(s: SimulationSnapshot): PostureInput {
   return {
     blocks: s.blocks,
@@ -53,7 +61,11 @@ export function postureInput(s: SimulationSnapshot): PostureInput {
     year: s.year,
     sliders: s.sliders,
     adversaryOc: s.adversaryOc,
-    modelServedExternally: s.modelServedExternally,
+    modelServedExternally: servedInYear(s.year, {
+      modelServedExternally: s.modelServedExternally,
+      servingTrigger: s.servingTrigger,
+      aiTimeline: s.sliders.ai_timeline,
+    }),
   };
 }
 
@@ -78,6 +90,7 @@ export function usePostureInput(): PostureInput {
   const sliders = useSimulationStore((s) => s.sliders);
   const adversaryOc = useSimulationStore((s) => s.adversaryOc);
   const modelServedExternally = useSimulationStore((s) => s.modelServedExternally);
+  const servingTrigger = useSimulationStore((s) => s.servingTrigger);
   return useMemo(
     () =>
       postureInput({
@@ -89,8 +102,9 @@ export function usePostureInput(): PostureInput {
         sliders,
         adversaryOc,
         modelServedExternally,
+        servingTrigger,
       }),
-    [blocks, threatModel, blockStates, advanceOrder, year, sliders, adversaryOc, modelServedExternally]
+    [blocks, threatModel, blockStates, advanceOrder, year, sliders, adversaryOc, modelServedExternally, servingTrigger]
   );
 }
 

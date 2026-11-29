@@ -19,6 +19,7 @@ import { SCRIPTS } from "../../src/timelapse/scripts";
 import { TIMELINE_START } from "../../src/utils/timeline";
 import { baselineStates } from "../../src/engine/baseline";
 import { SL_BAR_PRESETS } from "../../src/engine/threat-sl";
+import { SERVING_NEVER } from "../../src/engine/serving";
 import { loadBlocks, loadModel } from "../load-data";
 
 const blocks = loadBlocks();
@@ -41,11 +42,12 @@ function sharedFrom(mine: PersistedState): PersistedState {
   return { ...mine, blockStates: { ...mine.blockStates, "NET-01": "not_started", "PHY-01": "mature" }, year: 2029 };
 }
 
-/** Start the Proactive story and park it four years in (2028), paused. */
+/** Start the Proactive story and park it two years in (it starts in 2026, so
+ * 2028), paused. */
 function playStory() {
   playback().startScript(proactive);
   playback().pause();
-  playback().setPlaybackT(4);
+  playback().setPlaybackT(2);
   expect(sim().playbackActive).toBe(true);
   expect(sim().year).toBe(2028);
 }
@@ -63,6 +65,7 @@ beforeEach(() => {
     adversaryOc: 4,
     sliders: DEFAULT_SLIDERS,
     modelServedExternally: true,
+    servingTrigger: SERVING_NEVER,
   });
   sim().loadData(blocks, model, []);
 });
@@ -225,7 +228,55 @@ describe("a story plays in its own world", () => {
       expect(sim().sliders.sl_bar).toBe(SL_BAR_PRESETS.strict);
       expect(sim().modelServedExternally).toBe(false);
     }
-    expect(checked).toBeGreaterThanOrEqual(6);
+    expect(checked).toBeGreaterThanOrEqual(20);
     expect(saved()).toEqual(mine);
+  });
+});
+
+describe("a story runs at the reader's build pace and under their serving trigger", () => {
+  it("keeps the reader's pace, so a slower world schedules the same plan later", () => {
+    sim().setSlider("build_pace", 1);
+    playback().startScript(proactive);
+    playback().pause();
+    expect(sim().sliders.build_pace).toBe(1);
+    // The facility starts on day one and takes its full 48 months at the slow
+    // end: not deployed by mid-2029, where the default pace has it in.
+    playback().setPlaybackT(3.5);
+    expect(sim().blockStates["PHY-01"]).toBe("implementing");
+    playback().stop();
+    sim().setSlider("build_pace", 0.75);
+    playback().startScript(proactive);
+    playback().pause();
+    playback().setPlaybackT(3.5);
+    expect(sim().blockStates["PHY-01"]).toBe("deployed");
+  });
+
+  it("takes the model off the API from the trigger's year, and stopping keeps the trigger", () => {
+    sim().setServingTrigger({ kind: "year", year: 2028 });
+    playback().startScript(proactive);
+    playback().pause();
+    expect(sim().modelServedExternally).toBe(true);
+    const served = () => deriveScore(sim()).approaches.find((a) => a.id === "served")!.active;
+    playback().setPlaybackT(1.5); // 2027.5
+    expect(served()).toBe(true);
+    playback().setPlaybackT(2.5); // 2028.5
+    expect(served()).toBe(false);
+    playback().stop();
+    expect(sim().servingTrigger).toEqual({ kind: "year", year: 2028 });
+    // The reader's own rail reads the selected year's serving too.
+    sim().setYear(2027);
+    expect(served()).toBe(true);
+    sim().setYear(2029);
+    expect(served()).toBe(false);
+  });
+
+  it("steps the transport to the months its planned programmes start", () => {
+    playback().startScript(proactive);
+    playback().pause();
+    playback().setPlaybackT(0);
+    playback().stepForward();
+    // Proactive's second wave starts in 2027, before its first caption after
+    // day one (mid-2027): the stop is the wave, which only the plan knows.
+    expect(proactive.startYear! + playback().playbackT).toBe(2027);
   });
 });

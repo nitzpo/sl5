@@ -3,6 +3,7 @@ import { useSimulationStore } from "../../store/simulation";
 import { usePlaybackStore } from "../../timelapse/playback-store";
 import { useUiStore } from "../../store/ui";
 import { getAiCapability } from "../../engine/ai-curve";
+import { servingTriggerYear } from "../../engine/serving";
 import { TIMELINE_END, TIMELINE_START, TIMELINE_YEARS } from "../../utils/timeline";
 import { formatYear } from "../../utils/format";
 import { OC_LONG } from "../../model/names";
@@ -16,8 +17,13 @@ function YearControl() {
   const year = useSimulationStore((s) => s.year);
   const setYear = useSimulationStore((s) => s.setYear);
   const aiTimeline = useSimulationStore((s) => s.sliders.ai_timeline);
+  const servesIt = useSimulationStore((s) => s.modelServedExternally);
+  const trigger = useSimulationStore((s) => s.servingTrigger);
   const playing = usePlaybackStore((s) => s.state !== "idle");
   const cap = getAiCapability(year, aiTimeline);
+  // The serving trigger as an event on the strip: the month the top model
+  // leaves the public API, if it does on this AI timeline.
+  const leaves = servesIt ? servingTriggerYear(trigger, aiTimeline) : null;
   const whole = Math.floor(Math.round(year * 12) / 12);
   const month = formatYear(year).includes(" ") ? formatYear(year).split(" ")[0] : "";
   // The strip sits under the scrubber: one bar per year, centred under the
@@ -75,7 +81,26 @@ function YearControl() {
               <rect key={y} x={x + 0.5} y={H - h + 0.5} width={BAR - 1} height={h - 1} fill="none" stroke="var(--mid)" />
             );
           })}
+          {leaves !== null && leaves <= TIMELINE_END && (
+            <g data-testid="serving-event-strip">
+              <line
+                x1={cx(leaves - TIMELINE_START)}
+                y1={0}
+                x2={cx(leaves - TIMELINE_START)}
+                y2={H}
+                stroke="var(--signal)"
+                strokeWidth={2}
+              />
+              <path
+                d={`M ${cx(leaves - TIMELINE_START) - 4} 0 L ${cx(leaves - TIMELINE_START) + 4} 0 L ${cx(leaves - TIMELINE_START)} 5 Z`}
+                fill="var(--signal)"
+              />
+            </g>
+          )}
         </svg>
+        {leaves !== null && leaves <= TIMELINE_END && (
+          <span className="sr-only">The top model leaves the public API in {formatYear(Math.round(leaves * 12) / 12)}.</span>
+        )}
       </div>
       <div className="pb-0.5" title="How capable AI is this year, on the AI-timeline assumption. It lifts every attacker's effective tier.">
         <div className="cap whitespace-nowrap">AI capability</div>

@@ -16,7 +16,7 @@ import {
   type MatrixColumn,
   type PathStepAnchor,
 } from "../../model/catalogue-layout";
-import { computeDecisionWindows } from "../../utils/decision-windows";
+import { buildPaceOf, computeDecisionWindows } from "../../utils/decision-windows";
 
 export interface DrawnPath {
   approach: ApproachResult;
@@ -46,6 +46,7 @@ export function useCatalogueModel(): CatalogueModel {
   const vectors = useSimulationStore((s) => s.threatModel.vectors);
   const blockStates = useSimulationStore((s) => s.blockStates);
   const year = useSimulationStore((s) => s.year);
+  const buildPace = useSimulationStore((s) => buildPaceOf(s.sliders));
   const showAll = useUiStore((s) => s.showAllApproaches);
   const focus = useUiStore((s) => s.focusApproach);
 
@@ -97,9 +98,9 @@ export function useCatalogueModel(): CatalogueModel {
   }, [score, layout, focus, showAll]);
 
   const startNow = useMemo(() => {
-    const windows = computeDecisionWindows(layout.blocks, blockStates, year);
+    const windows = computeDecisionWindows(layout.blocks, blockStates, year, { buildPace });
     return new Set(windows.filter((w) => w.urgency !== "upcoming").map((w) => w.block.id));
-  }, [layout.blocks, blockStates, year]);
+  }, [layout.blocks, blockStates, year, buildPace]);
 
   return { score, ...layout, ...derived, startNow };
 }

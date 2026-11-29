@@ -112,6 +112,36 @@ describe("an old link or save opens new blocks at their baseline", () => {
     await expectBaselineLoad(app);
   });
 
+  it("opens at the default build pace with the model never leaving the API", async () => {
+    let app = await freshApp();
+    const url = app.stateToShareUrl(V1_LINK);
+    history.replaceState(null, "", url.slice(url.indexOf("/sl5/")));
+    app = await freshApp();
+    app.useSimulationStore.getState().loadData(blocks, model, []);
+    expect(app.useSimulationStore.getState().sliders.build_pace).toBe(0.75);
+    expect(app.useSimulationStore.getState().servingTrigger).toEqual({ kind: "never" });
+  });
+
+  it("a new link carries the build pace and the serving trigger", async () => {
+    let app = await freshApp();
+    app.useSimulationStore.getState().loadData(blocks, model, []);
+    app.useSimulationStore.getState().setSlider("build_pace", 0.25);
+    app.useSimulationStore.getState().setServingTrigger({ kind: "year", year: 2029 });
+    const url = app.useSimulationStore.getState().copyShareUrl();
+    localStorage.clear();
+    history.replaceState(null, "", url.slice(url.indexOf("/sl5/")));
+    app = await freshApp();
+    app.useSimulationStore.getState().loadData(blocks, model, []);
+    const s = app.useSimulationStore.getState();
+    expect(s.viewingShared).toBe(true);
+    expect(s.sliders.build_pace).toBe(0.25);
+    expect(s.servingTrigger).toEqual({ kind: "year", year: 2029 });
+    // And a reset puts both back.
+    s.resetToBaseline();
+    expect(app.useSimulationStore.getState().sliders.build_pace).toBe(0.75);
+    expect(app.useSimulationStore.getState().servingTrigger).toEqual({ kind: "never" });
+  });
+
   it("keeps a state the link does set, even below the baseline", async () => {
     localStorage.setItem("sl5v2-state", JSON.stringify({ ...V1_LINK, blockStates: { ...V1_LINK.blockStates, "DET-01": "not_started" } }));
     const app = await freshApp();

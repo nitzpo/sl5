@@ -361,4 +361,11 @@ export interface Sliders {
   /** The chance a misaligned model tries at all (0–1, default 0.5). Multiplies
    * the AI-insider approach and the integrity meter. */
   ai_propensity: number;
+  /** The build pace: where in each lead-time range builds land, 0 (the fast
+   * end) to 1 (the slow end); default 0.75 (`DEFAULT_BUILD_PACE` in
+   * utils/decision-windows.ts, read through `buildPaceOf`). Only schedules
+   * read it — stories, the race, the "start now" marks — never `scorePosture`,
+   * which scores the states a schedule produced. Optional because sliders made
+   * before it existed (and the engine's own tests) don't carry it. */
+  build_pace?: number;
 }

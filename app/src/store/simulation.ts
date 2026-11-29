@@ -3,7 +3,9 @@ import { subscribeWithSelector } from "zustand/middleware";
 import type { Block, BlockState, Sliders, OcDefinition, ThreatModel } from "../engine/types";
 import { baselineStates, isAtOrBelowBaseline } from "../engine/baseline";
 import { DEFAULT_AI_PROPENSITY, DEFAULT_SL_BAR } from "../engine/threat-sl";
+import { SERVING_NEVER, type ServingTrigger } from "../engine/serving";
 import { TIMELINE_REFERENCE } from "../utils/timeline";
+import { DEFAULT_BUILD_PACE } from "../utils/decision-windows";
 import { DEFAULT_SCORING_MODE, type ScoringMode } from "../model/scoring-mode";
 import {
   saveToLocalStorage,
@@ -36,7 +38,14 @@ interface SimulationStore {
   year: number;
   adversaryOc: number;
   sliders: Sliders;
+  /** Whether the lab serves its model on a public API at all. False is
+   * "always internal". */
   modelServedExternally: boolean;
+  /** When the top model leaves the public API (a world setting,
+   * `engine/serving.ts`; default never). Every year's score reads the two
+   * together through `servedInYear`: the rail at the selected year, the race,
+   * the stories. Saved and shared with the posture; stories run under it. */
+  servingTrigger: ServingTrigger;
   /** How the headline level is scored: attack paths (default) or v1-style
    * control coverage. Saved and shared with the posture; a story pins paths. */
   scoringMode: ScoringMode;
@@ -53,6 +62,7 @@ interface SimulationStore {
   setAdversaryOc: (oc: number) => void;
   setSlider: (key: keyof Sliders, value: number) => void;
   setModelServed: (served: boolean) => void;
+  setServingTrigger: (trigger: ServingTrigger) => void;
   setScoringMode: (mode: ScoringMode) => void;
   setPlaybackActive: (active: boolean) => void;
   /** Replace the posture and world with a saved or shared one. Low level: it
@@ -82,6 +92,7 @@ export const DEFAULT_SLIDERS: Sliders = {
   risk_tolerance: 0.5,
   sl_bar: DEFAULT_SL_BAR,
   ai_propensity: DEFAULT_AI_PROPENSITY,
+  build_pace: DEFAULT_BUILD_PACE,
 };
 
 const EMPTY_MODEL: ThreatModel = { vectors: [], approaches: [], scenarios: [] };
@@ -125,6 +136,7 @@ type Snapshot = Pick<
   | "adversaryOc"
   | "sliders"
   | "modelServedExternally"
+  | "servingTrigger"
   | "scoringMode"
 >;
 
@@ -139,6 +151,7 @@ function persistedOf(s: Snapshot): PersistedState {
     adversaryOc: s.adversaryOc,
     sliders: s.sliders,
     modelServedExternally: s.modelServedExternally,
+    servingTrigger: s.servingTrigger,
     scoringMode: s.scoringMode,
   };
 }
@@ -158,6 +171,7 @@ function snapshotFrom(state: PersistedState, blocks: Block[]): Snapshot {
     adversaryOc: state.adversaryOc,
     sliders: state.sliders,
     modelServedExternally: state.modelServedExternally,
+    servingTrigger: state.servingTrigger ?? SERVING_NEVER,
     scoringMode: state.scoringMode ?? DEFAULT_SCORING_MODE,
   };
 }
@@ -184,6 +198,7 @@ export const useSimulationStore = create<SimulationStore>()(subscribeWithSelecto
   adversaryOc: 4,
   sliders: DEFAULT_SLIDERS,
   modelServedExternally: true,
+  servingTrigger: SERVING_NEVER,
   scoringMode: DEFAULT_SCORING_MODE,
   viewingShared: false,
   playbackActive: false,
@@ -238,6 +253,7 @@ export const useSimulationStore = create<SimulationStore>()(subscribeWithSelecto
   setAdversaryOc: (oc) => set({ adversaryOc: oc, scenarioName: null }),
   setSlider: (key, value) => set((s) => ({ sliders: { ...s.sliders, [key]: value }, scenarioName: null })),
   setModelServed: (served) => set({ modelServedExternally: served, scenarioName: null }),
+  setServingTrigger: (servingTrigger) => set({ servingTrigger, scenarioName: null }),
   // Not a change to the posture, so a named posture keeps its name: the mode
   // is the lens it is read through.
   setScoringMode: (scoringMode) => set({ scoringMode }),
@@ -290,6 +306,7 @@ export const useSimulationStore = create<SimulationStore>()(subscribeWithSelecto
       sliders: DEFAULT_SLIDERS,
       adversaryOc: 4,
       modelServedExternally: true,
+      servingTrigger: SERVING_NEVER,
       scenarioName: null,
       viewingShared: false,
     });

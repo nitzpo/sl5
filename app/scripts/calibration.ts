@@ -9,7 +9,7 @@ import path from "path";
 import { scorePosture, type PostureScore } from "../src/engine/posture";
 import { baselineStates } from "../src/engine/baseline";
 import { SCRIPTS } from "../src/timelapse/scripts";
-import { computeScriptBlockStates } from "../src/timelapse/compute-script-state";
+import { computeScriptBlockStates, scriptAdvanceOrder } from "../src/timelapse/compute-script-state";
 import type { Block, BlockState, Sliders, ThreatModel } from "../src/engine/types";
 
 const DATA = path.join(import.meta.dirname, "../public/data");
@@ -88,7 +88,7 @@ const rows: Row[] = [
           blocks,
           model,
           blockStates: computeScriptBlockStates(script, year, blocks),
-          advanceOrder: (script.deployments ?? []).map((d) => d.blockId),
+          advanceOrder: scriptAdvanceOrder(script, blocks),
           year,
           sliders: { ...base, ...(script.sliderOverrides ?? {}) } as Sliders,
           adversaryOc: 4,

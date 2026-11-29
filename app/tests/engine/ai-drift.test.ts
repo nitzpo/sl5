@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { SCRIPTS } from "../../src/timelapse/scripts";
-import { computeScriptBlockStates } from "../../src/timelapse/compute-script-state";
+import { computeScriptBlockStates, scriptAdvanceOrder } from "../../src/timelapse/compute-script-state";
 import { scorePosture } from "../../src/engine/posture";
 import { TIMELINE_START, TIMELINE_END } from "../../src/utils/timeline";
 import type { Block, BlockState, Sliders } from "../../src/engine/types";
@@ -27,7 +27,7 @@ import { loadBlocks, loadModel, NEUTRAL_SLIDERS } from "../load-data";
 const blocks = loadBlocks();
 const model = loadModel();
 const script = SCRIPTS.find((s) => s.id === "proactive-program")!;
-const order = (script.deployments ?? []).map((d) => d.blockId);
+const order = scriptAdvanceOrder(script, blocks);
 const sliders: Sliders = { ...NEUTRAL_SLIDERS, ...(script.sliderOverrides ?? {}) } as Sliders;
 
 /** Campaign success against OC4 for a posture, scored at a given year. */

@@ -23,14 +23,41 @@ export type LeadTimeMonths = Readonly<Record<string, number>>;
  */
 export const NO_DEADLINE_MONTHS = 600;
 
-/** Worst-case deploy months usable for scheduling; falls back to the
- * optimistic estimate when the maximum is the open-ended sentinel. A
- * `leadTimeMonths` entry for the block replaces both. */
-export function schedulableDeployMonths(block: Block, leadTimeMonths?: LeadTimeMonths): number {
+/**
+ * The build pace (a world setting, `Sliders.build_pace`): where in each
+ * control's lead-time range builds land, from 0 (the fast end, `min`) to 1 (the
+ * slow end, `max`). The user's answer (29 Nov 2026, Notion row 11): "middle to
+ * slow end ... default three-quarters of the way toward slow". Every schedule
+ * used the slow end (1) before the setting existed.
+ */
+export const DEFAULT_BUILD_PACE = 0.75;
+
+/** A world's build pace, defaulted and clamped to 0–1. Sliders saved before the
+ * setting existed have none, and read as the default. */
+export function buildPaceOf(sliders: { build_pace?: number } | undefined): number {
+  const pace = sliders?.build_pace;
+  return typeof pace === "number" && Number.isFinite(pace) ? Math.min(1, Math.max(0, pace)) : DEFAULT_BUILD_PACE;
+}
+
+/**
+ * Months from a programme's start to deployed, as every schedule uses them
+ * (stories, the race, the "start now" marks): `min + pace × (max − min)` at the
+ * world's build pace (default three-quarters toward the slow end). An
+ * open-ended range (a maximum at or above `NO_DEADLINE_MONTHS`, e.g. SC-03's
+ * 999) keeps the fast estimate, as it did before the setting. A
+ * `leadTimeMonths` entry for the block replaces all of it (the talk deck's
+ * what-if, `EngineOverrides.leadTimeMonths`).
+ */
+export function schedulableDeployMonths(
+  block: Block,
+  leadTimeMonths?: LeadTimeMonths,
+  buildPace: number = DEFAULT_BUILD_PACE
+): number {
   const override = leadTimeMonths?.[block.id];
   if (override !== undefined) return override;
   const { min, max } = block.dimensions.time_to_deploy_months;
-  return max >= NO_DEADLINE_MONTHS ? min : max;
+  if (max >= NO_DEADLINE_MONTHS) return min;
+  return min + Math.min(1, Math.max(0, buildPace)) * (max - min);
 }
 
 export interface DecisionWindow {
@@ -43,8 +70,8 @@ export interface DecisionWindow {
 const OPERATIONAL: ReadonlySet<string> = new Set(["deployed", "mature"]);
 
 /**
- * Worst-case months of work REMAINING to reach operational, counting any
- * `requires` chain that is not yet in place.
+ * Months of work REMAINING to reach operational at the build pace, counting
+ * any `requires` chain that is not yet in place.
  *
  * Thirteen blocks in the catalogue declare a prerequisite slower than themselves —
  * `HW-09` is 18 months but needs `HW-01`'s 48, `PHY-08` is 12 but needs
@@ -75,13 +102,14 @@ export function effectiveDeployMonths(
   block: Block,
   allBlocks: Block[],
   blockStates?: Record<string, BlockState | string>,
-  leadTimeMonths?: LeadTimeMonths
+  leadTimeMonths?: LeadTimeMonths,
+  buildPace: number = DEFAULT_BUILD_PACE
 ): number {
   const byId = new Map(allBlocks.map((b) => [b.id, b]));
   const walk = (b: Block, seen: Set<string>): number => {
     if (seen.has(b.id)) return 0;
     seen.add(b.id);
-    let longest = schedulableDeployMonths(b, leadTimeMonths);
+    let longest = schedulableDeployMonths(b, leadTimeMonths, buildPace);
     for (const id of b.dependencies?.requires ?? []) {
       // Already operational: no work left on this branch.
       if (blockStates && OPERATIONAL.has(blockStates[id] ?? "not_started")) continue;
@@ -95,14 +123,22 @@ export function effectiveDeployMonths(
 
 /**
  * Blocks whose deployment window is closing: not started, and the latest
- * possible start year (deadline minus max deploy time) falls within the
- * horizon. Single source of truth for the catalogue's "start now" marks.
+ * possible start year (deadline minus the build time at the world's pace)
+ * falls within the horizon. Single source of truth for the catalogue's "start
+ * now" marks.
  */
 export function computeDecisionWindows(
   blocks: Block[],
   blockStates: Record<string, BlockState | string>,
   year: number,
-  opts?: { deadlineYear?: number; horizonYears?: number; minYear?: number; leadTimeMonths?: LeadTimeMonths }
+  opts?: {
+    deadlineYear?: number;
+    horizonYears?: number;
+    minYear?: number;
+    leadTimeMonths?: LeadTimeMonths;
+    /** The world's build pace (default `DEFAULT_BUILD_PACE`). */
+    buildPace?: number;
+  }
 ): DecisionWindow[] {
   const deadline = opts?.deadlineYear ?? DECISION_DEADLINE_YEAR;
   const horizon = opts?.horizonYears ?? 2;
@@ -123,7 +159,8 @@ export function computeDecisionWindows(
     // block gated behind a 48-month prerequisite has to start much earlier
     // than its own duration suggests. Prerequisites already operational are
     // excluded, so the deadline reflects the work actually left.
-    const mustStartBy = deadline - effectiveDeployMonths(block, blocks, blockStates, opts?.leadTimeMonths) / 12;
+    const mustStartBy =
+      deadline - effectiveDeployMonths(block, blocks, blockStates, opts?.leadTimeMonths, opts?.buildPace) / 12;
     if (mustStartBy > year + horizon || mustStartBy <= minYear) continue;
     const urgency: WindowUrgency =
       mustStartBy <= year ? "overdue" : mustStartBy <= year + 1 ? "urgent" : "upcoming";

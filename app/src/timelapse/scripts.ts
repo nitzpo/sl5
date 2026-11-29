@@ -1,215 +1,94 @@
 import type { TimeLapseScript } from "./types";
 
+/**
+ * Every story starts now, from today's typical lab (the 2026 baseline), and
+ * reads forward as a plan rather than a missed chance (the user, 29 Nov 2026,
+ * Notion row 15: "Change: 2026. Each story starts from today's typical lab, so
+ * the stories read as a plan, not a missed chance"). The axis still starts in
+ * 2024; stories play 2026 → 2035.
+ */
+export const STORY_START = 2026;
+
+/**
+ * The stories' authored choices, each with its reason. Nothing here was chosen
+ * for the date or level it produces (D28/D29); the captions below state what
+ * the engine computes, and `tests/store/story-and-saved-posture.test.ts`
+ * checks each claim against the rail.
+ *
+ * Every captioned number is for a reader on the defaults: the standard bar,
+ * the default AI pace, builds three-quarters toward slow, the top model on the
+ * public API throughout. Stories pin the bar, AI pace and propensity, and the
+ * lab serving its model; they run at the reader's build pace and under the
+ * reader's serving trigger (`story-world.ts`), and their caption says so when
+ * those differ.
+ *
+ * Planned stories (Proactive, Crash, Budget-Constrained) follow the ordering
+ * rule in `plan.ts`: research on day one, the rest in half-year waves within
+ * management capacity, quick wins first, the budget capping. Their start
+ * years are computed, not written here.
+ */
 export const SCRIPTS: TimeLapseScript[] = [
   {
     id: "proactive-program",
     name: "Proactive Program",
-    description: "Start early: the SL3–SL4 groundwork first, then the top-tier build.",
+    description: "Start now: research on day one, then the catalogue in waves, quick wins first.",
     type: "scripted",
-    // A realistic, well-funded lab that took RAND's 2024 report seriously. It
-    // builds the SL3–SL4 programme first (2024–25), starts the research-gated
-    // controls and the hardened serving interface once the SL5 Standard and
-    // RAND's SL3 guidance exist (2026.5), and breaks ground on the SL5 facility
-    // in 2027. No special government partnership (gov_cooperation 0.5, neutral).
-    //
-    // Same 49 programmes and budget as the Crash Program (~$3,890M of $4,000M at
-    // risk_tolerance 0.65, nothing unfunded); only the timing and the world differ.
-    //
-    // What it buys (second review, Nov 2026, D28; serving rescope, Nov 2026;
-    // scripts.test.ts): SL2 contesting SL3 through 2027, SL3 when the hardware
-    // root of trust, the weight keys and the inference-channel defenses are in
-    // (2028), the hardened serving interface (engineering, not research: RAND
-    // RR-A4827-1) in 2029.5, and SL3 most of the way to SL4 in 2030 — OC4 still
-    // contested through the served model — because the facility and the
-    // research-gated controls are still being built. The user's intuition, an
-    // input to test and not a target (D29): "SL4 by 2030 ... probably not 100%,
-    // maybe 80–90%". Past 2030 (the axis runs to 2035): the facility lands in
-    // 2031, which makes it SL4, only just, right on the bar (OC4 at 0.19999
-    // against 0.2); the research-gated controls started in 2026.5 are in by
-    // mid-2032 (OC4 about 0.19). It holds SL4 to 2035, with OC5 still contested
-    // through an armed break-in on the hardware.
+    startYear: STORY_START,
+    // A realistic, well-funded lab that starts now. Authored:
+    // - Buys the whole catalogue: none of it is out of a private lab's reach in
+    //   its world (neutral government help, vendors leaning in), so nothing is
+    //   left out by hand; the budget decides the rest.
+    // - $4,000M: the row 14 description the user accepted ("about $4B in
+    //   total"). At the shared cost basis (risk_tolerance 0.65) the catalogue
+    //   is $4,840M, so the budget leaves out the four the rule reaches last:
+    //   HW-02, HW-03, PHY-02 and SC-07 (`plan.ts`).
+    // - 12 programmes in build at once: two for each of the catalogue's six
+    //   areas (network, machine, personnel, physical, supply chain, AI). A
+    //   judgement, not a source; the SL5Con question "How many major security
+    //   programmes can a lab run at once?" is meant to replace it
+    //   (`EngineOverrides.waveCapacity`).
+    // - Neutral government help (0.5), vendors leaning in (0.6), a lab half
+    //   reorganised around security (0.5): as before (D27).
     sliderOverrides: { budget_millions: 4000, org_transformation: 0.5, vendor_cooperation: 0.6, gov_cooperation: 0.5, risk_tolerance: 0.65 },
-    deployments: [
-      // 2024 — the SL3–SL4 groundwork and every cheap quick win.
-      { blockId: "HW-01", startYear: 2024 },
-      { blockId: "HW-03", startYear: 2024 },
-      { blockId: "PER-01", startYear: 2024 },
-      { blockId: "IAM-01", startYear: 2024 },
-      { blockId: "END-01", startYear: 2024 },
-      { blockId: "CFG-01", startYear: 2024 },
-      { blockId: "DET-01", startYear: 2024 },
-      { blockId: "SW-01", startYear: 2024 },
-      { blockId: "CUS-01", startYear: 2024 },
-      { blockId: "GOV-01", startYear: 2024 },
-      { blockId: "PER-08", startYear: 2024 },
-      { blockId: "PHY-03", startYear: 2024 },
-      { blockId: "PER-06", startYear: 2024 },
-      { blockId: "PER-02", startYear: 2024 },
-      // 2024.5 — weight isolation, the weight keys, the inference channel.
-      { blockId: "NET-01", startYear: 2024.5 },
-      { blockId: "NET-02", startYear: 2024.5 },
-      { blockId: "AI-07", startYear: 2024.5 },
-      { blockId: "NET-04", startYear: 2024.5 },
-      { blockId: "KEY-01", startYear: 2024.5 },
-      { blockId: "PER-03", startYear: 2024.5 },
-      { blockId: "NET-07", startYear: 2024.5 },
-      { blockId: "DEC-01", startYear: 2024.5 },
-      { blockId: "AI-11", startYear: 2024.5 },
-      // 2025 — confidential computing, monitoring, vetting, supply chain.
-      { blockId: "HW-07", startYear: 2025 },
-      { blockId: "AI-01", startYear: 2025 },
-      { blockId: "PHY-04", startYear: 2025 },
-      { blockId: "HW-05", startYear: 2025 },
-      { blockId: "PHY-07", startYear: 2025 },
-      { blockId: "SC-08", startYear: 2025 },
-      { blockId: "AI-09", startYear: 2025 },
-      { blockId: "PER-04", startYear: 2025 },
-      { blockId: "PER-09", startYear: 2025 },
-      { blockId: "SC-04", startYear: 2025 },
-      { blockId: "AI-06", startYear: 2025.5 },
-      { blockId: "AI-04", startYear: 2025.5 },
-      { blockId: "HW-09", startYear: 2025.5 },
-      { blockId: "NET-03", startYear: 2025.5 },
-      // 2026.5 — the research-gated controls, once the SL5 Standard names them,
-      // and the hardened serving interface with them.
-      { blockId: "SRV-01", startYear: 2026.5 },
-      { blockId: "AI-10", startYear: 2026.5 },
-      { blockId: "ACA-01", startYear: 2026.5 },
-      { blockId: "AI-02", startYear: 2026.5 },
-      // 2027 — the SL5 build: facility, emanations, one-way links, chip-level hardware.
-      { blockId: "PHY-01", startYear: 2027 },
-      { blockId: "PHY-02", startYear: 2027 },
-      { blockId: "PHY-06", startYear: 2027 },
-      { blockId: "NET-05", startYear: 2027 },
-      { blockId: "NET-06", startYear: 2027 },
-      { blockId: "HW-06", startYear: 2027 },
-      { blockId: "HW-04", startYear: 2027 },
-      { blockId: "PHY-08", startYear: 2028.5 },
-    ],
+    plan: { buys: "catalogue", order: "tier", waveCapacity: 12 },
     annotations: [
-      { atYear: 2024, message: "2024: the groundwork starts — identity, patching, custody, dual authorization, the hardware root of trust. Nothing aimed at the top tier yet." },
-      { atYear: 2025, message: "The quick wins land first — identity, patching, custody, dual authorization — before any long project finishes" },
-      { atYear: 2026.5, message: "The new standards name the controls that still need research: AI-control protocols, verified access control, decorrelated review. They start now, five to six years out. The hardened serving interface starts with them; it needs engineering, not research, and takes about three years.", highlight: { type: "block", id: "AI-10" } },
-      { atYear: 2027, message: "The top-tier build breaks ground: a SCIF-grade facility, emanation shielding, one-way links, chip-level tamper protection.", highlight: { type: "block", id: "PHY-01" } },
-      { atYear: 2028, message: "The hardware root of trust lands and unlocks the weight keys, and the inference-channel defenses are in: SL3, OC3 now usually fails — only just.", highlight: { type: "block", id: "KEY-01" } },
-      { atYear: 2029, message: "The curve flattens: AI lifts state actors on the served model about as fast as defenses land.", highlight: { type: "block", id: "SRV-01" } },
-      { atYear: 2029.5, message: "The hardened serving interface lands. Still SL3: OC4 is still contested, through the served model.", highlight: { type: "block", id: "SRV-01" } },
-      { atYear: 2030, message: "$3.9B, 49 programmes: SL3, most of the way to SL4. OC4 is still contested, through the served model, and the facility and the research-gated controls are still being built.", highlight: { type: "block", id: "PHY-01" } },
-      { atYear: 2031, message: "The facility is up: SL4, only just, right on the bar. OC5 is still contested, through an armed break-in that gets to the hardware.", highlight: { type: "block", id: "PHY-01" } },
-      { atYear: 2032.5, message: "The controls that needed research, started in 2026, are in at last. They change little: still SL4, only just, and OC5 is still contested.", highlight: { type: "block", id: "AI-10" } },
+      { atYear: 2026, message: "2026: today's typical lab, SL2, only just. Day one: research starts on the six controls that need it, and the first twelve programmes break ground — the quick wins, the air gap, the facility." },
+      { atYear: 2027.5, message: "AI moves faster than the first wave: SL1 for now, and OC2 is still contested, through the served model. Nothing large has landed yet.", highlight: { type: "block", id: "NET-01" } },
+      { atYear: 2028, message: "The air gap, the weight enclave and custody land: back to SL2.", highlight: { type: "block", id: "NET-01" } },
+      { atYear: 2029.5, message: "The facility is up, with its zones, data diodes and behavioural monitoring: SL3, only just. OC3 now usually fails.", highlight: { type: "block", id: "PHY-01" } },
+      { atYear: 2030, message: "2030: SL3, and OC4 is still contested, through the served model. A quarter of the queue is still waiting for a free place.", highlight: { type: "block", id: "SRV-01" } },
+      { atYear: 2031.5, message: "The research started on day one lands. It changes little: still SL3, and OC4 is still contested, through the served model.", highlight: { type: "block", id: "HW-04" } },
+      { atYear: 2034, message: "Confidential computing lands on the accelerators, three and a half years after it reached the front of the queue: SL4, only just. OC5 is still contested, through physical intrusion.", highlight: { type: "block", id: "HW-07" } },
     ],
   },
   {
     id: "crash-program",
     name: "Crash Program",
-    description: "Everything at once from 2024, with national-security help. As far as the catalogue goes.",
+    description: "The same plan with twice the capacity, the money for all of it and national-security help.",
     type: "scripted",
-    // "Proactive plus": the most aggressive plan the catalogue allows, and not a
-    // realistic one. Every programme starts at once in 2024, including the
-    // research-gated controls (before the SL5 Standard existed), and the lab has
-    // the national-security partnership RAND says SL5 needs (gov_cooperation 0.9:
-    // a cleared workforce, state counter-intelligence) and reorganises around
-    // security (org_transformation 0.9).
-    //
-    // The plan is SIZED to the budget: 49 programmes cost ~$3,890M at the shared
-    // risk_tolerance 0.65 basis (`min + (1 - rt) * (max - min)`), against the
-    // $4,000M cap. Nothing is left unfunded. About a third of it ($1,395M) is
-    // PHY-01, the building; about $1,000M is the five research-required controls
-    // it builds (HW-04, HW-06, ACA-01, AI-02, AI-10), and $55M the hardened
-    // serving interface (SRV-01), which is engineering since the serving rescope.
-    //
-    // What it buys (second review, Nov 2026, D28; serving rescope, Nov 2026):
-    // SL3 when the air gap lands (2026.5), SL4 once confidential computing
-    // lands and the hardened serving interface has matured (2028.5), and SL4
-    // close to SL5 in 2030 — no further. Four attack steps had no top-tier
-    // counter (air-gap bridging, hardware penetration after a break-in,
-    // weight-scale output through the API, the own model's manipulation and
-    // covert channels). The B1 gap review (Nov 2026) added the air-gap transfer
-    // regime (NET-08), which this plan predates and does not build; the served
-    // model's API exit, which limits it, stays open by the sources' own account.
-    //
-    // The schedule is staged so the half-year steps hold the line against OC4
-    // (scripts.test.ts): campaign success may drift up by less than a point in
-    // a step, as Proactive's may. Since the serving rescope SRV-01 lands in
-    // 2027.5, and at 2029.5, where nothing completes, AI drift adds about 0.2
-    // points. The schedule was not restaged to hide that.
-    //
-    // Past 2030: every programme has matured by 2031 and it stays SL4, only
-    // just, to 2035 (about 4.84). What limits it then is OC5 by armed break-in
-    // and penetration of the hardware security, a step with only a partial
-    // counter in the catalogue.
-    sliderOverrides: { budget_millions: 4000, org_transformation: 0.9, vendor_cooperation: 0.8, gov_cooperation: 0.9, risk_tolerance: 0.65 },
-    deployments: [
-      // 2024 — the long-lead foundations plus every cheap quick win.
-      { blockId: "HW-01", startYear: 2024 },
-      { blockId: "HW-03", startYear: 2024 },
-      { blockId: "PER-01", startYear: 2024 },
-      { blockId: "IAM-01", startYear: 2024 },
-      { blockId: "END-01", startYear: 2024 },
-      { blockId: "CFG-01", startYear: 2024 },
-      { blockId: "DET-01", startYear: 2024 },
-      { blockId: "SW-01", startYear: 2024 },
-      { blockId: "CUS-01", startYear: 2024 },
-      { blockId: "GOV-01", startYear: 2024 },
-      { blockId: "PER-08", startYear: 2024 },
-      { blockId: "PHY-03", startYear: 2024 },
-      { blockId: "PER-06", startYear: 2024 },
-      { blockId: "PER-02", startYear: 2024 },
-      // 2024 — the research-gated controls SL5 needs (research_required), started
-      // on day one because they take four to six years to land. SRV-01, the
-      // hardened serving interface, sits with them: engineering since the
-      // serving rescope (18–36 months); its 2024.5 start was left as it was.
-      { blockId: "HW-04", startYear: 2024 },
-      { blockId: "HW-06", startYear: 2024 },
-      { blockId: "SRV-01", startYear: 2024.5 },
-      { blockId: "ACA-01", startYear: 2024 },
-      { blockId: "AI-02", startYear: 2024 },
-      { blockId: "AI-10", startYear: 2024 },
-      // 2024.5 — the air gap, the weight keys and the remaining 48-month items.
-      { blockId: "NET-01", startYear: 2024.5 },
-      { blockId: "NET-02", startYear: 2024.5 },
-      { blockId: "AI-07", startYear: 2024.5 },
-      { blockId: "NET-04", startYear: 2024.5 },
-      { blockId: "KEY-01", startYear: 2024.5 },
-      { blockId: "HW-07", startYear: 2024.5 },
-      { blockId: "AI-01", startYear: 2024.5 },
-      { blockId: "PER-03", startYear: 2024.5 },
-      { blockId: "NET-07", startYear: 2024.5 },
-      { blockId: "DEC-01", startYear: 2024.5 },
-      { blockId: "AI-11", startYear: 2024.5 },
-      // 2025 — the physical perimeter and the 24-month tier.
-      { blockId: "PHY-01", startYear: 2025 },
-      { blockId: "PHY-02", startYear: 2025 },
-      { blockId: "PHY-04", startYear: 2025 },
-      { blockId: "HW-05", startYear: 2025 },
-      { blockId: "PHY-07", startYear: 2025 },
-      { blockId: "SC-08", startYear: 2025 },
-      { blockId: "AI-09", startYear: 2025 },
-      { blockId: "PER-04", startYear: 2025 },
-      { blockId: "PER-09", startYear: 2025 },
-      { blockId: "SC-04", startYear: 2025.5 },
-      { blockId: "AI-06", startYear: 2025.5 },
-      // 2026 — 18-month tier, still comfortably inside the 2030 horizon.
-      { blockId: "PHY-06", startYear: 2026 },
-      { blockId: "NET-05", startYear: 2026 },
-      { blockId: "NET-03", startYear: 2026 },
-      { blockId: "HW-09", startYear: 2026.5 },
-      { blockId: "NET-06", startYear: 2026.5 },
-      { blockId: "AI-04", startYear: 2027 },
-      { blockId: "PHY-08", startYear: 2027.5 },
-    ],
+    startYear: STORY_START,
+    // "Proactive plus": the most a lab could put behind the same rule.
+    // Authored:
+    // - Buys the whole catalogue, like Proactive.
+    // - $5,000M: enough for all of it ($4,840M at the shared cost basis), so
+    //   the budget leaves nothing out.
+    // - 24 programmes in build at once, twice Proactive's: the national-
+    //   security partnership brings cleared programme staff, not only money.
+    // - The partnership RAND says SL5 needs (gov_cooperation 0.9), vendors
+    //   building for it (0.8), a lab reorganised around security (0.9): as
+    //   before (D27).
+    sliderOverrides: { budget_millions: 5000, org_transformation: 0.9, vendor_cooperation: 0.8, gov_cooperation: 0.9, risk_tolerance: 0.65 },
+    plan: { buys: "catalogue", order: "tier", waveCapacity: 24 },
     annotations: [
-      { atYear: 2024, message: "2024: everything starts at once — the long-lead foundations, the research-gated controls, every quick win — with the national-security community as a partner." },
-      { atYear: 2025, message: "The quick wins land first — identity, patching, custody, dual authorization — before a single mega-project finishes" },
-      { atYear: 2026.5, message: "The air gap reaches deployed and the network family lands with it: SL3, OC3 now usually fails — only just", highlight: { type: "block", id: "NET-01" } },
-      { atYear: 2027, message: "The curve flattens. Concrete and silicon are still curing, and OC4 is still contested.", highlight: { type: "chain", id: "long-game" } },
-      // The biggest steps: the 48-month hardware root of trust completes in 2028
-      // and unlocks the weight keys; confidential computing lands in 2028.5; the
-      // research-gated controls land 2029–2030.
-      { atYear: 2028, message: "The hardware root of trust lands and unlocks the weight keys: stolen disks and stray copies now yield ciphertext. Still SL3: OC4 is still contested, through the served model.", highlight: { type: "block", id: "KEY-01" } },
-      { atYear: 2028.5, message: "Confidential computing lands on the accelerators, and the hardened serving interface has matured: SL4, only just.", highlight: { type: "block", id: "HW-07" } },
-      { atYear: 2030, message: "$3.9B, everything from 2024, government help: SL4, close to SL5, and no further. A few attack steps still have no top-tier counter in the catalogue.", highlight: { type: "block", id: "HW-04" } },
-      { atYear: 2031, message: "Every programme has landed and matured. It stays SL4, only just: OC5 is still contested, through an armed break-in that gets to the hardware, a step nothing in the catalogue counters strongly.", highlight: { type: "block", id: "HW-05" } },
+      { atYear: 2026, message: "2026: everything starts that the plan can run at once — the research, and twenty-four programmes — with the national-security community as a partner. SL2, only just." },
+      { atYear: 2027.5, message: "Even so, AI moves faster for a while: SL1, and OC2 is still contested, through the served model.", highlight: { type: "chain", id: "patient-distillation" } },
+      { atYear: 2028, message: "The air gap, the weight enclave and the personnel baseline land: SL2.", highlight: { type: "block", id: "NET-01" } },
+      { atYear: 2028.5, message: "Two-person integrity lands and the personnel controls mature: SL3, only just. OC3 now usually fails.", highlight: { type: "block", id: "PER-02" } },
+      { atYear: 2029.5, message: "The facility is up: still SL3, and OC4 is still contested, through the served model.", highlight: { type: "block", id: "PHY-01" } },
+      { atYear: 2030, message: "2030: SL3, and OC4 is still contested, through the served model. The hardened serving interface, queued behind the quick wins, is months away.", highlight: { type: "block", id: "SRV-01" } },
+      { atYear: 2030.5, message: "The hardened serving interface lands: SL4, only just. OC5 is still contested, through the served model.", highlight: { type: "block", id: "SRV-01" } },
+      { atYear: 2031.5, message: "The research started on day one lands: still SL4, and OC5 is still contested, now through physical intrusion.", highlight: { type: "block", id: "HW-04" } },
+      { atYear: 2033.5, message: "Every programme has landed, $4.8B in all. It stays SL4 to the end: OC5 is still contested.", highlight: { type: "block", id: "HW-05" } },
     ],
   },
   {
@@ -217,118 +96,87 @@ export const SCRIPTS: TimeLapseScript[] = [
     name: "Reactive CISO",
     description: "Deploy defenses only after threats materialize. Always a step behind.",
     type: "scripted",
-    // Every story plans at the same risk_tolerance (0.65) so the cost basis is
-    // one rule, not per-story special pleading. This budget covers the ~$1,880M
-    // the panic deployments below cost at that basis, so nothing caps: the
-    // reactive failure mode is lateness, and the story has to isolate it from
-    // underfunding to make that point. It ends at about SL3 (SL2, close to the
-    // next level): the controls it bought land in 2028–2030, a step behind an
-    // attacker AI has been lifting since 2025, and in 2027–2028 it is worse off
-    // than when it started.
-    //
-    // The figure moved from $700M with the 2026 PHY-01 repricing, and that
-    // exposed something the old numbers hid. At $700M this story ran with 12 of
-    // its 16 blocks frozen by the funding queue, so its breach number was really
-    // measuring "late AND broke" — two failure modes at once, only one of which
-    // this story is about. Funded to what its own plan costs, lateness is the
-    // only thing left, which is the point.
+    startYear: STORY_START,
+    // The same incident-by-incident story as before, two years later: it
+    // started in 2024 and now starts in 2026, so every reaction moves by two
+    // years, as Notion row 15 put it ("A lab starting now lands every
+    // milestone about 2 years later"). Its order is the incidents', not a
+    // rule. Funded to what its own plan costs at the shared basis (~$1,880M of
+    // $1,950M), so the only failure mode left is lateness.
     sliderOverrides: { budget_millions: 1950, org_transformation: 0.3, risk_tolerance: 0.65 },
     deployments: [
-      // After the first network probe, ~mid-2025: patching, identity and the
+      // After the first network probe, mid-2027: patching, identity and the
       // network controls that can be bought off the shelf.
-      { blockId: "END-01", startYear: 2025.5 },
-      { blockId: "IAM-01", startYear: 2025.5 },
-      { blockId: "NET-02", startYear: 2025.5 },
-      { blockId: "NET-03", startYear: 2025.5 },
-      { blockId: "NET-04", startYear: 2025.5 },
-      // Physical after an insider scare in 2026. PER-01 (foundational personnel
-      // baseline) is finally started here too — it gates PER-02/03/04/06.
-      { blockId: "PHY-01", startYear: 2026 },
-      { blockId: "PHY-08", startYear: 2026 },
-      { blockId: "PER-01", startYear: 2026 },
-      { blockId: "PER-02", startYear: 2026 },
-      // Industrial-scale distillation through the API is disclosed (Feb 2026):
-      // the serving channel gets its defenses.
-      { blockId: "AI-07", startYear: 2026 },
-      { blockId: "AI-08", startYear: 2026 },
-      // Network air gap and a real SOC after a breach attempt
-      { blockId: "NET-01", startYear: 2026.5 },
-      { blockId: "DET-01", startYear: 2026.5 },
-
-      // Personnel program after an insider event mid-2027
-      { blockId: "PER-03", startYear: 2027 },
-      { blockId: "PER-04", startYear: 2027 },
-      { blockId: "PER-08", startYear: 2027 },
-      { blockId: "CUS-01", startYear: 2027 },
-      // AI-specific very late — after distillation is detected. PER-06 gates
-      // AI-01 and AI-06, so it has to come first.
-      { blockId: "PER-06", startYear: 2028 },
-      { blockId: "AI-04", startYear: 2028 },
-      { blockId: "AI-06", startYear: 2028 },
-      { blockId: "AI-01", startYear: 2028.5 },
+      { blockId: "END-01", startYear: 2027.5 },
+      { blockId: "IAM-01", startYear: 2027.5 },
+      { blockId: "NET-02", startYear: 2027.5 },
+      { blockId: "NET-03", startYear: 2027.5 },
+      { blockId: "NET-04", startYear: 2027.5 },
+      // Physical after an insider scare, 2028. PER-01 (the personnel
+      // baseline) is finally started here too: it gates PER-02/03/04/06.
+      { blockId: "PHY-01", startYear: 2028 },
+      { blockId: "PHY-08", startYear: 2028 },
+      { blockId: "PER-01", startYear: 2028 },
+      { blockId: "PER-02", startYear: 2028 },
+      // Distillation through the API is detected: the serving channel gets its
+      // defenses.
+      { blockId: "AI-07", startYear: 2028 },
+      { blockId: "AI-08", startYear: 2028 },
+      // The air gap and a real SOC after a breach attempt.
+      { blockId: "NET-01", startYear: 2028.5 },
+      { blockId: "DET-01", startYear: 2028.5 },
+      // Personnel programme after an insider event.
+      { blockId: "PER-03", startYear: 2029 },
+      { blockId: "PER-04", startYear: 2029 },
+      { blockId: "PER-08", startYear: 2029 },
+      { blockId: "CUS-01", startYear: 2029 },
+      // AI-specific very late. PER-06 gates AI-01 and AI-06, so it comes first.
+      { blockId: "PER-06", startYear: 2030 },
+      { blockId: "AI-04", startYear: 2030 },
+      { blockId: "AI-06", startYear: 2030 },
+      { blockId: "AI-01", startYear: 2030.5 },
       // Hardware even later. HW-05 needs no prerequisite; HW-09 and KEY-01
       // (which require the HW-01 foundation this budget never funds) are left
       // out rather than shipped as blocks permanently capped to implementing.
-      { blockId: "HW-05", startYear: 2029 },
+      { blockId: "HW-05", startYear: 2031 },
     ],
     annotations: [
-      { atYear: 2024, message: "2024: today's baseline and no plan beyond it — we deploy only after each threat lands." },
-      // Was three silent steps waiting for the first incident. The waiting IS
-      // the story here, so it should be said out loud.
-      { atYear: 2025, message: "Nothing has happened yet, so nothing gets funded. The budget is intact and so is the exposure." },
-      { atYear: 2025.5, message: "Network probe detected — scrambling to deploy firewall controls" },
-      { atYear: 2026, message: "Industrial-scale distillation through the API is disclosed: the serving channel gets its defenses, late", highlight: { type: "block", id: "AI-07" } },
-      { atYear: 2026.5, message: "Breach attempt. Starting air-gap project — won't deploy until 2028.5", highlight: { type: "block", id: "NET-01" } },
-      { atYear: 2027, message: "Insider incident. Personnel controls start, but AI capability is already strong: SL1, and OC2 is still contested" },
-      { atYear: 2028.5, message: "AI-specific controls started too late — won't mature before 2030", highlight: { type: "block", id: "AI-01" } },
-      { atYear: 2030, message: "Everything it bought has landed at last: SL2, close to the next level, and OC3 is still contested — a step behind all the way." },
-      { atYear: 2032.5, message: "The AI-insider controls it started in 2028 are finally deployed. They change little: still SL2, and OC3 is still contested.", highlight: { type: "block", id: "AI-01" } },
+      { atYear: 2026, message: "2026: today's typical lab and no plan beyond it — we deploy only after each threat lands." },
+      { atYear: 2027, message: "Nothing has happened to us yet, so nothing gets funded. The budget is intact and so is the exposure." },
+      { atYear: 2027.5, message: "Network probe detected — scrambling to deploy firewall controls" },
+      { atYear: 2028, message: "Distillation through the API is detected: the serving channel gets its defenses, late", highlight: { type: "block", id: "AI-07" } },
+      { atYear: 2028.5, message: "Breach attempt. Starting the air-gap project — it won't be in before 2030", highlight: { type: "block", id: "NET-01" } },
+      { atYear: 2029, message: "Insider incident. Personnel controls start, but AI capability is already strong: SL1, and OC2 is still contested" },
+      { atYear: 2030, message: "2030: the first of what it bought is in, a step behind: SL1, and OC2 is still contested." },
+      { atYear: 2030.5, message: "AI-specific controls started too late — they won't land before 2033", highlight: { type: "block", id: "AI-01" } },
+      { atYear: 2031.5, message: "The facility is up and the air gap and the SOC have matured: SL2, only just. OC3 is still contested.", highlight: { type: "block", id: "PHY-01" } },
+      { atYear: 2034, message: "The AI-insider controls it started in 2030 are finally in. They change little: still SL2, and OC3 is still contested.", highlight: { type: "block", id: "AI-01" } },
     ],
   },
   {
     id: "budget-constrained",
     name: "Budget-Constrained",
-    description: "$200M limit. Pick the highest-impact blocks only.",
+    description: "$200M limit. Buy the best value first, by the engine's own ranking.",
     type: "scripted",
-    // Plans at the shared risk_tolerance 0.65 like every other story: 15 cheap
-    // blocks for ~$199M of a $200M cap. It holds today's SL2 a little longer
-    // than doing nothing — cheap identity, patching and personnel controls are
-    // real — but loses OC2 in 2027 and slips every year after as AI lifts the
-    // attackers past controls it cannot add to. It ends between Do Nothing and
-    // the Reactive CISO.
+    startYear: STORY_START,
+    // The best value under $200M, by a rule: what the rail's "Next defense to
+    // fund" would buy, one move after another, from today's typical lab in
+    // 2026, against the tier it is trying to hold next, until nothing
+    // affordable moves a number (`greedy-plan.ts`; 13 programmes, $193M).
+    // `scripts.test.ts` checks this list is still what that computes. Started
+    // in waves at Proactive's capacity (12 at once): a normal lab's.
     sliderOverrides: { budget_millions: 200, org_transformation: 0.4, risk_tolerance: 0.65 },
-    deployments: [
-      // Highest-impact blocks that fit $200M of upfront capital at rt 0.65
-      // (running total in comments). Every deployed block's prerequisites are
-      // funded so nothing ships permanently capped. No structural control:
-      // the air gap ($85M) plus the enclave it needs ($41M) would be two thirds
-      // of the budget, so this programme buys cheap breadth instead.
-      { blockId: "IAM-01", startYear: 2024.5 },    // $20M  → $20M
-      { blockId: "END-01", startYear: 2024.5 },    // $10M  → $31M
-      { blockId: "PER-01", startYear: 2024.5 },    // $21M  → $51M
-      { blockId: "PER-06", startYear: 2024.5 },    // $6M   → $57M
-      { blockId: "CFG-01", startYear: 2025 },      // $10M  → $67M
-      { blockId: "PER-02", startYear: 2025 },      // $7M   → $75M
-      { blockId: "CUS-01", startYear: 2025 },      // $10M  → $85M
-      { blockId: "DET-01", startYear: 2025.5 },    // $34M  → $119M
-      { blockId: "DEC-01", startYear: 2026 },      // $5M   → $124M
-      { blockId: "PER-03", startYear: 2026 },      // $21M  → $145M
-      { blockId: "AI-11", startYear: 2026 },       // $20M  → $166M
-      { blockId: "SW-01", startYear: 2026.5 },     // $12M  → $178M
-      { blockId: "PER-04", startYear: 2027 },      // $10M  → $188M
-      { blockId: "PER-08", startYear: 2027 },      // $9M   → $196M
-      { blockId: "GOV-01", startYear: 2027 },      // $2M   → $199M
-    ],
+    plan: {
+      buys: ["DEC-01", "PHY-03", "PER-01", "PER-06", "PER-02", "PER-09", "PHY-10", "CUS-01", "SRV-01", "PER-03", "NET-06", "HW-05", "SC-04"],
+      order: "listed",
+      waveCapacity: 12,
+    },
     annotations: [
-      { atYear: 2024, message: "2024: a $200M cap — only the highest-impact blocks make the cut." },
-      { atYear: 2025.5, message: "Cheap identity, patching and personnel controls land first: SL2, OC2 now usually fails" },
-      // The reversal is this story's real lesson: after 2027 the score slips
-      // every year as AI lifts the attackers past controls it can't add to.
-      { atYear: 2026, message: "From here AI lifts the attackers faster than the budget can add controls" },
-      { atYear: 2027, message: "No air gap, no physical perimeter, no hardware encryption — every structural control is unaffordable.", highlight: { type: "chain", id: "zero-day-cascade" } },
-      { atYear: 2028.5, message: "Hardware supply chain unprotected — the Poisoned Chip is wide open", highlight: { type: "chain", id: "poisoned-chip" } },
-      { atYear: 2030, message: "SL1 by 2030: OC2 is still contested, and every year AI lifts the attackers past what $200M bought." },
-      { atYear: 2032, message: "After 2030 the model's AI curve is at the top of its scale and nothing more is bought, so the picture stops moving: still SL1, and OC2 is still contested." },
+      { atYear: 2026, message: "2026: a $200M cap. It buys what the next-defense ranking picks, best value per dollar first, until nothing affordable moves a number: thirteen programmes, $193M." },
+      { atYear: 2027, message: "Deception, mantraps and custody land first: SL2, only just. OC2 now usually fails.", highlight: { type: "block", id: "DEC-01" } },
+      { atYear: 2028.5, message: "AI lifts OC2 past it through remote intrusion: SL1, and OC2 is still contested.", highlight: { type: "chain", id: "zero-day-cascade" } },
+      { atYear: 2029, message: "The hardened serving interface lands, and it is back on the bar against OC2. No air gap, no facility, no hardware encryption: every structural control is out of reach.", highlight: { type: "block", id: "SRV-01" } },
+      { atYear: 2031, message: "Everything it bought has matured, and it ends right on the bar against OC2: about one campaign in five gets through, as AI peaks." },
     ],
   },
   {
@@ -336,12 +184,12 @@ export const SCRIPTS: TimeLapseScript[] = [
     name: "Do Nothing",
     description: "No new defenses. Watch AI erode today's.",
     type: "scripted",
+    startYear: STORY_START,
     initialBlockStates: {},
     deployments: [],
     annotations: [
-      { atYear: 2024, message: "2024: today's baseline, and no plan to add to it. We just watch." },
-      { atYear: 2025.5, message: "AI capability emerging — the attackers start climbing the tiers" },
-      { atYear: 2027, message: "AI capability strong — today's probabilistic defenses are eroding, and OC2 gets through again", highlight: { type: "chain", id: "patient-distillation" } },
+      { atYear: 2026, message: "2026: today's typical lab, SL2, only just, and no plan to add to it. We just watch." },
+      { atYear: 2027, message: "AI capability strong — today's probabilistic defenses are eroding: SL1, and OC2 is still contested, through remote intrusion.", highlight: { type: "chain", id: "patient-distillation" } },
       { atYear: 2028.5, message: "AI capability very strong — OC3 attackers get through on several approaches" },
       { atYear: 2030, message: "Full AI capability, nothing added: SL1, and OC2 is still contested. A real decline, not a collapse." },
       { atYear: 2032, message: "After 2030 the model's AI curve is at the top of its scale, so with nothing added the picture stops moving: still SL1, and OC2 is still contested." },
@@ -352,9 +200,10 @@ export const SCRIPTS: TimeLapseScript[] = [
     name: "Your Current Config",
     description: "Advance time on your existing defense posture.",
     type: "passthrough",
+    startYear: STORY_START,
     annotations: [
-      { atYear: 2024, message: "2024: your current posture, held fixed while time advances." },
-      { atYear: 2026, message: "AI capability modest — check which probabilistic defenses are eroding" },
+      { atYear: 2026, message: "2026: your current posture, held fixed while time advances." },
+      { atYear: 2027, message: "AI capability strong — check which probabilistic defenses are eroding" },
       { atYear: 2028, message: "AI capability very strong — are your hard stops in place?" },
     ],
   },

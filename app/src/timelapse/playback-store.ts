@@ -6,6 +6,7 @@ import type { TimeLapseScript, PlaybackSpeed, PlaybackState } from "./types";
 import { useSimulationStore } from "../store/simulation";
 import { computeScriptBlockStates, scriptAdvanceOrder } from "./compute-script-state";
 import { adjacentStop } from "./events";
+import { resolveStory, scheduleOptionsFor } from "./plan";
 import { STORY_SCORING_MODE, storyWorld } from "./story-world";
 import { TIMELINE_START, TIMELINE_END, quantizeYear } from "../utils/timeline";
 
@@ -65,13 +66,19 @@ function applyStateAtT(t: number, script: TimeLapseScript) {
   const sim = useSimulationStore.getState();
 
   if (script.type === "scripted") {
-    const newStates = computeScriptBlockStates(script, currentYear, sim.blocks);
+    const newStates = computeScriptBlockStates(script, currentYear, sim.blocks, scheduleOptionsFor(sim.sliders));
     useSimulationStore.setState({ year: simYear, blockStates: newStates });
   } else {
     useSimulationStore.setState({ year: simYear });
   }
 }
 
+/** The playing story with its deployments written out in the world it plays
+ * in, so the transport can step to the months its programmes start. */
+function resolvedActive(script: TimeLapseScript): TimeLapseScript {
+  const sim = useSimulationStore.getState();
+  return script.type === "scripted" ? resolveStory(script, sim.blocks, scheduleOptionsFor(sim.sliders)) : script;
+}
 
 export const usePlaybackStore = create<PlaybackStore>()(
   subscribeWithSelector((set, get) => ({
@@ -93,6 +100,7 @@ export const usePlaybackStore = create<PlaybackStore>()(
           adversaryOc: sim.adversaryOc,
           sliders: sim.sliders,
           modelServedExternally: sim.modelServedExternally,
+          servingTrigger: sim.servingTrigger,
           scoringMode: sim.scoringMode,
         },
         viewingShared: sim.viewingShared,
@@ -126,8 +134,9 @@ export const usePlaybackStore = create<PlaybackStore>()(
 
         // Budget funding follows the story's own deployment order. Blocks a
         // script explicitly starts as not_started take their slot from their
-        // deployment, not from the initial-state list.
-        const scriptOrder = scriptAdvanceOrder(script);
+        // deployment, not from the initial-state list. A planned story's order
+        // is its plan in the story's world (the reader's build pace).
+        const scriptOrder = scriptAdvanceOrder(script, sim.blocks, scheduleOptionsFor(world.sliders));
 
         useSimulationStore.setState({
           year: startYear,
@@ -194,7 +203,7 @@ export const usePlaybackStore = create<PlaybackStore>()(
       const startYear = activeScript.startYear ?? TIMELINE_START;
       const endYear = activeScript.endYear ?? TIMELINE_END;
       const max = endYear - startYear;
-      const next = adjacentStop(activeScript, startYear + playbackT, 1);
+      const next = adjacentStop(resolvedActive(activeScript), startYear + playbackT, 1);
       get().setPlaybackT(
         next !== null ? Math.min(next - startYear, max) : Math.min(playbackT + 0.5, max)
       );
@@ -204,7 +213,7 @@ export const usePlaybackStore = create<PlaybackStore>()(
       const { playbackT, activeScript } = get();
       if (!activeScript) return;
       const startYear = activeScript.startYear ?? TIMELINE_START;
-      const prev = adjacentStop(activeScript, startYear + playbackT, -1);
+      const prev = adjacentStop(resolvedActive(activeScript), startYear + playbackT, -1);
       get().setPlaybackT(
         prev !== null ? Math.max(prev - startYear, 0) : Math.max(playbackT - 0.5, 0)
       );

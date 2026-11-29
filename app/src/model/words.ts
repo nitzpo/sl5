@@ -123,6 +123,13 @@ export function sliderWord(value: number, low: string, high: string): string {
   return high;
 }
 
+/** The build pace (0 fast end, 1 slow end of each lead-time range), to the
+ * nearest quarter. */
+export function paceWord(pace: number): string {
+  const words = ["Fast end", "A quarter toward slow", "Middle", "Three-quarters toward slow", "Slow end"];
+  return words[Math.min(4, Math.max(0, Math.round(pace * 4)))];
+}
+
 /** AI propensity (chance a misaligned model tries at all) in words. */
 export function propensityWord(p: number): string {
   if (p < 0.1) return "Almost never tries";

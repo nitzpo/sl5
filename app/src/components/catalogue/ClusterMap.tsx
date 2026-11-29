@@ -168,22 +168,6 @@ function HexBlock({
       <HexGlyph cx={x} cy={y} r={HEX_R} type={block.defense_type} state={state} dashed={constrained}>
         {text}
       </HexGlyph>
-      {mode === "overview" && (selected || highlighted) && (
-        <text
-          x={x}
-          y={y + HEX_R + 8 + 14 * k}
-          textAnchor="middle"
-          fontSize={13 * k}
-          fontWeight={600}
-          fill="var(--ink)"
-          stroke="var(--paper)"
-          strokeWidth={4 * k}
-          paintOrder="stroke"
-          pointerEvents="none"
-        >
-          {blockName(block.id, block.name)}
-        </text>
-      )}
       {startNow && <Hourglass x={x - (choke ? 9 * k : 0)} y={y - 28} size={11 * Math.min(k, 1.6)} />}
       {choke > 0 && (
         <g>
@@ -313,6 +297,34 @@ export function ClusterMap() {
             />
           );
         })}
+        {/* In the overview, the selected block and a story's highlighted ones
+            are named, on top of every hexagon. */}
+        {mode === "overview" &&
+          model.blocks
+            .filter((b) => detailId === b.id || highlightIds.includes(b.id))
+            .map((b) => {
+              const at = layout.pos.get(b.id);
+              if (!at) return null;
+              return (
+                <text
+                  key={`name-${b.id}`}
+                  x={at.x}
+                  y={at.y + HEX_R + 6 + 12 * k}
+                  textAnchor="middle"
+                  fontSize={13 * k}
+                  fontWeight={600}
+                  fill="var(--ink)"
+                  stroke="var(--paper)"
+                  strokeWidth={5 * k}
+                  strokeLinejoin="round"
+                  paintOrder="stroke"
+                  pointerEvents="none"
+                  data-testid="map-name-tag"
+                >
+                  {blockName(b.id, b.name)}
+                </text>
+              );
+            })}
       </svg>
     </div>
   );

@@ -72,7 +72,7 @@ export function BottomDock() {
           id="bottom-panel"
           role="tabpanel"
           aria-label={panel === "timeline" ? "Timeline" : "Parameters"}
-          className="h-[232px] border-t border-rule pt-3 pb-3"
+          className="h-[248px] border-t border-rule pt-2.5 pb-2"
         >
           {panel === "timeline" ? <TimelinePanel /> : <ParametersPanel />}
         </div>

@@ -47,6 +47,10 @@ export interface SlSample {
   /** level + progress; tooltip only. */
   value: number;
   marginal: boolean;
+  /** Campaign success for OC1..OC5 that year (index 0 = OC1), from the same
+   * scoring pass: the timeline chart draws the selected tier's band from it.
+   * Optional so hand-built samples (tests) can leave it out. */
+  tierP?: number[];
 }
 
 /** Half-year grid across the timeline: 2024, 2024.5, … 2035. */
@@ -71,8 +75,8 @@ export function slOverYears(
       servingTrigger,
       aiTimeline: input.sliders.ai_timeline,
     });
-    const { sl } = scorePosture({ ...input, year, modelServedExternally });
-    return { year, level: sl.level, progress: sl.progress, value: sl.value, marginal: sl.marginal };
+    const { sl, tiers } = scorePosture({ ...input, year, modelServedExternally });
+    return { year, level: sl.level, progress: sl.progress, value: sl.value, marginal: sl.marginal, tierP: tiers.map((t) => t.p) };
   });
 }
 
@@ -129,7 +133,7 @@ export function storySlSeries(
   const servesIt = world.modelServedExternally ?? script.modelServedExternally ?? true;
   const servingTrigger = overrides?.servingTrigger ?? world.servingTrigger;
   return (input.years ?? storyYears(script)).map((year) => {
-    const { sl } = scorePosture({
+    const { sl, tiers } = scorePosture({
       blocks,
       model,
       blockStates: computeScriptBlockStates(script, year, blocks, schedule),
@@ -144,7 +148,7 @@ export function storySlSeries(
       }),
       overrides,
     });
-    return { year, level: sl.level, progress: sl.progress, value: sl.value, marginal: sl.marginal };
+    return { year, level: sl.level, progress: sl.progress, value: sl.value, marginal: sl.marginal, tierP: tiers.map((t) => t.p) };
   });
 }
 

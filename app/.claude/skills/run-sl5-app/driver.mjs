@@ -376,9 +376,20 @@ async function story() {
   await page.getByRole("button", { name: /Scenarios/ }).click();
   await page.getByRole("menuitem", { name: /Proactive Program/ }).click();
   await page.locator('[data-testid="playback-bar"]').waitFor({ timeout: 5000 });
-  check("story starts with the transport and a caption in the rail", (await page.locator('[data-testid="story-caption"]').count()) === 1);
+  check("story starts with the transport and its box in the rail", (await page.locator('[data-testid="story-caption"]').count()) === 1);
+  const timelineTab = page.getByRole("tab", { name: "Timeline" });
+  check(
+    "the Timeline tab opens by itself: the chart with the caption on it and the story's beats on the axis",
+    (await timelineTab.getAttribute("aria-selected")) === "true" &&
+      (await page.locator('[data-testid="timeline-chart"] svg').count()) === 1 &&
+      (await page.locator('[data-testid="timeline-caption"]').count()) === 1 &&
+      (await page.locator('[data-testid="story-event"]').count()) > 3,
+    `${await page.locator('[data-testid="story-event"]').count()} events`
+  );
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${OUT}/story-playing.png` });
+  const tinyStory = await tinyText(page);
+  check("nothing set below 12px with the timeline open (the map shrinks to fit)", tinyStory.length === 0, tinyStory.slice(0, 5).join(", ") || "all ≥ 12px");
   await page.getByRole("button", { name: "Pause" }).click();
   await toEnd();
   const end = await track.getAttribute("aria-valuetext");

@@ -111,7 +111,7 @@ export function PlaybackBar() {
         {budgetExceededIds.size > 0 && <b className="ml-1 text-ink">· {budgetExceededIds.size} unfunded</b>}
       </span>
       <button type="button" className={BTN} onClick={stop} aria-label="Stop the story and restore my posture" title="Stop and restore my posture">
-        ✕
+        Stop
       </button>
     </div>
   );

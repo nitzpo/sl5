@@ -2,6 +2,7 @@ import { usePlaybackStore } from "../../timelapse/playback-store";
 import { targetSl } from "../../engine/posture";
 import { useSimulationStore } from "../../store/simulation";
 import { useScore } from "../../store/derived";
+import { useUiStore } from "../../store/ui";
 import { formatYear } from "../../utils/format";
 import { TIMELINE_END, TIMELINE_START } from "../../utils/timeline";
 import { approachName } from "../../model/names";
@@ -25,6 +26,7 @@ export function StoryCaption() {
   // (`storyWorld`); the captions are written for the defaults.
   const pace = useSimulationStore((s) => buildPaceOf(s.sliders));
   const trigger = useSimulationStore((s) => s.servingTrigger);
+  const onChart = useUiStore((s) => s.panel === "timeline");
   if (state === "idle" || !script) return null;
   const differs = [
     pace !== DEFAULT_BUILD_PACE ? `build pace: ${paceWord(pace).toLowerCase()}` : null,
@@ -77,6 +79,9 @@ export function StoryCaption() {
             </button>
           </div>
         </div>
+      ) : onChart ? (
+        // The timeline chart shows the caption; here it stays for screen readers.
+        <p className="sr-only">{annotation ?? script.description}</p>
       ) : (
         <p className="mt-2 min-h-[40px] text-[14px] leading-snug">{annotation ?? script.description}</p>
       )}

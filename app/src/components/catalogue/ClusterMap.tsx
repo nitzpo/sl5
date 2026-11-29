@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { Block, BlockState } from "../../engine/types";
 import { CATEGORY_NAMES, STATE_WORDS, TYPE_WORDS, blockLines, blockName, isOperational } from "../../model/names";
 import { HEX_R, VIEW_H, VIEW_W, WEIGHTS, clusterLayout } from "../../model/cluster-layout";
@@ -9,6 +9,47 @@ import { ChangeChip } from "./ChangeChip";
 import { blockHandlers, useBlockActions } from "./block-actions";
 import { useCatalogueModel } from "./use-catalogue";
 import { ROGUE_AI_WORDS, type RogueAiRole } from "../../model/rogue-ai";
+
+/**
+ * Nothing on the map is drawn under 12px. The map scales to fit its area, so
+ * what it shows inside each hexagon depends on that scale:
+ *   full      — name and id (the id is 13 units: needs a scale ≥ 12/13)
+ *   names     — the name only (14 units: a scale ≥ 12/14)
+ *   overview  — no text in the hexagons (with the bottom panel open, say);
+ *               a story's highlighted block and the selected one are named
+ *               beside their hexagon, and every hexagon names itself on hover.
+ * Below MIN_SCALE the map stops shrinking and scrolls.
+ */
+const FLOOR_PX = 12.2;
+const MIN_SCALE = 0.45;
+/** The largest a name may grow, in viewBox units, before it no longer fits a
+ * hexagon and the map switches to the overview. */
+const MAX_NAME_UNITS = 15.5;
+type LabelMode = "full" | "names" | "overview";
+function labelMode(scale: number): LabelMode {
+  if (scale * 13 >= FLOOR_PX) return "full";
+  if (scale * MAX_NAME_UNITS >= FLOOR_PX) return "names";
+  return "overview";
+}
+
+/** The scale the viewBox is drawn at in its container ("meet"). */
+function useFitScale(ref: RefObject<HTMLDivElement | null>): number {
+  const [scale, setScale] = useState(1);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const measure = () => {
+      const w = el.clientWidth;
+      const h = el.clientHeight;
+      if (w > 0 && h > 0) setScale(Math.max(MIN_SCALE, Math.min(w / VIEW_W, h / VIEW_H)));
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [ref]);
+  return scale;
+}
 
 /** Text squeezed to fit a hexagon's width. Archivo semibold at 85% width runs
  * up to about 0.52 em per character; anything longer is compressed to fit. */
@@ -53,6 +94,9 @@ function HexBlock({
   chip,
   rogueAi,
   actions,
+  mode,
+  k,
+  nameSize,
 }: {
   block: Block;
   x: number;
@@ -66,6 +110,11 @@ function HexBlock({
   chip: { seq: number; text: string | null } | null;
   rogueAi: RogueAiRole;
   actions: ReturnType<typeof useBlockActions>;
+  mode: LabelMode;
+  /** How much to enlarge marks that carry text, so they stay ≥ 12px. */
+  k: number;
+  /** The name's size in viewBox units. */
+  nameSize: number;
 }) {
   const lines = blockLines(block.id, block.name);
   const handlers = blockHandlers(block.id, actions);
@@ -75,23 +124,27 @@ function HexBlock({
     `${TYPE_WORDS[block.defense_type]}, ${STATE_WORDS[state].toLowerCase()}` +
     (choke ? `, on ${choke} approaches' paths` : "") +
     ". Enter advances, Backspace steps back, I opens details.";
-  const ys = lines.length === 2 ? [y - 9, y + 7] : [y];
-  const text = (inv: boolean) => (
-    <g pointerEvents="none">
-      {lines.map((ln, i) => (
-        <FitText key={i} x={x} y={ys[i]} text={ln} max={64} size={14} weight={650} fill={inv ? "var(--on-ink)" : "var(--ink)"} />
-      ))}
-      <FitText
-        x={x}
-        y={y + 25}
-        text={block.id}
-        max={52}
-        size={13}
-        mono
-        fill={inv ? "var(--on-ink-2)" : "var(--ink-2)"}
-      />
-    </g>
-  );
+  const withId = mode === "full";
+  const lead = nameSize + 2;
+  const ys = withId
+    ? lines.length === 2
+      ? [y - 9, y + 7]
+      : [y]
+    : lines.length === 2
+      ? [y - lead / 2 + nameSize * 0.36, y + lead / 2 + nameSize * 0.36]
+      : [y + nameSize * 0.36];
+  const text = (inv: boolean) =>
+    mode === "overview" ? null : (
+      <g pointerEvents="none">
+        {lines.map((ln, i) => (
+          <FitText key={i} x={x} y={ys[i]} text={ln} max={66} size={nameSize} weight={600} fill={inv ? "var(--on-fill)" : "var(--ink)"} />
+        ))}
+        {withId && (
+          <FitText x={x} y={y + 25} text={block.id} max={52} size={13} mono fill={inv ? "var(--on-fill-2)" : "var(--ink-2)"} />
+        )}
+      </g>
+    );
+  const badge = 16 * k;
   return (
     <g
       role="button"
@@ -107,51 +160,70 @@ function HexBlock({
           d={hexRing(x, y, HEX_R + 8)}
           fill="none"
           stroke="var(--ink)"
-          strokeWidth={2}
+          strokeWidth={2 * Math.min(k, 1.6)}
           strokeDasharray={selected ? undefined : "4 3"}
         />
       )}
-      <path className="sl5-focus" d={hexRing(x, y, HEX_R + 8)} fill="none" stroke="transparent" strokeWidth={2} />
+      <path className="sl5-focus" d={hexRing(x, y, HEX_R + 8)} fill="none" stroke="transparent" strokeWidth={2 * Math.min(k, 1.6)} />
       <HexGlyph cx={x} cy={y} r={HEX_R} type={block.defense_type} state={state} dashed={constrained}>
         {text}
       </HexGlyph>
-      {startNow && <Hourglass x={x - (choke ? 9 : 0)} y={y - 28} size={11} />}
+      {mode === "overview" && (selected || highlighted) && (
+        <text
+          x={x}
+          y={y + HEX_R + 8 + 14 * k}
+          textAnchor="middle"
+          fontSize={13 * k}
+          fontWeight={600}
+          fill="var(--ink)"
+          stroke="var(--paper)"
+          strokeWidth={4 * k}
+          paintOrder="stroke"
+          pointerEvents="none"
+        >
+          {blockName(block.id, block.name)}
+        </text>
+      )}
+      {startNow && <Hourglass x={x - (choke ? 9 * k : 0)} y={y - 28} size={11 * Math.min(k, 1.6)} />}
       {choke > 0 && (
         <g>
           <rect
-            x={x + (startNow ? 2 : -8)}
-            y={y - 36}
-            width={16}
-            height={16}
+            x={x + (startNow ? 2 : -badge / 2)}
+            y={y - 28 - badge / 2}
+            width={badge}
+            height={badge}
+            rx={2 * k}
             fill={isOperational(state) ? "var(--ink)" : "var(--paper)"}
             stroke="var(--signal)"
-            strokeWidth={1.4}
+            strokeWidth={1.4 * k}
           />
           <text
-            x={x + (startNow ? 10 : 0)}
-            y={y - 23.5}
+            x={x + (startNow ? 2 + badge / 2 : 0)}
+            y={y - 28 + 4.5 * k}
             textAnchor="middle"
-            fontSize={13}
-            fontWeight={700}
+            fontSize={13 * k}
+            fontWeight={600}
             className="font-plex"
-            fill={isOperational(state) ? "var(--on-ink)" : "var(--signal-ink)"}
+            fill={isOperational(state) ? "var(--paper)" : "var(--signal-ink)"}
           >
             {choke}
           </text>
         </g>
       )}
-      <g
-        className="sl5-more"
-        onClick={(e) => {
-          e.stopPropagation();
-          actions.open(block.id);
-        }}
-      >
-        <circle cx={x + HEX_R * 0.78} cy={y - HEX_R * 0.62} r={10} fill="var(--paper)" stroke="var(--ink)" />
-        <text x={x + HEX_R * 0.78} y={y - HEX_R * 0.62 + 4} textAnchor="middle" fontSize={13} fill="var(--ink)">
-          ⋯
-        </text>
-      </g>
+      {mode !== "overview" && (
+        <g
+          className="sl5-more"
+          onClick={(e) => {
+            e.stopPropagation();
+            actions.open(block.id);
+          }}
+        >
+          <circle cx={x + HEX_R * 0.78} cy={y - HEX_R * 0.62} r={10} fill="var(--paper)" stroke="var(--ink)" />
+          <text x={x + HEX_R * 0.78} y={y - HEX_R * 0.62 + 4} textAnchor="middle" fontSize={13} fill="var(--ink)">
+            ⋯
+          </text>
+        </g>
+      )}
       {chip && <ChangeChip key={chip.seq} text={chip.text} svg={{ x, y: y - HEX_R - 6 }} />}
     </g>
   );
@@ -174,38 +246,45 @@ export function ClusterMap() {
   const lastChange = useUiStore((s) => s.lastChange);
   const blockStates = useSimulationStore((s) => s.blockStates);
   const layout = useMemo(() => clusterLayout(model.blocks), [model.blocks]);
+  const ref = useRef<HTMLDivElement>(null);
+  const scale = useFitScale(ref);
+  const mode = labelMode(scale);
+  // Text that is not inside a hexagon grows as the map shrinks.
+  const k = Math.max(1, FLOOR_PX / (13 * scale));
+  const titleSize = Math.max(20, FLOOR_PX / scale);
+  const nameSize = mode === "full" ? 14 : Math.max(14, FLOOR_PX / scale);
 
   return (
-    <div className="relative h-full w-full overflow-auto">
-      {/* Scales to fit, but never below 0.92 of its size: the labels are 13–14
-          units, so they never render under 12px. Smaller screens scroll. */}
+    <div ref={ref} className="relative h-full w-full overflow-auto" data-label-mode={mode}>
       <svg
         viewBox={`0 0 ${VIEW_W} ${VIEW_H}`}
-        className="h-full min-h-[773px] w-full min-w-[1049px]"
+        className="h-full w-full"
+        style={{ minWidth: VIEW_W * MIN_SCALE, minHeight: VIEW_H * MIN_SCALE }}
         preserveAspectRatio="xMidYMid meet"
         role="group"
         aria-label="Defense catalogue, clustered by category around the model weights"
       >
         {/* The weights. */}
         <circle cx={WEIGHTS.x} cy={WEIGHTS.y} r={WEIGHTS.r + 24} fill="none" stroke="var(--rule)" />
-        <circle cx={WEIGHTS.x} cy={WEIGHTS.y} r={WEIGHTS.r} fill="var(--ink)" />
-        <text x={WEIGHTS.x} y={WEIGHTS.y - 6} textAnchor="middle" fontSize={13} fontWeight={600} letterSpacing="0.14em" className="font-plex" fill="var(--paper)">
-          MODEL
+        <circle cx={WEIGHTS.x} cy={WEIGHTS.y} r={WEIGHTS.r} fill="var(--weights)" />
+        <text x={WEIGHTS.x} y={WEIGHTS.y - 4 * k} textAnchor="middle" fontSize={13 * k} fontWeight={500} letterSpacing="0.06em" fill="var(--on-weights)">
+          Model
         </text>
-        <text x={WEIGHTS.x} y={WEIGHTS.y + 11} textAnchor="middle" fontSize={13} fontWeight={600} letterSpacing="0.14em" className="font-plex" fill="var(--paper)">
-          WEIGHTS
+        <text x={WEIGHTS.x} y={WEIGHTS.y + 13 * k} textAnchor="middle" fontSize={13 * k} fontWeight={500} letterSpacing="0.06em" fill="var(--on-weights)">
+          weights
         </text>
         {layout.clusters.map((c) => {
           const members = model.blocks.filter((b) => b.category === c.category);
-          const today = members;
-          const inPlace = today.filter((b) => isOperational(model.score.effectiveStates[b.id])).length;
+          const inPlace = members.filter((b) => isOperational(model.score.effectiveStates[b.id])).length;
           return (
             <g key={c.category}>
-              <text x={c.x0} y={c.labelY} fontSize={20} fontWeight={750} fill="var(--ink)">
+              <text x={c.x0} y={c.labelY} fontSize={titleSize} fontWeight={600} fill="var(--ink)">
                 {CATEGORY_NAMES[c.category]}
-                <tspan dx={10} fontSize={13} fontWeight={400} fill="var(--ink-2)">
-                  {today.length} blocks · {inPlace} deployed
-                </tspan>
+                {mode !== "overview" && (
+                  <tspan dx={10} fontSize={13 * k} fontWeight={400} fill="var(--ink-2)">
+                    {inPlace} of {members.length} in place
+                  </tspan>
+                )}
               </text>
             </g>
           );
@@ -228,6 +307,9 @@ export function ClusterMap() {
               chip={lastChange?.blockId === b.id ? { seq: lastChange.seq, text: lastChange.chip } : null}
               rogueAi={model.rogueAi.get(b.id) ?? null}
               actions={actions}
+              mode={mode}
+              k={k}
+              nameSize={nameSize}
             />
           );
         })}

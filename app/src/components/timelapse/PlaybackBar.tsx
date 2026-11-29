@@ -37,7 +37,7 @@ export function PlaybackBar() {
   const year = quantizeYear(start + playbackT);
 
   return (
-    <div className="flex items-center gap-3 border-t-2 border-ink py-2.5" data-testid="playback-bar">
+    <div className="flex items-center gap-3" data-testid="playback-bar">
       <span className="cap shrink-0">Story</span>
       <span className="max-w-[160px] shrink-0 truncate text-[14px] font-bold">{script.name}</span>
       <div className="flex shrink-0 gap-1">

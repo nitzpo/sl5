@@ -25,6 +25,14 @@
   /* Text set on an ink fill (a deployed tile). */
   --on-ink: #f4f3ee;
   --on-ink-2: #bdbcb5;
+  /* A selected control (segmented buttons, the open tab). */
+  --select: #111110;
+  --on-select: #f4f3ee;
+  /* Text on a built block's fill, and the model weights. */
+  --on-fill: var(--on-ink);
+  --on-fill-2: var(--on-ink-2);
+  --weights: #2a2a28;
+  --on-weights: #f4f3ee;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -42,6 +50,10 @@
     --signal-wash: rgb(229 87 59 / 0.12);
     --on-ink: #131312;
     --on-ink-2: #46453f;
+    --select: #55544f;
+    --on-select: #eeede7;
+    --weights: #3a3a40;
+    --on-weights: #eeede7;
   }
 }
 
@@ -59,6 +71,8 @@
   --color-signal-wash: var(--signal-wash);
   --color-on-ink: var(--on-ink);
   --color-on-ink-2: var(--on-ink-2);
+  --color-select: var(--select);
+  --color-on-select: var(--on-select);
   --font-archivo: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-plex: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }

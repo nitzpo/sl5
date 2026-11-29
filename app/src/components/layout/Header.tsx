@@ -157,8 +157,8 @@ function AdversaryControl() {
 
 export function Header({ onShowHelp }: { onShowHelp: () => void }) {
   const copyShareUrl = useSimulationStore((s) => s.copyShareUrl);
-  const paramsOpen = useUiStore((s) => s.paramsOpen);
-  const setParamsOpen = useUiStore((s) => s.setParamsOpen);
+  const paramsOpen = useUiStore((s) => s.panel === "parameters");
+  const togglePanel = useUiStore((s) => s.togglePanel);
   const [copied, setCopied] = useState(false);
   const base = import.meta.env.BASE_URL;
   const versions = versionsHref(base);
@@ -186,7 +186,14 @@ export function Header({ onShowHelp }: { onShowHelp: () => void }) {
         >
           {copied ? "Link copied" : "Share"}
         </button>
-        <button type="button" className={NAV_BTN} aria-expanded={paramsOpen} onClick={() => setParamsOpen(!paramsOpen)}>
+        <button
+          type="button"
+          className={NAV_BTN}
+          aria-expanded={paramsOpen}
+          aria-controls={paramsOpen ? "bottom-panel" : undefined}
+          title="The world you plan for: AI pace, cooperation, budget, serving"
+          onClick={() => togglePanel("parameters")}
+        >
           Parameters
         </button>
         <a className={NAV_BTN} href={`${base}intro/`} title="Why model weights are a target, and how to use this tool">

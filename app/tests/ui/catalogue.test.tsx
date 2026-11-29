@@ -21,6 +21,7 @@ import { ApproachLanes } from "../../src/components/approaches/ApproachLanes";
 import { RaceView } from "../../src/components/race/RaceView";
 import { BlockDrawer } from "../../src/components/detail/BlockDrawer";
 import { ParametersDrawer } from "../../src/components/params/ParametersDrawer";
+import { BottomDock } from "../../src/components/dock/BottomDock";
 import { BAND_WORDS, levelSentence } from "../../src/model/words";
 import { ownModelVectorIds, rogueAiRole } from "../../src/model/rogue-ai";
 import { usePlaybackStore } from "../../src/timelapse/playback-store";
@@ -233,6 +234,7 @@ describe("no percentages", () => {
         <ApproachLanes />
         <RaceView />
         <VerdictRail />
+        <BottomDock />
         <BlockDrawer />
         <ParametersDrawer />
       </div>
@@ -245,10 +247,21 @@ describe("no percentages", () => {
     const { container, rerender } = render(<Screen />);
     expect(container.querySelector("[data-coverage-share]")).toBeNull();
     expect(readerText(container)).not.toMatch(/%/);
-    // The parameters drawer replaces the block drawer.
+    // The advanced settings drawer replaces the block drawer.
     act(() => useUiStore.getState().setParamsOpen(true));
     rerender(<Screen />);
     expect(readerText(container)).not.toMatch(/%/);
+    // The bottom panel, on either tab, with and without a story.
+    for (const panel of ["parameters", "timeline"] as const) {
+      act(() => useUiStore.getState().setPanel(panel));
+      rerender(<Screen />);
+      expect(readerText(container), panel).not.toMatch(/%/);
+    }
+    act(() => usePlaybackStore.getState().startScript(SCRIPTS.find((s) => s.type === "scripted")!));
+    act(() => usePlaybackStore.getState().setPlaybackT(3));
+    rerender(<Screen />);
+    expect(readerText(container), "story").not.toMatch(/%/);
+    act(() => usePlaybackStore.getState().stop());
     // Every block's drawer, research-required blocks included.
     for (const b of blocks) {
       act(() => useUiStore.getState().openDetail(b.id));

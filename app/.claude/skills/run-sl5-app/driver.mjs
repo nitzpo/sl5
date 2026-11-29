@@ -269,8 +269,8 @@ async function views() {
   // header's year strip.
   check("no serving event while the model never leaves the API", (await page.locator('[data-testid="serving-event"]').count()) === 0);
   await page.getByRole("button", { name: "Parameters" }).click();
-  await page.locator('[data-testid="parameters-drawer"]').getByRole("radio", { name: "In a given year" }).click();
-  await page.getByRole("button", { name: "Close parameters" }).click();
+  await page.locator('[data-testid="parameters-panel"]').getByRole("radio", { name: "In a year" }).click();
+  await page.getByRole("button", { name: "Close the panel" }).click();
   await page.waitForTimeout(500);
   const events = await page.locator('[data-testid="serving-event"]').count();
   check("race: the top model leaving the API is marked on both charts", events === 2, `${events} marks`);
@@ -307,19 +307,29 @@ async function interact() {
   await drawer.waitFor({ state: "detached", timeout: 3000 });
   check("Escape closes it", true);
 
+  // The header's Parameters opens the bottom panel's tab: the everyday settings
+  // as sliders, with the map still on screen above it.
   await page.getByRole("button", { name: "Parameters" }).click();
+  const panel = page.locator('[data-testid="parameters-panel"]');
+  await panel.waitFor({ timeout: 3000 });
+  const ptextPanel = await panel.innerText();
+  check(
+    "parameters panel: AI pace, government, vendor, organisational change, budget, serving",
+    ["AI pace", "Government cooperation", "Vendor cooperation", "Organisational change", "Budget", "Served on a public API", "Leaves the public API"].every((w) => ptextPanel.includes(w)) &&
+      (await panel.getByRole("radio", { name: "Never" }).getAttribute("aria-checked")) === "true",
+    ptextPanel.split("\n").slice(0, 3).join(" · ")
+  );
+  check("the map stays on screen above it", (await page.locator('svg[aria-label^="Defense catalogue"]').isVisible()) === true);
+  await page.screenshot({ path: `${OUT}/parameters-panel.png` });
+  await panel.getByRole("button", { name: /Advanced settings/ }).click();
   const params = page.locator('[data-testid="parameters-drawer"]');
   await params.waitFor({ timeout: 3000 });
   const ptext = await params.innerText();
   check(
-    "parameters: scoring method, strictness, misalignment, serving, government",
-    /How to score your security level/i.test(ptext) && /Strict/.test(ptext) && /How likely is your model misaligned/.test(ptext) && /Model served/.test(ptext) && /Government partnership/.test(ptext)
+    "advanced settings: scoring method, strictness, misalignment",
+    /How to score your security level/i.test(ptext) && /Strict/.test(ptext) && /How likely is your model misaligned/.test(ptext)
   );
-  check(
-    "parameters: the build pace (three-quarters toward slow) and when the top model leaves the API (never)",
-    /Build pace/.test(ptext) && /Three-quarters toward slow/.test(ptext) && /When does the top model leave the public API/.test(ptext) &&
-      (await params.getByRole("radio", { name: "Never" }).getAttribute("aria-checked")) === "true"
-  );
+  check("advanced settings: the build pace (three-quarters toward slow)", /Build pace/.test(ptext) && /Three-quarters toward slow/.test(ptext));
   await page.screenshot({ path: `${OUT}/parameters.png` });
   const rail = page.locator('[data-testid="verdict-rail"]');
   await params.getByRole("radio", { name: /Control coverage/ }).click();

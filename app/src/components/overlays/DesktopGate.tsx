@@ -34,7 +34,7 @@ export function DesktopGate() {
   const params = new URLSearchParams(window.location.search);
   const fromStory = params.has("story");
   const fromIntro =
-    fromStory || document.referrer.includes(`${import.meta.env.BASE_URL}intro`);
+    fromStory || document.referrer.includes(new URL(`${import.meta.env.BASE_URL}intro/`, window.location.href).pathname);
 
   return (
     // `fixed` and `inset-0` rather than a flow-layout screen: with nothing else

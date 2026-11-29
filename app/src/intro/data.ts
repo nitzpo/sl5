@@ -7,6 +7,7 @@
 
 import { useEffect, useState } from "react";
 import type { Block, ThreatModel } from "../engine/types";
+import { APP_URL } from "./nav";
 
 export const MODEL_FILES = ["vectors.json", "approaches.json", "scenarios.json"] as const;
 
@@ -28,7 +29,7 @@ export interface ThreatData {
 let pending: Promise<ThreatData> | null = null;
 
 async function fetchJson(file: string) {
-  const resp = await fetch(`${import.meta.env.BASE_URL}data/${file}`);
+  const resp = await fetch(`${APP_URL}data/${file}`);
   if (!resp.ok) throw new Error(`${file}: HTTP ${resp.status}`);
   return resp.json();
 }

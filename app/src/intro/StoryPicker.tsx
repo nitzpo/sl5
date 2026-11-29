@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { SCRIPTS } from "../timelapse/scripts";
 import { useIsDesktopWidth } from "../components/overlays/use-is-desktop-width";
 import { APP_URL, markIntroSeen, storyUrl } from "./nav";
@@ -20,6 +20,16 @@ const STORY_CHOICES = SCRIPTS.filter((s) => s.type !== "passthrough");
 export function StoryPicker() {
   const [choosing, setChoosing] = useState(false);
   const isDesktop = useIsDesktopWidth();
+  const listRef = useRef<HTMLDivElement>(null);
+
+  // The list opens where the two buttons were, at the foot of the slide, so most
+  // of it lands below the fold. Bring it into view, or the click looks like it
+  // did nothing.
+  useEffect(() => {
+    if (!choosing) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    listRef.current?.scrollIntoView?.({ behavior: reduce ? "auto" : "smooth", block: "nearest" });
+  }, [choosing]);
 
   if (!isDesktop) {
     return (
@@ -35,7 +45,8 @@ export function StoryPicker() {
 
   if (choosing) {
     return (
-      <div className="border-t-2 border-ink pt-3">
+      // scroll-mt clears the sticky header when the list is taller than the window.
+      <div ref={listRef} className="scroll-mt-32 scroll-mb-6 border-t-2 border-ink pt-3">
         <div className="flex items-center justify-between gap-3">
           <p className="cap">Choose a scenario to watch</p>
           {/* "Cancel", not "Back": the deck's own Back button is on screen too. */}

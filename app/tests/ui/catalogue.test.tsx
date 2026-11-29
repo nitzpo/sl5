@@ -22,6 +22,7 @@ import { RaceView } from "../../src/components/race/RaceView";
 import { BlockDrawer } from "../../src/components/detail/BlockDrawer";
 import { ParametersDrawer } from "../../src/components/params/ParametersDrawer";
 import { BAND_WORDS } from "../../src/model/words";
+import { ownModelVectorIds, rogueAiRole } from "../../src/model/rogue-ai";
 import { usePlaybackStore } from "../../src/timelapse/playback-store";
 import { SCRIPTS } from "../../src/timelapse/scripts";
 import { loadBlocks, loadModel, loadWorldState } from "../load-data";
@@ -66,6 +67,30 @@ describe("the stage matrix", () => {
     }
   });
 
+  it("names the controls that also counter rogue AI, read from their links, in the label and the drawer", () => {
+    const own = ownModelVectorIds(model.approaches);
+    const { container } = render(<StageMatrix />);
+    for (const b of blocks) {
+      const label = container.querySelector(`[data-block-id="${b.id}"] button`)!.getAttribute("aria-label") ?? "";
+      const role = rogueAiRole(b, own);
+      expect(label.includes("also counters rogue AI"), b.id).toBe(role === "also");
+      expect(label.includes("counters rogue AI only"), b.id).toBe(role === "only");
+    }
+    cleanup();
+    for (const [id, text] of [
+      ["AI-02", /Counters rogue AI only/],
+      ["KEY-01", /Also counters rogue AI/],
+    ] as const) {
+      useUiStore.setState({ detailId: id });
+      const drawer = render(<BlockDrawer />);
+      expect(drawer.getByTestId("drawer-rogue-ai").textContent, id).toMatch(text);
+      drawer.unmount();
+    }
+    useUiStore.setState({ detailId: "PHY-01" });
+    const plain = render(<BlockDrawer />);
+    expect(plain.queryByTestId("drawer-rogue-ai")).toBeNull();
+  });
+
   it("clicking a tile advances its block, right-click steps it back", () => {
     const { container } = render(<StageMatrix />);
     const id = "PER-04";
@@ -86,15 +111,32 @@ describe("the clusters", () => {
 });
 
 describe("the verdict rail", () => {
-  it("states each tier and the own model in band words", () => {
+  it("states each tier in band words, and the own model on its own meter outside the SL", () => {
     const { getByTestId } = render(<VerdictRail />);
     const ladder = getByTestId("tier-ladder");
     const rows = Array.from(ladder.querySelectorAll("li"));
-    expect(rows).toHaveLength(6); // OC1–OC5 and the own model
+    expect(rows).toHaveLength(5); // OC1–OC5: human attackers only (D32)
     const score = deriveScore(useSimulationStore.getState());
     score.tiers.forEach((t, i) => expect(rows[i].textContent).toContain(t.band));
-    expect(rows[5].textContent).toContain(score.aiInsider.band);
     for (const row of rows) expect(BAND_WORDS.some((w) => row.textContent!.includes(w))).toBe(true);
+    expect(ladder.textContent).not.toMatch(/own model/i);
+    // The rogue-AI meter: the band if misaligned, and overall this year.
+    const meter = getByTestId("rogue-ai-meter");
+    expect(meter.textContent).toContain("Rogue AI");
+    expect(meter.textContent).toContain(score.rogueAi.band);
+    expect(getByTestId("rogue-ai-overall").textContent).toContain(score.rogueAi.overallDetail);
+  });
+
+  it("notes what SL5 needs while the model is served publicly, and not otherwise", () => {
+    useSimulationStore.setState({ modelServedExternally: true });
+    const served = render(<VerdictRail />);
+    expect(served.getByTestId("served-note").textContent).toMatch(/Served on a public API: SL5 here needs research/);
+    served.unmount();
+    useSimulationStore.setState({ modelServedExternally: false });
+    const kept = render(<VerdictRail />);
+    expect(kept.queryByTestId("served-note")).toBeNull();
+    kept.unmount();
+    useSimulationStore.setState({ modelServedExternally: true });
   });
 
   it("shows the level as a level, with the decimal only in its tooltip", () => {

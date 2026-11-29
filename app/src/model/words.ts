@@ -1,5 +1,5 @@
 import type { BandWord, Icd203Word } from "../engine/threat-sl";
-import { SL_BAR_PRESETS } from "../engine/threat-sl";
+import { SL_BAR_PRESETS, icd203Word } from "../engine/threat-sl";
 import { NO_DEADLINE_MONTHS } from "../utils/decision-windows";
 
 /**
@@ -123,11 +123,9 @@ export function sliderWord(value: number, low: string, high: string): string {
   return high;
 }
 
-/** AI propensity (chance a misaligned model tries at all) in words. */
-export function propensityWord(p: number): string {
-  if (p < 0.1) return "Almost never tries";
-  if (p < 0.35) return "Seldom tries";
-  if (p <= 0.65) return "Might well try";
-  if (p < 0.9) return "Likely tries";
-  return "Will try";
+/** How likely the lab's own model is misaligned (the `ai_propensity`
+ * slider), in the ICD 203 words the meters use: "Roughly even chance". */
+export function misalignmentWord(p: number): string {
+  const w = icd203Word(p);
+  return w.charAt(0).toUpperCase() + w.slice(1);
 }

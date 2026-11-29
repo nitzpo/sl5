@@ -8,6 +8,7 @@ import { HexGlyph, Hourglass } from "../marks/Marks";
 import { ChangeChip } from "./ChangeChip";
 import { blockHandlers, useBlockActions } from "./block-actions";
 import { useCatalogueModel, type DrawnPath } from "./use-catalogue";
+import { ROGUE_AI_WORDS, type RogueAiRole } from "../../model/rogue-ai";
 
 type Pt = [number, number];
 
@@ -53,6 +54,7 @@ function HexBlock({
   selected,
   highlighted,
   chip,
+  rogueAi,
   actions,
 }: {
   block: Block;
@@ -66,12 +68,14 @@ function HexBlock({
   selected: boolean;
   highlighted: boolean;
   chip: { seq: number; text: string | null } | null;
+  rogueAi: RogueAiRole;
   actions: ReturnType<typeof useBlockActions>;
 }) {
   const lines = blockLines(block.id, block.name);
   const handlers = blockHandlers(block.id, actions);
+  const rogue = rogueAi ? ROGUE_AI_WORDS[rogueAi] : null;
   const label =
-    `${blockName(block.id, block.name)}, ${block.id}${block.research_required ? ", research required" : ""}. ` +
+    `${blockName(block.id, block.name)}, ${block.id}${block.research_required ? ", research required" : ""}${rogue ? `, ${rogue}` : ""}. ` +
     `${TYPE_WORDS[block.defense_type]}, ${STATE_WORDS[state].toLowerCase()}` +
     (onPath ? ", on an easiest attack path" : "") +
     (choke ? `, on ${choke} approaches' paths` : "") +
@@ -102,7 +106,7 @@ function HexBlock({
       className="sl5-hex cursor-pointer outline-none"
       {...handlers}
     >
-      <title>{`${block.name} (${block.id}) — click to advance, right-click to step back, Shift-click for details`}</title>
+      <title>{`${block.name} (${block.id})${rogue ? ` · ${rogue}` : ""} — click to advance, right-click to step back, Shift-click for details`}</title>
       {onPath && (
         <path
           d={hexRing(x, y, HEX_R + 4)}
@@ -303,6 +307,7 @@ export function ClusterMap() {
               selected={detailId === b.id}
               highlighted={highlightIds.includes(b.id)}
               chip={lastChange?.blockId === b.id ? { seq: lastChange.seq, text: lastChange.chip } : null}
+              rogueAi={model.rogueAi.get(b.id) ?? null}
               actions={actions}
             />
           );

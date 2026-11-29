@@ -182,8 +182,8 @@ export function SecurityLevels() {
           <>
             RAND defines each <Term term="sl">security level</Term> by the attacker it is meant to stop: SL3 stops OC3.
             The instrument takes that literally. You are at SL3 when OC1, OC2 and OC3{" "}
-            <Term term="bands">usually fail</Term> against your defenses this year. SL5 also means your own model can't
-            get its weights out.
+            <Term term="bands">usually fail</Term> against your defenses this year. Like RAND's, the levels count human
+            attackers only; your own model has a meter of its own.
           </>
         }
       />
@@ -235,8 +235,9 @@ export function OwnModel() {
           <>
             The SL5 Novel Recommendations treat a frontier AI agent as its own class of{" "}
             <Term term="insider">insider</Term>. It doesn't need to get in: it runs on your compute, with credentials
-            and tools. If it is misaligned, it may try to reach its own weights and get them out. SL5 requires stopping
-            that too.
+            and tools. If it is misaligned, it may try to reach its own weights and get them out, or run its own jobs on
+            your compute. RAND's security levels don't cover this, so the instrument shows it on its own rogue-AI
+            meter, outside the level.
           </>
         }
       />
@@ -246,7 +247,8 @@ export function OwnModel() {
         caption={
           <>
             These steps and their ratings are the instrument's own assumptions, not RAND's. Each year's model is rated
-            at that year's AI capability, and weighed by the chance it tries at all, which is a setting.
+            at that year's AI capability, assuming it is misaligned and tries. How likely it is to be misaligned is a
+            setting.
           </>
         }
       >
@@ -264,7 +266,7 @@ export function OwnModel() {
           },
           {
             label: "Outside the level",
-            body: "Sabotaging the oversight it helped build, and copying capability through the API, damage rather than steal. The instrument shows them as separate meters.",
+            body: "The rogue-AI meter sits beside the level, not inside it. So do sabotage of the oversight the model helped build and copying capability through the API, which damage rather than steal.",
           },
         ]}
       />
@@ -287,7 +289,7 @@ export function Sources() {
         items={[
           {
             label: "What's ours, not theirs",
-            body: `The ratings for your own model's ${CATALOG.ownModelVectors} steps, ${CATALOG.structuralVectors} “nothing stops this stage” placeholders, how much AI lifts each attack vector, detection, and a small residual chance no posture removes.`,
+            body: `The ratings for your own model's ${CATALOG.ownModelVectors} steps, ${CATALOG.structuralVectors} “nothing stops this stage” placeholders, how much AI lifts each attack vector, and detection.`,
           },
           {
             label: "What this is not",

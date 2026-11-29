@@ -17,6 +17,7 @@ import {
   type PathStepAnchor,
 } from "../../model/catalogue-layout";
 import { computeDecisionWindows } from "../../utils/decision-windows";
+import { ownModelVectorIds, rogueAiRole, type RogueAiRole } from "../../model/rogue-ai";
 
 export interface DrawnPath {
   approach: ApproachResult;
@@ -38,12 +39,15 @@ export interface CatalogueModel {
   /** Block id → choke count (only ≥ CHOKE_MIN). */
   choke: Map<string, number>;
   startNow: Set<string>;
+  /** Block id → how it bears on rogue AI (absent: not at all), from its links. */
+  rogueAi: Map<string, Exclude<RogueAiRole, null>>;
 }
 
 export function useCatalogueModel(): CatalogueModel {
   const score = useScore();
   const allBlocks = useSimulationStore((s) => s.blocks);
   const vectors = useSimulationStore((s) => s.threatModel.vectors);
+  const approaches = useSimulationStore((s) => s.threatModel.approaches);
   const blockStates = useSimulationStore((s) => s.blockStates);
   const year = useSimulationStore((s) => s.year);
   const showAll = useUiStore((s) => s.showAllApproaches);
@@ -54,8 +58,14 @@ export function useCatalogueModel(): CatalogueModel {
     const columns = new Map(allBlocks.map((b) => [b.id, blockColumn(b, vectorsById)]));
     const columnOf = (b: Block) => columns.get(b.id) ?? "entry";
     const blocks = allBlocks;
-    return { blocks, columnOf, cells: matrixCells(blocks, vectorsById) };
-  }, [allBlocks, vectors]);
+    const own = ownModelVectorIds(approaches);
+    const rogueAi = new Map<string, Exclude<RogueAiRole, null>>();
+    for (const b of blocks) {
+      const role = rogueAiRole(b, own);
+      if (role) rogueAi.set(b.id, role);
+    }
+    return { blocks, columnOf, cells: matrixCells(blocks, vectorsById), rogueAi };
+  }, [allBlocks, vectors, approaches]);
 
   const derived = useMemo(() => {
     const { cells, columnOf } = layout;

@@ -19,7 +19,6 @@ import {
   DETECTION_BLOCKS,
   GOVERNMENT_RELIEF,
   LADDER,
-  RESIDUAL_FLOOR_SHARE,
   SCORE_TO_P,
   STRONG_MULTIPLIER,
 } from "../../src/engine/vector-model";
@@ -48,7 +47,6 @@ const AT_DEFAULTS: EngineOverrides = {
   detectionAiErosion: DETECTION_AI_EROSION,
   defenderAiShare: DEFENDER_AI_SHARE,
   designTierRelief: DESIGN_TIER_RELIEF,
-  residualFloorShare: RESIDUAL_FLOOR_SHARE,
   governmentRelief: GOVERNMENT_RELIEF,
   scoreToP: { ...SCORE_TO_P },
   linkOverrides: [],
@@ -142,13 +140,13 @@ describe("each override reaches the number it is meant to move", () => {
     expect(full({ defenderAiShare: 0 }).detection.q).toBeLessThan(shipped.detection.q);
     expect(oc5({ defenderAiShare: 1 })).toBeLessThan(shipped.tiers[4].p);
     expect(oc5({ designTierRelief: 0 })).toBeGreaterThan(shipped.tiers[4].p);
-    expect(full({ designTierRelief: 0 }).aiInsider.p).toBeGreaterThan(shipped.aiInsider.p);
+    expect(full({ designTierRelief: 0 }).rogueAi.p).toBeGreaterThan(shipped.rogueAi.p);
   });
 
-  it("residualFloorShare sets the floor on every tier and on the lab's own model", () => {
-    const r = full({ residualFloorShare: 0.2 });
-    for (const t of r.tiers) expect(t.floor).toBeCloseTo(0.2 * t.undefended, 12);
-    expect(r.aiInsider.floor).toBeCloseTo((0.2 / RESIDUAL_FLOOR_SHARE) * shipped.aiInsider.floor, 12);
+  it("has no residual floor to override (deleted, D32)", () => {
+    // A stale field from an old deck build is ignored, not applied.
+    const stale = { residualFloorShare: 0.2 } as unknown as EngineOverrides;
+    expect(full(stale)).toEqual(shipped);
   });
 
   it("governmentRelief scales what full cooperation takes off a government-dependent vector", () => {
@@ -158,10 +156,15 @@ describe("each override reaches the number it is meant to move", () => {
   });
 
   it("scoreToP merges over RAND's bins", () => {
-    const r = full({ scoreToP: { 5: 0.99 } });
-    expect(r.tiers[4].undefended).toBeGreaterThan(shipped.tiers[4].undefended);
-    // Only the 5 changed: an OC1 attacker against an undefended lab is unmoved.
-    expect(full({ scoreToP: { 5: 0.99 } }).tiers[0].undefended).toBe(shipped.tiers[0].undefended);
+    const bare = (overrides?: EngineOverrides) =>
+      scorePosture({ blocks, model, blockStates: allAt(blocks, "not_started"), year: 2030, sliders: { ...APP_SLIDERS, budget_millions: 1e6 }, adversaryOc: 5, modelServedExternally: true, overrides });
+    const undefended = bare();
+    expect(bare({ scoreToP: { 5: 0.99 } }).tiers[4].p).toBeGreaterThan(undefended.tiers[4].p);
+    // Only the 5 changed: an OC1 attacker in 2024, with no AI lift, against an
+    // undefended lab is unmoved.
+    const oc1 = (overrides?: EngineOverrides) =>
+      scorePosture({ blocks, model, blockStates: allAt(blocks, "not_started"), year: 2024, sliders: { ...APP_SLIDERS, budget_millions: 1e6 }, adversaryOc: 1, modelServedExternally: false, overrides }).tiers[0].p;
+    expect(oc1({ scoreToP: { 5: 0.99 } })).toBe(oc1());
   });
 
   it("the bar is the sl_bar slider, not an override", () => {
@@ -253,7 +256,7 @@ describe("the four gap presets (a talk tool)", () => {
     const r = sl({ linkOverrides: today });
     expect(r.tiers).toEqual(shipped.tiers);
     expect(r.sl).toEqual(shipped.sl);
-    expect(r.aiInsider).toEqual(shipped.aiInsider);
+    expect(r.rogueAi).toEqual(shipped.rogueAi);
   });
 
   it("closing them helps and opening them hurts", () => {
@@ -263,7 +266,7 @@ describe("the four gap presets (a talk tool)", () => {
     expect(open.sl.value).toBeLessThan(shipped.sl.value);
     expect(closed.tiers[4].p).toBeLessThan(shipped.tiers[4].p);
     expect(open.tiers[4].p).toBeGreaterThan(shipped.tiers[4].p);
-    expect(closed.aiInsider.p).toBeLessThan(shipped.aiInsider.p);
+    expect(closed.rogueAi.p).toBeLessThan(shipped.rogueAi.p);
   });
 
   it("closing the served model's API exit is what lifts the default world to SL4", () => {

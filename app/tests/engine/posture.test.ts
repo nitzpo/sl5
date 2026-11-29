@@ -77,7 +77,7 @@ describe("one source of truth for derived numbers", () => {
       expect(score.sl, `${name} SL`).toEqual(reference.sl);
       expect(score.tiers, `${name} tiers`).toEqual(reference.tiers);
       expect(score.approaches, `${name} approaches`).toEqual(reference.approaches);
-      expect(score.aiInsider, `${name} own model`).toEqual(reference.aiInsider);
+      expect(score.rogueAi, `${name} rogue-AI meter`).toEqual(reference.rogueAi);
       expect(score.scenarios, `${name} scenarios`).toEqual(reference.scenarios);
     }
     expect(strip[idx].value, "race strip SL at 2030").toBe(reference.sl.value);
@@ -89,7 +89,7 @@ describe("one source of truth for derived numbers", () => {
 
   it("reports the campaign at the adversary tier, and no chain-era fields", () => {
     expect(reference.campaign).toBe(reference.tiers[3].p);
-    for (const gone of ["overallSl", "breachProbabilities", "residualFloors", "bestChain", "breach"]) {
+    for (const gone of ["overallSl", "breachProbabilities", "residualFloors", "bestChain", "breach", "aiInsider"]) {
       expect(reference, gone).not.toHaveProperty(gone);
     }
   });
@@ -115,26 +115,7 @@ describe("one source of truth for derived numbers", () => {
   });
 });
 
-describe("residual floor", () => {
-  it("is applied once per campaign, at the share of the undefended attacker, and binds a mature posture's low tiers", () => {
-    const score = scorePosture({
-      blocks,
-      model,
-      blockStates: allAt(blocks, "mature"),
-      year: 2030,
-      sliders: { ...APP_SLIDERS, budget_millions: 1e6 },
-      adversaryOc: 4,
-      modelServedExternally: true,
-    });
-    for (const t of score.tiers) {
-      expect(t.p).toBeGreaterThanOrEqual(t.floor);
-      expect(t.floor).toBeCloseTo(0.03 * t.undefended, 12);
-    }
-    // A mature posture sits on the floor at the low tiers.
-    expect(score.tiers[0].p).toBe(score.tiers[0].floor);
-    expect(score.aiInsider.p).toBeGreaterThanOrEqual(score.aiInsider.floor);
-  });
-
+describe("scenarios", () => {
   it("is zero for a scenario held inert by its precondition", () => {
     const score = scorePosture({
       blocks,

@@ -37,7 +37,8 @@ function makeRng(seed: number) {
 function successNumbers(r: PostureScore): Record<string, number> {
   const out: Record<string, number> = {};
   r.tiers.forEach((t) => (out[`OC${t.tier}`] = t.p));
-  out.aiInsider = r.aiInsider.p;
+  out.rogueAi = r.rogueAi.p;
+  out.rogueAiOverall = r.rogueAi.overall;
   out.integrity = r.integrity.p;
   out.capability = r.capabilityLeakage.p;
   for (const a of r.approaches) out[`approach:${a.id}`] = a.p;

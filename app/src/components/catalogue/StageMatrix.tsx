@@ -253,6 +253,7 @@ export function StageMatrix() {
       selected: detailId === id,
       highlighted: highlightIds.includes(id),
       chip: lastChange?.blockId === id ? { seq: lastChange.seq, text: lastChange.chip } : null,
+      rogueAi: model.rogueAi.get(id) ?? null,
     };
   };
 

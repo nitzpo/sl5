@@ -32,7 +32,7 @@ export const GLOSSARY = {
   sl: {
     label: "SL — Security Level",
     definition:
-      "RAND's five levels of defense. Level n is meant to stop attacker tier n, so here you are at level 3 when tiers 1, 2 and 3 usually fail against you this year. Level 5 also requires holding your own model as an insider.",
+      "RAND's five levels of defense. Level n is meant to stop attacker tier n, so here you are at level 3 when tiers 1, 2 and 3 usually fail against you this year. The tiers are human attackers; your own model is scored on a separate rogue-AI meter.",
   },
   attackVector: {
     label: "Attack vector",
@@ -97,7 +97,7 @@ export const GLOSSARY = {
   ownModel: {
     label: "Own model as insider",
     definition:
-      "The lab's own AI model, running with credentials and tools on the lab's compute. If misaligned, it may try to reach its own weights and get them out. It starts already inside.",
+      "The lab's own AI model, running with credentials and tools on the lab's compute. If misaligned, it may try to reach its own weights and get them out, or run its own jobs. It starts already inside. The instrument scores it on a rogue-AI meter, outside the security level.",
   },
   researchRequired: {
     label: "Research required",

@@ -36,9 +36,6 @@ export interface EngineOverrides {
   /** DESIGN_TIER_RELIEF: erosion tiers of relief per design level above SL1
    * (0.75). */
   designTierRelief?: number;
-  /** RESIDUAL_FLOOR_SHARE: the floor as a share of the same attacker against
-   * an undefended lab (0.03). */
-  residualFloorShare?: number;
   /** GOVERNMENT_RELIEF: the share a `needs_government` vector loses at full
    * government cooperation (0.5). Its effect shows in cooperative worlds, not
    * the default one (see the constant in vector-model.ts). */

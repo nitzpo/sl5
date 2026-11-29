@@ -140,11 +140,24 @@ describe("calibration targets", () => {
     expect(flagged.sort()).toEqual(["PER-03>V-HUM-1", "SC-08>V-SUP-1"]);
   });
 
-  it("the AI insider is reported below SL5 but only required for it", () => {
-    const r = score({ blockStates: baselineStates(blocks), year: 2030, sliders: APP_SLIDERS });
-    expect(r.aiInsider.held).toBe(false);
-    expect(r.sl.level).toBeGreaterThan(0);
-    expect(r.sl.level).toBeLessThan(5);
+  // D32 (29 Nov 2026): SL1–SL5 measure human attackers only, as RAND 2024
+  // defines them. The lab's own model is on the rogue-AI meter, outside the SL.
+  it("the lab's own model is outside the SL: SL5 holds while the rogue-AI meter is contested", () => {
+    const r = score({ blockStates: FULL, year: 2030, sliders: FAVOURABLE_SLIDERS, modelServedExternally: false });
+    expect(r.sl.level).toBe(5);
+    // If misaligned, it would get out more than one time in five, and that no
+    // longer costs the level.
+    expect(r.rogueAi.p).toBeGreaterThanOrEqual(r.sl.bar);
+    expect(r.rogueAi.band).not.toBe("usually fails");
+  });
+
+  it("no setting of misalignment moves the SL", () => {
+    for (const states of [baselineStates(blocks), FULL]) {
+      const at = (ai_propensity: number) =>
+        score({ blockStates: states, year: 2030, sliders: { ...UNBOUND, ai_propensity } });
+      expect(at(0).sl).toEqual(at(1).sl);
+      expect(at(0).tiers).toEqual(at(1).tiers);
+    }
   });
 
   it("defender AI is modest: it slows the decay of a fixed posture, and does nothing before AI arrives", () => {
@@ -180,20 +193,17 @@ describe("the bar τ", () => {
 
 describe("threat-relative SL semantics", () => {
   it("SL is the highest n with every tier up to n held; below OC1 is level 0", () => {
-    expect(securityLevel({ tierP: [0.3, 0.5, 0.9, 0.9, 0.9], aiInsiderP: 0, bar: 0.2 }).level).toBe(0);
-    expect(securityLevel({ tierP: [0.1, 0.15, 0.3, 0.9, 0.9], aiInsiderP: 0.5, bar: 0.2 }).level).toBe(2);
-    // SL5 also needs the AI insider held.
-    expect(securityLevel({ tierP: [0.01, 0.02, 0.05, 0.1, 0.15], aiInsiderP: 0.25, bar: 0.2 }).level).toBe(4);
-    expect(securityLevel({ tierP: [0.01, 0.02, 0.05, 0.1, 0.15], aiInsiderP: 0.1, bar: 0.2 }).level).toBe(5);
+    expect(securityLevel({ tierP: [0.3, 0.5, 0.9, 0.9, 0.9], bar: 0.2 }).level).toBe(0);
+    expect(securityLevel({ tierP: [0.1, 0.15, 0.3, 0.9, 0.9], bar: 0.2 }).level).toBe(2);
+    // SL5 is OC5 held, and nothing else (D32: human attackers only).
+    expect(securityLevel({ tierP: [0.01, 0.02, 0.05, 0.1, 0.15], bar: 0.2 }).level).toBe(5);
+    expect(securityLevel({ tierP: [0.01, 0.02, 0.05, 0.1, 0.25], bar: 0.2 }).level).toBe(4);
   });
 
-  it("names the AI insider as what blocks SL5 when it is the binding constraint", () => {
-    const r = securityLevel({ tierP: [0.01, 0.02, 0.05, 0.1, 0.15], aiInsiderP: 0.25, bar: 0.2 });
-    expect(r.blocking).toEqual({ tier: 5, aiInsider: true });
-    expect(securityLevel({ tierP: [0.01, 0.02, 0.05, 0.1, 0.5], aiInsiderP: 0.25, bar: 0.2 }).blocking).toEqual({
-      tier: 5,
-      aiInsider: false,
-    });
+  it("names the first tier that fails as what blocks the next level, and nothing at SL5", () => {
+    expect(securityLevel({ tierP: [0.01, 0.02, 0.05, 0.1, 0.5], bar: 0.2 }).blocking).toEqual({ tier: 5 });
+    expect(securityLevel({ tierP: [0.01, 0.3, 0.05, 0.1, 0.1], bar: 0.2 }).blocking).toEqual({ tier: 2 });
+    expect(securityLevel({ tierP: [0.01, 0.02, 0.05, 0.1, 0.15], bar: 0.2 }).blocking).toBeNull();
   });
 
   it("progress is log(p)/log(τ): 0 at certain success, 1 at the bar, monotone between", () => {
@@ -210,9 +220,12 @@ describe("threat-relative SL semantics", () => {
   });
 
   it("flags a held tier within 25% of the bar as marginal", () => {
-    expect(securityLevel({ tierP: [0.16, 0.5, 1, 1, 1], aiInsiderP: 0, bar: 0.2 }).marginal).toBe(true);
-    expect(securityLevel({ tierP: [0.14, 0.5, 1, 1, 1], aiInsiderP: 0, bar: 0.2 }).marginal).toBe(false);
-    expect(securityLevel({ tierP: [0.5, 0.5, 1, 1, 1], aiInsiderP: 0, bar: 0.2 }).marginal).toBe(false);
+    expect(securityLevel({ tierP: [0.16, 0.5, 1, 1, 1], bar: 0.2 }).marginal).toBe(true);
+    expect(securityLevel({ tierP: [0.14, 0.5, 1, 1, 1], bar: 0.2 }).marginal).toBe(false);
+    expect(securityLevel({ tierP: [0.5, 0.5, 1, 1, 1], bar: 0.2 }).marginal).toBe(false);
+    // At SL5, by OC5 alone.
+    expect(securityLevel({ tierP: [0.01, 0.01, 0.01, 0.01, 0.18], bar: 0.2 }).marginal).toBe(true);
+    expect(securityLevel({ tierP: [0.01, 0.01, 0.01, 0.01, 0.1], bar: 0.2 }).marginal).toBe(false);
   });
 
   it("reports a word band, with the ICD 203 word as detail", () => {

@@ -78,9 +78,13 @@ export function headlineApproaches(score: PostureScore): ApproachResult[] {
 }
 
 /** The leading approach and any close behind it (within a fifth of its
- * success), at most `max`. These get the thick line. */
+ * success), at most `max`. These get the thick line. Human attackers only:
+ * the SL measures them, and the lab's own model is on the rogue-AI meter
+ * (its line shows when traced, or with every approach on). */
 export function leadingApproaches(score: PostureScore, max = 2): ApproachResult[] {
-  const sorted = [...headlineApproaches(score)].sort((a, b) => b.p - a.p);
+  const sorted = headlineApproaches(score)
+    .filter((a) => a.adversary === "human")
+    .sort((a, b) => b.p - a.p);
   if (sorted.length === 0) return [];
   const top = sorted[0].p;
   return sorted.filter((a, i) => i === 0 || a.p >= 0.8 * top).slice(0, max);

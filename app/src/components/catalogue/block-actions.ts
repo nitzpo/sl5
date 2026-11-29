@@ -8,7 +8,8 @@ import { bandIndex } from "../../model/words";
 /**
  * The chip a click leaves at the block when it changes something you can
  * read: a new SL level first, else the lowest tier whose band word moved
- * ("OC3 −1 band" means one band toward "usually fails").
+ * ("OC3 −1 band" means one band toward "usually fails"), else the rogue-AI
+ * meter's.
  */
 export function changeChip(before: PostureScore, after: PostureScore): string | null {
   if (after.sl.level !== before.sl.level) return `SL${before.sl.level} → SL${after.sl.level}`;
@@ -16,9 +17,9 @@ export function changeChip(before: PostureScore, after: PostureScore): string | 
     const d = bandIndex(after.tiers[i].band) - bandIndex(before.tiers[i].band);
     if (d !== 0) return `OC${i + 1} ${d < 0 ? "−" : "+"}${Math.abs(d)} band`;
   }
-  if (after.aiInsider.band !== before.aiInsider.band) {
-    const d = bandIndex(after.aiInsider.band) - bandIndex(before.aiInsider.band);
-    return `Own model ${d < 0 ? "−" : "+"}${Math.abs(d)} band`;
+  if (after.rogueAi.band !== before.rogueAi.band) {
+    const d = bandIndex(after.rogueAi.band) - bandIndex(before.rogueAi.band);
+    return `Rogue AI ${d < 0 ? "−" : "+"}${Math.abs(d)} band`;
   }
   return null;
 }

@@ -183,7 +183,9 @@ describe("the demos respond", () => {
     await settled();
     expect(screen.getByText(/OC1 to OC3 usually fail against you/)).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: /^SL5:/ }));
-    expect(screen.getByText(/and so does your own model/)).toBeTruthy();
+    // Human attackers only (D32): SL5 says nothing about the lab's own model.
+    expect(screen.getByText(/OC1 to OC5 usually fail against you\./)).toBeTruthy();
+    expect(screen.queryByText(/and so does your own model/)).toBeNull();
     expect(screen.getByText(/where a typical lab starts in 2026/)).toBeTruthy();
   });
 

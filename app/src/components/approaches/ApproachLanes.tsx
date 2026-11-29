@@ -58,10 +58,8 @@ function Lane({
   unfunded,
   scenarioName,
   needsGov,
-  propensity,
   width,
 }: {
-  propensity: number;
   width: number;
   a: ApproachResult;
   bar: number;
@@ -81,9 +79,9 @@ function Lane({
   const steps = new Map<Stage, ApproachPathStep>(a.path.map((s) => [s.stage, s]));
   const isAi = a.adversary === "ai";
   const band = a.active ? bandWord(a.p, bar) : null;
-  // Height = share of attempts still alive. The AI insider starts at the
-  // chance it tries at all.
-  let h = BAND_H * (isAi ? propensity : 1);
+  // Height = share of attempts still alive. The lab's own model is drawn as
+  // if misaligned (it tries), as on the rogue-AI meter.
+  let h = BAND_H;
   const shapes: ReactNode[] = [];
   STAGE_ORDER.forEach((st, i) => {
     const x0 = i * SEG_W;
@@ -136,7 +134,11 @@ function Lane({
       <div className="min-w-0">
         <div className="text-[20px] leading-tight font-bold">{approachName(a.id, a.name)}</div>
         <div className="mt-0.5 text-[12px] leading-snug text-ink-2">
-          {!a.active ? "off — the model is not served" : isAi ? "your own model, at this year's AI" : `at OC${a.tier}`}
+          {!a.active
+            ? "off — the model is not served"
+            : isAi
+              ? "your own model, if misaligned · the rogue-AI meter, outside the SL"
+              : `at OC${a.tier}`}
           {scenarioName && <span className="block">told as “{scenarioName}”</span>}
         </div>
         {needsGov && <span className="mt-1 inline-block border border-ink px-1 font-plex text-[12px]">needs government</span>}
@@ -174,7 +176,6 @@ export function ApproachLanes() {
   const year = useSimulationStore((s) => s.year);
   const setFocus = useUiStore((s) => s.setFocusApproach);
   const setTab = useUiStore((s) => s.setTab);
-  const propensity = useSimulationStore((s) => s.sliders.ai_propensity);
   const byId = new Map(blocks.map((b) => [b.id, b]));
   const gov = new Set(vectors.filter((v) => v.needs_government).map((v) => v.id));
   const lanes = [...score.approaches].sort((x, y) => Number(y.active) - Number(x.active) || y.p - x.p);
@@ -236,7 +237,6 @@ export function ApproachLanes() {
             unfunded={score.budgetExceededIds}
             scenarioName={scenarios.find((s) => s.approach === a.id)?.name}
             needsGov={a.path.some((s) => gov.has(s.vectorId))}
-            propensity={propensity}
             width={laneW}
           />
         </div>

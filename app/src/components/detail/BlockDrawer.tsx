@@ -18,6 +18,7 @@ import {
   vectorName,
 } from "../../model/names";
 import { leadTime, moneyRange, shareWord } from "../../model/words";
+import { ownModelVectorIds, rogueAiRole } from "../../model/rogue-ai";
 import { TypeBar } from "../marks/Marks";
 import { TILE_FILL } from "../marks/geometry";
 
@@ -101,11 +102,13 @@ export function BlockDrawer() {
   const openDetail = useUiStore((s) => s.openDetail);
   const blocks = useSimulationStore((s) => s.blocks);
   const vectors = useSimulationStore((s) => s.threatModel.vectors);
+  const approaches = useSimulationStore((s) => s.threatModel.approaches);
   const blockStates = useSimulationStore((s) => s.blockStates);
   const score = useScore();
   const closeRef = useRef<HTMLButtonElement>(null);
   const byId = useMemo(() => new Map(blocks.map((b) => [b.id, b])), [blocks]);
   const vById = useMemo(() => new Map(vectors.map((v) => [v.id, v])), [vectors]);
+  const ownVectors = useMemo(() => ownModelVectorIds(approaches), [approaches]);
   const block = detailId ? byId.get(detailId) : undefined;
 
   useEffect(() => {
@@ -134,6 +137,8 @@ export function BlockDrawer() {
   const headline = new Set(score.approaches.filter((a) => a.active).map((a) => a.id));
   const binding = (rel?.binding ?? []).filter((a) => headline.has(a));
   const onPathVectors = new Set(score.approaches.filter((a) => a.active).flatMap((a) => a.path.map((s) => s.vectorId)));
+  const rogue = rogueAiRole(block, ownVectors);
+  const ownSteps = block.counters.filter((c) => ownVectors.has(c.vector_id)).length;
 
   return (
     <aside
@@ -156,6 +161,21 @@ export function BlockDrawer() {
           <div className="mt-0.5 text-[13px] text-ink-2">
             <b className="text-ink">{TYPE_WORDS[block.defense_type]}</b> · {TYPE_NOTES[block.defense_type]}
           </div>
+          {rogue && (
+            <div className="mt-0.5 text-[13px] text-ink-2" data-testid="drawer-rogue-ai">
+              {rogue === "only" ? (
+                <>
+                  <b className="text-ink">Counters rogue AI only</b> · every link is on your own model's steps, so on its
+                  own it moves the rogue-AI meter, not the SL
+                </>
+              ) : (
+                <>
+                  <b className="text-ink">Also counters rogue AI</b> · {ownSteps} of your own model's steps, on the
+                  rogue-AI meter outside the SL
+                </>
+              )}
+            </div>
+          )}
         </div>
         <button
           ref={closeRef}

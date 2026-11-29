@@ -204,8 +204,8 @@ function HexBlock({
             actions.open(block.id);
           }}
         >
-          <circle cx={x + HEX_R * 0.78} cy={y - HEX_R * 0.62} r={10} fill="var(--paper)" stroke="var(--ink)" />
-          <text x={x + HEX_R * 0.78} y={y - HEX_R * 0.62 + 4} textAnchor="middle" fontSize={13} fill="var(--ink)">
+          <circle cx={x + HEX_R * 0.78} cy={y - HEX_R * 0.62} r={10 * k} fill="var(--paper)" stroke="var(--ink-2)" />
+          <text x={x + HEX_R * 0.78} y={y - HEX_R * 0.62 + 4 * k} textAnchor="middle" fontSize={13 * k} fill="var(--ink)">
             ⋯
           </text>
         </g>

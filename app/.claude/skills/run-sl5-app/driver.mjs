@@ -221,8 +221,13 @@ async function smoke() {
   check("no percentage anywhere on screen", !/%/.test(text), (text.match(/.{0,30}%.{0,10}/) ?? [""])[0]);
   const tiny = await tinyText(page);
   check("nothing set below 12px", tiny.length === 0, tiny.slice(0, 5).join(", ") || "all ≥ 12px");
-  check("no console errors", page.errors.length === 0, page.errors.join(" | ") || "clean");
   await page.screenshot({ path: `${OUT}/smoke.png` });
+  // A laptop screen: the map shrinks to fit and drops its ids, never its floor.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(400);
+  const tinyLaptop = await tinyText(page);
+  check("nothing below 12px at 1440×900 either", tinyLaptop.length === 0, tinyLaptop.slice(0, 5).join(", ") || "all ≥ 12px");
+  check("no console errors", page.errors.length === 0, page.errors.join(" | ") || "clean");
   console.log(`  screenshot → ${OUT}/smoke.png`);
   await page.closeAll();
 }

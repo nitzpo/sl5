@@ -190,6 +190,22 @@ export interface PostureScore {
     overallDetail: Icd203Word;
     path: ApproachPathStep[];
   };
+  /**
+   * @deprecated Compatibility alias for code written before D32 (e.g. the
+   * SL5Con deck's scripts): the old shape, with `p` = misalignment × path
+   * success (the old propensity × path). It no longer gates SL5. Use `rogueAi`.
+   */
+  aiInsider: {
+    acBand: number;
+    p: number;
+    pathP: number;
+    propensity: number;
+    held: boolean;
+    band: BandWord;
+    detail: Icd203Word;
+    floor: number;
+    path: ApproachPathStep[];
+  };
   /** API distillation (V-ML-5): capability copied, not weights. Outside SL. */
   capabilityLeakage: {
     active: boolean;
@@ -502,6 +518,17 @@ export function scorePosture(input: PostureInput): PostureScore {
       misalignment,
       overall: aiOverall,
       overallDetail: icd203Word(aiOverall),
+      path: aiPath,
+    },
+    aiInsider: {
+      acBand: ac,
+      p: aiOverall,
+      pathP: aiP,
+      propensity: misalignment,
+      held: aiOverall < bar,
+      band: bandWord(aiOverall, bar),
+      detail: icd203Word(aiOverall),
+      floor: 0,
       path: aiPath,
     },
     capabilityLeakage: {

@@ -89,9 +89,15 @@ describe("one source of truth for derived numbers", () => {
 
   it("reports the campaign at the adversary tier, and no chain-era fields", () => {
     expect(reference.campaign).toBe(reference.tiers[3].p);
-    for (const gone of ["overallSl", "breachProbabilities", "residualFloors", "bestChain", "breach", "aiInsider"]) {
+    for (const gone of ["overallSl", "breachProbabilities", "residualFloors", "bestChain", "breach"]) {
       expect(reference, gone).not.toHaveProperty(gone);
     }
+  });
+
+  it("keeps a deprecated aiInsider alias for pre-D32 callers (the SL5Con deck): overall rogue-AI, not an SL gate", () => {
+    expect(reference.aiInsider.p).toBe(reference.rogueAi.overall);
+    expect(reference.aiInsider.pathP).toBe(reference.rogueAi.p);
+    expect(reference.aiInsider.propensity).toBe(reference.rogueAi.misalignment);
   });
 
   it("scores completeness over every block that counters something, weighting strong counters fully", () => {

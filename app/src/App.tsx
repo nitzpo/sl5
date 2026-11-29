@@ -3,6 +3,8 @@ import { useSimulationStore } from "./store/simulation";
 import { loadFromUrlHashLive, clearUrlHash } from "./store/persistence";
 import { introSeen } from "./store/intro-seen";
 import { useUiStore } from "./store/ui";
+import { parseUrlState } from "./store/url-params";
+import { TIMELINE_END, TIMELINE_START } from "./utils/timeline";
 import { Header } from "./components/layout/Header";
 import { SharedBanner } from "./components/layout/SharedBanner";
 import { ViewBar } from "./components/layout/ViewBar";
@@ -103,20 +105,35 @@ function App() {
     load().catch((err: unknown) => setLoadError(err instanceof Error ? err.message : String(err)));
   }, [loadData, loadAttempt]);
 
-  // `?story=<id>` — the introduction's "Watch the 1-min story" CTA hands off
-  // to the app with a script already running. Waits for dataLoaded because
-  // startScript writes block states, then strips the param so a reload (or a
-  // Share link built afterwards) doesn't restart the story.
+  // State in the query string (`store/url-params.ts`): `?story=<id>` is the
+  // introduction's "Watch the 1-min story" hand-off; `view`, `panel`, `more`
+  // and `at` open a given screen, for links and the talk deck's screenshots.
+  // Waits for dataLoaded because startScript writes block states, then strips
+  // the params so a reload (or a Share link built afterwards) doesn't reapply
+  // them.
   useEffect(() => {
     if (!dataLoaded) return;
-    const params = new URLSearchParams(window.location.search);
-    const requested = params.get("story");
-    if (!requested) return;
-    params.delete("story");
-    const query = params.toString();
-    history.replaceState(null, "", window.location.pathname + (query ? `?${query}` : "") + window.location.hash);
-    const script = SCRIPTS.find((s) => s.id === requested);
-    if (script) usePlaybackStore.getState().startScript(script);
+    const { state: url, rest } = parseUrlState(window.location.search);
+    if (rest !== window.location.search) {
+      history.replaceState(null, "", window.location.pathname + rest + window.location.hash);
+    }
+    const ui = useUiStore.getState();
+    if (url.view) ui.setCatalogueView(url.view);
+    if (url.more !== undefined) ui.setMoreOpen(url.more);
+    const script = url.story ? SCRIPTS.find((s) => s.id === url.story) : undefined;
+    if (script) {
+      const playback = usePlaybackStore.getState();
+      playback.startScript(script);
+      if (url.at !== undefined) {
+        const start = script.startYear ?? TIMELINE_START;
+        const end = script.endYear ?? TIMELINE_END;
+        playback.pause();
+        playback.setPlaybackT(Math.max(0, Math.min(end - start, url.at - start)));
+      }
+    }
+    // After the story: starting one opens the timeline, and the URL may ask
+    // for the other tab.
+    if (url.panel) useUiStore.getState().setPanel(url.panel);
   }, [dataLoaded]);
 
   // A share link pasted into this tab.

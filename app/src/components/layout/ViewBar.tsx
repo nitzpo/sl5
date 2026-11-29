@@ -1,5 +1,5 @@
 import { useSimulationStore } from "../../store/simulation";
-import { useUiStore, type MainTab } from "../../store/ui";
+import { useUiStore, VIEW_LABELS, type MainTab } from "../../store/ui";
 import { approachName } from "../../model/names";
 import { leadingApproaches } from "../../model/catalogue-layout";
 import { bandWord } from "../../engine/threat-sl";
@@ -78,7 +78,7 @@ export function ViewBar() {
         </div>
         {tab === "catalogue" && (
           <div className="flex border border-ink" role="radiogroup" aria-label="Catalogue layout">
-            {(["matrix", "clusters"] as const).map((v) => (
+            {(["clusters", "matrix"] as const).map((v) => (
               <button
                 key={v}
                 type="button"
@@ -87,12 +87,13 @@ export function ViewBar() {
                 onClick={() => setView(v)}
                 className={`px-2.5 py-1 text-[13px] font-semibold whitespace-nowrap ${view === v ? "bg-ink text-paper" : "text-ink hover:bg-tint"}`}
               >
-                {v === "matrix" ? "Stage matrix" : "Clusters"}
+                {VIEW_LABELS[v]}
               </button>
             ))}
           </div>
         )}
-        {tab === "catalogue" && <PathCaption />}
+        {/* The map draws no attack path; "By stage" does. */}
+        {tab === "catalogue" && view === "matrix" && <PathCaption />}
         <div className="ml-auto flex shrink-0 items-center gap-4 text-[13px]">
           {!(tab === "catalogue" && view === "clusters") && (
             <label className="flex cursor-pointer items-center gap-1.5 font-semibold whitespace-nowrap">

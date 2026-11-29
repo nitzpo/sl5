@@ -209,8 +209,7 @@ async function smoke() {
   check("the rogue-AI meter: a band if misaligned, and overall this year", /Rogue AI/.test(rogue) && /usually fails|contested|usually succeeds/.test(rogue) && /Overall this year/.test(rogue), rogue.replace(/\s+/g, " "));
   const served = await page.locator('[data-testid="served-note"]').innerText();
   check("served publicly by default: the rail notes what SL5 needs", /Served on a public API: SL5 here needs research/.test(served), served);
-  const paths = await page.evaluate(() => document.querySelectorAll('svg rect[fill="var(--signal)"]').length);
-  check("the easiest path is drawn on the matrix", paths > 3, `${paths} path segments`);
+  check("it opens on the map", (await page.getByRole("radio", { name: "Map", exact: true }).getAttribute("aria-checked")) === "true" && (await page.locator('svg[aria-label^="Defense catalogue"]').count()) === 1);
   const text = await readerText(page);
   check("no percentage anywhere on screen", !/%/.test(text), (text.match(/.{0,30}%.{0,10}/) ?? [""])[0]);
   const tiny = await tinyText(page);
@@ -223,13 +222,9 @@ async function smoke() {
 
 /** The catalogue's two layouts and the two other screens each mount and lay out. */
 async function views() {
-  console.log("\n[views] stage matrix, clusters, approaches, race");
+  console.log("\n[views] map, by stage, approaches, race");
   const page = await newPage();
   await openApp(page);
-  await page.screenshot({ path: `${OUT}/view-matrix.png` });
-  check("matrix renders", same(await shownIds(page), CATALOGUE.today));
-
-  await page.getByRole("radio", { name: "Clusters" }).click();
   await page.locator("svg [data-block-id]").first().waitFor();
   const hexes = await shownIds(page);
   const fit = await page.evaluate(() => {
@@ -237,8 +232,16 @@ async function views() {
     const b = svg.getBoundingClientRect();
     return { w: Math.round(b.width), h: Math.round(b.height) };
   });
-  check("clusters render every block as a hexagon", same(hexes, CATALOGUE.today), `${hexes.length} hexes, ${fit.w}×${fit.h}px`);
-  await page.screenshot({ path: `${OUT}/view-clusters.png` });
+  check("the map renders every block as a hexagon", same(hexes, CATALOGUE.today), `${hexes.length} hexes, ${fit.w}×${fit.h}px`);
+  await page.screenshot({ path: `${OUT}/view-map.png` });
+
+  await page.getByRole("radio", { name: "By stage", exact: true }).click();
+  await page.locator("[data-matrix-body]").waitFor();
+  await page.waitForTimeout(250);
+  check("by stage renders every block as a tile", same(await shownIds(page), CATALOGUE.today));
+  const paths = await page.evaluate(() => document.querySelectorAll('svg rect[fill="var(--signal)"]').length);
+  check("by stage draws the easiest path", paths > 3, `${paths} path segments`);
+  await page.screenshot({ path: `${OUT}/view-stage.png` });
 
   await page.getByRole("tab", { name: "Approaches", exact: true }).click();
   await page.locator('[data-testid="approaches-view"]').waitFor();
@@ -277,7 +280,8 @@ async function interact() {
   console.log("\n[interact] blocks, drawers, toggles");
   const page = await newPage();
   await openApp(page);
-  const tile = page.locator('[data-block-id="PER-04"] button').first();
+  // On the map, the hexagon itself is the button.
+  const tile = page.locator('[data-block-id="PER-04"]').first();
   const label = () => tile.getAttribute("aria-label");
   const before = await label();
   await tile.click();
@@ -286,7 +290,7 @@ async function interact() {
   await tile.click({ button: "right" });
   check("right-click steps it back", (await label()) === before);
 
-  await page.locator('[data-block-id="NET-01"] button').first().click({ modifiers: ["Shift"] });
+  await page.locator('[data-block-id="NET-01"]').first().click({ modifiers: ["Shift"] });
   const drawer = page.locator('[data-testid="block-drawer"]');
   await drawer.waitFor({ timeout: 5000 });
   const dtext = await drawer.innerText();
@@ -399,10 +403,10 @@ async function dark() {
   const bg = await page.evaluate(() => getComputedStyle(document.querySelector(".sl5")).backgroundColor);
   const lum = (bg.match(/\d+/g) ?? []).slice(0, 3).map(Number).reduce((a, b) => a + b, 0) / 3;
   check("the app paints a dark paper", lum < 60, bg);
-  await page.screenshot({ path: `${OUT}/dark-matrix.png` });
-  await page.getByRole("radio", { name: "Clusters" }).click();
+  await page.screenshot({ path: `${OUT}/dark-map.png` });
+  await page.getByRole("radio", { name: "By stage", exact: true }).click();
   await page.waitForTimeout(300);
-  await page.screenshot({ path: `${OUT}/dark-clusters.png` });
+  await page.screenshot({ path: `${OUT}/dark-stage.png` });
   check("no console errors", page.errors.length === 0, page.errors.join(" | ") || "clean");
   console.log(`  screenshots → ${OUT}/dark-*.png`);
   await page.closeAll();

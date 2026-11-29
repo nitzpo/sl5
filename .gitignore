@@ -223,3 +223,6 @@ __marimo__/
 # Node
 node_modules/
 dist/
+
+# Agent worktrees (Claude Code)
+/.claude/worktrees/

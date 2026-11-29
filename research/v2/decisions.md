@@ -249,6 +249,7 @@ The vector review page put seven questions to the user, each with a recommendati
   - **approach:** a broad way in (insider, remote intrusion, physical, supply chain, served model, AI insider). Never "route";
   - **attack path:** one vector per stage chained together; the engine finds the easiest one per approach;
   - **scenario:** a path told as a story (the old chains).
+  - **simulator:** the app itself (29 Nov 2026). User: "yes rename to simulator". "Instrument" had come in with the v1 intro (#16) without a decision.
 - **Note:** the reviewed draft data predates this and still says "route". It is kept here as [`vector-model/approaches-draft.json`](vector-model/approaches-draft.json).
 
 ### D17. Engine choices inside the approved frame

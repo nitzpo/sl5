@@ -8,7 +8,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import { render, cleanup, fireEvent, act } from "@testing-library/react";
 import { useSimulationStore } from "../../src/store/simulation";
-import { useUiStore } from "../../src/store/ui";
+import { RAIL_MORE_KEY, useUiStore } from "../../src/store/ui";
 import { deriveScore, postureInput } from "../../src/store/derived";
 import { recommendInvestments } from "../../src/utils/ciso-recommendations";
 import { STORAGE_KEY, SCENARIOS_KEY } from "../../src/store/persistence";
@@ -21,7 +21,7 @@ import { ApproachLanes } from "../../src/components/approaches/ApproachLanes";
 import { RaceView } from "../../src/components/race/RaceView";
 import { BlockDrawer } from "../../src/components/detail/BlockDrawer";
 import { ParametersDrawer } from "../../src/components/params/ParametersDrawer";
-import { BAND_WORDS } from "../../src/model/words";
+import { BAND_WORDS, levelSentence } from "../../src/model/words";
 import { ownModelVectorIds, rogueAiRole } from "../../src/model/rogue-ai";
 import { usePlaybackStore } from "../../src/timelapse/playback-store";
 import { SCRIPTS } from "../../src/timelapse/scripts";
@@ -44,7 +44,9 @@ beforeEach(() => {
   localStorage.clear();
   useSimulationStore.setState({ dataLoaded: false, playbackActive: false, year: 2026, scoringMode: "paths" });
   useSimulationStore.getState().loadData(blocks, model, loadWorldState().oc_definitions);
-  useUiStore.setState({ detailId: null, paramsOpen: false, focusApproach: null, highlightIds: [], showAllApproaches: false });
+  // The meters, the served note and the ranking sit under the rail's "More"
+  // fold; most tests read them with it open (the fold has its own test).
+  useUiStore.setState({ detailId: null, paramsOpen: false, focusApproach: null, highlightIds: [], showAllApproaches: false, moreOpen: true });
 });
 afterEach(() => cleanup());
 
@@ -137,6 +139,45 @@ describe("the verdict rail", () => {
     expect(kept.queryByTestId("served-note")).toBeNull();
     kept.unmount();
     useSimulationStore.setState({ modelServedExternally: true });
+  });
+
+  it("keeps three answers on screen and folds the rest under More, remembered in this browser", () => {
+    act(() => useUiStore.getState().setMoreOpen(false));
+    const { getByTestId, queryByTestId, getByRole } = render(<VerdictRail />);
+    // Always: your level in a sentence, who gets through, what still gets through.
+    expect(getByTestId("sl-level")).toBeTruthy();
+    expect(getByTestId("sl-sentence").textContent).toMatch(/^You (usually|don't yet)/);
+    expect(getByTestId("tier-ladder")).toBeTruthy();
+    expect(getByTestId("verdict-rail").textContent).toContain("What still gets through");
+    // Folded: the method, the ranking, the budget, the meters, the served note.
+    for (const id of ["rail-mode", "other-method", "next-defense", "rogue-ai-meter", "served-note"]) expect(queryByTestId(id), id).toBeNull();
+    expect(getByTestId("verdict-rail").textContent).not.toContain("Program completeness");
+    const more = getByRole("button", { name: /More/ });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(more);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    expect(getByTestId("rail-mode")).toBeTruthy();
+    expect(getByTestId("rogue-ai-meter")).toBeTruthy();
+    expect(localStorage.getItem(RAIL_MORE_KEY)).toBe("1");
+  });
+
+  it("warns outside the fold when the posture is over budget", () => {
+    act(() => useUiStore.getState().setMoreOpen(false));
+    const ids = blocks.map((b) => b.id);
+    act(() => {
+      for (const id of ids) useSimulationStore.getState().setBlockState(id, "deployed");
+      useSimulationStore.getState().setSlider("budget_millions", 50);
+    });
+    const { getByTestId } = render(<VerdictRail />);
+    expect(getByTestId("budget-warning").textContent).toMatch(/Over budget: \d+ blocks are past the budget line/);
+  });
+
+  it("states the level in one plain sentence", () => {
+    expect(levelSentence(2, false, 4)).toBe("You usually stop attackers up to OC2; your OC4 adversary needs SL4.");
+    expect(levelSentence(3, true, 3)).toBe("You usually stop attackers up to OC3, only just; that covers your OC3 adversary.");
+    expect(levelSentence(0, false, 4)).toBe("You don't yet usually stop even OC1 attackers; your OC4 adversary needs SL4.");
+    expect(levelSentence(1, false, 1)).toBe("You usually stop OC1 attackers; that covers your OC1 adversary.");
+    expect(levelSentence(5, false, 5)).toBe("You usually stop every attacker tier, OC5 included.");
   });
 
   it("shows the level as a level, with the decimal only in its tooltip", () => {

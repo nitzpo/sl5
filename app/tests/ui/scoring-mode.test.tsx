@@ -40,7 +40,9 @@ beforeEach(() => {
   usePlaybackStore.getState().stop();
   useSimulationStore.setState({ dataLoaded: false, playbackActive: false, year: 2026, scoringMode: "paths" });
   useSimulationStore.getState().loadData(blocks, model, loadWorldState().oc_definitions);
-  useUiStore.setState({ detailId: null, paramsOpen: false, focusApproach: null, highlightIds: [], showAllApproaches: false });
+  // The scoring method, the other method's level and the ranking sit under the
+  // rail's "More" fold; these tests read them with it open.
+  useUiStore.setState({ detailId: null, paramsOpen: false, focusApproach: null, highlightIds: [], showAllApproaches: false, moreOpen: true });
 });
 afterEach(() => {
   usePlaybackStore.getState().stop();

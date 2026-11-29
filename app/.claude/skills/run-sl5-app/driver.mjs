@@ -205,6 +205,13 @@ async function smoke() {
   const ladder = await page.locator('[data-testid="tier-ladder"]').innerText();
   check("the tier ladder speaks in band words", /usually fails|contested|usually succeeds/.test(ladder));
   check("the ladder is human attackers only (the own model is not on it)", !/own model/i.test(ladder));
+  const rail = page.locator('[data-testid="verdict-rail"]');
+  const more = rail.getByRole("button", { name: /^More/ });
+  check(
+    "the rail shows three answers and folds the rest under More",
+    /What still gets through/i.test(await rail.innerText()) && (await more.getAttribute("aria-expanded")) === "false" && (await page.locator('[data-testid="rogue-ai-meter"]').count()) === 0
+  );
+  await more.click();
   const rogue = await page.locator('[data-testid="rogue-ai-meter"]').innerText();
   check("the rogue-AI meter: a band if misaligned, and overall this year", /Rogue AI/.test(rogue) && /usually fails|contested|usually succeeds/.test(rogue) && /Overall this year/.test(rogue), rogue.replace(/\s+/g, " "));
   const served = await page.locator('[data-testid="served-note"]').innerText();

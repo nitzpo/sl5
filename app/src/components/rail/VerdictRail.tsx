@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { targetSl } from "../../engine/posture";
 import type { PostureScore } from "../../engine/posture";
 import { useSimulationStore } from "../../store/simulation";
 import { useRecommendations, useScore } from "../../store/derived";
@@ -11,6 +10,7 @@ import {
   bandTitle,
   completenessWord,
   leadTime,
+  levelSentence,
   misalignmentWord,
   money,
   moneyRange,
@@ -42,17 +42,11 @@ export function Section({ title, aside, children, className = "" }: { title: str
   );
 }
 
-function heldText(level: number): string {
-  if (level === 0) return "holds no tier yet";
-  if (level === 1) return "holds OC1";
-  return `holds OC1–OC${level}`;
-}
-
 /**
- * The mode switch at the head of the rail, so the method behind the big number
- * is never hidden. The same setting as the top of Parameters. A story pins
- * attack paths (its captions state threat-relative outcomes), so it is locked
- * while one plays.
+ * The scoring method, under "More" (the level block says which method it
+ * shows in coverage mode). The same setting as the top of Advanced settings.
+ * A story pins attack paths (its captions state threat-relative outcomes), so
+ * it is locked while one plays.
  */
 function ModeSwitch({ mode }: { mode: ScoringMode }) {
   const setMode = useSimulationStore((s) => s.setScoringMode);
@@ -115,19 +109,12 @@ function OtherMethod({ mode, score, coverage }: { mode: ScoringMode; score: Post
   );
 }
 
-function SlBlock({ score, adversaryOc, coverage }: { score: PostureScore; adversaryOc: number; coverage: CoverageLevel }) {
+function SlBlock({ score, adversaryOc }: { score: PostureScore; adversaryOc: number }) {
   const { sl } = score;
   const lastChange = useUiStore((s) => s.lastChange);
-  const target = targetSl(adversaryOc);
-  const met = sl.level >= target;
   return (
-    <div key={lastChange?.seq ?? 0} className={`-mx-2 px-2 pt-1 pb-3 ${lastChange ? "sl5-pulse" : ""}`}>
-      <div className="flex items-baseline justify-between">
-        <span className="cap">You are</span>
-        <span className="text-[12px] text-ink-2">
-          target <b className="text-ink">SL{target}</b> stops your OC{target} · {met ? "met" : "not yet"}
-        </span>
-      </div>
+    <div key={lastChange?.seq ?? 0} className={`-mx-2 px-2 pt-1 pb-1 ${lastChange ? "sl5-pulse" : ""}`} data-testid="sl-block">
+      <h2 className="cap">You are</h2>
       <div className="mt-1 flex items-end gap-4">
         <div
           className="flex items-baseline leading-none font-black tracking-tight"
@@ -142,28 +129,66 @@ function SlBlock({ score, adversaryOc, coverage }: { score: PostureScore; advers
             {sl.level}
           </span>
         </div>
-        <div className="min-w-0 pb-2">
-          <div className="text-[16px] leading-tight font-bold">{heldText(sl.level)}</div>
-          {sl.level < 5 ? (
-            <div className="mt-1.5 flex items-center gap-2" title={slTitle(sl.value, sl.marginal)}>
-              <ProgressTicks progress={sl.progress} />
-              <span className="text-[12px] text-ink-2">toward SL{sl.level + 1}</span>
-            </div>
-          ) : (
-            <div className="mt-1 text-[12px] text-ink-2">every tier held</div>
-          )}
-          {sl.marginal && (
-            <span
-              className="mt-1.5 inline-block border border-ink px-1 font-plex text-[12px] leading-[16px]"
-              title="Marginal: the highest tier held sits close to the bar — a small slip loses it"
-            >
-              marginal
-            </span>
-          )}
-        </div>
+        {sl.level < 5 && (
+          <div className="flex items-center gap-2 pb-3" title={slTitle(sl.value, sl.marginal)}>
+            <ProgressTicks progress={sl.progress} />
+            <span className="text-[12px] text-ink-2">toward SL{sl.level + 1}</span>
+          </div>
+        )}
       </div>
-      <OtherMethod mode="paths" score={score} coverage={coverage} />
+      <p className="mt-2 text-[14px] leading-snug" data-testid="sl-sentence">
+        {levelSentence(sl.level, sl.marginal, adversaryOc)}
+      </p>
     </div>
+  );
+}
+
+/** Over budget is never folded away: blocks past the budget line are not
+ * built, whatever their state says. One line, and a way to the budget. */
+function BudgetWarning({ score }: { score: PostureScore }) {
+  const setPanel = useUiStore((s) => s.setPanel);
+  const playing = useSimulationStore((s) => s.playbackActive);
+  const n = score.budgetExceededIds.size;
+  if (n === 0 || playing) return null;
+  return (
+    <p className="border-l-2 border-signal pl-2 text-[13px] leading-snug" data-testid="budget-warning">
+      <b>Over budget:</b> {n} {n === 1 ? "block is" : "blocks are"} past the budget line and not built.{" "}
+      <button
+        type="button"
+        className="underline decoration-rule-2 underline-offset-2 hover:decoration-ink"
+        onClick={() => setPanel("parameters")}
+      >
+        Budget
+      </button>
+    </p>
+  );
+}
+
+/** Everything but the three answers, folded. Collapsed by default; the
+ * choice is remembered in this browser. */
+function More({ children }: { children: ReactNode }) {
+  const open = useUiStore((s) => s.moreOpen);
+  const setOpen = useUiStore((s) => s.setMoreOpen);
+  return (
+    <section className="border-t border-rule pt-2" data-testid="rail-more">
+      <button
+        type="button"
+        aria-expanded={open}
+        aria-controls="rail-more-body"
+        onClick={() => setOpen(!open)}
+        className="flex w-full items-baseline justify-between gap-3 py-1 text-left"
+      >
+        <span className="text-[14px] font-semibold">More</span>
+        <span className="text-[12px] text-ink-2">
+          {open ? "Hide" : "Next defense, budget, rogue AI, scoring"} <span aria-hidden="true">{open ? "▴" : "▾"}</span>
+        </span>
+      </button>
+      {open && (
+        <div id="rail-more-body" className="mt-2 flex flex-col gap-4">
+          {children}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -194,7 +219,7 @@ function coverageSlTitle(value: number): string {
 
 /** The coverage-mode headline: v1's level, programme completeness, shown as a
  * level plus progress like the other mode. */
-function CoverageSlBlock({ score, coverage }: { score: PostureScore; coverage: CoverageLevel }) {
+function CoverageSlBlock({ coverage }: { coverage: CoverageLevel }) {
   const lastChange = useUiStore((s) => s.lastChange);
   const { level, progress, value } = coverage;
   return (
@@ -232,7 +257,6 @@ function CoverageSlBlock({ score, coverage }: { score: PostureScore; coverage: C
           </div>
         </div>
       </div>
-      <OtherMethod mode="coverage" score={score} coverage={coverage} />
     </div>
   );
 }
@@ -610,26 +634,35 @@ export function VerdictRail() {
   const adversaryOc = useSimulationStore((s) => s.adversaryOc);
   const mode = useSimulationStore((s) => s.scoringMode);
   const coverage = coverageLevel(score);
+  // Always on screen: the story's caption while one plays, your level, who
+  // gets through, what still gets through (and an over-budget line when it
+  // applies). Everything else folds under "More".
   return (
     <div className="flex flex-col gap-3 pt-3 pb-6" data-testid="verdict-rail" data-scoring-mode={mode}>
       <StoryCaption />
-      <ModeSwitch mode={mode} />
       {mode === "coverage" ? (
         <>
-          <CoverageSlBlock score={score} coverage={coverage} />
+          <CoverageSlBlock coverage={coverage} />
           <CoverageList coverage={coverage} />
         </>
       ) : (
         <>
-          <SlBlock score={score} adversaryOc={adversaryOc} coverage={coverage} />
-          <ServedNote score={score} />
+          <SlBlock score={score} adversaryOc={adversaryOc} />
           <TierLadder score={score} adversaryOc={adversaryOc} />
           <GetsThrough score={score} />
         </>
       )}
-      <NextDefense mode={mode} />
-      <CompletenessAndBudget score={score} showCompleteness={mode === "paths"} />
-      <Meters score={score} />
+      <BudgetWarning score={score} />
+      <More>
+        <section className="flex flex-col gap-1">
+          <ModeSwitch mode={mode} />
+          <OtherMethod mode={mode} score={score} coverage={coverage} />
+        </section>
+        {mode === "paths" && <ServedNote score={score} />}
+        <NextDefense mode={mode} />
+        <CompletenessAndBudget score={score} showCompleteness={mode === "paths"} />
+        <Meters score={score} />
+      </More>
     </div>
   );
 }

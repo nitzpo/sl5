@@ -380,7 +380,7 @@ describe("no percentages", () => {
       rerender(<BlockDrawer />);
       expect(readerText(container), b.id).not.toMatch(/%/);
     }
-  });
+  }, 30_000); // renders the whole screen several times; slow on CI runners
 
   it("in coverage mode, appear only in the shares of controls built", () => {
     act(() => useSimulationStore.getState().setScoringMode("coverage"));

@@ -91,7 +91,7 @@ export function HexGlyph({
   const solid = { stroke: edge, strokeWidth: stroke, fill: "none", strokeLinejoin: "round" as const };
   return (
     <g>
-      <path d={hexPath(cx, cy, r)} fill="var(--paper)" />
+      <path d={hexPath(cx, cy, r)} fill="var(--paper)" data-hex="" />
       {type === "hard_stop" && <path d={hexPath(cx, cy, r)} {...solid} />}
       {type === "probabilistic" && <path d={hexPath(cx, cy, r)} {...dot} />}
       {type === "hybrid" && (

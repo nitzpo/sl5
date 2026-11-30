@@ -18,10 +18,16 @@ import { ROGUE_AI_WORDS, type RogueAiRole } from "../../model/rogue-ai";
  *   overview  — no text in the hexagons (with the bottom panel open, say);
  *               a story's highlighted block and the selected one are named
  *               beside their hexagon, and every hexagon names itself on hover.
- * Below MIN_SCALE the map stops shrinking and scrolls.
+ * The map always fits the space it is given (a 1280×720 projector with the
+ * bottom panel open leaves about 300px), down to MIN_SCALE, far below any
+ * real screen. Marks that carry text grow as it shrinks; past a point a
+ * choke point's number gives way to a plain dot (its count stays in the
+ * hexagon's label and hover).
  */
 const FLOOR_PX = 12.2;
-const MIN_SCALE = 0.45;
+const MIN_SCALE = 0.2;
+/** Above this enlargement a choke badge would crowd its hexagon. */
+const CHOKE_NUMBER_MAX_K = 1.8;
 /** The largest a name may grow, in viewBox units, before it no longer fits a
  * hexagon and the map switches to the overview. */
 const MAX_NAME_UNITS = 15.5;
@@ -171,8 +177,11 @@ function HexBlock({
       <HexGlyph cx={x} cy={y} r={HEX_R} type={block.defense_type} state={state} dashed={constrained}>
         {text}
       </HexGlyph>
-      {startNow && <Hourglass x={x - (choke ? 9 * k : 0)} y={y - 31} size={11 * Math.min(k, 1.6)} />}
-      {choke > 0 && (
+      {startNow && <Hourglass x={x - (choke ? 9 * Math.min(k, CHOKE_NUMBER_MAX_K) : 0)} y={y - 31} size={11 * Math.min(k, 1.6)} />}
+      {choke > 0 && k > CHOKE_NUMBER_MAX_K && (
+        <circle cx={x + (startNow ? 8 : 0)} cy={y - 31} r={4.5 * Math.min(k, 2.4)} fill="var(--signal)" stroke="var(--paper)" strokeWidth={1.5 * Math.min(k, 2.4)} />
+      )}
+      {choke > 0 && k <= CHOKE_NUMBER_MAX_K && (
         <g>
           <rect
             x={x + (startNow ? 2 : -badge / 2)}
@@ -239,6 +248,7 @@ export function ClusterMap() {
   const k = Math.max(1, FLOOR_PX / (13 * scale));
   const titleSize = Math.max(20, FLOOR_PX / scale);
   const nameSize = mode === "full" ? 14 : Math.max(14, FLOOR_PX / scale);
+  const weightsR = Math.min(72, WEIGHTS.r * Math.max(1, k * 0.6));
 
   return (
     <div ref={ref} className="relative h-full w-full overflow-auto" data-label-mode={mode}>
@@ -250,13 +260,14 @@ export function ClusterMap() {
         role="group"
         aria-label="Defense catalogue, clustered by category around the model weights"
       >
-        {/* The weights. */}
-        <circle cx={WEIGHTS.x} cy={WEIGHTS.y} r={WEIGHTS.r + 24} fill="none" stroke="var(--rule)" />
-        <circle cx={WEIGHTS.x} cy={WEIGHTS.y} r={WEIGHTS.r} fill="var(--weights)" />
-        <text x={WEIGHTS.x} y={WEIGHTS.y - 4 * k} textAnchor="middle" fontSize={13 * k} fontWeight={500} letterSpacing="0.06em" fill="var(--on-weights)">
+        {/* The weights. Its label grows as the map shrinks, so the disc does
+            too, up to the room between the clusters. */}
+        <circle cx={WEIGHTS.x} cy={WEIGHTS.y} r={weightsR + (k > 1 ? 12 : 24)} fill="none" stroke="var(--rule)" />
+        <circle cx={WEIGHTS.x} cy={WEIGHTS.y} r={weightsR} fill="var(--weights)" />
+        <text x={WEIGHTS.x} y={WEIGHTS.y - 4 * k} textAnchor="middle" fontSize={13 * k} fontWeight={500} letterSpacing={k > 1 ? 0 : "0.06em"} fill="var(--on-weights)">
           Model
         </text>
-        <text x={WEIGHTS.x} y={WEIGHTS.y + 13 * k} textAnchor="middle" fontSize={13 * k} fontWeight={500} letterSpacing="0.06em" fill="var(--on-weights)">
+        <text x={WEIGHTS.x} y={WEIGHTS.y + 13 * k} textAnchor="middle" fontSize={13 * k} fontWeight={500} letterSpacing={k > 1 ? 0 : "0.06em"} fill="var(--on-weights)">
           weights
         </text>
         {layout.clusters.map((c) => {

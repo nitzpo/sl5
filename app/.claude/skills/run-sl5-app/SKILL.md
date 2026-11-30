@@ -71,17 +71,19 @@ Flows — pass one, or `all`:
 | `views` | the Map and By stage each render every block; By stage numbers the easiest path's blocks (1 get in, 2 reach, 3 get out) with no lines, and the rail names the same path for the header's tier; Approaches and Race mount and lay out (lane/bar counts); nothing under 12px on the race; setting "leaves the public API" to a year in the Parameters panel marks the event on both race charts and on the timeline chart; the header has no AI histogram |
 | `interact` | on the map, click advances a block, right-click steps it back; Shift-click opens the block drawer, Escape closes it; the header's Parameters opens the bottom panel with AI pace, government and vendor cooperation, organisational change, budget and serving (trigger: never), the map still on screen; its "Advanced settings…" opens the drawer with the scoring method, strictness, "How likely is your model misaligned?" and the build pace (three-quarters toward slow); switching the scoring method to control coverage and back flips the rail |
 | `story` | Scenarios ▾ → Proactive Program plays with the transport and the story's box in the rail; the Timeline tab opens by itself with the chart, the caption on it and the story's beats on the axis; nothing under 12px with the panel open (the map shrinks to an overview); stories run 2026 → 2035 and the end shows a takeaway; Proactive ends 2035 at SL4 and, stepped back to 2030, is SL3; the Crash Program ends at SL4 and is SL3 in 2030 (SL4 from mid-2030); stopping restores the reader's year |
+| `fit` | at 1280×720 (a projector) and 1920×1080, with a story paused (`?story=proactive-program&at=2030`): no two controls in the bottom bar overlap or leave it, and none is cut off; with the Timeline and then the Parameters tab open, every hexagon's own outline lies inside the visible map area; nothing under 12px |
 | `dark` | `prefers-color-scheme: dark` paints the dark grey ground |
 | `gate` | below 768px the gate replaces the app (no catalogue mounts), and tracks a live resize both ways |
 | `intro` | `/sl5/intro/` renders, `#the-oc-ladder` deep-links to its slide (title and position read from `src/intro/slides/index.ts`), readable at 390px |
-| `all` | all of the above (~50 checks, ~20s) |
+| `all` | all of the above (~70 checks, ~20s) |
 
 Flags: `--url=http://localhost:4173` (works against `npm run preview` too),
 `--out=<dir>` (default `/tmp/sl5-shots`), `--headed`.
 
 Screenshots → `<out>/*.png`: `smoke`, `view-{map,stage,approaches,race,race-serving,timeline-serving}`,
 `drawer`, `parameters-panel`, `parameters` (Advanced settings), `story-{playing,end}`,
-`dark-{map,stage}`, `gate`, `intro{,-deeplink,-phone}`. Exit code is nonzero if any
+`fit-{story,parameters}-{1280×720,1920×1080}`, `dark-{map,stage}`, `gate`,
+`intro{,-deeplink,-phone}`. Exit code is nonzero if any
 check fails. **Open the screenshots** — a blank frame passes no check but means the
 launch failed.
 

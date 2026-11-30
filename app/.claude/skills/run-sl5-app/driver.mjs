@@ -14,7 +14,7 @@
 //
 // Usage:  node .claude/skills/run-sl5-app/driver.mjs [flow] [--url=...] [--out=...] [--headed]
 //
-//   flows: smoke (default) | views | interact | story | dark | gate | intro | all
+//   flows: smoke (default) | views | interact | story | fit | dark | gate | intro | all
 //
 // Exit code is nonzero if any assertion fails, so it works in a pipeline.
 
@@ -98,7 +98,7 @@ const SLIDES = (() => {
   }
 })();
 
-const FLOW_NAMES = ["smoke", "views", "interact", "story", "dark", "gate", "intro"];
+const FLOW_NAMES = ["smoke", "views", "interact", "story", "fit", "dark", "gate", "intro"];
 // Validated before launching a browser, so a typo fails instantly.
 const toRun = flow === "all" ? FLOW_NAMES : [flow];
 if (!toRun.every((f) => FLOW_NAMES.includes(f))) {
@@ -438,6 +438,101 @@ async function story() {
   await page.closeAll();
 }
 
+/** Open the app with query parameters (`src/store/url-params.ts`), past the
+ * first-run modal. */
+async function openAt(page, query) {
+  await page.goto(APP + query, { waitUntil: "domcontentloaded" });
+  await page.locator("[data-block-id]").first().waitFor({ timeout: 20000 });
+  const modal = page.locator('[data-testid="intro-overlay"]');
+  if (await modal.count()) {
+    const quiet = page.getByRole("button", { name: /Explore freely/i });
+    if (await quiet.count()) await quiet.click();
+    else await page.keyboard.press("Escape");
+    await modal.waitFor({ state: "detached", timeout: 5000 });
+  }
+  await page.evaluate(() => document.fonts?.ready);
+  await page.waitForTimeout(500);
+}
+
+/** The bottom bar's controls, each with its box: none may overlap another or
+ * leave the bar. */
+const barOverlaps = (page) =>
+  page.evaluate(() => {
+    const dock = document.querySelector('[data-testid="bottom-dock"]');
+    const bar = dock?.firstElementChild;
+    if (!bar) return ["no bottom bar"];
+    const barBox = bar.getBoundingClientRect();
+    const els = [...bar.querySelectorAll('button, [role="slider"], [role="tab"], [data-testid="playback-bar"] > span')].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).display !== "none";
+    });
+    const name = (el) => (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().slice(0, 24);
+    const out = [];
+    const boxes = els.map((el) => ({ el, r: el.getBoundingClientRect() }));
+    for (const { el, r } of boxes) {
+      if (r.left < barBox.left - 1 || r.right > barBox.right + 1) out.push(`${name(el)} leaves the bar`);
+      // Text cut off by the box's own width (an ellipsis on the story name is fine).
+      if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).textOverflow !== "ellipsis") out.push(`${name(el)} is cut off`);
+    }
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i].r;
+        const b = boxes[j].r;
+        const overlap = Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+        if (overlap && !boxes[i].el.contains(boxes[j].el) && !boxes[j].el.contains(boxes[i].el))
+          out.push(`${name(boxes[i].el)} overlaps ${name(boxes[j].el)}`);
+      }
+    return out;
+  });
+
+/** Hexagons (their own outline) that are not wholly inside the visible map. */
+const hexesOutside = (page) =>
+  page.evaluate(() => {
+    const area = document.getElementById("main-view").getBoundingClientRect();
+    const out = [];
+    document.querySelectorAll("[data-block-id] [data-hex]").forEach((p) => {
+      const r = p.getBoundingClientRect();
+      if (r.top < area.top - 1 || r.bottom > area.bottom + 1 || r.left < area.left - 1 || r.right > area.right + 1)
+        out.push(p.closest("[data-block-id]").dataset.blockId);
+    });
+    return { out, count: document.querySelectorAll("[data-block-id] [data-hex]").length, area: `${Math.round(area.width)}×${Math.round(area.height)}` };
+  });
+
+/**
+ * A projector (1280×720) and a big screen (1920×1080): with a story playing
+ * and the bottom panel open, the bar's controls don't overlap and every
+ * hexagon fits the map area left above the panel; the same with the
+ * Parameters tab, and nothing under 12px.
+ */
+async function fit() {
+  console.log("\n[fit] 1280×720 and 1920×1080: the bottom bar and the map with the panel open");
+  for (const viewport of [
+    { width: 1280, height: 720 },
+    { width: 1920, height: 1080 },
+  ]) {
+    const size = `${viewport.width}×${viewport.height}`;
+    const page = await newPage(viewport);
+    await openAt(page, "?story=proactive-program&at=2030");
+    const bar = await barOverlaps(page);
+    check(`${size}, story playing: no two bar controls overlap or leave the bar`, bar.length === 0, bar.slice(0, 3).join("; ") || "clean");
+    const story = await hexesOutside(page);
+    check(`${size}, Timeline open: every hexagon inside the map area`, story.count > 0 && story.out.length === 0, `${story.count} hexes in ${story.area}${story.out.length ? `; outside: ${story.out.slice(0, 5).join(", ")}` : ""}`);
+    const tinyStory = await tinyText(page);
+    check(`${size}, Timeline open: nothing under 12px`, tinyStory.length === 0, tinyStory.slice(0, 4).join(", ") || "all ≥ 12px");
+    await page.screenshot({ path: `${OUT}/fit-story-${size}.png` });
+    await page.getByRole("tab", { name: "Parameters" }).click();
+    await page.waitForTimeout(300);
+    const params = await hexesOutside(page);
+    check(`${size}, Parameters open: every hexagon inside the map area`, params.count > 0 && params.out.length === 0, `${params.count} hexes in ${params.area}${params.out.length ? `; outside: ${params.out.slice(0, 5).join(", ")}` : ""}`);
+    const tinyParams = await tinyText(page);
+    check(`${size}, Parameters open: nothing under 12px`, tinyParams.length === 0, tinyParams.slice(0, 4).join(", ") || "all ≥ 12px");
+    await page.screenshot({ path: `${OUT}/fit-parameters-${size}.png` });
+    check(`${size}: no console errors`, page.errors.length === 0, page.errors.join(" | ") || "clean");
+    await page.closeAll();
+  }
+  console.log(`  screenshots → ${OUT}/fit-*.png`);
+}
+
 /** prefers-color-scheme: dark gets the dark palette. */
 async function dark() {
   console.log("\n[dark] dark palette");
@@ -537,7 +632,7 @@ async function intro() {
   await page.closeAll();
 }
 
-const flows = { smoke, views, interact, story, dark, gate, intro };
+const flows = { smoke, views, interact, story, fit, dark, gate, intro };
 
 console.log(`driving ${APP}  (flows: ${toRun.join(", ")})`);
 const started = Date.now();

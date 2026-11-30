@@ -7,7 +7,7 @@ import { formatYear } from "../../utils/format";
 import { OC_LONG, OC_NAMES } from "../../model/names";
 import { ScenariosDropdown } from "./ScenariosDropdown";
 import { NAV_BTN } from "./header-button";
-import { VERSIONS_README, versionsHref } from "./versions-link";
+import { VERSIONS_PAGE, versionsHref } from "./versions-link";
 
 /** The year: the number, and a slider under it. AI capability over the
  * years is on the timeline chart (the bottom panel). */
@@ -121,15 +121,15 @@ export function Header({ onShowHelp }: { onShowHelp: () => void }) {
           className={NAV_BTN}
           href={versions}
           title="All versions of the explorable"
-          {...(versions === VERSIONS_README ? { target: "_blank", rel: "noreferrer" } : {})}
+          {...(versions === VERSIONS_PAGE ? { target: "_blank", rel: "noreferrer" } : {})}
         >
           Versions
         </a>
         <button
           type="button"
           className={`${NAV_BTN} ml-1 w-8 justify-center rounded-full border border-rule-2 no-underline hover:border-ink-2`}
-          aria-label="How to use"
-          title="How to use"
+          aria-label="About"
+          title="About: what this is, how to use it, who made it"
           onClick={onShowHelp}
         >
           ?

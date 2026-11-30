@@ -61,7 +61,7 @@ export function ScenariosDropdown() {
         Scenarios ▾
       </button>
       {open && (
-        <div className="absolute top-full right-0 z-[60] mt-2 w-[340px] rounded-[6px] border border-rule-2 bg-paper p-4 shadow-[0_8px_24px_rgb(0_0_0/0.10)]" role="menu">
+        <div className="absolute top-full right-0 z-[60] mt-2 w-[340px] whitespace-normal rounded-[6px] border border-rule-2 bg-paper p-4 shadow-[0_8px_24px_rgb(0_0_0/0.10)]" role="menu">
           <h3 className="cap">Watch a 1-minute story</h3>
           <ul className="mt-2 flex flex-col border-t border-rule">
             {SCRIPTS.map((s) => (

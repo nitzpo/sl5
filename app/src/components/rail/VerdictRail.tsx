@@ -331,7 +331,11 @@ function TierLadder({ score, adversaryOc }: { score: PostureScore; adversaryOc: 
                   {OC_NAMES[t.tier]}
                   {current && <span className="sr-only"> (your adversary)</span>}
                 </span>
-                <BandCells band={t.band} size={12} />
+                {/* The cells repeat the band word; below 1200px the rail is
+                    narrow, and the tier's name needs the room more. */}
+                <span className="contents max-[1199px]:hidden">
+                  <BandCells band={t.band} size={12} />
+                </span>
                 <span
                   className={`w-[118px] text-right text-[13px] font-medium ${t.band === "usually succeeds" ? "text-signal-ink" : "text-ink"}`}
                 >

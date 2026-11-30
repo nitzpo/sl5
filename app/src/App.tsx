@@ -8,6 +8,7 @@ import { TIMELINE_END, TIMELINE_START } from "./utils/timeline";
 import { Header } from "./components/layout/Header";
 import { SharedBanner } from "./components/layout/SharedBanner";
 import { ViewBar } from "./components/layout/ViewBar";
+import { AboutOverlay } from "./components/overlays/AboutOverlay";
 import { IntroOverlay } from "./components/overlays/IntroOverlay";
 import { StageMatrix } from "./components/catalogue/StageMatrix";
 import { ClusterMap } from "./components/catalogue/ClusterMap";
@@ -76,6 +77,7 @@ function App() {
   const loadData = useSimulationStore((s) => s.loadData);
   const dataLoaded = useSimulationStore((s) => s.dataLoaded);
   const [showIntro, setShowIntro] = useState(() => !introSeen());
+  const [showAbout, setShowAbout] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const tab = useUiStore((s) => s.tab);
@@ -178,9 +180,10 @@ function App() {
   const fill = tab === "catalogue" && view === "clusters";
   return (
     <div className="sl5 flex h-screen flex-col bg-paper font-archivo text-ink">
-      <Header onShowHelp={() => setShowIntro(true)} />
+      <Header onShowHelp={() => setShowAbout(true)} />
       <SharedBanner />
       {showIntro && <IntroOverlay onClose={() => setShowIntro(false)} />}
+      {showAbout && <AboutOverlay onClose={() => setShowAbout(false)} />}
       <div className="relative flex min-h-0 flex-1">
         <main className="flex min-w-0 flex-1 flex-col px-4 min-[1200px]:px-6">
           <ViewBar />

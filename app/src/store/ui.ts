@@ -10,7 +10,10 @@ export type CatalogueView = "matrix" | "clusters";
 export const VIEW_LABELS: Readonly<Record<CatalogueView, string>> = { clusters: "Map", matrix: "By stage" };
 
 /** The map's zoom steps (1 = fit its area, or its smallest readable size). */
-export const MAP_ZOOMS = [1, 1.25, 1.5, 2, 2.5, 3] as const;
+export const MAP_ZOOM_MIN = 1;
+export const MAP_ZOOM_MAX = 3;
+/** One press of − or +. */
+export const MAP_ZOOM_STEP = 1.25;
 
 /** The bottom panel's two tabs, under the catalogue (as in v1). */
 export type BottomPanel = "timeline" | "parameters";
@@ -55,7 +58,7 @@ interface UiStore {
   moreOpen: boolean;
   /** The legend's full key. */
   keyOpen: boolean;
-  /** The map's zoom step (an index into MAP_ZOOMS). */
+  /** The map's zoom, 1 (fits its area, or its smallest readable size) to 3. */
   mapZoom: number;
   /** Blocks to ring in the catalogue (a hovered or clicked "next defense"). */
   highlightIds: string[];
@@ -72,7 +75,7 @@ interface UiStore {
   togglePanel: (panel: BottomPanel) => void;
   setMoreOpen: (open: boolean) => void;
   setKeyOpen: (open: boolean) => void;
-  setMapZoom: (step: number) => void;
+  setMapZoom: (zoom: number) => void;
   setHighlight: (ids: string[]) => void;
   setFocusApproach: (id: string | null) => void;
   noteChange: (blockId: string, chip: string | null) => void;
@@ -86,7 +89,7 @@ export const useUiStore = create<UiStore>((set) => ({
   panel: null,
   moreOpen: readMoreOpen(),
   keyOpen: false,
-  mapZoom: 0,
+  mapZoom: MAP_ZOOM_MIN,
   highlightIds: [],
   focusApproach: null,
   lastChange: null,
@@ -102,7 +105,7 @@ export const useUiStore = create<UiStore>((set) => ({
     set({ moreOpen });
   },
   setKeyOpen: (keyOpen) => set({ keyOpen }),
-  setMapZoom: (step) => set({ mapZoom: Math.max(0, Math.min(MAP_ZOOMS.length - 1, Math.round(step))) }),
+  setMapZoom: (zoom) => set({ mapZoom: Math.max(MAP_ZOOM_MIN, Math.min(MAP_ZOOM_MAX, zoom < MAP_ZOOM_MIN + 0.02 ? MAP_ZOOM_MIN : zoom)) }),
   setHighlight: (highlightIds) => set({ highlightIds }),
   setFocusApproach: (focusApproach) => set({ focusApproach }),
   noteChange: (blockId, chip) =>

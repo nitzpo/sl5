@@ -14,6 +14,7 @@ import {
   TYPE_WORDS,
   approachName,
   chokeWords,
+  deployedByText,
   blockName,
   isOperational,
   vectorName,
@@ -323,7 +324,9 @@ export function BlockDrawer() {
           <h3 className="cap">Where labs are today</h3>
           <p className="mt-1 text-[13px] leading-relaxed">{block.current_state.summary}</p>
           {block.current_state.deployed_by.length > 0 && (
-            <p className="mt-1 text-[12px] text-ink-2">Deployed by: {block.current_state.deployed_by.join(", ")}</p>
+            <p className="mt-1 text-[12px] text-ink-2" data-testid="drawer-deployed-by">
+              Deployed by: {deployedByText(block.current_state.deployed_by)}.
+            </p>
           )}
         </section>
 

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent, type RefObject } from "react";
 import type { Block, BlockState } from "../../engine/types";
-import { CATEGORY_NAMES, STATE_WORDS, TYPE_WORDS, blockLines, blockName, blockShort, chokeWords, isOperational } from "../../model/names";
+import { CATEGORY_NAMES, STATE_WORDS, TYPE_WORDS, blockLines, blockName, blockShort, chokeWords, constraintWords, isOperational, type BlockConstraint } from "../../model/names";
+import { constraintFor } from "../../model/catalogue-layout";
 import { HEX_R, VIEW_H, VIEW_W, WEIGHTS, clusterLayout } from "../../model/cluster-layout";
 import { useSimulationStore } from "../../store/simulation";
-import { MAP_ZOOMS, useUiStore } from "../../store/ui";
+import { MAP_ZOOM_MAX, MAP_ZOOM_MIN, MAP_ZOOM_STEP, useUiStore } from "../../store/ui";
 import { HexGlyph, Hourglass } from "../marks/Marks";
 import { ChangeChip } from "./ChangeChip";
 import { blockHandlers, useBlockActions } from "./block-actions";
@@ -139,7 +140,7 @@ function HexBlock({
   state,
   choke,
   startNow,
-  constrained,
+  constraint,
   selected,
   highlighted,
   chip,
@@ -155,7 +156,8 @@ function HexBlock({
   state: BlockState;
   choke: number;
   startNow: boolean;
-  constrained: boolean;
+  /** Not built as far as set: drawn as built, dashed, and said on hover. */
+  constraint: BlockConstraint | null;
   selected: boolean;
   highlighted: boolean;
   chip: { seq: number; text: string | null } | null;
@@ -171,9 +173,11 @@ function HexBlock({
   const handlers = blockHandlers(block.id, actions);
   const rogue = rogueAi ? ROGUE_AI_WORDS[rogueAi] : null;
   const chokeLine = chokeWords(choke);
+  const waiting = constraint ? constraintWords(constraint) : null;
   const label =
     `${blockName(block.id, block.name)}, ${block.id}${block.research_required ? ", research required" : ""}${rogue ? `, ${rogue}` : ""}. ` +
     `${TYPE_WORDS[block.defense_type]}, ${STATE_WORDS[state].toLowerCase()}` +
+    (waiting ? `. ${waiting}` : "") +
     (chokeLine ? `. ${chokeLine}` : "") +
     ". Enter advances, Backspace steps back, I opens details.";
   const withId = mode === "full";
@@ -217,6 +221,7 @@ function HexBlock({
     >
       <title>
         {`${block.name} (${block.id})${rogue ? ` · ${rogue}` : ""} — click to advance, right-click to step back, Shift-click for details` +
+          (waiting ? `\n${waiting}` : "") +
           (chokeLine ? `\n${chokeLine}.` : "")}
       </title>
       {(selected || highlighted) && (
@@ -229,7 +234,7 @@ function HexBlock({
         />
       )}
       <path className="sl5-focus" d={hexRing(x, y, HEX_R + 8)} fill="none" stroke="transparent" strokeWidth={2 * Math.min(k, 1.6)} />
-      <HexGlyph cx={x} cy={y} r={HEX_R} type={block.defense_type} state={state} dashed={constrained}>
+      <HexGlyph cx={x} cy={y} r={HEX_R} type={block.defense_type} state={state} dashed={!!constraint}>
         {text}
       </HexGlyph>
       {startNow && <Hourglass x={x} y={y - 31} size={11 * Math.min(k, 1.6)} />}
@@ -269,8 +274,9 @@ export function ClusterMap() {
   const layout = useMemo(() => clusterLayout(model.blocks), [model.blocks]);
   const ref = useRef<HTMLDivElement>(null);
   const fit = useFitScale(ref);
-  // The zoom buttons sit in the legend row (ViewBar), off the map.
-  const zoom = MAP_ZOOMS[useUiStore((s) => s.mapZoom)] ?? 1;
+  // The zoom buttons sit in the legend row (ViewBar), off the map; the wheel
+  // zooms around the cursor.
+  const zoom = useUiStore((s) => s.mapZoom);
   const base = Math.max(MIN_SCALE, fit);
   const scale = base * zoom;
   const mode = labelMode(scale);
@@ -282,19 +288,53 @@ export function ClusterMap() {
   const weightsR = Math.min(72, WEIGHTS.r * Math.max(1, k * 0.6));
   const pan = useDragPan(ref);
 
-  // Keep the middle of the view in the middle when the zoom changes.
-  const lastZoom = useRef(zoom);
+  // When the zoom changes, the point under the cursor (wheel) or the middle
+  // of the view (buttons) stays where it was.
+  const lastZoom = useRef({ zoom, base });
+  const anchor = useRef<{ x: number; y: number; u: number; v: number } | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     const prev = lastZoom.current;
-    lastZoom.current = zoom;
-    if (!el || prev === zoom) return;
-    const ratio = zoom / prev;
-    const cx = el.scrollLeft + el.clientWidth / 2;
-    const cy = el.scrollTop + el.clientHeight / 2;
-    el.scrollLeft = cx * ratio - el.clientWidth / 2;
-    el.scrollTop = cy * ratio - el.clientHeight / 2;
-  }, [zoom]);
+    lastZoom.current = { zoom, base };
+    const a = anchor.current;
+    anchor.current = null;
+    if (!el || prev.zoom === zoom) return;
+    const ratio = (zoom * base) / (prev.zoom * prev.base);
+    const box = el.getBoundingClientRect();
+    // The map is centred in its area while it is smaller than it.
+    const offset = (s: number, client: number, view: number) => Math.max(0, (client - view * s) / 2);
+    const oldX = offset(prev.zoom * prev.base, el.clientWidth, VIEW_W);
+    const oldY = offset(prev.zoom * prev.base, el.clientHeight, VIEW_H);
+    // The anchor in the area (ax, ay) and in the old map's pixels (u, v).
+    const ax = a ? a.x - box.left : el.clientWidth / 2;
+    const ay = a ? a.y - box.top : el.clientHeight / 2;
+    const u = a ? a.u : el.scrollLeft + ax - oldX;
+    const v = a ? a.v : el.scrollTop + ay - oldY;
+    el.scrollLeft = u * ratio + offset(scale, el.clientWidth, VIEW_W) - ax;
+    el.scrollTop = v * ratio + offset(scale, el.clientHeight, VIEW_H) - ay;
+  }, [zoom, base, scale]);
+
+  // The wheel (or a pinch, or ctrl + wheel) zooms around the cursor, as in
+  // v1. When the map cannot zoom further that way the wheel is left alone, so
+  // it scrolls whatever it would have scrolled.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      const current = useUiStore.getState().mapZoom;
+      const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;
+      const next = Math.max(MAP_ZOOM_MIN, Math.min(MAP_ZOOM_MAX, current * Math.exp(-dy * (e.ctrlKey ? 0.01 : 0.0015))));
+      if (Math.abs(next - current) < 1e-3) return;
+      e.preventDefault();
+      const svg = el.querySelector("svg");
+      if (!svg) return;
+      const r = svg.getBoundingClientRect();
+      anchor.current = { x: e.clientX, y: e.clientY, u: e.clientX - r.left, v: e.clientY - r.top };
+      useUiStore.getState().setMapZoom(next);
+    };
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => el.removeEventListener("wheel", onWheel);
+  }, []);
 
   // A story beat's block, or the selected one, scrolls into view when the
   // map is larger than its area.
@@ -319,7 +359,7 @@ export function ClusterMap() {
     <div className="relative h-full w-full" data-label-mode={mode}>
       <div
         ref={ref}
-        className={`h-full w-full overflow-auto ${overflows ? "cursor-grab active:cursor-grabbing" : ""}`}
+        className={`h-full w-full overflow-auto select-none ${overflows ? "cursor-grab active:cursor-grabbing" : ""}`}
         data-testid="map-scroll"
         {...pan}
       >
@@ -367,10 +407,10 @@ export function ClusterMap() {
                   block={b}
                   x={at.x}
                   y={at.y}
-                  state={blockStates[b.id] ?? "not_started"}
+                  state={model.score.effectiveStates[b.id] ?? blockStates[b.id] ?? "not_started"}
                   choke={model.choke.get(b.id) ?? 0}
                   startNow={model.startNow.has(b.id)}
-                  constrained={model.score.budgetExceededIds.has(b.id) || model.score.dependencyUnmetIds.has(b.id)}
+                  constraint={constraintFor(model.score, blockStates, b.id)}
                   selected={detailId === b.id}
                   highlighted={highlightIds.includes(b.id)}
                   chip={lastChange?.blockId === b.id ? { seq: lastChange.seq, text: lastChange.chip } : null}
@@ -393,13 +433,15 @@ const ZOOM_BTN =
   "flex h-6 min-w-6 items-center justify-center px-1.5 text-[13px] text-ink hover:bg-tint disabled:cursor-default disabled:text-ink-3 disabled:hover:bg-transparent";
 
 /** −, Fit, +: the map's zoom, as v1 had it, in the legend row so it never
- * sits on a hexagon. Zoom in to read more; drag to pan when it overflows. */
+ * sits on a hexagon. Zoom in to read more (or use the wheel over the map);
+ * drag to pan when it overflows. */
 export function MapZoom() {
-  const step = useUiStore((s) => s.mapZoom);
-  const setStep = useUiStore((s) => s.setMapZoom);
+  const zoom = useUiStore((s) => s.mapZoom);
+  const setZoom = useUiStore((s) => s.setMapZoom);
+  const atFit = zoom <= MAP_ZOOM_MIN + 1e-3;
   return (
     <div className="flex shrink-0 overflow-hidden rounded-[3px] border border-rule-2" role="group" aria-label="Map zoom" data-testid="map-zoom">
-      <button type="button" className={ZOOM_BTN} aria-label="Zoom out" title="Zoom out" disabled={step === 0} onClick={() => setStep(step - 1)}>
+      <button type="button" className={ZOOM_BTN} aria-label="Zoom out" title="Zoom out" disabled={atFit} onClick={() => setZoom(zoom / MAP_ZOOM_STEP)}>
         −
       </button>
       <button
@@ -407,8 +449,8 @@ export function MapZoom() {
         className={`${ZOOM_BTN} border-x border-rule-2 text-[12px]`}
         aria-label="Fit the map"
         title="Back to the size that fits"
-        disabled={step === 0}
-        onClick={() => setStep(0)}
+        disabled={atFit}
+        onClick={() => setZoom(MAP_ZOOM_MIN)}
       >
         Fit
       </button>
@@ -416,9 +458,9 @@ export function MapZoom() {
         type="button"
         className={ZOOM_BTN}
         aria-label="Zoom in"
-        title="Zoom in (drag to pan)"
-        disabled={step === MAP_ZOOMS.length - 1}
-        onClick={() => setStep(step + 1)}
+        title="Zoom in (or the wheel over the map; drag to pan)"
+        disabled={zoom >= MAP_ZOOM_MAX - 1e-3}
+        onClick={() => setZoom(zoom * MAP_ZOOM_STEP)}
       >
         +
       </button>

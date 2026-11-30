@@ -24,7 +24,7 @@ import { ParametersDrawer } from "../../src/components/params/ParametersDrawer";
 import { BottomDock } from "../../src/components/dock/BottomDock";
 import { Legend } from "../../src/components/catalogue/Legend";
 import { STAGE_STEP, blockColumn, chokeCount, pathAnchors, shownApproach } from "../../src/model/catalogue-layout";
-import { approachName } from "../../src/model/names";
+import { STATE_WORDS, approachName } from "../../src/model/names";
 import { BAND_WORDS, levelSentence } from "../../src/model/words";
 import { ownModelVectorIds, rogueAiRole } from "../../src/model/rogue-ai";
 import { usePlaybackStore } from "../../src/timelapse/playback-store";
@@ -156,6 +156,36 @@ describe("the clusters", () => {
   it("render the same blocks", () => {
     const { container } = render(<ClusterMap />);
     expect(shownIds(container)).toEqual(today);
+  });
+});
+
+describe("blocks past the budget line", () => {
+  it("are drawn as built today, dashed, and say why, on the map and By stage", () => {
+    act(() => {
+      for (const b of blocks) useSimulationStore.getState().setBlockState(b.id, "deployed");
+      useSimulationStore.getState().setSlider("budget_millions", 50);
+    });
+    const score = deriveScore(useSimulationStore.getState());
+    const unfunded = [...score.budgetExceededIds];
+    expect(unfunded.length).toBeGreaterThan(5);
+    const map = render(<ClusterMap />);
+    for (const id of unfunded.slice(0, 5)) {
+      const hex = map.container.querySelector(`[data-block-id="${id}"]`)!;
+      const label = hex.getAttribute("aria-label")!;
+      // Drawn and named as it actually is, not as set...
+      expect(label, id).toContain(STATE_WORDS[score.effectiveStates[id]].toLowerCase());
+      expect(label, id).toContain("You set it to deployed, but it is past the budget line, so it is not built beyond today.");
+      expect(hex.querySelector("title")!.textContent, id).toContain("past the budget line");
+      // ...with the dashed "waiting" ring.
+      expect(hex.querySelector('path[stroke-dasharray="3 3"]'), id).not.toBeNull();
+    }
+    map.unmount();
+    const matrix = render(<StageMatrix />);
+    for (const id of unfunded.slice(0, 5)) {
+      const button = matrix.container.querySelector(`[data-block-id="${id}"] button`)!;
+      expect(button.getAttribute("aria-label"), id).toContain("past the budget line");
+      expect(button.querySelector(".border-dashed"), id).not.toBeNull();
+    }
   });
 });
 

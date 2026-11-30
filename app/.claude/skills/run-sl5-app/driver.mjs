@@ -320,6 +320,9 @@ async function interact() {
   await drawer.waitFor({ timeout: 5000 });
   const dtext = await drawer.innerText();
   check("Shift-click opens the block drawer", /Air gap/.test(dtext) && /Counters/i.test(dtext));
+  check("…and selects no text on the map", (await page.evaluate(() => window.getSelection()?.toString() ?? "")) === "");
+  const deployedBy = await page.locator('[data-testid="drawer-deployed-by"]').innerText().catch(() => "");
+  check("the drawer says who deploys it in words, not ids", /Government SCIFs/.test(deployedBy) && !/_/.test(deployedBy), deployedBy);
   await page.screenshot({ path: `${OUT}/drawer.png` });
   await page.keyboard.press("Escape");
   await drawer.waitFor({ state: "detached", timeout: 3000 });
@@ -583,6 +586,34 @@ async function fit() {
   await page.getByRole("button", { name: "Fit the map" }).click();
   await page.waitForTimeout(200);
   check("zoom in grows the map and lets it scroll; Fit returns", zoomed > before * 1.2 && scrolls && Math.abs((await width()) - before) < 2, `${Math.round(before)} → ${Math.round(zoomed)}px`);
+  // The wheel zooms around the cursor: the hexagon under it stays under it.
+  const hex = page.locator('[data-block-id="NET-01"] [data-hex]');
+  const at = await hex.boundingBox();
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.wheel(0, -400);
+  await page.waitForTimeout(300);
+  const after = await hex.boundingBox();
+  const drift = Math.hypot(after.x + after.width / 2 - (at.x + at.width / 2), after.y + after.height / 2 - (at.y + at.height / 2));
+  check("the wheel zooms the map around the cursor", after.width > at.width * 1.2 && drift < 8, `${Math.round(at.width)} → ${Math.round(after.width)}px wide, ${drift.toFixed(1)}px drift`);
+  // At the size that fits, wheeling out is not the map's: it is left alone.
+  await page.getByRole("button", { name: "Fit the map" }).click();
+  await page.waitForTimeout(200);
+  const prevented = await page.evaluate(() => {
+    const el = document.querySelector('[data-testid="map-scroll"]');
+    const ev = new WheelEvent("wheel", { deltaY: 200, bubbles: true, cancelable: true, clientX: 300, clientY: 300 });
+    el.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  });
+  check("…and leaves the wheel alone when the map can't zoom out further", prevented === false);
+  // Dragging the map selects no text.
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await page.waitForTimeout(200);
+  const box = await page.locator('[data-testid="map-scroll"]').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 120, box.y + 140, { steps: 6 });
+  await page.mouse.up();
+  check("dragging the map pans it and selects no text", (await page.evaluate(() => window.getSelection()?.toString() ?? "")) === "");
   await page.closeAll();
   console.log(`  screenshots → ${OUT}/fit-*.png`);
 }

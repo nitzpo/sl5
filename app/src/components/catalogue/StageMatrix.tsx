@@ -1,6 +1,6 @@
 import type { Category } from "../../engine/types";
 import { CATEGORY_NAMES, CATEGORY_ORDER, STAGE_LABELS, approachName, isOperational, vectorName } from "../../model/names";
-import { MATRIX_COLUMNS, type MatrixColumn } from "../../model/catalogue-layout";
+import { MATRIX_COLUMNS, constraintFor, type MatrixColumn } from "../../model/catalogue-layout";
 import { coverageLevel, coverageShareText, type CategoryCoverage } from "../../model/scoring-mode";
 import { useSimulationStore } from "../../store/simulation";
 import { useUiStore } from "../../store/ui";
@@ -69,7 +69,9 @@ export function StageMatrix() {
   const oc = useSimulationStore((s) => s.adversaryOc);
 
   const flagsFor = (id: string): TileFlags => {
-    const state = blockStates[id] ?? "not_started";
+    // Drawn as built (the effective state): past the budget line or waiting
+    // on a prerequisite, a block shows what is actually in place.
+    const state = model.score.effectiveStates[id] ?? blockStates[id] ?? "not_started";
     const marks = model.onPath.get(id);
     return {
       state,
@@ -82,11 +84,7 @@ export function StageMatrix() {
         : null,
       choke: model.choke.get(id) ?? 0,
       startNow: model.startNow.has(id),
-      constrained: model.score.budgetExceededIds.has(id)
-        ? "unfunded"
-        : model.score.dependencyUnmetIds.has(id)
-          ? "capped"
-          : null,
+      constraint: constraintFor(model.score, blockStates, id),
       selected: detailId === id,
       highlighted: highlightIds.includes(id),
       chip: lastChange?.blockId === id ? { seq: lastChange.seq, text: lastChange.chip } : null,

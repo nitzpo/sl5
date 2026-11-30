@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { scorePosture } from "../../src/engine/posture";
 import { STAGES } from "../../src/engine/types";
-import { BLOCK_NAMES, BLOCK_SHORT, VECTOR_NAMES, blockLines } from "../../src/model/names";
+import { BLOCK_NAMES, BLOCK_SHORT, DEPLOYER_NAMES, VECTOR_NAMES, blockLines, deployedByText } from "../../src/model/names";
 import {
   MATRIX_COLUMNS,
   blockColumn,
@@ -34,6 +34,14 @@ describe("plain names", () => {
       expect(BLOCK_SHORT[b.id].length, `${b.id}: ${BLOCK_SHORT[b.id]}`).toBeLessThanOrEqual(11);
     }
     for (const v of model.vectors) expect(VECTOR_NAMES[v.id], v.id).toBeTruthy();
+  });
+
+  it("says who deploys each control in words, never a raw id", () => {
+    for (const b of blocks) {
+      for (const id of b.current_state.deployed_by) expect(DEPLOYER_NAMES[id], `${b.id}: ${id}`).toBeTruthy();
+      expect(deployedByText(b.current_state.deployed_by), b.id).not.toMatch(/_/);
+    }
+    expect(deployedByText(["government_scif", "military_facilities"])).toBe("Government SCIFs, military facilities");
   });
 });
 

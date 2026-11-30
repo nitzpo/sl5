@@ -2,7 +2,7 @@ import type { AttackVector, Block, BlockState, Category, Stage } from "../engine
 import { STAGES } from "../engine/types";
 import { DETECTION_BLOCKS } from "../engine/vector-model";
 import type { ApproachResult, PostureScore } from "../engine/posture";
-import { CATEGORY_ORDER, isOperational } from "./names";
+import { CATEGORY_ORDER, isOperational, type BlockConstraint } from "./names";
 import { coverageWord, detectionWord, type CoverageWord } from "./words";
 
 /**
@@ -156,6 +156,20 @@ export interface PathStepAnchor {
    * or it is a gap — the strongest control against the step, not in force
    * (usually not built yet). Null when no block counters the step. */
   kind: "holds" | "working" | "gap" | null;
+}
+
+/** Whether a block is held back from the state you set: past the budget line
+ * or waiting on a block it needs. The catalogue then draws what is actually
+ * built (`effectiveStates`) and says why. */
+export function constraintFor(
+  score: PostureScore,
+  planned: Record<string, BlockState>,
+  id: string
+): BlockConstraint | null {
+  const p = planned[id] ?? "not_started";
+  if (score.budgetExceededIds.has(id)) return { kind: "unfunded", planned: p, requires: [] };
+  if (score.dependencyUnmetIds.has(id)) return { kind: "capped", planned: p, requires: score.dependencyUnmetRequires.get(id) ?? [] };
+  return null;
 }
 
 /** 1 get in, 2 reach the weights, 3 get out: the step badges in By stage. */

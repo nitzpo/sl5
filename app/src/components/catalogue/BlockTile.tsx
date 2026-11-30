@@ -1,6 +1,6 @@
 import { memo } from "react";
 import type { Block, BlockState } from "../../engine/types";
-import { blockName, chokeWords, STATE_WORDS, TYPE_WORDS } from "../../model/names";
+import { blockName, chokeWords, constraintWords, STATE_WORDS, TYPE_WORDS, type BlockConstraint } from "../../model/names";
 import { TILE_FILL, typeColor, typeFill } from "../marks/geometry";
 import { TypeBar } from "../marks/Marks";
 import { ChangeChip } from "./ChangeChip";
@@ -14,8 +14,9 @@ export interface TileFlags {
   path: { step: 1 | 2 | 3; kind: "holds" | "working" | "gap" | null; title: string }[] | null;
   choke: number;
   startNow: boolean;
-  /** Not funded, or capped by a missing prerequisite. */
-  constrained: "unfunded" | "capped" | null;
+  /** Held back from the state set (not funded, or waiting on a
+   * prerequisite): `state` is then what is actually built. */
+  constraint: BlockConstraint | null;
   selected: boolean;
   highlighted: boolean;
   chip: { seq: number; text: string | null } | null;
@@ -58,10 +59,11 @@ export const BlockTile = memo(function BlockTile({
   const name = blockName(block.id, block.name);
   const rogue = flags.rogueAi ? ROGUE_AI_WORDS[flags.rogueAi] : null;
   const chokeLine = chokeWords(flags.choke);
+  const waiting = flags.constraint ? constraintWords(flags.constraint) : null;
   const label =
     `${name}, ${block.id}${block.research_required ? ", research required" : ""}${rogue ? `, ${rogue}` : ""}. ` +
     `${TYPE_WORDS[block.defense_type]}, ${STATE_WORDS[flags.state].toLowerCase()}` +
-    (flags.constrained === "unfunded" ? ", not funded" : flags.constrained === "capped" ? ", waiting on a prerequisite" : "") +
+    (waiting ? `. ${waiting}` : "") +
     (flags.path
       ? flags.path.map((p) => `, step ${p.step} of the easiest attack path${p.kind === "gap" ? ", a gap" : p.kind === "holds" ? ", held here" : ""}`).join("")
       : "") +
@@ -72,12 +74,13 @@ export const BlockTile = memo(function BlockTile({
   const built = flags.state === "deployed" || flags.state === "mature";
 
   return (
-    <div className="group relative @container" data-block-id={block.id}>
+    <div className="group relative select-none @container" data-block-id={block.id}>
       <button
         type="button"
         aria-label={label}
         title={
           `${block.name} (${block.id})${rogue ? ` · ${rogue}` : ""} — click to advance, right-click to step back, Shift-click for details` +
+          (waiting ? `\n${waiting}` : "") +
           (chokeLine ? `\n${chokeLine}.` : "") +
           (flags.path ? `\n\n${flags.path.map((p) => p.title).join("\n")}` : "")
         }
@@ -89,7 +92,7 @@ export const BlockTile = memo(function BlockTile({
         </span>
         <span
           className={`relative min-w-0 flex-1 overflow-hidden rounded-[3px] border bg-paper ${built ? "" : "border-rule-2"} ${
-            flags.constrained ? "border-dashed" : ""
+            flags.constraint ? "border-dashed" : ""
           } group-hover:border-ink-2`}
           style={built ? { borderColor: typeColor(block.defense_type) } : undefined}
         >

@@ -68,7 +68,7 @@ function AdversaryControl() {
           </button>
         ))}
       </div>
-      <span className="hidden w-[100px] truncate text-[13px] min-[1360px]:inline" aria-hidden="true">
+      <span className="hidden min-w-[120px] whitespace-nowrap text-[13px] min-[1360px]:inline-block" aria-hidden="true">
         {OC_NAMES[oc]}
       </span>
     </div>

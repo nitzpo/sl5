@@ -1,4 +1,5 @@
-import type { Sliders } from "../engine/types";
+import type { Block, Sliders } from "../engine/types";
+import { blockCostBasis } from "../engine/budget";
 import type { ServingTrigger } from "../engine/serving";
 import { formatYear } from "../utils/format";
 import { money, sliderWord } from "./words";
@@ -79,6 +80,24 @@ export const EVERYDAY_SETTINGS: readonly SliderSetting[] = [
     word: (v) => money(v),
   },
 ];
+
+/**
+ * The budget slider's top: enough to build the whole catalogue at mid-range
+ * prices, and never below a story's own budget (a story sets it, and the
+ * slider must be able to show it), rounded up to $500M. Computed from the
+ * data, so it moves with the catalogue.
+ */
+export function budgetMaxMillions(blocks: Block[], storyBudgets: number[] = []): number {
+  const whole = blocks.reduce((sum, b) => sum + blockCostBasis(b, 0.5), 0);
+  const top = Math.max(3000, whole, ...storyBudgets);
+  return Math.ceil(top / 500) * 500;
+}
+
+/** The budget setting with its top worked out for this catalogue. */
+export function budgetSetting(max: number): SliderSetting {
+  const base = EVERYDAY_SETTINGS.find((s) => s.key === "budget_millions")!;
+  return { ...base, max, high: money(max) };
+}
 
 /** "When does the top model leave the public API?" — the kinds, in order. */
 export const TRIGGER_KINDS: readonly { kind: ServingTrigger["kind"]; label: string; short: string }[] = [

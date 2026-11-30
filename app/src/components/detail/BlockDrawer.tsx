@@ -13,6 +13,7 @@ import {
   TYPE_NOTES,
   TYPE_WORDS,
   approachName,
+  chokeWords,
   blockName,
   isOperational,
   vectorName,
@@ -301,12 +302,17 @@ export function BlockDrawer() {
                   <b>{approachName(a)}</b>
                 </span>
               ))}
-              {binding.length >= 3 && <span className="text-ink-2"> — a choke point</span>}.
+              .
             </p>
           ) : (
             <p className="mt-1 text-[14px] leading-snug text-ink-2">
               Not on any approach's easiest path at this tier right now. It still counters{" "}
               {(rel?.approaches ?? []).map((a) => approachName(a)).join(", ") || "its vectors"}.
+            </p>
+          )}
+          {chokeWords(binding.length) && (
+            <p className="mt-1 text-[14px] leading-snug" data-testid="drawer-choke">
+              {chokeWords(binding.length)}.
             </p>
           )}
         </section>

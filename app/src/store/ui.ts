@@ -9,6 +9,9 @@ export type MainTab = "catalogue" | "approaches" | "race";
 export type CatalogueView = "matrix" | "clusters";
 export const VIEW_LABELS: Readonly<Record<CatalogueView, string>> = { clusters: "Map", matrix: "By stage" };
 
+/** The map's zoom steps (1 = fit its area, or its smallest readable size). */
+export const MAP_ZOOMS = [1, 1.25, 1.5, 2, 2.5, 3] as const;
+
 /** The bottom panel's two tabs, under the catalogue (as in v1). */
 export type BottomPanel = "timeline" | "parameters";
 
@@ -52,6 +55,8 @@ interface UiStore {
   moreOpen: boolean;
   /** The legend's full key. */
   keyOpen: boolean;
+  /** The map's zoom step (an index into MAP_ZOOMS). */
+  mapZoom: number;
   /** Blocks to ring in the catalogue (a hovered or clicked "next defense"). */
   highlightIds: string[];
   /** Pin one approach's path (a story beat or a click in the rail). */
@@ -67,6 +72,7 @@ interface UiStore {
   togglePanel: (panel: BottomPanel) => void;
   setMoreOpen: (open: boolean) => void;
   setKeyOpen: (open: boolean) => void;
+  setMapZoom: (step: number) => void;
   setHighlight: (ids: string[]) => void;
   setFocusApproach: (id: string | null) => void;
   noteChange: (blockId: string, chip: string | null) => void;
@@ -80,6 +86,7 @@ export const useUiStore = create<UiStore>((set) => ({
   panel: null,
   moreOpen: readMoreOpen(),
   keyOpen: false,
+  mapZoom: 0,
   highlightIds: [],
   focusApproach: null,
   lastChange: null,
@@ -95,6 +102,7 @@ export const useUiStore = create<UiStore>((set) => ({
     set({ moreOpen });
   },
   setKeyOpen: (keyOpen) => set({ keyOpen }),
+  setMapZoom: (step) => set({ mapZoom: Math.max(0, Math.min(MAP_ZOOMS.length - 1, Math.round(step))) }),
   setHighlight: (highlightIds) => set({ highlightIds }),
   setFocusApproach: (focusApproach) => set({ focusApproach }),
   noteChange: (blockId, chip) =>

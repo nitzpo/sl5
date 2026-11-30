@@ -165,7 +165,9 @@ const readerText = (page) =>
     return [clone.innerText ?? clone.textContent, ...attrs].join("\n");
   });
 
-/** Text under 12px anywhere on screen (the type scale's floor). */
+/** Text under 12px anywhere on screen (the type scale's floor). The map's
+ * block names have their own floor, 10px (v1's were about 11px), so the map
+ * can keep naming every block in a small window. */
 const tinyText = (page) =>
   page.evaluate(() => {
     const out = [];
@@ -186,7 +188,8 @@ const tinyText = (page) =>
         const box = svg.getBoundingClientRect();
         size *= Math.min(box.width / vb.width, box.height / vb.height);
       }
-      if (size < 11.95) out.push(`${node.textContent.trim().slice(0, 24)} (${size.toFixed(1)}px)`);
+      const floor = el.closest('svg[aria-label^="Defense catalogue"] [data-block-id]') ? 9.95 : 11.95;
+      if (size < floor) out.push(`${node.textContent.trim().slice(0, 24)} (${size.toFixed(1)}px)`);
     }
     return out;
   });
@@ -498,38 +501,89 @@ const hexesOutside = (page) =>
     return { out, count: document.querySelectorAll("[data-block-id] [data-hex]").length, area: `${Math.round(area.width)}×${Math.round(area.height)}` };
   });
 
+/** Hexagons that do not show their name: no label drawn, or drawn under 10px. */
+const unnamedHexes = (page) =>
+  page.evaluate(() => {
+    const svg = document.querySelector('svg[aria-label^="Defense catalogue"]');
+    if (!svg) return { missing: ["no map"], count: 0, mode: null };
+    const vb = svg.viewBox.baseVal;
+    const box = svg.getBoundingClientRect();
+    const k = Math.min(box.width / vb.width, box.height / vb.height);
+    const missing = [];
+    const hexes = [...svg.querySelectorAll("[data-block-id]")];
+    for (const g of hexes) {
+      const labels = [...g.querySelectorAll("text[data-label]")].filter((t) => t.textContent.trim());
+      const ok = labels.length > 0 && labels.every((t) => parseFloat(getComputedStyle(t).fontSize) * k >= 9.95);
+      if (!ok) missing.push(g.dataset.blockId);
+    }
+    return { missing, count: hexes.length, mode: document.querySelector("[data-label-mode]")?.getAttribute("data-label-mode") };
+  });
+
+/** Whether the map area can scroll (the map is larger than its area). */
+const mapScrolls = (page) =>
+  page.evaluate(() => {
+    const el = document.querySelector('[data-testid="map-scroll"]');
+    return !!el && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+  });
+
 /**
- * A projector (1280×720) and a big screen (1920×1080): with a story playing
- * and the bottom panel open, the bar's controls don't overlap and every
- * hexagon fits the map area left above the panel; the same with the
- * Parameters tab, and nothing under 12px.
+ * A small laptop window (1000×750), a projector (1280×720), a laptop
+ * (1440×900) and a big screen (1920×1080), with the bottom panel closed and
+ * open (a story paused, then the Parameters tab): every hexagon names
+ * itself at 10px or more; the map either fits its area or scrolls (drag to
+ * pan, −/+ zoom), never hiding a block; the bar's controls don't overlap;
+ * nothing else under 12px.
  */
 async function fit() {
-  console.log("\n[fit] 1280×720 and 1920×1080: the bottom bar and the map with the panel open");
+  console.log("\n[fit] 1000×750, 1280×720, 1440×900, 1920×1080: names on the map, the bar, the panel open and closed");
   for (const viewport of [
+    { width: 1000, height: 750 },
     { width: 1280, height: 720 },
+    { width: 1440, height: 900 },
     { width: 1920, height: 1080 },
   ]) {
     const size = `${viewport.width}×${viewport.height}`;
     const page = await newPage(viewport);
-    await openAt(page, "?story=proactive-program&at=2030");
-    const bar = await barOverlaps(page);
-    check(`${size}, story playing: no two bar controls overlap or leave the bar`, bar.length === 0, bar.slice(0, 3).join("; ") || "clean");
-    const story = await hexesOutside(page);
-    check(`${size}, Timeline open: every hexagon inside the map area`, story.count > 0 && story.out.length === 0, `${story.count} hexes in ${story.area}${story.out.length ? `; outside: ${story.out.slice(0, 5).join(", ")}` : ""}`);
-    const tinyStory = await tinyText(page);
-    check(`${size}, Timeline open: nothing under 12px`, tinyStory.length === 0, tinyStory.slice(0, 4).join(", ") || "all ≥ 12px");
-    await page.screenshot({ path: `${OUT}/fit-story-${size}.png` });
-    await page.getByRole("tab", { name: "Parameters" }).click();
-    await page.waitForTimeout(300);
-    const params = await hexesOutside(page);
-    check(`${size}, Parameters open: every hexagon inside the map area`, params.count > 0 && params.out.length === 0, `${params.count} hexes in ${params.area}${params.out.length ? `; outside: ${params.out.slice(0, 5).join(", ")}` : ""}`);
-    const tinyParams = await tinyText(page);
-    check(`${size}, Parameters open: nothing under 12px`, tinyParams.length === 0, tinyParams.slice(0, 4).join(", ") || "all ≥ 12px");
-    await page.screenshot({ path: `${OUT}/fit-parameters-${size}.png` });
+    const states = [
+      { name: "panel closed", query: "" },
+      { name: "story, Timeline open", query: "?story=proactive-program&at=2030" },
+      { name: "Parameters open", query: "?panel=parameters" },
+    ];
+    for (const s of states) {
+      await openAt(page, s.query);
+      const named = await unnamedHexes(page);
+      check(`${size}, ${s.name}: every hexagon shows its name (≥10px)`, named.count > 0 && named.missing.length === 0, `${named.count} hexes, ${named.mode} labels${named.missing.length ? `; unnamed: ${named.missing.slice(0, 5).join(", ")}` : ""}`);
+      const outside = await hexesOutside(page);
+      const scrolls = await mapScrolls(page);
+      check(
+        `${size}, ${s.name}: the map fits its area, or scrolls`,
+        outside.out.length === 0 || scrolls,
+        outside.out.length === 0 ? `fits ${outside.area}` : `scrolls: ${outside.out.length} hexes beyond ${outside.area}, reachable by drag or scroll`
+      );
+      const tiny = await tinyText(page);
+      check(`${size}, ${s.name}: nothing else under 12px`, tiny.length === 0, tiny.slice(0, 4).join(", ") || "clean");
+      if (s.query.includes("story")) {
+        const bar = await barOverlaps(page);
+        check(`${size}, ${s.name}: no two bar controls overlap or leave the bar`, bar.length === 0, bar.slice(0, 3).join("; ") || "clean");
+      }
+      await page.screenshot({ path: `${OUT}/fit-${s.name.split(/[ ,]+/)[0].toLowerCase()}-${size}.png` });
+    }
     check(`${size}: no console errors`, page.errors.length === 0, page.errors.join(" | ") || "clean");
     await page.closeAll();
   }
+  // Zoom, as v1 had it: in grows the map (and its names), Fit returns.
+  const page = await newPage({ width: 1440, height: 900 });
+  await openAt(page, "");
+  const width = () => page.evaluate(() => document.querySelector('svg[aria-label^="Defense catalogue"]').getBoundingClientRect().width);
+  const before = await width();
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await page.waitForTimeout(200);
+  const zoomed = await width();
+  const scrolls = await mapScrolls(page);
+  await page.getByRole("button", { name: "Fit the map" }).click();
+  await page.waitForTimeout(200);
+  check("zoom in grows the map and lets it scroll; Fit returns", zoomed > before * 1.2 && scrolls && Math.abs((await width()) - before) < 2, `${Math.round(before)} → ${Math.round(zoomed)}px`);
+  await page.closeAll();
   console.log(`  screenshots → ${OUT}/fit-*.png`);
 }
 

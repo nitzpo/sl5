@@ -182,7 +182,7 @@ function App() {
       <SharedBanner />
       {showIntro && <IntroOverlay onClose={() => setShowIntro(false)} />}
       <div className="relative flex min-h-0 flex-1">
-        <main className="flex min-w-0 flex-1 flex-col pr-6 pl-6">
+        <main className="flex min-w-0 flex-1 flex-col px-4 min-[1200px]:px-6">
           <ViewBar />
           <div id="main-view" role="tabpanel" className={`min-h-0 flex-1 ${fill ? "overflow-hidden" : "overflow-auto"}`}>
             <MainView />
@@ -190,7 +190,7 @@ function App() {
           {/* The race tab has its own lines over time. */}
           <BottomDock />
         </main>
-        <aside className="w-[392px] shrink-0 overflow-y-auto border-l border-rule px-6" aria-label="Verdict">
+        <aside className="w-[340px] shrink-0 overflow-y-auto border-l border-rule px-5 min-[1200px]:w-[392px] min-[1200px]:px-6" aria-label="Verdict">
           <VerdictRail />
         </aside>
         <BlockDrawer />

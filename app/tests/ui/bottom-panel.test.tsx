@@ -10,7 +10,9 @@ import { useUiStore } from "../../src/store/ui";
 import { Header } from "../../src/components/layout/Header";
 import { BottomDock } from "../../src/components/dock/BottomDock";
 import { ParametersDrawer } from "../../src/components/params/ParametersDrawer";
-import { EVERYDAY_SETTINGS } from "../../src/model/settings";
+import { EVERYDAY_SETTINGS, budgetMaxMillions } from "../../src/model/settings";
+import { blockCostBasis } from "../../src/engine/budget";
+import { money } from "../../src/model/words";
 import { usePlaybackStore } from "../../src/timelapse/playback-store";
 import { SCRIPTS } from "../../src/timelapse/scripts";
 import { loadBlocks, loadModel, loadWorldState } from "../load-data";
@@ -58,12 +60,32 @@ describe("the bottom panel", () => {
       const slider = within(panel).getByLabelText(s.label) as HTMLInputElement;
       expect(slider.getAttribute("aria-valuetext"), s.key).toBe(s.word(Number(slider.value)));
       expect(panel.textContent).toContain(s.low);
-      expect(panel.textContent).toContain(s.high);
+      // The budget's top end is worked out from the catalogue (budgetMaxMillions).
+      expect(panel.textContent).toContain(s.key === "budget_millions" ? money(Number(slider.max)) : s.high);
     }
     expect(within(panel).getByRole("radiogroup", { name: "Served on a public API" })).toBeTruthy();
     expect(within(panel).getByRole("radiogroup", { name: "When does the top model leave the public API?" })).toBeTruthy();
     // The bar, the scoring method, the build pace and misalignment are not here.
     expect(panel.textContent).not.toMatch(/How strict|Build pace|misaligned|score your security level/i);
+  });
+
+  it("lets the budget reach the whole catalogue and every story's budget", () => {
+    useUiStore.setState({ panel: "parameters" });
+    const { getByTestId } = render(<Screen />);
+    const slider = within(getByTestId("parameters-panel")).getByLabelText("Budget") as HTMLInputElement;
+    const max = Number(slider.max);
+    const wholeAtMid = blocks.reduce((s, b) => s + blockCostBasis(b, 0.5), 0);
+    expect(max).toBeGreaterThanOrEqual(wholeAtMid);
+    for (const s of SCRIPTS) expect(max, s.id).toBeGreaterThanOrEqual(s.sliderOverrides?.budget_millions ?? 0);
+    expect(max % 500).toBe(0);
+    expect(budgetMaxMillions([], [4200])).toBe(4500);
+    expect(budgetMaxMillions([])).toBe(3000);
+  });
+
+  it("plays every story at 1× to start with, whatever the last one was set to", () => {
+    act(() => usePlaybackStore.getState().setSpeed(4));
+    act(() => usePlaybackStore.getState().startScript(SCRIPTS.find((s) => s.type === "scripted")!));
+    expect(usePlaybackStore.getState().speed).toBe(1);
   });
 
   it("moves the world: a slider writes the setting", () => {

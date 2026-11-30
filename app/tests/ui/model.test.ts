@@ -3,7 +3,7 @@
 import { describe, it, expect } from "vitest";
 import { scorePosture } from "../../src/engine/posture";
 import { STAGES } from "../../src/engine/types";
-import { BLOCK_NAMES, VECTOR_NAMES, blockLines } from "../../src/model/names";
+import { BLOCK_NAMES, BLOCK_SHORT, VECTOR_NAMES, blockLines } from "../../src/model/names";
 import {
   MATRIX_COLUMNS,
   blockColumn,
@@ -29,6 +29,9 @@ describe("plain names", () => {
       expect(BLOCK_NAMES[b.id], b.id).toBeTruthy();
       expect(blockLines(b.id).length, b.id).toBeLessThanOrEqual(2);
       for (const line of blockLines(b.id)) expect(line.length, `${b.id}: ${line}`).toBeLessThanOrEqual(14);
+      // The map's short name, for tight spaces: one line, at most 11 characters.
+      expect(BLOCK_SHORT[b.id], b.id).toBeTruthy();
+      expect(BLOCK_SHORT[b.id].length, `${b.id}: ${BLOCK_SHORT[b.id]}`).toBeLessThanOrEqual(11);
     }
     for (const v of model.vectors) expect(VECTOR_NAMES[v.id], v.id).toBeTruthy();
   });

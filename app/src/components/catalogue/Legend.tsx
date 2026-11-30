@@ -29,9 +29,10 @@ function TypeSwatch({ type }: { type: "hard_stop" | "probabilistic" | "hybrid" }
 }
 
 /**
- * The legend on one short line (how built a block is, choke points, start
- * now) and a Key button for the rest: the three defense types, not funded,
- * and, in By stage, the path marks.
+ * The legend on one short line (how built a block is, start now) and a Key
+ * button for the rest: the three defense types, not funded, and, in By
+ * stage, the path marks. Choke points are not drawn: a block on the easiest
+ * path of three or more ways in says so on hover and in its drawer.
  */
 export function Legend({ paths = true }: { paths?: boolean }) {
   const open = useUiStore((s) => s.keyOpen);
@@ -46,15 +47,6 @@ export function Legend({ paths = true }: { paths?: boolean }) {
           <StateSwatch fill={1} />
           <span className="ml-0.5">not started → built</span>
         </span>
-        <Item
-          glyph={
-            <span className="flex h-[15px] min-w-[15px] items-center justify-center rounded-[2px] border border-signal px-[2px] text-[12px] leading-none text-signal-ink" aria-hidden="true">
-              3
-            </span>
-          }
-          label="choke point"
-          title="On the easiest path of this many approaches"
-        />
         <Item
           glyph={<span className="h-0 w-0 border-t-[9px] border-l-[9px] border-t-ink-2 border-l-transparent" aria-hidden="true" />}
           label="start now"

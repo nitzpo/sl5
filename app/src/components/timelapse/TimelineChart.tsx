@@ -244,14 +244,22 @@ export function TimelineChart() {
           <line x1={GUTTER} y1={Y_AI + AI_H} x2={GUTTER + plotW} y2={Y_AI + AI_H} stroke="var(--rule-2)" />
 
           {/* The axis. */}
-          {yearTicks.map((yr) => (
-            <g key={yr}>
-              <line x1={x(yr)} y1={Y_AXIS} x2={x(yr)} y2={Y_AXIS + 4} stroke="var(--ink-3)" />
-              <text x={x(yr)} y={Y_AXIS + 16} textAnchor={yr === y1 ? "end" : yr === y0 ? "start" : "middle"} fontSize={12} fill={Math.floor(now) === yr ? "var(--ink)" : "var(--ink-2)"} fontWeight={Math.floor(now) === yr ? 600 : 400}>
-                {yr}
-              </text>
-            </g>
-          ))}
+          {yearTicks.map((yr) => {
+            // On a narrow chart, label every other year (and always this one).
+            const every = plotW / (y1 - y0) < 46 ? 2 : 1;
+            const labelled = (yr - Math.ceil(y0)) % every === 0 || Math.floor(now) === yr;
+            const crowded = every === 2 && Math.floor(now) !== yr && Math.abs(yr - Math.floor(now)) === 1;
+            return (
+              <g key={yr}>
+                <line x1={x(yr)} y1={Y_AXIS} x2={x(yr)} y2={Y_AXIS + 4} stroke="var(--ink-3)" />
+                {labelled && !crowded && (
+                  <text x={x(yr)} y={Y_AXIS + 16} textAnchor={yr === y1 ? "end" : yr === y0 ? "start" : "middle"} fontSize={12} fill={Math.floor(now) === yr ? "var(--ink)" : "var(--ink-2)"} fontWeight={Math.floor(now) === yr ? 600 : 400}>
+                    {yr}
+                  </text>
+                )}
+              </g>
+            );
+          })}
 
           {/* Threat front and the serving trigger, across the lanes. */}
           {front !== null && front <= y1 && front >= y0 && (

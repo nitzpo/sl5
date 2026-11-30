@@ -33,7 +33,7 @@ function YearControl() {
         value={Math.round(year)}
         disabled={playing}
         onChange={(e) => setYear(Number(e.target.value))}
-        className="sl5-range block w-[150px]"
+        className="sl5-range block w-[110px] min-[1200px]:w-[150px]"
         aria-label="Year"
         aria-valuetext={formatYear(year)}
         title={playing ? "A story is moving the year" : "The year you look at"}
@@ -49,7 +49,7 @@ function AdversaryControl() {
   const setOc = useSimulationStore((s) => s.setAdversaryOc);
   return (
     <div className="flex items-center gap-3">
-      <span className="text-[13px] text-ink-2">Adversary</span>
+      <span className="hidden text-[13px] text-ink-2 min-[1200px]:inline">Adversary</span>
       <div className="flex items-center gap-1" role="radiogroup" aria-label="Adversary tier">
         {[1, 2, 3, 4, 5].map((n) => (
           <button
@@ -84,10 +84,10 @@ export function Header({ onShowHelp }: { onShowHelp: () => void }) {
   const versions = versionsHref(base);
 
   return (
-    <header className="flex items-center gap-8 border-b border-rule px-6 py-2.5">
+    <header className="flex items-center gap-4 border-b border-rule px-4 py-2.5 min-[1200px]:gap-8 min-[1200px]:px-6">
       <div className="flex items-baseline gap-1.5">
         <span className="text-[20px] leading-none font-semibold tracking-tight">SL5</span>
-        <span className="text-[15px] leading-none text-ink-2">Explorable</span>
+        <span className="hidden text-[15px] leading-none text-ink-2 min-[1200px]:inline">Explorable</span>
       </div>
       <YearControl />
       <AdversaryControl />

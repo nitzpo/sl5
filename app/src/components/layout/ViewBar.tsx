@@ -5,6 +5,7 @@ import { shownApproach } from "../../model/catalogue-layout";
 import { bandWord } from "../../engine/threat-sl";
 import { useScore } from "../../store/derived";
 import { Legend } from "../catalogue/Legend";
+import { MapZoom } from "../catalogue/ClusterMap";
 
 /** Which path the numbered blocks show, in words: the same one as the rail. */
 function PathCaption() {
@@ -97,7 +98,14 @@ export function ViewBar() {
         {/* The map draws no attack path; "By stage" numbers the rail's. */}
         {tab === "catalogue" && view === "matrix" && <PathCaption />}
       </div>
-      {tab === "catalogue" && <Legend paths={view !== "clusters"} />}
+      {tab === "catalogue" && (
+        <div className="flex items-start gap-4">
+          <div className="min-w-0 flex-1">
+            <Legend paths={view !== "clusters"} />
+          </div>
+          {view === "clusters" && <MapZoom />}
+        </div>
+      )}
     </div>
   );
 }

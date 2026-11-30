@@ -23,7 +23,7 @@ import { BlockDrawer } from "../../src/components/detail/BlockDrawer";
 import { ParametersDrawer } from "../../src/components/params/ParametersDrawer";
 import { BottomDock } from "../../src/components/dock/BottomDock";
 import { Legend } from "../../src/components/catalogue/Legend";
-import { STAGE_STEP, blockColumn, pathAnchors, shownApproach } from "../../src/model/catalogue-layout";
+import { STAGE_STEP, blockColumn, chokeCount, pathAnchors, shownApproach } from "../../src/model/catalogue-layout";
 import { approachName } from "../../src/model/names";
 import { BAND_WORDS, levelSentence } from "../../src/model/words";
 import { ownModelVectorIds, rogueAiRole } from "../../src/model/rogue-ai";
@@ -159,12 +159,35 @@ describe("the clusters", () => {
   });
 });
 
+describe("choke points", () => {
+  it("are said in words on hover, in the label and in the drawer, not drawn", () => {
+    const score = deriveScore(useSimulationStore.getState());
+    const chokes = blocks.filter((b) => chokeCount(score, b.id) >= 3);
+    expect(chokes.length).toBeGreaterThan(0);
+    const { container } = render(<StageMatrix />);
+    for (const b of chokes) {
+      const n = chokeCount(score, b.id);
+      const button = container.querySelector(`[data-block-id="${b.id}"] button`)!;
+      expect(button.getAttribute("aria-label"), b.id).toContain(`Counters an attack on the easiest path of ${n} ways in`);
+      expect(button.getAttribute("title"), b.id).toContain(`Counters an attack on the easiest path of ${n} ways in`);
+    }
+    // No numbered badge on any tile.
+    expect(container.querySelectorAll(".border-signal.text-signal-ink")).toHaveLength(0);
+    cleanup();
+    useUiStore.setState({ detailId: chokes[0].id });
+    const drawer = render(<BlockDrawer />);
+    expect(drawer.getByTestId("drawer-choke").textContent).toBe(`Counters an attack on the easiest path of ${chokeCount(score, chokes[0].id)} ways in.`);
+  });
+});
+
 describe("the legend", () => {
   it("is one short line, with a Key for the rest", () => {
     useUiStore.setState({ keyOpen: false });
     const { getByRole, getByLabelText, queryByTestId, getByTestId } = render(<Legend paths />);
     const legend = getByLabelText("Legend");
-    expect(legend.textContent).toMatch(/not started → built.*choke point.*start now/);
+    expect(legend.textContent).toMatch(/not started → built.*start now/);
+    // Choke points are said in words (hover, drawer), not drawn or keyed.
+    expect(legend.textContent).not.toMatch(/choke/i);
     expect(queryByTestId("legend-key")).toBeNull();
     fireEvent.click(getByRole("button", { name: "Key" }));
     const key = getByTestId("legend-key");

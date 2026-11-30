@@ -72,6 +72,84 @@ export const BLOCK_NAMES: Readonly<Record<string, string>> = {
   "AI-12": "Training|attestation",
 };
 
+/**
+ * A short one-line name for the map when space is tight (a small window, or
+ * the bottom panel open): at most 11 characters, so it fits a hexagon at the
+ * map's 10px floor. The full name is always on hover and in the drawer.
+ */
+export const BLOCK_SHORT: Readonly<Record<string, string>> = {
+  "NET-01": "Air gap",
+  "NET-02": "Enclave",
+  "NET-03": "Encryptors",
+  "NET-04": "Bandwidth",
+  "NET-05": "Diodes",
+  "NET-06": "Cabling",
+  "NET-07": "Site links",
+  "NET-08": "Transfers",
+  "IAM-01": "Identity",
+  "DET-01": "Sec ops",
+  "DEC-01": "Decoys",
+  "END-01": "Patching",
+  "CFG-01": "Config",
+  "HW-01": "Root trust",
+  "HW-02": "Isolation",
+  "HW-03": "Chip links",
+  "HW-04": "Tamper",
+  "HW-05": "Racks",
+  "HW-06": "Integrity",
+  "HW-07": "TEE",
+  "HW-09": "Boot",
+  "KEY-01": "Weight enc",
+  "CUS-01": "Custody",
+  "ACA-01": "Access",
+  "SRV-01": "Safe API",
+  "PHY-01": "SCIF",
+  "PHY-02": "TEMPEST",
+  "PHY-03": "Mantraps",
+  "PHY-04": "Intrusion",
+  "PHY-06": "Red/black",
+  "PHY-07": "Inspection",
+  "PHY-08": "No devices",
+  "PHY-09": "Side-chan.",
+  "PHY-10": "Guards",
+  "PER-01": "Risk tiers",
+  "PER-02": "Two-person",
+  "PER-03": "Monitoring",
+  "PER-04": "Vetting",
+  "PER-06": "Dual auth",
+  "PER-08": "No remote",
+  "PER-09": "Duress",
+  "GOV-01": "Governance",
+  "SC-01": "Suppliers",
+  "SC-03": "Data check",
+  "SC-04": "Sub-tier",
+  "SC-07": "Custom",
+  "SC-08": "Provenance",
+  "SW-01": "ML stack",
+  "AI-01": "AI insider",
+  "AI-02": "Review",
+  "AI-04": "Quotas",
+  "AI-05": "Drills",
+  "AI-06": "Kill switch",
+  "AI-07": "Outbound",
+  "AI-08": "Inbound",
+  "AI-09": "Sandboxes",
+  "AI-10": "AI control",
+  "AI-11": "Self-read",
+  "AI-12": "Attest",
+};
+
+/** The block's short one-line name (falls back to its plain name). */
+export function blockShort(id: string, fallback?: string): string {
+  return BLOCK_SHORT[id] ?? blockName(id, fallback);
+}
+
+/** "Counters an attack on the easiest path of N ways in": a block that sits on
+ * three or more ways in, said in words (hover and drawer), not drawn. */
+export function chokeWords(n: number): string | null {
+  return n >= 3 ? `Counters an attack on the easiest path of ${n} ways in` : null;
+}
+
 /** The block's plain name on one line. Falls back to the data's name. */
 export function blockName(id: string, fallback?: string): string {
   const n = BLOCK_NAMES[id];

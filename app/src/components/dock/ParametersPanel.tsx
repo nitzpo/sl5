@@ -1,6 +1,8 @@
+import { useMemo } from "react";
 import { useSimulationStore } from "../../store/simulation";
 import { useUiStore } from "../../store/ui";
-import { EVERYDAY_SETTINGS } from "../../model/settings";
+import { EVERYDAY_SETTINGS, budgetMaxMillions, budgetSetting } from "../../model/settings";
+import { SCRIPTS } from "../../timelapse/scripts";
 import { RangeRow, ServingChoice } from "../params/controls";
 
 /**
@@ -13,13 +15,20 @@ export function ParametersPanel() {
   const setSlider = useSimulationStore((s) => s.setSlider);
   const playing = useSimulationStore((s) => s.playbackActive);
   const openAdvanced = useUiStore((s) => s.setParamsOpen);
-  const [left, right] = [EVERYDAY_SETTINGS.slice(0, 3), EVERYDAY_SETTINGS.slice(3)];
+  const blocks = useSimulationStore((s) => s.blocks);
+  // The budget's top comes from the catalogue's cost and the stories' budgets.
+  const budget = useMemo(
+    () => budgetSetting(budgetMaxMillions(blocks, SCRIPTS.map((s) => s.sliderOverrides?.budget_millions ?? 0))),
+    [blocks]
+  );
+  const settings = EVERYDAY_SETTINGS.map((s) => (s.key === "budget_millions" ? budget : s));
+  const [left, right] = [settings.slice(0, 3), settings.slice(3)];
   const row = (k: (typeof EVERYDAY_SETTINGS)[number]) => (
     <RangeRow key={k.key} setting={k} value={sliders[k.key] ?? k.min} onChange={(v) => setSlider(k.key, v)} />
   );
   return (
-    <div className="flex h-full flex-col gap-3" data-testid="parameters-panel">
-      <div className="grid grid-cols-2 gap-x-10">
+    <div className="@container flex h-full flex-col gap-3 overflow-y-auto pr-1" data-testid="parameters-panel">
+      <div className="grid grid-cols-1 gap-x-10 gap-y-3 @min-[900px]:grid-cols-2 @min-[900px]:gap-y-0">
         <div className="flex flex-col gap-3">{left.map(row)}</div>
         <div className="flex flex-col gap-3">
           {right.map(row)}

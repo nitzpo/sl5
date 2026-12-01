@@ -39,17 +39,18 @@ const sliders = (s: TimeLapseScript, over: Partial<Sliders> = {}): Sliders => ({
 const optionsFor = (s: TimeLapseScript, over: Partial<Sliders> = {}, o?: Parameters<typeof scheduleOptionsFor>[1]): ScheduleOptions =>
   scheduleOptionsFor(sliders(s, over), o);
 
-/** A story at one year, scored as playback scores it (OC4, model served). */
-function storyAt(id: string, year: number, served = true) {
+/** A story at one year, scored as playback scores it (OC4, model served), in
+ * the default world or with `over` set on it. */
+function storyAt(id: string, year: number, served = true, over: Partial<Sliders> = {}) {
   const s = script(id);
-  const opts = optionsFor(s);
+  const opts = optionsFor(s, over);
   return scorePosture({
     blocks,
     model,
     blockStates: computeScriptBlockStates(s, year, blocks, opts),
     advanceOrder: scriptAdvanceOrder(s, blocks, opts),
     year,
-    sliders: sliders(s),
+    sliders: sliders(s, over),
     adversaryOc: 4,
     modelServedExternally: served,
   });
@@ -255,6 +256,16 @@ describe("plan membership", () => {
     }
   });
 
+  it("Proactive's $4B is what keeps it from SL4: with the money for what it leaves out, the same plan holds SL4 by 2035", () => {
+    // A finding its last caption states, pinned so a change to it is seen.
+    // The plan's budget is the only difference (`world.forced`).
+    const s = script("proactive-program");
+    const capped = storySlSeries(s, { blocks, model, world: { sliders: DEFAULT_SLIDERS } });
+    const lifted = storySlSeries(s, { blocks, model, world: { sliders: DEFAULT_SLIDERS, forced: { budget_millions: 1e6 } } });
+    expect(capped.every((x) => x.level < 4)).toBe(true);
+    expect(lifted[lifted.length - 1].level).toBe(4);
+  });
+
   it("the Crash Program is the same plan with more capacity, more money and the government partnership", () => {
     const pro = script("proactive-program");
     const crash = script("crash-program");
@@ -395,6 +406,9 @@ describe("the shape of the curves", () => {
   // playback shows.
   const HALF_YEAR_DRIFT = 0.02;
   const MONTHLY_DRIFT = 0.01;
+  /** The most campaign success against OC4 a programme may lose in a year
+   * after 2030, while AI keeps rising (B5). See the test below. */
+  const YEARLY_LOSS_AFTER_2030 = 0.01;
 
   for (const id of ["proactive-program", "crash-program"]) {
     it(`${id}: campaign success against OC4 falls half-year on half-year, within ${HALF_YEAR_DRIFT * 100} points`, () => {
@@ -406,14 +420,31 @@ describe("the shape of the curves", () => {
       }
     });
 
-    it(`${id}: at playback's monthly resolution it never jumps, and no year loses ground`, () => {
-      const series: { year: number; p: number }[] = [];
-      for (let m = STORY_START * 12; m <= TIMELINE_END * 12; m++) series.push({ year: m / 12, p: storyAt(id, m / 12).campaign });
-      for (let i = 1; i < series.length; i++) {
-        expect(series[i].p - series[i - 1].p, `month to ${series[i].year.toFixed(2)}`).toBeLessThanOrEqual(MONTHLY_DRIFT);
+    it(`${id}: at playback's monthly resolution it never jumps; no year loses ground to 2030, or at all with AI flat after it`, () => {
+      // Until Dec 2026 no year lost ground to 2035: the AI curve stopped at
+      // its top in 2030. Since B5 (the 29 Nov batch) AI keeps rising after
+      // 2030 at half its earlier pace, and once a programme has little left
+      // to land the attackers gain a little each year. That loss is real and
+      // small: never more than a point of campaign success against OC4 in a
+      // year (in Dec 2026 at most 0.008), against the 0.02 a half-year is
+      // allowed above. With AI flat after 2030 (`ai_after_2030: "flat"`), the
+      // old world, no year loses ground at all.
+      const series = (over?: Partial<Sliders>) => {
+        const out: { year: number; p: number }[] = [];
+        for (let m = STORY_START * 12; m <= TIMELINE_END * 12; m++) out.push({ year: m / 12, p: storyAt(id, m / 12, true, over).campaign });
+        return out;
+      };
+      const rising = series();
+      for (let i = 1; i < rising.length; i++) {
+        expect(rising[i].p - rising[i - 1].p, `month to ${rising[i].year.toFixed(2)}`).toBeLessThanOrEqual(MONTHLY_DRIFT);
       }
-      for (let i = 12; i < series.length; i++) {
-        expect(series[i].p - series[i - 12].p, `the year to ${series[i].year.toFixed(2)}`).toBeLessThanOrEqual(1e-9);
+      for (let i = 12; i < rising.length; i++) {
+        const lost = rising[i].p - rising[i - 12].p;
+        expect(lost, `the year to ${rising[i].year.toFixed(2)}`).toBeLessThanOrEqual(rising[i].year <= 2030 + 1e-9 ? 1e-9 : YEARLY_LOSS_AFTER_2030);
+      }
+      const flat = series({ ai_after_2030: "flat" });
+      for (let i = 12; i < flat.length; i++) {
+        expect(flat[i].p - flat[i - 12].p, `AI flat after 2030: the year to ${flat[i].year.toFixed(2)}`).toBeLessThanOrEqual(1e-9);
       }
     });
 

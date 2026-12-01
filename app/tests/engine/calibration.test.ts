@@ -30,9 +30,11 @@ const without = (ids: string[]) => ({ ...FULL, ...Object.fromEntries(ids.map((id
 const UNBOUND = { ...APP_SLIDERS, budget_millions: 1e6 };
 
 // Targets from the Nov 2026 recalibration (research/scoring-model.md,
-// "Calibration targets and evidence"): a typical frontier lab in 2026 is SL2,
-// contesting SL3; the full catalogue, matured, is SL5; what keeps SL5 out of
-// reach today is the research-required controls, not the arithmetic.
+// "Calibration targets and evidence"), as revised by D28 and the 29 Nov batch
+// (D32): a typical frontier lab in 2026 is SL2, contesting SL3; the full
+// catalogue, matured, is SL4 in today's world, held there on the public API by
+// distillation; SL5 needs the favourable world, and on the public API also the
+// research behind distillation-resistant serving.
 describe("calibration targets", () => {
   it("undefended: holds OC1 (SL1) but not OC2, with no AI and no serving", () => {
     // RAND: SL1 'likely thwarts' OC1. With a RAND 1 read as 0.02 the undefended
@@ -73,61 +75,77 @@ describe("calibration targets", () => {
   // review added RAND's transfer regime for getting data out across the air
   // gap (NET-08); the other three stay open by the sources' own account. These
   // pin the honest picture.
-  it("the full catalogue, matured, is SL4 in today's world, never SL5 (default world, served, standard bar)", () => {
+  // Since the 29 Nov batch (D32) distillation is an approach inside the SL
+  // (B1), and on the public API it is the easiest way in for every tier from
+  // OC2 up once the rest of the catalogue is built. Until then the served
+  // model's weight-scale exit held the full catalogue at SL3 by 2030 (D28).
+  it("the full catalogue, matured, is SL4 in today's world, never SL5: on the public API distillation limits it (default world, served, standard bar)", () => {
     // Today's catalogue only: there are no future-capability blocks to add.
     expect(blocks.some((b) => b.id.startsWith("FUT-"))).toBe(false);
     const at = (year: number) => score({ blockStates: FULL, year, sliders: UNBOUND });
     expect(at(2026).sl.level, `2026: SL ${at(2026).sl.value.toFixed(2)}`).toBe(4);
     expect(at(2026).sl.value).toBeGreaterThan(4.5);
-    // By 2030 AI has lifted state actors on the served model: OC4 is on the
-    // bar (SL3, all but SL4), and that is the approach that limits it.
+    // AI lifts the distillers year on year: still SL4 in 2030, lower in the
+    // level, and OC5's easiest way in is distillation through the API.
     const late = at(2030);
-    expect(late.sl.level).toBeGreaterThanOrEqual(3);
-    expect(late.sl.value).toBeGreaterThan(3.85);
-    expect(late.sl.limitedBy?.approach).toBe("served");
-    for (const year of [2026, 2028, 2030]) expect(at(year).sl.level, `${year}`).toBeLessThan(5);
+    expect(late.sl.level).toBe(4);
+    expect(late.sl.value).toBeLessThan(at(2026).sl.value);
+    expect(late.sl.limitedBy?.approach).toBe("capability_copy");
+    for (const year of [2026, 2028, 2030]) {
+      expect(at(year).sl.level, `${year}`).toBeLessThan(5);
+      expect(at(year).sl.limitedBy?.approach, `${year}`).toBe("capability_copy");
+    }
   });
 
-  it("...and reaches SL5 only in the most favourable world: full cooperation and the model not served", () => {
-    const fav = (year: number, served: boolean) =>
-      score({ blockStates: FULL, year, sliders: FAVOURABLE_SLIDERS, modelServedExternally: served });
-    expect(fav(2026, false).sl.level).toBe(5);
-    expect(fav(2026, true).sl.level, "serving the model costs SL5").toBeLessThan(5);
-    expect(score({ blockStates: FULL, year: 2026, sliders: UNBOUND, modelServedExternally: false }).sl.level).toBeLessThan(5);
+  it("...reaches SL5 only in the most favourable world, and there on the public API too once distillation-resistant serving is built", () => {
+    // Until Dec 2026 serving the model cost SL5 even in the favourable world.
+    // SRV-03 (distillation-resistant serving, research, strong on V-ML-5 by
+    // the user's assumption) now holds OC5 at the bar's edge there: SL5, only
+    // just. Without it, distillation keeps the favourable world below SL5.
+    const fav = (year: number, served: boolean, states = FULL) =>
+      score({ blockStates: states, year, sliders: FAVOURABLE_SLIDERS, modelServedExternally: served });
+    for (const year of [2026, 2030]) {
+      expect(fav(year, false).sl.level, `${year} not served`).toBe(5);
+      expect(fav(year, true).sl.level, `${year} served`).toBe(5);
+      expect(fav(year, true).sl.marginal, `${year} served: only just`).toBe(true);
+      expect(fav(year, true, without(["SRV-03"])).sl.level, `${year} served, no SRV-03`).toBeLessThan(5);
+    }
+    // The default world reaches SL5 neither way: off the API OC5 still gets
+    // through a little more than one time in five, mostly through an insider.
+    for (const served of [true, false]) {
+      expect(score({ blockStates: FULL, year: 2026, sliders: UNBOUND, modelServedExternally: served }).sl.level, `served=${served}`).toBeLessThan(5);
+    }
   });
 
-  // B1 gap review (Nov 2026): with the isolated-network transfer regime
-  // (NET-08), the catalogue without the research-required controls reaches the
-  // edge of SL5 when the model is not served and cooperation is full. That
-  // cell sits on the bar (OC5 at about 0.19-0.20), so it is pinned as "at the
-  // edge" and never as reaching or missing SL5: a test on that knife-edge
-  // would be a target, which is the D28 lesson in either direction.
-  it("the research-required controls still matter: without them, SL5 is at best at the edge", () => {
+  // Since SRV-03 (distillation-resistant serving) is research, the research
+  // controls now decide the level on the public API and barely touch it off
+  // the API. Until Dec 2026 (B1 review): without them SL5 was "at best at the
+  // edge" in the favourable world, not served, and the served level was SL3
+  // with or without them.
+  it("the research-required controls matter on the public API: without them distillation takes the full catalogue down two levels; off the API they barely move it", () => {
     expect(RESEARCH.length).toBeGreaterThanOrEqual(5);
-    const noResearch = (year: number, sliders: typeof UNBOUND, served: boolean) =>
-      score({ blockStates: without(RESEARCH), year, sliders, modelServedExternally: served }).sl;
+    expect(RESEARCH).toContain("SRV-03");
+    const at = (states: typeof FULL, year: number, sliders: typeof UNBOUND, served: boolean) =>
+      score({ blockStates: states, year, sliders, modelServedExternally: served }).sl;
     for (const year of [2026, 2030]) {
       for (const served of [true, false]) {
         for (const sliders of [UNBOUND, FAVOURABLE_SLIDERS]) {
-          const withR = score({ blockStates: FULL, year, sliders, modelServedExternally: served }).sl.value;
-          expect(noResearch(year, sliders, served).value, `${year} served=${served}`).toBeLessThanOrEqual(withR);
+          // Never above the full catalogue.
+          expect(at(without(RESEARCH), year, sliders, served).value, `${year} served=${served}`).toBeLessThanOrEqual(at(FULL, year, sliders, served).value);
         }
       }
-      // Served, without them: below SL5 in either world.
+      // Served: SL2 instead of SL4 in the default world, SL3 instead of SL5
+      // in the favourable one, limited by distillation.
+      expect(at(without(RESEARCH), year, UNBOUND, true).level, `${year} default, served`).toBe(2);
+      expect(at(without(RESEARCH), year, FAVOURABLE_SLIDERS, true).level, `${year} favourable, served`).toBe(3);
+      expect(score({ blockStates: without(RESEARCH), year, sliders: UNBOUND }).sl.limitedBy?.approach).toBe("capability_copy");
+      // Not served: within 0.05 of the full catalogue, and SL5 in the
+      // favourable world without them.
       for (const sliders of [UNBOUND, FAVOURABLE_SLIDERS]) {
-        expect(noResearch(year, sliders, true).level, `${year} served`).toBeLessThan(5);
+        expect(at(FULL, year, sliders, false).value - at(without(RESEARCH), year, sliders, false).value, `${year} not served`).toBeLessThan(0.05);
       }
-      // The default world without them: below SL5, served or not.
-      for (const served of [true, false]) {
-        expect(noResearch(year, UNBOUND, served).level, `${year} default world, served=${served}`).toBeLessThan(5);
-      }
-      // Favourable and not served: at the edge, either side of it.
-      expect(noResearch(year, FAVOURABLE_SLIDERS, false).value, `${year} favourable, not served`).toBeGreaterThanOrEqual(4.9);
+      expect(at(without(RESEARCH), year, FAVOURABLE_SLIDERS, false).level, `${year} favourable, not served`).toBe(5);
     }
-    // Served, without them, it is SL3 by 2030, as with them. (The hardened
-    // serving interface left the research list with the serving rescope, Nov
-    // 2026, so it is built in both postures.)
-    expect(score({ blockStates: without(RESEARCH), year: 2030, sliders: UNBOUND }).sl.level).toBe(3);
   });
 
   it("a government partnership strengthens the links RAND ties to the national security community", () => {

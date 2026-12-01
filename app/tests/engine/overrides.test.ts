@@ -210,8 +210,12 @@ describe("link overrides edit the vector map", () => {
     expect(removed.blockRelevance["PHY-04"].vectors.map((v) => v.vectorId)).not.toContain("V-PHYS-6");
     expect(removed.approaches.find((a) => a.id === "physical")!.p).toBeGreaterThan(physical());
 
-    const added = scorePosture(input({ linkOverrides: [{ blockId: "HW-04", vectorId: "V-PHYS-5", strength: "strong" }] }));
-    expect(added.blockRelevance["HW-04"].vectors.find((v) => v.vectorId === "V-PHYS-5")?.strength).toBe("strong");
+    // Added on the armed break-in's entry, which the physical path runs
+    // through. (Until Dec 2026 this upgraded HW-04 on V-PHYS-5; since C1 the
+    // armed path reads hardware in hand, V-X-2, and leaves by V-X-6, so
+    // V-PHYS-5 is no longer on it and the upgrade moved nothing.)
+    const added = scorePosture(input({ linkOverrides: [{ blockId: "PHY-10", vectorId: "V-PHYS-6", strength: "strong" }] }));
+    expect(added.blockRelevance["PHY-10"].vectors.find((v) => v.vectorId === "V-PHYS-6")?.strength).toBe("strong");
     expect(added.approaches.find((a) => a.id === "physical")!.p).toBeLessThan(physical());
   });
 
@@ -280,22 +284,38 @@ describe("the four gap presets (a talk tool)", () => {
     expect(r.rogueAi).toEqual(shipped.rogueAi);
   });
 
-  it("closing them helps and opening them hurts", () => {
+  it("closing them never hurts and opening them hurts; on the public API the gaps that bind are distillation's and the served exit's", () => {
+    // Until Dec 2026 closing them all raised the level. The shipped map now
+    // has the three gaps that move the SL closed (V-NET-1X, and V-X-5 and
+    // V-ML-5 by the user's decisions on SRV-02 and SRV-03), and the open ones
+    // don't touch the SL's path: closing them all moves only the rogue-AI meter.
     const closed = sl({ linkOverrides: all("closed") });
     const open = sl({ linkOverrides: all("open") });
-    expect(closed.sl.value).toBeGreaterThan(shipped.sl.value);
+    expect(closed.sl.value).toBeGreaterThanOrEqual(shipped.sl.value);
     expect(open.sl.value).toBeLessThan(shipped.sl.value);
-    expect(closed.tiers[4].p).toBeLessThan(shipped.tiers[4].p);
+    expect(closed.tiers[4].p).toBeLessThanOrEqual(shipped.tiers[4].p);
     expect(open.tiers[4].p).toBeGreaterThan(shipped.tiers[4].p);
     expect(closed.rogueAi.p).toBeLessThan(shipped.rogueAi.p);
+    // Which gaps help now that distillation binds: opening distillation's
+    // (no distillation-resistant serving) or the served exit's costs levels;
+    // the air-gap bridging gap costs a little.
+    const opened = (g: GapId) => sl({ linkOverrides: gapLinkOverrides({ [g]: "open" }) }).sl.value;
+    expect(opened("V-ML-5")).toBeLessThan(shipped.sl.value - 1);
+    expect(opened("V-X-5")).toBeLessThan(shipped.sl.value - 0.2);
+    expect(opened("V-NET-1X")).toBeLessThan(shipped.sl.value);
   });
 
-  it("closing the served model's API exit is what lifts the default world to SL4", () => {
-    // The finding the talk turns on (D28): in the default world, served, the
-    // full catalogue is held at SL4's door by weight-scale output through the API.
-    expect(shipped.sl.level).toBe(3);
-    expect(shipped.sl.limitedBy?.approach).toBe("served");
-    expect(sl({ linkOverrides: gapLinkOverrides({ "V-X-5": "closed" }) }).sl.level).toBe(4);
+  it("on the public API distillation is what holds the default world's full catalogue below SL5 (was: the served model's API exit, below SL4)", () => {
+    // The finding the talk turns on, as of the 29 Nov batch: in the default
+    // world, served, the full catalogue is SL4 and OC5's easiest way in is
+    // distillation. Without distillation-resistant serving it is SL2; without
+    // the hardened public serving (SRV-02, the served exit) it is SL3. Until
+    // Dec 2026 (D28) it was SL3, held by the served exit, and closing that
+    // gap lifted it to SL4.
+    expect(shipped.sl.level).toBe(4);
+    expect(shipped.sl.limitedBy?.approach).toBe("capability_copy");
+    expect(sl({ linkOverrides: gapLinkOverrides({ "V-ML-5": "open" }) }).sl.level).toBe(2);
+    expect(sl({ linkOverrides: gapLinkOverrides({ "V-X-5": "open" }) }).sl.level).toBe(3);
   });
 
   it("an unknown gap throws", () => {
@@ -651,21 +671,30 @@ describe("storySlOutcome: a story's level by half-year, for the deck", () => {
         }
       }
     }
-    // The two programmes: the Crash Program holds SL4 before Proactive does;
-    // with the top model on the public API neither reaches SL5 by 2035.
+    // The two programmes: the Crash Program holds SL3 first and holds SL4;
+    // Proactive, on its $4B, holds SL3 and never SL4 (until Dec 2026 it held
+    // SL4 too, later than the Crash Program: the 29 Nov batch grew the
+    // catalogue and its budget now leaves seventeen controls out). With the
+    // top model on the public API neither reaches SL5 by 2035.
     const pro = storySlOutcome({ blocks, model, storyId: "proactive-program", world }).heldFrom;
     const crash = storySlOutcome({ blocks, model, storyId: "crash-program", world }).heldFrom;
-    expect(crash[4]!).toBeLessThan(pro[4]!);
+    expect(crash[3]!).toBeLessThan(pro[3]!);
+    expect(crash[4]).not.toBeNull();
+    expect(pro[4]).toBeNull();
     expect(pro[5]).toBeNull();
     expect(crash[5]).toBeNull();
   });
 
   it("carries the overrides into the schedule and the score", () => {
+    // On SL3, the level Proactive holds (it held SL4 until Dec 2026).
     const base = storySlOutcome({ blocks, model, storyId: "proactive-program", world });
     const fastEnd = storySlOutcome({ blocks, model, storyId: "proactive-program", world, overrides: { buildPace: 0 } });
-    expect(fastEnd.heldFrom[4]!).toBeLessThan(base.heldFrom[4]!);
-    const moreAtOnce = storySlOutcome({ blocks, model, storyId: "proactive-program", world, overrides: { waveCapacity: 24 } });
-    expect(moreAtOnce.heldFrom[4]!).toBeLessThan(base.heldFrom[4]!);
+    expect(fastEnd.heldFrom[3]!).toBeLessThan(base.heldFrom[3]!);
+    // Fewer programmes at once delay it. (More at once no longer bring it
+    // forward: its SL3 waits on distillation-resistant serving, research,
+    // which takes no place in the capacity.)
+    const fewerAtOnce = storySlOutcome({ blocks, model, storyId: "proactive-program", world, overrides: { waveCapacity: 6 } });
+    expect(fewerAtOnce.heldFrom[3]!).toBeGreaterThan(base.heldFrom[3]!);
     const strong = storySlOutcome({ blocks, model, storyId: "proactive-program", world, overrides: { strongMultiplier: 0.1 } });
     expect(strong.samples[strong.samples.length - 1].value).toBeGreaterThan(base.samples[base.samples.length - 1].value);
   });

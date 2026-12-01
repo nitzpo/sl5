@@ -330,7 +330,7 @@ describe("Category and Overall Scores", () => {
   // 2.14 → 2.12) because the catalogue changed under them: 47 → 56 blocks, six
   // merges and five reclassifications to hybrid. The ceiling held to 0.01.
 
-  it("Scenario 1: Baseline 2026 (~1.94)", () => {
+  it("Scenario 1: Baseline 2026 (~1.81)", () => {
     // Feeds `baseline_state` straight into the engine, so it exercises the raw
     // data path and scores `partially_deployed` at the 0.6 shim — NOT what the
     // app shows, which maps that state onto the advancement cycle. Moved 1.75 →
@@ -342,21 +342,29 @@ describe("Category and Overall Scores", () => {
     // Nov 2026 recalibration: seven controls labs demonstrably run are now
     // `deployed` at baseline, and NET-04 is `partially_deployed` from 2025 (the
     // ASL-3 software egress limits are the partial version of the block).
+    // 1.94 → 1.81 with the 29 Nov batch (D32): its new blocks (C1's KEY-02,
+    // PHY-11 and PHY-12; A6's SRV-02; B3's HW-11; SRV-03), none of them run
+    // at baseline, dilute the category averages. A regression pin; the
+    // research-only-when-deployed rule does not move this one (it scores the
+    // same with that rule off).
     const baselineStates: Record<string, string> = {};
     for (const b of blocks) {
       baselineStates[b.id] = b.current_state.baseline_state;
     }
     const catScores = computeCategoryScores(blocks, baselineStates, 2026);
     const overall = overallSlScore(catScores);
-    expect(overall).toBeCloseTo(1.94, 1);
+    expect(overall).toBeCloseTo(1.81, 1);
   });
 
-  it("Scenario 2: All implementing 2026 (~2.30)", () => {
+  it("Scenario 2: All implementing 2026 (~2.10)", () => {
+    // A regression pin. 2.30 → 2.10 in Dec 2026: research controls count for
+    // nothing until deployed (round 3; 2.28 without that rule, the rest is the
+    // 29 Nov batch's new blocks).
     const states: Record<string, string> = {};
     for (const b of blocks) states[b.id] = "implementing";
     const catScores = computeCategoryScores(blocks, states, 2026);
     const overall = overallSlScore(catScores);
-    expect(overall).toBeCloseTo(2.3, 1);
+    expect(overall).toBeCloseTo(2.1, 1);
   });
 
   it("Scenario 3: All deployed 2029 (~4.17)", () => {

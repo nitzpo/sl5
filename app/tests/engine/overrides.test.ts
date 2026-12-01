@@ -8,10 +8,14 @@ import { scorePosture, type PostureInput } from "../../src/engine/posture";
 import {
   applyLinkOverrides,
   GAP_HOSTS,
+  GAP_METER,
   gapLinkOverrides,
+  OPERATOR_MANIPULATION_GAP,
   type EngineOverrides,
   type GapId,
+  type GapState,
 } from "../../src/engine/overrides";
+import { ownModelVectorIds } from "../../src/model/rogue-ai";
 import {
   DEFENDER_AI_SHARE,
   DESIGN_TIER_RELIEF,
@@ -269,7 +273,7 @@ describe("the four gap presets (a talk tool)", () => {
     // V-X-5's host is SRV-02 since A6 (Nov 2026), and V-ML-5's is SRV-03 (Dec
     // 2026), both shipped strong by the user's decision, so the shipped map has
     // those gaps closed.
-    const today = gapLinkOverrides({ "V-NET-1X": "closed", "V-PHYS-5": "research", "V-X-5": "closed", "V-ML-5": "closed", "V-SELF": "research" });
+    const today = gapLinkOverrides({ "V-NET-1X": "closed", "V-PHYS-5": "research", "V-X-5": "closed", "V-ML-5": "closed", "V-SELF": "research", "V-SELF-7": "research" });
     const r = sl({ linkOverrides: today });
     expect(r.tiers).toEqual(shipped.tiers);
     expect(r.sl).toEqual(shipped.sl);
@@ -296,6 +300,78 @@ describe("the four gap presets (a talk tool)", () => {
 
   it("an unknown gap throws", () => {
     expect(() => gapLinkOverrides({ "V-NOPE": "closed" } as never)).toThrow(/V-NOPE/);
+  });
+});
+
+describe("the operator-manipulation and distillation presets (the deck's poll rows)", () => {
+  const STATES = ["closed", "research", "open"] as const;
+  const at = (gap: GapId, state: GapState | undefined, year: number, served = true) =>
+    scorePosture({
+      blocks,
+      model,
+      blockStates: allAt(blocks, "mature"),
+      year,
+      sliders: { ...APP_SLIDERS, budget_millions: 1e6 },
+      adversaryOc: 4,
+      modelServedExternally: served,
+      overrides: state ? { linkOverrides: gapLinkOverrides({ [gap]: state }) } : undefined,
+    });
+
+  it("names V-SELF-7, manipulating its operators, hosted by AI-10", () => {
+    expect(OPERATOR_MANIPULATION_GAP).toBe("V-SELF-7");
+    expect(GAP_HOSTS[OPERATOR_MANIPULATION_GAP]).toEqual([{ vectorId: "V-SELF-7", blockId: "AI-10" }]);
+    expect(model.vectors.find((v) => v.id === "V-SELF-7")!.name).toBe("Manipulating its operators");
+    expect(blocks.find((b) => b.id === "AI-10")!.counters.find((c) => c.vector_id === "V-SELF-7")!.strength).toBe("partial");
+  });
+
+  it("each gap's meter is the one its steps are on: the own model's steps move the rogue-AI meter", () => {
+    const own = ownModelVectorIds(model.approaches);
+    for (const g of Object.keys(GAP_HOSTS) as GapId[]) {
+      const onOwn = GAP_HOSTS[g].map((h) => own.has(h.vectorId));
+      expect(new Set(onOwn).size, g).toBe(1);
+      expect(GAP_METER[g], g).toBe(onOwn[0] ? "rogueAi" : "sl");
+    }
+  });
+
+  it("operator manipulation: closed < research < open on the rogue-AI meter once the step binds (AC5, 2030 on)", () => {
+    for (const year of [2030, 2032, TIMELINE_END]) {
+      const [closed, research, open] = STATES.map((s) => at(OPERATOR_MANIPULATION_GAP, s, year));
+      expect(closed.rogueAi.overall, `${year}`).toBeLessThan(research.rogueAi.overall);
+      expect(research.rogueAi.overall, `${year}`).toBeLessThan(open.rogueAi.overall);
+      expect(closed.rogueAi.p).toBeLessThan(research.rogueAi.p);
+      expect(research.rogueAi.p).toBeLessThan(open.rogueAi.p);
+      // "research" is the shipped map.
+      expect(research.rogueAi).toEqual(at(OPERATOR_MANIPULATION_GAP, undefined, year).rogueAi);
+    }
+    // Before AC5, unsanctioned workloads (V-SELF-6) bind and the step does not.
+    const early = STATES.map((s) => at(OPERATOR_MANIPULATION_GAP, s, 2026).rogueAi.overall);
+    expect(early[0]).toBe(early[2]);
+  });
+
+  it("operator manipulation never moves the SL, served or not", () => {
+    for (const served of [true, false]) {
+      for (const year of [2026, 2030, TIMELINE_END]) {
+        const shipped = at(OPERATOR_MANIPULATION_GAP, undefined, year, served);
+        for (const s of STATES) {
+          const r = at(OPERATOR_MANIPULATION_GAP, s, year, served);
+          expect(r.sl, `${s} ${year}`).toEqual(shipped.sl);
+          expect(r.tiers).toEqual(shipped.tiers);
+        }
+      }
+    }
+  });
+
+  it("V-ML-5 (SRV-03): closed > research > open on the SL while served, and nothing once internal", () => {
+    expect(GAP_HOSTS["V-ML-5"]).toEqual([{ vectorId: "V-ML-5", blockId: "SRV-03" }]);
+    for (const year of [2026, 2028, 2030, 2032, TIMELINE_END]) {
+      const [closed, research, open] = STATES.map((s) => at("V-ML-5", s, year));
+      expect(closed.sl.value, `${year}`).toBeGreaterThan(research.sl.value);
+      expect(research.sl.value, `${year}`).toBeGreaterThan(open.sl.value);
+      expect(closed.sl).toEqual(at("V-ML-5", undefined, year).sl); // "closed" is the shipped map
+      const internal = STATES.map((s) => at("V-ML-5", s, year, false).sl);
+      expect(internal[0]).toEqual(internal[1]);
+      expect(internal[1]).toEqual(internal[2]);
+    }
   });
 });
 

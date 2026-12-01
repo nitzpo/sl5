@@ -269,13 +269,40 @@ export function applyStructuralP(
 
 /**
  * The four attack steps the second review (D28) found with no top-tier
- * counter, and distillation (V-ML-5, Nov 2026), each named by its vector. A
- * what-if for the SL5Con deck's "how
- * closed is this gap?" question. These are not calibration: the shipped map is
- * the reviewed one, and a link is only changed in the data after its own
- * sourced review (research/v2/decisions.md D28–D29).
+ * counter, distillation (V-ML-5, Nov 2026) and, on its own, the own model
+ * manipulating its operators (V-SELF-7, Dec 2026), each named by its vector.
+ * A what-if for the SL5Con deck's "how closed is this gap?" question. These
+ * are not calibration: the shipped map is the reviewed one, and a link is only
+ * changed in the data after its own sourced review (research/v2/decisions.md
+ * D28–D29).
+ *
+ * V-NET-1X, V-PHYS-5, V-X-5 and V-ML-5 are human attackers' steps: they move
+ * the SL. V-SELF and V-SELF-7 are the lab's own model's steps: they move the
+ * rogue-AI meter (`PostureScore.rogueAi`) and never the SL, which counts human
+ * attackers only (D32). `GAP_METER` says which.
  */
-export type GapId = "V-NET-1X" | "V-PHYS-5" | "V-X-5" | "V-ML-5" | "V-SELF";
+export type GapId = "V-NET-1X" | "V-PHYS-5" | "V-X-5" | "V-ML-5" | "V-SELF" | "V-SELF-7";
+
+/**
+ * The operator-manipulation gap (the deck's poll row 4: the lab's own model
+ * manipulating its operators): V-SELF-7, "Manipulating its operators", hosted
+ * by AI-10. Read it on the rogue-AI meter, not the SL.
+ *
+ *   overrides: { linkOverrides: gapLinkOverrides({ [OPERATOR_MANIPULATION_GAP]: "open" }) }
+ */
+export const OPERATOR_MANIPULATION_GAP = "V-SELF-7" satisfies GapId;
+
+/** Which reading each gap moves: the SL (human attackers) or the rogue-AI
+ * meter (the lab's own model). `tests/engine/overrides.test.ts` checks it
+ * against the data (`model/rogue-ai.ts` `ownModelVectorIds`). */
+export const GAP_METER: Readonly<Record<GapId, "sl" | "rogueAi">> = {
+  "V-NET-1X": "sl",
+  "V-PHYS-5": "sl",
+  "V-X-5": "sl",
+  "V-ML-5": "sl",
+  "V-SELF": "rogueAi",
+  "V-SELF-7": "rogueAi",
+};
 
 /**
  * - `closed`: the host control counters the step strongly, as a mature
@@ -291,8 +318,8 @@ export type GapState = "closed" | "research" | "open";
 /**
  * Which block hosts each gap, and why that one. Today's catalogue has
  * V-NET-1X closed (NET-08 strong, D29), V-X-5 closed (SRV-02 strong, A6,
- * Nov 2026), V-ML-5 closed (SRV-03 strong, Nov 2026) and the other two at
- * `research`.
+ * Nov 2026), V-ML-5 closed (SRV-03 strong, Nov 2026) and the other three
+ * (V-PHYS-5, V-SELF, V-SELF-7) at `research`.
  */
 export const GAP_HOSTS: Readonly<Record<GapId, ReadonlyArray<{ vectorId: string; blockId: string }>>> = {
   // Air-gap exit (getting data out of the isolated network). NET-08, the
@@ -347,6 +374,23 @@ export const GAP_HOSTS: Readonly<Record<GapId, ReadonlyArray<{ vectorId: string;
     { vectorId: "V-SELF-7", blockId: "AI-10" },
     { vectorId: "V-SELF-4", blockId: "AI-02" },
   ],
+  // The operator-manipulation step alone (V-SELF-7, "Manipulating its
+  // operators": persuading, deceiving or pressuring staff into granting
+  // access, approving changes or relaxing controls), for the deck's poll row
+  // 4. The same host as in V-SELF: AI-10, AI-control protocols, is the
+  // control written for it (trusted monitoring of every agent action, logging
+  // of every AI-to-staff request, an audited human approval gate). Its link
+  // ships partial: the second review (D28) reverted it from strong because
+  // the human gate is the person being persuaded and a weaker monitor judging
+  // a stronger model's persuasion is unsolved, so `research` is the shipped
+  // map and `closed` is "AI control solves it". The step's other partials
+  // stay (AI-01's logging, AI-02's review, PER-06's second approver); PER-06
+  // was the other candidate, but a second human approver is the same kind of
+  // target, not a control on the persuasion. The step is on the meter's
+  // easiest path only from about AC5 (2030 on the default pace; before that
+  // unsanctioned workloads, V-SELF-6, bind), so the preset moves the meter
+  // from then on, and AI-10 has to be built for any state to bite.
+  "V-SELF-7": [{ vectorId: "V-SELF-7", blockId: "AI-10" }],
 };
 
 const GAP_STRENGTH: Readonly<Record<GapState, LinkStrength>> = { closed: "strong", research: "partial", open: "none" };

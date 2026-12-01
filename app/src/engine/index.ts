@@ -39,7 +39,15 @@ export {
   stackCounters,
 } from "./vector-model";
 export type { EngineConstants, ModelOptions } from "./vector-model";
-export { applyLinkOverrides, applyStructuralP, applyVectorAiShift, gapLinkOverrides, GAP_HOSTS } from "./overrides";
+export {
+  applyLinkOverrides,
+  applyStructuralP,
+  applyVectorAiShift,
+  gapLinkOverrides,
+  GAP_HOSTS,
+  GAP_METER,
+  OPERATOR_MANIPULATION_GAP,
+} from "./overrides";
 export type { EngineOverrides, LinkOverride, LinkStrength, GapId, GapState, StructuralVectorId } from "./overrides";
 export {
   SL_BAR_PRESETS,

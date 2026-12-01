@@ -207,7 +207,7 @@ export function BlockCard({ container, version }: { container: RefObject<HTMLEle
           disabled={playing || planned === "mature"}
           onClick={() => actions.step(block.id, 1)}
           title={planned === "mature" ? "Already mature" : `To ${STATE_WORDS[stepped(planned, 1)].toLowerCase()}`}
-          className="h-8 rounded-[3px] border border-select bg-select px-2.5 text-[13px] font-semibold text-on-select disabled:cursor-default disabled:opacity-50"
+          className="h-8 rounded-[3px] border border-ink bg-ink px-2.5 text-[13px] font-semibold text-paper disabled:cursor-default disabled:opacity-50"
         >
           Fund one step
         </button>

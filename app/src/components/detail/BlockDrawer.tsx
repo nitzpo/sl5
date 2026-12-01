@@ -38,7 +38,7 @@ function StateControl({ block, state }: { block: Block; state: BlockState }) {
           aria-checked={i === idx}
           disabled={playing}
           onClick={() => setBlockState(block.id, s)}
-          className={`relative h-9 border text-[12px] leading-tight font-semibold disabled:cursor-default ${
+          className={`relative h-9 border px-0.5 text-[12px] leading-tight font-semibold [font-stretch:88%] disabled:cursor-default ${
             i === idx ? "border-select bg-select text-on-select" : i < idx ? "border-tint bg-tint text-ink-2" : "border-rule-2 text-ink-2 hover:border-ink-2"
           }`}
         >
@@ -147,7 +147,7 @@ export function BlockDrawer() {
     // Docked left of the rail (340px, 392px from 1200px: App.tsx), so the
     // rail's level and ladder stay in view while you change the block.
     <aside
-      className="absolute top-0 right-[340px] bottom-0 z-40 flex w-[400px] max-w-[calc(100%-340px)] flex-col border-x border-rule-2 bg-paper shadow-[-8px_0_24px_rgb(0_0_0/0.08)] min-[1200px]:right-[392px] min-[1200px]:max-w-[calc(100%-392px)]"
+      className="absolute top-0 right-[340px] bottom-0 z-40 flex w-[420px] max-w-[calc(100%-340px)] flex-col border-x border-rule-2 bg-paper shadow-[-8px_0_24px_rgb(0_0_0/0.08)] min-[1200px]:right-[392px] min-[1200px]:max-w-[calc(100%-392px)]"
       aria-label={`Details: ${blockName(block.id, block.name)}`}
       data-testid="block-drawer"
     >

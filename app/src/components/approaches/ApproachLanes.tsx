@@ -214,9 +214,9 @@ export function ApproachLanes() {
       <div className="mt-3 grid grid-cols-[220px_minmax(0,1fr)_150px] gap-5 border-b border-rule-2 pb-1.5">
         <span className="cap">Approach</span>
         <div ref={laneRef} className="grid min-w-0 grid-cols-3" style={{ paddingRight: 18 }}>
-          {STAGE_ORDER.map((s, i) => (
+          {STAGE_ORDER.map((s) => (
             <span key={s} className="cap">
-              {i + 1} {STAGE_LABELS[s]}
+              {STAGE_LABELS[s]}
             </span>
           ))}
         </div>

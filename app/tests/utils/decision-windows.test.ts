@@ -4,11 +4,15 @@ import path from "path";
 import {
   buildPaceOf,
   DEFAULT_BUILD_PACE,
+  deployMonthsRange,
   effectiveDeployMonths,
+  GOV_LEAD_FLOOR_SHARE,
+  GOV_LEAD_TIME_CUT,
   schedulableDeployMonths,
   computeDecisionWindows,
   NO_DEADLINE_MONTHS,
 } from "../../src/utils/decision-windows";
+import { scheduleMonths, scheduleOptionsFor } from "../../src/timelapse/plan";
 import type { Block } from "../../src/engine/types";
 
 const DATA = path.join(__dirname, "../../public/data");
@@ -70,6 +74,90 @@ describe("the build pace", () => {
     expect(at(0)).toBeCloseTo(2030 - 30 / 12, 9);
     expect(at(1)).toBeCloseTo(2030 - 48 / 12, 9);
     expect(at(0.75)).toBeLessThan(at(0.5));
+  });
+});
+
+describe("a government partnership shortens construction (B2)", () => {
+  const flagged = blocks.filter((b) => b.gov_accelerable);
+  const PACES = [0, 0.25, 0.75, 1];
+  const GOVS = [0, 0.2, 0.5, 0.9, 1];
+
+  it("applies to facility build and accreditation, clearances, and guards and armed response, each with a note", () => {
+    expect(flagged.map((b) => b.id).sort()).toEqual(["NET-06", "PER-04", "PHY-01", "PHY-02", "PHY-04", "PHY-10", "PHY-11", "PHY-12"]);
+    for (const b of flagged) expect((b.gov_accelerable_note ?? "").length, b.id).toBeGreaterThan(40);
+    for (const b of blocks.filter((x) => !x.gov_accelerable)) expect(b.gov_accelerable_note, b.id).toBeUndefined();
+    // Research is not construction.
+    for (const b of flagged) expect(b.research_required ?? false, b.id).toBe(false);
+  });
+
+  it("is lead = min(paced, max(paced × (1 − 0.6·gov), max / 3)), linear in gov, on the flagged blocks only", () => {
+    expect(GOV_LEAD_TIME_CUT).toBe(0.6);
+    expect(GOV_LEAD_FLOOR_SHARE).toBeCloseTo(1 / 3, 12);
+    for (const b of blocks) {
+      const { min, max } = b.dimensions.time_to_deploy_months;
+      if (max >= NO_DEADLINE_MONTHS) continue;
+      for (const pace of PACES) {
+        const paced = min + pace * (max - min);
+        for (const gov of GOVS) {
+          const want = b.gov_accelerable ? Math.min(paced, Math.max(paced * (1 - 0.6 * gov), max / 3)) : paced;
+          expect(schedulableDeployMonths(b, undefined, pace, gov), `${b.id} pace ${pace} gov ${gov}`).toBeCloseTo(want, 9);
+        }
+      }
+    }
+  });
+
+  it("never lengthens a build, never cuts below a third of the slow estimate, and shortens it more the closer the partnership", () => {
+    for (const b of flagged) {
+      const { max } = b.dimensions.time_to_deploy_months;
+      for (const pace of PACES) {
+        let prev = Infinity;
+        for (const gov of GOVS) {
+          const m = schedulableDeployMonths(b, undefined, pace, gov);
+          expect(m).toBeLessThanOrEqual(schedulableDeployMonths(b, undefined, pace, 0) + 1e-12);
+          expect(m).toBeLessThanOrEqual(prev + 1e-12);
+          expect(m).toBeGreaterThanOrEqual(Math.min(schedulableDeployMonths(b, undefined, pace, 0), max / 3) - 1e-12);
+          prev = m;
+        }
+      }
+      // A full partnership shortens the slow end of every flagged build.
+      expect(schedulableDeployMonths(b, undefined, 1, 1)).toBeLessThan(max);
+    }
+  });
+
+  it("gives way to a per-block lead-time override", () => {
+    const phy01 = byId.get("PHY-01")!;
+    expect(schedulableDeployMonths(phy01, { "PHY-01": 40 }, 1, 1)).toBe(40);
+  });
+
+  it("the ranges the drawer, the rail and the race show are the schedules' own months at the pace's two ends", () => {
+    for (const b of blocks)
+      for (const gov of GOVS) {
+        const r = deployMonthsRange(b, gov);
+        expect(r.min, b.id).toBe(schedulableDeployMonths(b, undefined, 0, gov));
+        const { max } = b.dimensions.time_to_deploy_months;
+        expect(r.max, b.id).toBe(max >= NO_DEADLINE_MONTHS ? max : schedulableDeployMonths(b, undefined, 1, gov));
+        if (!b.gov_accelerable || gov === 0) expect(r, b.id).toEqual({ min: b.dimensions.time_to_deploy_months.min, max });
+      }
+  });
+
+  it("moves the start-now deadlines later: with a partner, the facility can start later", () => {
+    const none = Object.fromEntries(blocks.map((b) => [b.id, "not_started"]));
+    const at = (govCooperation: number) =>
+      computeDecisionWindows(blocks, none, 2024, { horizonYears: 20, buildPace: 1, govCooperation }).find((w) => w.block.id === "PHY-01")!.mustStartBy;
+    expect(at(0)).toBeCloseTo(2030 - 48 / 12, 9);
+    expect(at(1)).toBeCloseTo(2030 - Math.max(48 * 0.4, 16) / 12, 9);
+    expect(effectiveDeployMonths(byId.get("PHY-02")!, blocks, undefined, undefined, 1, 1)).toBeLessThan(
+      effectiveDeployMonths(byId.get("PHY-02")!, blocks, undefined, undefined, 1, 0)
+    );
+  });
+
+  it("is the one months function: schedules read the world's partnership through it", () => {
+    const sliders = { build_pace: 0.75, gov_cooperation: 0.9, budget_millions: 5000, risk_tolerance: 0.65 };
+    const opts = scheduleOptionsFor(sliders);
+    expect(opts.govCooperation).toBe(0.9);
+    for (const b of blocks) expect(scheduleMonths(b, opts), b.id).toBe(schedulableDeployMonths(b, undefined, 0.75, 0.9));
+    // A schedule without the partnership is the pace alone.
+    for (const b of blocks) expect(scheduleMonths(b, { buildPace: 0.75 }), b.id).toBe(schedulableDeployMonths(b));
   });
 });
 

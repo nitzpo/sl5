@@ -1,6 +1,7 @@
 import type { BandWord, Icd203Word } from "../engine/threat-sl";
 import { SL_BAR_PRESETS, icd203Word } from "../engine/threat-sl";
-import { NO_DEADLINE_MONTHS } from "../utils/decision-windows";
+import type { Block } from "../engine/types";
+import { deployMonthsRange, NO_DEADLINE_MONTHS } from "../utils/decision-windows";
 
 /**
  * Numbers are deliberately vague in this UI: band words with the ICD 203 word
@@ -42,6 +43,22 @@ export function leadTime(min: number, max: number): string {
   if (max >= NO_DEADLINE_MONTHS) return `${min} mo +, research-gated`;
   if (min === max) return `${min} mo`;
   return `${min}–${max} mo`;
+}
+
+/** A block's lead-time range in this world, in whole months: the schedules'
+ * own months (`deployMonthsRange`), so a government partnership shortens it
+ * here exactly as it shortens the builds. */
+export function worldLeadTime(block: Block, govCooperation: number): string {
+  const { min, max } = deployMonthsRange(block, govCooperation);
+  return leadTime(Math.round(min), Math.round(max));
+}
+
+/** Whether a government partnership shortens this block's build in this world
+ * (B2: construction, accreditation, clearances, guards). */
+export function leadShortenedByGov(block: Block, govCooperation: number): boolean {
+  const r = deployMonthsRange(block, govCooperation);
+  const own = block.dimensions.time_to_deploy_months;
+  return Math.round(r.min) !== own.min || Math.round(r.max) !== own.max;
 }
 
 /** The level in one plain sentence: which attackers it usually stops, and

@@ -13,9 +13,10 @@ import { Header } from "../../src/components/layout/Header";
 import { BottomDock } from "../../src/components/dock/BottomDock";
 import { ParametersDrawer } from "../../src/components/params/ParametersDrawer";
 import { EVERYDAY_SETTINGS, SLIDER_STEPS, budgetSetting, nudgeValue, sliderToValue, valueToSlider } from "../../src/model/settings";
-import { BUDGET_RANGE } from "../../src/engine/defaults";
+import { BUDGET_RANGE, DEFAULT_SLIDERS, budgetMaxMillions } from "../../src/engine/defaults";
 import { budgetTop } from "../../src/store/levers";
 import { blockCostBasis } from "../../src/engine/budget";
+import { storySliderOverrides } from "../../src/timelapse/plan";
 import { money } from "../../src/model/words";
 import { usePlaybackStore } from "../../src/timelapse/playback-store";
 import { SCRIPTS } from "../../src/timelapse/scripts";
@@ -89,8 +90,14 @@ describe("the bottom panel", () => {
     expect(sliderToValue(budget, Number(slider.max))).toBe(top);
     const wholeConservative = blocks.reduce((s, b) => s + blockCostBasis(b, 0), 0);
     expect(top).toBeGreaterThanOrEqual(wholeConservative);
-    for (const s of SCRIPTS) expect(top, s.id).toBeGreaterThanOrEqual(s.sliderOverrides?.budget_millions ?? 0);
+    expect(top - wholeConservative).toBeLessThan(BUDGET_RANGE.roundMillions);
+    // A story's budget is read the way playback reads it: the Crash Program's
+    // is its whole plan's cost, computed from the catalogue.
+    for (const s of SCRIPTS)
+      expect(top, s.id).toBeGreaterThanOrEqual((s.type === "scripted" ? storySliderOverrides(s, blocks).budget_millions : undefined) ?? 0);
     expect(top % BUDGET_RANGE.roundMillions).toBe(0);
+    expect(budgetMaxMillions([], [4200])).toBe(4500);
+    expect(budgetMaxMillions([])).toBe(DEFAULT_SLIDERS.budget_millions);
     // Log scale: $50M, $200M and $1B are each a real stretch of the track,
     // and every value lands on a round sum, in $50M steps or coarser.
     const at = (v: number) => valueToSlider(budget, v) / SLIDER_STEPS;

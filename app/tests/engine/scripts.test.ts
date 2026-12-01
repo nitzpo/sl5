@@ -13,15 +13,14 @@
 import { describe, it, expect } from "vitest";
 import { SCRIPTS, STORY_START } from "../../src/timelapse/scripts";
 import { computeScriptBlockStates, scriptAdvanceOrder } from "../../src/timelapse/compute-script-state";
-import { scheduleOptionsFor, storyDeployments, storySchedule, type ScheduleOptions } from "../../src/timelapse/plan";
+import { planCostMillions, planSchedule, scheduleMonths, scheduleOptionsFor, storyDeployments, storySchedule, storySliderOverrides, type ScheduleOptions } from "../../src/timelapse/plan";
 import { greedyBudgetPicks } from "../../src/timelapse/greedy-plan";
 import { applyBudgetConstraint, blockCostBasis } from "../../src/engine/budget";
 import { baselineStates } from "../../src/engine/baseline";
 import { scorePosture } from "../../src/engine/posture";
 import { storySlSeries } from "../../src/model/race";
 import { DEFAULT_SLIDERS } from "../../src/store/simulation";
-import { schedulableDeployMonths } from "../../src/utils/decision-windows";
-import type { Sliders } from "../../src/engine/types";
+import type { Block, Sliders } from "../../src/engine/types";
 import type { TimeLapseScript } from "../../src/timelapse/types";
 import { loadBlocks, loadModel } from "../load-data";
 import { TIMELINE_END } from "../../src/utils/timeline";
@@ -34,7 +33,9 @@ const scripted = SCRIPTS.filter((s) => s.type === "scripted");
 const planned = scripted.filter((s) => s.plan);
 
 /** The sliders a story plays at for a reader on the defaults. */
-const sliders = (s: TimeLapseScript, over: Partial<Sliders> = {}): Sliders => ({ ...DEFAULT_SLIDERS, ...over, ...s.sliderOverrides }) as Sliders;
+// The story's own overrides as this catalogue resolves them (the Crash Program's budget is
+// its plan's cost, `storySliderOverrides`).
+const sliders = (s: TimeLapseScript, over: Partial<Sliders> = {}): Sliders => ({ ...DEFAULT_SLIDERS, ...over, ...storySliderOverrides(s, blocks) }) as Sliders;
 const optionsFor = (s: TimeLapseScript, over: Partial<Sliders> = {}, o?: Parameters<typeof scheduleOptionsFor>[1]): ScheduleOptions =>
   scheduleOptionsFor(sliders(s, over), o);
 
@@ -120,8 +121,9 @@ describe("the ordering rule (planned stories)", () => {
         const opts = optionsFor(s, w.over, w.o);
         const sched = storySchedule(s, blocks, opts)!;
         const track = sched.deployments.filter((d) => !sched.research.includes(d.blockId));
-        const lands = (d: { blockId: string; startYear: number }) =>
-          d.startYear + schedulableDeployMonths(blockById.get(d.blockId)!, opts.leadTimeMonths, opts.buildPace) / 12;
+        // The schedule's own months: build pace, lead-time overrides and the
+        // government partnership's shortening (B2), through the one function.
+        const lands = (d: { blockId: string; startYear: number }) => d.startYear + scheduleMonths(blockById.get(d.blockId)!, opts) / 12;
         const waves = [...new Set(track.map((d) => d.startYear))];
         for (const t of waves) {
           expect(Number.isInteger((t - STORY_START) * 2), `${s.id} (${w.label}): a start off the half-year grid, ${t}`).toBe(true);
@@ -146,7 +148,7 @@ describe("the ordering rule (planned stories)", () => {
       const sched = storySchedule(s, blocks, opts)!;
       const start = new Map(sched.deployments.map((d) => [d.blockId, d.startYear]));
       const position = new Map(sched.queue.map((id, i) => [id, i]));
-      const months = (id: string) => schedulableDeployMonths(blockById.get(id)!, undefined, opts.buildPace);
+      const months = (id: string) => scheduleMonths(blockById.get(id)!, opts);
       const prerequisites = new Set(sched.queue.flatMap((id) => blockById.get(id)!.dependencies?.requires ?? []));
       for (let i = 1; i < sched.queue.length; i++) {
         const [a, b] = [sched.queue[i - 1], sched.queue[i]];
@@ -176,6 +178,67 @@ describe("the ordering rule (planned stories)", () => {
   });
 });
 
+describe("funding prerequisites (the Dec 2026 plan fix)", () => {
+  // Each programme is funded right after its in-plan prerequisites, so a
+  // research control is never left out as "prerequisite" while its
+  // prerequisite is bought (the bug the SRV-03 review found: a rerun loop kept
+  // such drops for good).
+  const mk = (id: string, cost: number, research: boolean, requires: string[] = [], tier = 4): Block =>
+    ({
+      id,
+      name: id,
+      category: "ai_specific",
+      description: "",
+      defense_type: "probabilistic",
+      sl_requirement: { first_recommended: tier, first_required: tier },
+      dimensions: {
+        time_to_deploy_months: { min: 12, max: 12 },
+        cost: { upfront_millions: { min: cost, max: cost }, annual_ongoing_millions: { min: 0, max: 0 } },
+        technical_feasibility: { value: 50 },
+        vendor_dependency: { value: 0 },
+        supply_scarcity: { value: 0 },
+        organizational_readiness: { value: 60 },
+      },
+      adversary_exploitation: { oc_threshold_to_exploit: 3, ai_oc_shift: 0 },
+      dependencies: { requires, enhances: [], enabled_by: [] },
+      research_required: research,
+      counters: [],
+    }) as unknown as Block;
+
+  /** Every block left out as "prerequisite" requires something that is itself left out. */
+  const prerequisiteReasonsHold = (sched: { leftOut: { blockId: string; reason: string }[] }, catalogue: Block[]) => {
+    const out = new Set(sched.leftOut.map((x) => x.blockId));
+    const byId = new Map(catalogue.map((b) => [b.id, b]));
+    for (const x of sched.leftOut.filter((y) => y.reason === "prerequisite")) {
+      const req = byId.get(x.blockId)!.dependencies?.requires ?? [];
+      expect(req.some((id) => out.has(id)), `${x.blockId} left out as "prerequisite" with ${req.join(", ")} bought`).toBe(true);
+    }
+  };
+
+  it("funds a research control's prerequisite at research priority (the reviewer's four-block case)", () => {
+    // R (research, needs P) $50M; S (research) $40M; P (deployment) $60M; X (deployment, an earlier tier) $30M.
+    // Budget $160M. Before the fix: S, X and P funded, R left out "prerequisite", $30M unused.
+    const blocks4 = [mk("R", 50, true, ["P"]), mk("S", 40, true), mk("P", 60, false), mk("X", 30, false, [], 3)];
+    const sched = planSchedule({ buys: "catalogue", order: "tier", waveCapacity: 4 }, 2026, blocks4, { budgetMillions: 160, riskTolerance: 0.5 });
+    expect(new Set(sched.deployments.map((d) => d.blockId))).toEqual(new Set(["S", "R", "P"]));
+    expect(sched.leftOut).toEqual([{ blockId: "X", reason: "budget" }]);
+    expect(sched.costMillions).toBe(150);
+    prerequisiteReasonsHold(sched, blocks4);
+  });
+
+  it("on the shipped data: no story leaves out a control as \"prerequisite\" while its prerequisite is bought", () => {
+    for (const s of planned)
+      for (const w of WORLDS) prerequisiteReasonsHold(storySchedule(s, blocks, optionsFor(s, w.over, w.o))!, blocks);
+    // The case the review found: the Crash Program at its old $5,000M left
+    // HW-11 out as "prerequisite" while HW-06 was funded.
+    const crash = script("crash-program");
+    const sched = storySchedule(crash, blocks, { ...optionsFor(crash), budgetMillions: 5000 })!;
+    prerequisiteReasonsHold(sched, blocks);
+    const funded = new Set(sched.deployments.map((d) => d.blockId));
+    if (funded.has("HW-06")) expect(sched.leftOut.find((x) => x.blockId === "HW-11")?.reason).not.toBe("prerequisite");
+  });
+});
+
 describe("plan membership", () => {
   it("Proactive buys the whole catalogue; the budget alone leaves out what it can't pay for", () => {
     const s = script("proactive-program");
@@ -198,10 +261,29 @@ describe("plan membership", () => {
     expect(crash.plan!.buys).toEqual(pro.plan!.buys);
     expect(crash.plan!.order).toEqual(pro.plan!.order);
     expect(crash.plan!.waveCapacity).toBeGreaterThan(pro.plan!.waveCapacity);
-    expect(crash.sliderOverrides!.budget_millions!).toBeGreaterThan(pro.sliderOverrides!.budget_millions!);
+    // Its budget is the whole catalogue's cost at its cost basis, computed from
+    // the data (the user, Nov 2026, Q5): the money for all of it, however the
+    // catalogue grows.
+    expect(crash.plan!.budget).toBe("everything");
+    expect(crash.sliderOverrides!.budget_millions).toBeUndefined();
+    const budget = storySliderOverrides(crash, blocks).budget_millions!;
+    expect(budget).toBeCloseTo(planCostMillions(crash.plan!, blocks, 0.65), 9);
+    expect(budget).toBeGreaterThan(pro.sliderOverrides!.budget_millions!);
     expect(crash.sliderOverrides!.gov_cooperation).toBe(0.9);
-    // It can pay for all of it.
-    expect(storySchedule(crash, blocks, optionsFor(crash))!.leftOut).toEqual([]);
+    // It can pay for all of it, and stays so with one more block in the catalogue.
+    const sched = storySchedule(crash, blocks, optionsFor(crash))!;
+    expect(sched.leftOut).toEqual([]);
+    expect(sched.costMillions).toBeCloseTo(budget, 6);
+    const bigger = [...blocks, { ...blocks.find((b) => b.id === "SRV-02")!, id: "ZZ-TEST" }];
+    const grown = storySchedule(crash, bigger, scheduleOptionsFor({ ...DEFAULT_SLIDERS, ...storySliderOverrides(crash, bigger) }))!;
+    expect(grown.leftOut).toEqual([]);
+    // Playback funds what the plan bought: nothing is past the budget line.
+    const opts = optionsFor(crash);
+    const posture = applyBudgetConstraint(blocks, computeScriptBlockStates(crash, TIMELINE_END, blocks, opts), budget, {
+      order: scriptAdvanceOrder(crash, blocks, opts),
+      riskTolerance: 0.65,
+    });
+    expect([...posture.exceededIds]).toEqual([]);
   });
 
   it("Budget-Constrained buys what the next-defense ranking picks, best value first, until nothing affordable moves a number", () => {
@@ -229,7 +311,7 @@ describe("the budget", () => {
 
   it("every story plans within the budget it claims to have, in any world", () => {
     for (const s of scripted) {
-      const budget = s.sliderOverrides?.budget_millions;
+      const budget = storySliderOverrides(s, blocks).budget_millions;
       if (budget === undefined) continue;
       for (const w of WORLDS) {
         const deps = storyDeployments(s, blocks, optionsFor(s, w.over, w.o));
@@ -243,7 +325,7 @@ describe("the budget", () => {
     // Checked through the engine: no story narrates a block the funding queue
     // has frozen.
     for (const s of scripted) {
-      const budget = s.sliderOverrides?.budget_millions;
+      const budget = storySliderOverrides(s, blocks).budget_millions;
       if (budget === undefined) continue;
       const opts = optionsFor(s);
       const raw = computeScriptBlockStates(s, TIMELINE_END, blocks, opts);

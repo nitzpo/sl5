@@ -101,6 +101,26 @@ describe("monotonicity of the vector model", () => {
     }
   });
 
+  it("...and neither does the jump reading of the decimal (the override), whose level is the default's", () => {
+    // The default reading is "slide" (Notion row 53, Dec 2026), checked above;
+    // "jump" stays as an override for comparison.
+    const rng = makeRng(53);
+    for (let trial = 0; trial < 160; trial++) {
+      const input = { ...randomInput(rng), overrides: { slProgress: "jump" as const } };
+      const target = blocks[Math.floor(rng() * blocks.length)];
+      const from = STATES.indexOf(input.blockStates[target.id]);
+      if (from === STATES.length - 1) continue;
+      const before = scorePosture(input).sl;
+      const after = scorePosture({ ...input, blockStates: { ...input.blockStates, [target.id]: STATES[from + 1] } }).sl;
+      expect(after.value, `advancing ${target.id}`).toBeGreaterThanOrEqual(before.value - 1e-12);
+      // Slide keeps jump's level, and its decimal never above jump's.
+      const slide = scorePosture({ ...input, overrides: undefined }).sl;
+      expect(slide.level).toBe(before.level);
+      expect(slide.value).toBeLessThanOrEqual(before.value + 1e-12);
+      expect(slide.value).toBeGreaterThanOrEqual(slide.level - 1e-12);
+    }
+  });
+
   it("raising the adversary tier never lowers campaign success", () => {
     const rng = makeRng(5);
     for (let trial = 0; trial < 60; trial++) {

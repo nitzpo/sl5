@@ -14,7 +14,7 @@ import type {
 import { STAGES } from "./types";
 import { counterRetention } from "./breach";
 import { blockEffectiveness } from "./scoring";
-import { getAiCapability } from "./ai-curve";
+import { aiAfterTopRateOf, getAiCapability } from "./ai-curve";
 import type { EngineOverrides } from "./overrides";
 
 /**
@@ -89,6 +89,19 @@ export const DESIGN_TIER_RELIEF = 0.75;
  * attacker AI does not. */
 export const DEFENDER_AI_SHARE = 0.5;
 
+/** OC5's AI lift (B4, Nov 2026). RAND's scale stops at OC5, so the attacker's
+ * effective tier is capped there (`effectiveTier`) and AI gives the top tier no
+ * new capability. The part of the lift that would land above 5 (OC + ai_shift
+ * × aiCap − 5, where positive) counts at this share as speed only: it is added
+ * to the tier counters erode at (`erosionInputTier`), so it wears defenses
+ * down faster (probabilistic ones most: detection, monitoring, response), and
+ * never raises feasibility. A quarter of what the lower tiers get, as the user
+ * asked (Notion rows 27 and 52); the size is the user's judgement, not RAND's.
+ * It moves OC5 by about +0.002–0.003. OC5 already gains from AI without it,
+ * through detection q (AI-assisted evasion, `DETECTION_AI_EROSION`): about
+ * 6–11% more campaign success by 2030. */
+export const ABOVE_TOP_SPEED_SHARE = 0.25;
+
 // --------------------------------------------------------------------------
 // Options (the defaults are the app's model; tests reproduce the probe with them)
 // --------------------------------------------------------------------------
@@ -126,6 +139,7 @@ export interface EngineConstants {
   governmentRelief: number;
   designTierRelief: number;
   defenderAiShare: number;
+  aboveTopShare: number;
 }
 
 const DEFAULT_CONSTANTS: EngineConstants = {
@@ -137,6 +151,7 @@ const DEFAULT_CONSTANTS: EngineConstants = {
   governmentRelief: GOVERNMENT_RELIEF,
   designTierRelief: DESIGN_TIER_RELIEF,
   defenderAiShare: DEFENDER_AI_SHARE,
+  aboveTopShare: ABOVE_TOP_SPEED_SHARE,
 };
 const resolvedCache = new WeakMap<object, EngineConstants>();
 
@@ -174,6 +189,7 @@ function resolveConstants(o: EngineOverrides, baseP: Readonly<Record<number, num
     governmentRelief: o.governmentRelief ?? GOVERNMENT_RELIEF,
     designTierRelief: o.designTierRelief ?? DESIGN_TIER_RELIEF,
     defenderAiShare: o.defenderAiShare ?? DEFENDER_AI_SHARE,
+    aboveTopShare: o.aboveTopShare ?? ABOVE_TOP_SPEED_SHARE,
   };
 }
 
@@ -394,6 +410,19 @@ export function effectiveTier(vector: AttackVector, tier: number, aiCap: number)
   return Math.min(5, Math.max(1, tier + (vector.ai_shift ?? 0) * aiCap));
 }
 
+/** The tier a vector's COUNTERS are eroded at: the feasibility tier
+ * (`effectiveTier`), plus `aboveTopShare` of whatever AI lift lands above the
+ * top of RAND's scale (`ABOVE_TOP_SPEED_SHARE`). The excess is speed, not
+ * capability: it wears counters down, but never raises feasibility, which
+ * stays capped at OC5. With share 0 this is `effectiveTier`. The lab's own
+ * model is scored on its AC band, so it gets no excess. */
+export function erosionInputTier(vector: AttackVector, tier: number, aiCap: number, aboveTopShare = ABOVE_TOP_SPEED_SHARE): number {
+  const t = effectiveTier(vector, tier, aiCap);
+  if (vector.source === "authored" || aboveTopShare <= 0) return t;
+  const raw = Math.max(1, tier + (vector.ai_shift ?? 0) * aiCap);
+  return t + aboveTopShare * Math.max(0, raw - 5);
+}
+
 export interface VectorEval {
   vectorId: string;
   /** Effective tier it was scored at. */
@@ -417,9 +446,10 @@ export interface EvalContext {
 }
 
 /** The part of a vector's effective tier that AI added: for a human attacker
- * the lift above its OC (after the cap at 5); for the lab's own model, whose
- * capability is its AC band, the band's AI share (AC − 1)/4 — at most one tier,
- * as for a human attacker. Defender AI offsets a share of this. */
+ * the lift above its OC (after the cap at 5, plus any speed share above it:
+ * pass the erosion tier); for the lab's own model, whose capability is its AC
+ * band, the band's AI share (AC − 1)/4 — at most one tier, as for a human
+ * attacker. Defender AI offsets a share of this. */
 export function aiUpliftOf(vector: AttackVector, tier: number, effective: number): number {
   if (vector.source === "authored") return Math.max(0, effective - 1) / 4;
   return Math.max(0, effective - Math.min(5, Math.max(1, tier)));
@@ -429,11 +459,14 @@ export function evaluateVector(ctx: EvalContext, vector: AttackVector, tier: num
   const k = engineConstants(ctx.opts);
   const t = effectiveTier(vector, tier, ctx.aiCap);
   const baseP = baseFeasibility(vector, t, k.scoreToP);
+  // Counters erode at the feasibility tier plus OC5's speed share above the
+  // scale's top (`erosionInputTier`); below the top the two are the same.
+  const te = erosionInputTier(vector, tier, ctx.aiCap, k.aboveTopShare);
   const { multiplier, applied } = stackCounters(
     ctx.counters.get(vector.id) ?? [],
-    t,
+    te,
     ctx.opts.erosion ?? true,
-    aiUpliftOf(vector, tier, t),
+    aiUpliftOf(vector, tier, te),
     ctx.opts
   );
   const governmentRelief = vector.needs_government ? 1 - k.governmentRelief * ctx.sliders.gov_cooperation : 1;
@@ -476,12 +509,20 @@ export interface ApproachEval {
  * which let deploying it raise the stage — e.g. mantraps opening "evasion of
  * physical access control". Always-on is the monotone reading and agrees with
  * the probe whenever the assumed defense is in place.)
+ *
+ * An approach whose entries restrict their reach vectors (`reach_by_entry`) is
+ * scored by `evaluatePairedApproach`, which enumerates every valid path; with
+ * no pairing it gives the same result as the anchor loop here
+ * (`tests/engine/review-mechanics.test.ts`).
  */
 export function evaluateApproach(
   approach: Approach,
   evalVector: (vectorId: string) => VectorEval | undefined,
   vectorsById: Map<string, AttackVector>
 ): ApproachEval {
+  if (approach.reach_by_entry && approach.stages.entry.length > 0) {
+    return evaluatePairedApproach(approach, evalVector, vectorsById);
+  }
   const stages = STAGES.filter((s) => approach.stages[s].length > 0);
   const best = new Map<Stage, { p: number; vectorId: string | null }>();
   for (const s of stages) {
@@ -565,6 +606,72 @@ export function evaluateApproach(
   return result;
 }
 
+/**
+ * An approach whose entries restrict their reach vectors (`reach_by_entry`),
+ * and possibly their exits (`exits_by_entry`): every valid (entry, reach,
+ * exit) combination is enumerated, and the easiest one is the path. A stage is
+ * skipped if the entry or the chosen reach vector skips it; an entry that
+ * skips reach may still take a reach step. Exact by construction; the lists
+ * are short (a few entries × a few reach vectors × two or three exits). A
+ * pairing only removes combinations, so it can never make an approach easier
+ * than the same approach unpaired, and with nothing restricted it equals the
+ * anchor loop (`tests/engine/review-mechanics.test.ts`).
+ *
+ * The physical approach is the one that uses it (Nov 2026 physical review): an
+ * armed break-in grabs hardware and reads it later off site, so it pairs with
+ * reading hardware in hand (V-X-2) or breaking it after the alarm
+ * (V-PHYS-5S), never with working on a live device in place or planting a
+ * tap.
+ */
+function evaluatePairedApproach(
+  approach: Approach,
+  evalVector: (vectorId: string) => VectorEval | undefined,
+  vectorsById: Map<string, AttackVector>
+): ApproachEval {
+  const has = (s: Stage) => approach.stages[s].length > 0;
+  const skipsOf = (vid: string) => vectorsById.get(vid)?.stages_skipped ?? [];
+  const reachFor = (eid: string) => approach.reach_by_entry?.[eid] ?? approach.stages.reach;
+  const exitsFor = (eid: string) => approach.exits_by_entry?.[eid] ?? approach.stages.exfil;
+  let result: ApproachEval = { approachId: approach.id, p: 0, path: [] };
+  let found = false;
+  for (const eid of approach.stages.entry) {
+    const e = evalVector(eid);
+    if (!e) continue;
+    const skipE = skipsOf(eid);
+    // An entry that skips reach needs no reach step, but may still take one
+    // (one that skips the exit, say), as the anchor loop above allows.
+    const reachOptional = !has("reach") || skipE.includes("reach");
+    const reachOptions: Array<{ vid: string; p: number } | null> = reachOptional ? [null] : [];
+    if (has("reach")) {
+      for (const rid of reachFor(eid)) {
+        const r = evalVector(rid);
+        if (r) reachOptions.push({ vid: rid, p: r.p });
+      }
+    }
+    if (reachOptions.length === 0) continue;
+    for (const r of reachOptions) {
+      const skip = new Set([...skipE, ...(r ? skipsOf(r.vid) : [])]);
+      let x: { vid: string; p: number } | null = null;
+      if (has("exfil") && !skip.has("exfil")) {
+        for (const xid of exitsFor(eid)) {
+          const ev = evalVector(xid);
+          if (ev && (x === null || ev.p > x.p)) x = { vid: xid, p: ev.p };
+        }
+        if (x === null) continue;
+      }
+      const p = e.p * (r ? r.p : 1) * (x ? x.p : 1);
+      if (!found || p > result.p) {
+        const path: PathStep[] = [{ stage: "entry", vectorId: eid, p: e.p }];
+        if (r) path.push({ stage: "reach", vectorId: r.vid, p: r.p });
+        if (x) path.push({ stage: "exfil", vectorId: x.vid, p: x.p });
+        result = { approachId: approach.id, p, path };
+        found = true;
+      }
+    }
+  }
+  return result;
+}
+
 // --------------------------------------------------------------------------
 // Campaign
 // --------------------------------------------------------------------------
@@ -615,7 +722,9 @@ export function detectionQ(
         : 0
       : blockEffectiveness(block, state, year, sliders, { aiErosion: false, blockStates: states });
     const won = opts.defenderAi !== false && block.defender_ai ? k.defenderAiShare : 0;
-    q += weight * e * (1 - k.detectionAiErosion * (1 - won) * aiCap);
+    // Clamped: with AI capability past 1 (`ai_after_2030` rising) the erosion
+    // factor must not go negative.
+    q += weight * e * Math.max(0, 1 - k.detectionAiErosion * (1 - won) * aiCap);
   }
   return q;
 }
@@ -632,8 +741,16 @@ export interface TierEval {
   q: number;
 }
 
+/** The AI rise per year after the curve's top this call uses: the override,
+ * else the world's `ai_after_2030` option. */
+export function aiAfterTopRateFor(sliders: Sliders, opts: Pick<ModelOptions, "overrides"> = {}): number {
+  return opts.overrides?.aiAfterTopRate ?? aiAfterTopRateOf(sliders);
+}
+
+/** The year's AI capability: 0–1 to the curve's top, and past 1 after it when
+ * the world's AI keeps rising (`ai_after_2030`). */
 export function aiCapabilityFor(year: number, sliders: Sliders, opts: ModelOptions = {}): number {
-  return opts.aiCapability ?? getAiCapability(year, sliders.ai_timeline);
+  return opts.aiCapability ?? getAiCapability(year, sliders.ai_timeline, undefined, aiAfterTopRateFor(sliders, opts));
 }
 
 /** A memoising vector evaluator at one tier. */

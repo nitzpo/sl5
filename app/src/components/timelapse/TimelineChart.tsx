@@ -8,7 +8,7 @@ import { threatFrontYear } from "../../model/race";
 import { sl5PossibleWords, SL5_POSSIBLE_NOTE } from "../../model/sl5-possible";
 import { useTimelineSeries, useWorldLines } from "./use-timeline-series";
 import { bandPosition, sampleAt } from "../../model/timeline";
-import { getAiCapability } from "../../engine/ai-curve";
+import { aiAfterTopRateOf, getAiCapability } from "../../engine/ai-curve";
 import { bandWord } from "../../engine/threat-sl";
 import { servingTriggerYear } from "../../engine/serving";
 import { aiWord } from "../../model/words";
@@ -100,7 +100,13 @@ export function TimelineChart() {
   const [ref, width] = useWidth();
   const [hover, setHover] = useState<number | null>(null);
 
-  const front = useMemo(() => threatFrontYear(sliders.ai_timeline, maxAiShift(vectors)), [sliders.ai_timeline, vectors]);
+  // The world's AI curve, past 2030 too (`ai_after_2030`).
+  const afterTop = useSimulationStore((s) => aiAfterTopRateOf(s.sliders));
+  const aiAt = (yr: number) => getAiCapability(yr, sliders.ai_timeline, undefined, afterTop);
+  const front = useMemo(
+    () => threatFrontYear(sliders.ai_timeline, maxAiShift(vectors), undefined, afterTop),
+    [sliders.ai_timeline, vectors, afterTop]
+  );
   const events = useMemo(() => (active ? storyEvents(active) : []), [active]);
   const nameOf = useMemo(() => new Map(blocks.map((b) => [b.id, blockName(b.id, b.name)])), [blocks]);
 
@@ -112,7 +118,9 @@ export function TimelineChart() {
   const yLevel = (v: number) => Y_LEVEL + (1 - Math.max(0, Math.min(5, v)) / 5) * LEVEL_H;
   const bar = sliders.sl_bar;
   const yAttack = (p: number) => Y_ATTACK + ATTACK_H - (bandPosition(p, bar) / 3) * ATTACK_H;
-  const yAi = (c: number) => Y_AI + AI_H - c * (AI_H - 3);
+  // Scaled to the axis's highest value, so capability above 1 after 2030 stays in its band.
+  const aiTop = Math.max(1, aiAt(y1));
+  const yAi = (c: number) => Y_AI + AI_H - (c / aiTop) * (AI_H - 3);
 
   const now = Math.max(y0, Math.min(y1, year));
   const at = sampleAt(samples, now);
@@ -127,7 +135,7 @@ export function TimelineChart() {
   const aiYears = Array.from({ length: Math.round((y1 - y0) * 4) + 1 }, (_, i) => y0 + i / 4);
   const aiArea =
     `M${x(y0)},${Y_AI + AI_H} ` +
-    aiYears.map((yr) => `L${x(yr).toFixed(1)},${yAi(getAiCapability(yr, sliders.ai_timeline)).toFixed(1)}`).join(" ") +
+    aiYears.map((yr) => `L${x(yr).toFixed(1)},${yAi(aiAt(yr)).toFixed(1)}`).join(" ") +
     ` L${x(y1)},${Y_AI + AI_H} Z`;
 
   const leaves = servesIt ? servingTriggerYear(trigger, sliders.ai_timeline) : null;
@@ -180,7 +188,7 @@ export function TimelineChart() {
           <LaneTitle y={Y_ATTACK + 13} title={`OC${oc}'s chance`} note="of a successful campaign" />
           <LaneTitle y={Y_AI + 14} title="AI capability" />
           <text x={GUTTER - 8} y={Y_AI + 14} textAnchor="end" fontSize={12} fill="var(--ink-2)">
-            {aiWord(getAiCapability(now, sliders.ai_timeline)).toLowerCase()}
+            {aiWord(aiAt(now)).toLowerCase()}
           </text>
 
           {/* Level lane: SL1–SL5 hairlines. */}
@@ -321,7 +329,7 @@ export function TimelineChart() {
                 OC{oc}: {bandWord(nearest.tierP[oc - 1], bar)}
               </div>
             )}
-            <div className="text-ink-2">AI: {aiWord(getAiCapability(nearest.year, sliders.ai_timeline)).toLowerCase()}</div>
+            <div className="text-ink-2">AI: {aiWord(aiAt(nearest.year)).toLowerCase()}</div>
           </div>
         )}
       </div>

@@ -6,12 +6,18 @@ import { budgetMaxMillions } from "../model/settings";
 import { leverInput, leverLabel, whatWouldHelp, type LeverContext, type LeverEffect, type LeverId } from "../model/what-would-help";
 import { RACE_YEARS, slOverYears, type SlSample } from "../model/race";
 import { SCRIPTS } from "../timelapse/scripts";
+import { storySliderOverrides } from "../timelapse/plan";
 import type { Block } from "../engine/types";
 
 /** The budget slider's top (the Parameters panel's), which is the budget
- * lever's favourable end. */
+ * lever's favourable end. Each story's budget is read as playback reads it
+ * (`storySliderOverrides`): the Crash Program's is its whole plan's cost,
+ * computed from the catalogue. */
 export function budgetTop(blocks: Block[]): number {
-  return budgetMaxMillions(blocks, SCRIPTS.map((s) => s.sliderOverrides?.budget_millions ?? 0));
+  return budgetMaxMillions(
+    blocks,
+    SCRIPTS.map((s) => (s.type === "scripted" ? storySliderOverrides(s, blocks).budget_millions : undefined) ?? 0)
+  );
 }
 
 function useLeverContext(): LeverContext {

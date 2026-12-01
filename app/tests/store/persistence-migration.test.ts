@@ -2,7 +2,8 @@
 // (PER-05, SC-02, ...) and predate the new sliders and the future toggle. They
 // must still load, onto the equivalent posture.
 import { describe, it, expect } from "vitest";
-import { migratePersistedState, type PersistedState } from "../../src/store/persistence";
+import { migratePersistedState, OLD_LINK_AI_AFTER_2030, type PersistedState } from "../../src/store/persistence";
+import { DEFAULT_SLIDERS } from "../../src/store/simulation";
 import { LEGACY_BLOCK_IDS, migrateBlockOrder, migrateBlockStates } from "../../src/engine/catalogue";
 import type { BlockState, Sliders } from "../../src/engine/types";
 import { loadBlocks } from "../load-data";
@@ -86,6 +87,17 @@ describe("saved-state migration of merged block ids", () => {
     expect(kept.sliders.ai_propensity).toBe(0.9);
   });
 
+  it("keeps the budget an old save or link carries, whatever the default", () => {
+    // Dec 2026: the default is $1B of new money over 2026–2030. Old links carry
+    // an explicit budget (every one has since v1) and keep it.
+    expect(DEFAULT_SLIDERS.budget_millions).toBe(1000);
+    expect(migratePersistedState(oldSave({})).sliders.budget_millions).toBe(200);
+    for (const millions of [0, 50, 3000, 10000]) {
+      const kept = migratePersistedState({ ...oldSave({}), sliders: { ...OLD_SLIDERS, budget_millions: millions } });
+      expect(kept.sliders.budget_millions).toBe(millions);
+    }
+  });
+
   it("opens an old save or link at the default build pace and with the model never leaving the API", () => {
     // Both settings arrived on 29 Nov 2026 (Notion rows 11, 21–22). A save from
     // before them reads as the defaults: three-quarters toward slow, never.
@@ -104,6 +116,21 @@ describe("saved-state migration of merged block ids", () => {
     expect(migratePersistedState({ ...oldSave({}), servingTrigger: { kind: "soon" } as never }).servingTrigger).toEqual({ kind: "never" });
     expect(migratePersistedState({ ...oldSave({}), servingTrigger: { kind: "year" } as never }).servingTrigger).toEqual({ kind: "never" });
     expect(migratePersistedState(kept)).toEqual(kept);
+  });
+
+  it("opens an old save or link with AI after 2030 as the one constant says, and keeps a link's own choice", () => {
+    // The setting arrived with the Nov 2026 batch (B5). What an older link loads
+    // as is the user's call (Q6), held in one constant: "flat" until they say.
+    expect(OLD_LINK_AI_AFTER_2030).toBe("flat");
+    expect(DEFAULT_SLIDERS.ai_after_2030).toBe("rising");
+    expect(migratePersistedState(oldSave({})).sliders.ai_after_2030).toBe(OLD_LINK_AI_AFTER_2030);
+    for (const mode of ["rising", "flat"] as const) {
+      const kept = migratePersistedState({ ...oldSave({}), sliders: { ...OLD_SLIDERS, ai_after_2030: mode } });
+      expect(kept.sliders.ai_after_2030).toBe(mode);
+      expect(migratePersistedState(kept)).toEqual(kept);
+    }
+    // A malformed value in a hand-edited link reads as an old link.
+    expect(migratePersistedState({ ...oldSave({}), sliders: { ...OLD_SLIDERS, ai_after_2030: "soon" as never } }).sliders.ai_after_2030).toBe(OLD_LINK_AI_AFTER_2030);
   });
 
   it("drops the retired future toggle and the FUT-xx blocks it counted", () => {

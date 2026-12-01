@@ -870,11 +870,6 @@
     ],
     "counters": [
       {
-        "vector_id": "V-ML-5",
-        "strength": "partial",
-        "why": "Rate limits and detection slow distillation; account-farm campaigns persist"
-      },
-      {
         "vector_id": "V-ML-4",
         "strength": "partial",
         "why": "Output perturbation and extraction-pattern detection degrade what each query reveals.",
@@ -895,6 +890,24 @@
         "strength": "partial",
         "why": "Outbound inference-channel defense meters what leaves through the API: per-account and coordinated-account volume limits and behavioural fingerprinting, the inference-channel analogue of NET-04 on the enclave boundary.",
         "note": "Second review (Nov 2026, D28): downgrade, strong → partial. AI-07's own current_state says fingerprinting and coordinated-account detection 'detect rather than prevent', and per-account limits fall to account farms (about 24,000 accounts in the case it cites)."
+      },
+      {
+        "vector_id": "V-ML-5",
+        "strength": "partial",
+        "why": "What each answer teaches: reasoning traces summarised or withheld, no log-probabilities. Partial: campaigns route around it (Anthropic Sep 2026: cross-session replay bypassed the reasoning-signature control).",
+        "note": "B1 (Nov 2026): the volume half of this link moved to V-X-7, so AI-07 counts once per mechanism: what each answer teaches here, how much leaves there. Output perturbation moved to SRV-03 (Nov 2026), so it is credited once."
+      },
+      {
+        "vector_id": "V-X-7",
+        "strength": "partial",
+        "why": "How much leaves: per-account and coordinated-account volume limits, behavioural fingerprinting and bans. Partial: banned account pools are replaced (Anthropic Feb 2026: 'a new one takes its place'; Sep 2026: a second pool of 3,500+ accounts after the first was banned).",
+        "note": "B1, distillation inside the SL (Nov 2026; accepted on the independent review)."
+      },
+      {
+        "vector_id": "V-X-8",
+        "strength": "partial",
+        "why": "Anti-exfiltration inspection of outputs catches some data encoded into responses (AI-07's description: 'preventing compromised model from encoding stolen data into outputs').",
+        "note": "A6-b, the public serving boundary (Nov 2026)."
       }
     ],
     "defender_ai": true,
@@ -1040,10 +1053,143 @@
         "vector_id": "V-ML-1",
         "strength": "partial",
         "why": "Filters inputs crafted to trigger serving-stack or output-handling bugs"
+      },
+      {
+        "vector_id": "V-ML-5",
+        "strength": "partial",
+        "why": "Classifiers flag and block distillation-style prompts, such as chain-of-thought elicitation (RAND SL3: block 'queries that appear to try to apply distillation'; Anthropic Feb and Sep 2026). Partial: classifiers are bypassable.",
+        "note": "B1, distillation inside the SL (Nov 2026; accepted on the independent review)."
       }
     ],
     "defender_ai": true,
     "defender_ai_note": "Prompt-injection and jailbreak classifiers improve with model capability (constitutional classifiers, 2025)."
+  },
+  {
+    "id": "SRV-03",
+    "name": "Distillation-Resistant Serving",
+    "category": "ai_specific",
+    "summary_group": "ai_channel_defense",
+    "description": "Serving the covered model so that its answers stay useful to the person who asked but teach a student model little. Every response the public API returns, final answers and tool-use transcripts as well as reasoning, is sampled so that training on it gives far less than training on the unmodified model would (antidistillation sampling, Savani et al. 2025; trace rewriting, Ma et al. 2026), and the protection holds when the distiller adapts: filters or resamples responses, paraphrases them with another model, re-queries, or uses the target as a grader instead of a teacher. It acts on every response, not only on flagged traffic, so it does not depend on catching the account farm. This is the research form of the per-answer half of AI-07. Today it exists only as small-model results: no source shows it at frontier scale or against an adaptive, well-resourced distiller. Research-required. Strong is credited for its mechanism, assuming the research succeeds (D28), on the user's statement that a good-enough solution could exist, not on evidence, and assuming the grader route (the target used as a judge rather than a teacher) is solved too.",
+    "current_state": {
+      "summary": "Research only. Antidistillation sampling (Savani et al., NeurIPS 2025) poisons reasoning traces of a 7B teacher against 3B students, at the cost of some teacher accuracy and about twice the sampling compute; its authors say it relies on 'generalization to an unknown student model'. 2026 follow-ups (trace rewriting, Ma et al.; detectability-aware TARS, Hartman et al.; stylistic corruption, Ngo and Chattopadhyay) are also small-model results, and Hartman et al. argue earlier perturbations are 'statistically distinguishable, allowing adversaries to filter or resample them'. In production, labs summarise or withhold reasoning (AI-07), which campaigns have bypassed (Anthropic, Sep 2026: thinking-signature replay). No deployment of output-level antidistillation at frontier scale is public.",
+      "deployed_by": [],
+      "baseline_state": "not_started"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 25,
+        "notes": "Open research. The underlying tension is the one AI-07's open question names: whether a useful answer must also be useful training data. Antidistillation sampling exploits the gap between 'useful to read' and 'useful to train on' for reasoning traces; nothing yet shows that gap for final answers to verifiable tasks, or against a distiller who uses the target as a grader. Anthropic (Feb 2026) says it is 'developing Product, API and model-level safeguards designed to reduce the efficacy of model outputs for illicit distillation', which confirms the direction, not the result.",
+        "trajectory": "improving"
+      },
+      "time_to_deploy_months": {
+        "min": 36,
+        "max": 96,
+        "notes": "Research plus deployment, as every v2 lead time (authored). Minimum: about two years for a method that survives adaptive red-teaming at frontier scale, building on the 2025-26 line of work, plus about a year to roll it across a serving fleet. Maximum: eight years, the horizon of SRV-02. RAND 2024 says protecting internet-facing models from the most capable actors 'is currently not feasible' and the measures 'may take significant time (e.g., five years)'; robustness to adaptive attackers has a long record of slow progress (AI-07's current state: adaptive attackers 'still bypass published defenses at high rates')."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 50,
+          "max": 300
+        },
+        "annual_ongoing_millions": {
+          "min": 20,
+          "max": 300
+        },
+        "notes": "Authored. Upfront: a research team over several years plus red-team distillation runs strong enough to test the defence, each of them a real student training run. Ongoing: serving compute. Antidistillation sampling needs 'two forward passes on the proxy model for each forward pass on the teacher', 'doubling the computation needed to sample outputs' (Savani et al.), if applied to all traffic. Cheaper variants apply only to flagged queries (Ngo and Chattopadhyay, Nov 2026), which brings back the dependence on detection that this block is meant to remove."
+      },
+      "vendor_dependency": {
+        "value": 20,
+        "key_vendors": [
+          "internal"
+        ],
+        "notes": "Sampling-level ML research inside the lab; no new silicon."
+      },
+      "supply_scarcity": {
+        "value": 70,
+        "bottleneck": "ML researchers who work on distillation, adversarial robustness and serving at once",
+        "notes": "A small research community (CMU's antidistillation group and a handful of 2026 follow-ups)."
+      },
+      "organizational_readiness": {
+        "value": 45,
+        "barriers": [
+          "service_quality_tradeoff",
+          "serving_cost",
+          "uncertain_roi"
+        ],
+        "notes": "Every response is modified, so any loss in answer quality is paid by paying customers. In Savani et al. teacher accuracy fell along with the student's."
+      }
+    },
+    "defense_type": "probabilistic",
+    "sl_requirement": {
+      "first_recommended": 4,
+      "first_required": 5
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 3,
+      "ai_oc_shift": 1.0,
+      "exploit_narrative": "Without it, every answer the public API returns is training data. A distiller with enough accounts and compute trains a student on them; bans slow the campaign but do not change what each answer teaches."
+    },
+    "dependencies": {
+      "requires": [],
+      "enhances": [
+        "AI-07"
+      ],
+      "enabled_by": [],
+      "completed_by": {
+        "blocks": [
+          "AI-07"
+        ],
+        "standalone_share": 0.7,
+        "why": "Poisoned sampling protects only what the API returns. If raw reasoning or log-probabilities still leave, which AI-07 withholds, the student trains on those instead."
+      }
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "monitoring_detection"
+      ],
+      "shared_dependencies": [
+        "serving_infrastructure_integrity"
+      ]
+    },
+    "open_questions": [
+      {
+        "question": "Can an answer stay useful to the person who asked while teaching a student little, when the distiller filters, paraphrases, re-queries or uses the target as a grader (DeepSeek used Claude 'as a reward model for reinforcement learning', Anthropic Feb 2026)?",
+        "uncertainty_level": "fundamental",
+        "impact_if_resolved_negatively": "Then no output-level defence holds against a distiller with a strong base model, and taking the top model off the public API is the only way to hold distillation (the SL5 Standard's premise)."
+      },
+      {
+        "question": "Does it work for final answers to verifiable tasks and for agentic transcripts, not only for reasoning traces?",
+        "uncertainty_level": "high",
+        "impact_if_resolved_negatively": "Then it protects the traces, and a campaign that harvests answers and tool use (MiniMax's agentic-coding campaign, Feb 2026) goes around it."
+      },
+      {
+        "question": "What does it cost in answer quality and serving compute at frontier scale?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "If it costs too much to apply to all traffic, labs apply it to flagged traffic only, and it becomes a detection-dependent partial control like AI-07."
+      }
+    ],
+    "real_world_parallels": [
+      {
+        "description": "Antidistillation sampling: a 7B reasoning teacher against 3B students on GSM8K, MATH and MMLU; the student loses more than the teacher (one reported point: teacher 90% to 89%, poisoned student 65% to 56%).",
+        "source": "Savani et al., Antidistillation Sampling, arXiv:2504.13146 (NeurIPS 2025)",
+        "year": 2025
+      },
+      {
+        "description": "DRM: decades of trying to let users consume content without keeping it (the parallel AI-07 already cites).",
+        "source": "DRM industry history",
+        "year": 1998
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-ML-5",
+        "strength": "strong",
+        "why": "Each answer teaches a student little, whoever asks and however many accounts they use: sampling that keeps answers useful but poisons them as training data (antidistillation sampling, Savani et al. 2025), hardened against filtering, paraphrase, re-query and grading, at frontier scale. Strong is credited for its mechanism, assuming the research succeeds (D28). It rests on the user's statement (29 Nov 2026: 'in theory there could be a solution for distillation that's good enough'), not on evidence: no source shows such a defence at frontier scale or against an adaptive, well-resourced distiller. It also assumes the grader route is solved: a distiller that uses the target as a judge or reward model rather than as a teacher (DeepSeek, Anthropic Feb 2026), for which no research line exists yet.",
+        "note": "Adopted after an independent review (Nov 2026). Not on V-X-7: it does not change how much leaves the API, which stays AI-07's and DET-01's. One mechanism, one stage. AI-07's partial on V-ML-5 keeps withholding traces and log-probabilities; output perturbation is credited here, once. AI-07 is credited twice on this vector: its own partial link, and as this block's companion (completed_by, 0.7: leaked raw traces defeat poisoning). A defensible interaction that never binds, since AI-07 is built before SRV-03 in every story and in the full catalogue; disclosed on the review."
+      }
+    ],
+    "research_required": true,
+    "research_note": "Outputs that stay useful to the user but teach a student little, against an adaptive distiller (filtering, paraphrase, re-query, the target as a grader), for final answers and agentic transcripts as well as reasoning, at frontier scale. Today: small-model results only (7B teacher, 3B students)."
   },
   {
     "id": "AI-09",
@@ -1319,11 +1465,6 @@
         "strength": "partial",
         "why": "Control protocols put a trusted monitor and a human approval gate between the model and any consequential action; persuasion has to get past both.",
         "note": "Second review (Nov 2026, D28): revert, strong → partial. V-SELF-7 targets the humans in the loop, so the human approval gate is the thing being persuaded, and a weaker trusted monitor judging persuasion by a stronger model is a problem AI control has not solved (AI-10 is research-required and validated only in evaluations)."
-      },
-      {
-        "vector_id": "V-ML-3",
-        "strength": "partial",
-        "why": "Gates actions of an agent that ingested injected prompts"
       },
       {
         "vector_id": "V-SELF-8",

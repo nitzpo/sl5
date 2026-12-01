@@ -1,4 +1,10 @@
-export { getAiCapability } from "./ai-curve";
+export {
+  getAiCapability,
+  AI_AFTER_TOP_RATES,
+  DEFAULT_AI_AFTER_2030,
+  aiAfterTopRateOf,
+  isAiAfter2030,
+} from "./ai-curve";
 export {
   blockEffectiveness,
   categoryScore,
@@ -21,7 +27,10 @@ export {
   GOVERNMENT_RELIEF,
   DESIGN_TIER_RELIEF,
   DEFENDER_AI_SHARE,
+  ABOVE_TOP_SPEED_SHARE,
   acBand,
+  aiAfterTopRateFor,
+  erosionInputTier,
   erosionTier,
   baseFeasibility,
   campaignSuccess,
@@ -30,19 +39,23 @@ export {
   stackCounters,
 } from "./vector-model";
 export type { EngineConstants, ModelOptions } from "./vector-model";
-export { applyLinkOverrides, gapLinkOverrides, GAP_HOSTS } from "./overrides";
+export { applyLinkOverrides, applyVectorAiShift, gapLinkOverrides, GAP_HOSTS } from "./overrides";
 export type { EngineOverrides, LinkOverride, LinkStrength, GapId, GapState } from "./overrides";
 export {
   SL_BAR_PRESETS,
   DEFAULT_SL_BAR,
   DEFAULT_AI_PROPENSITY,
+  DEFAULT_SL_PROGRESS,
+  heldMargin,
+  isSlProgress,
   bandWord,
   icd203Word,
   progressToward,
   securityLevel,
 } from "./threat-sl";
-export type { BandWord, Icd203Word } from "./threat-sl";
+export type { BandWord, Icd203Word, SlProgress } from "./threat-sl";
 export { applyBudgetConstraint, blockCostBasis } from "./budget";
+export { BUDGET_RANGE, DEFAULT_BUDGET_MILLIONS, DEFAULT_SLIDERS, budgetMaxMillions } from "./defaults";
 export { applyDependencyConstraint } from "./dependencies";
 export {
   scorePosture,

@@ -136,7 +136,7 @@ describe("the last change line", () => {
   it("a setting that moves nothing: says so, from the engine", () => {
     sim().setSlider("budget_millions", 400);
     const c = change()!;
-    expect(c.what).toBe("New security money, 2026–2030: $200M → $400M.");
+    expect(c.what).toBe("New security money, 2026–2030: $1B → $400M.");
     expect(c.moved).toBe(false);
     expect(c.why).toBe("No change: nothing you've planned was past the budget line. More money helps once you fund more.");
   });

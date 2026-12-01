@@ -152,7 +152,9 @@
         "why": "ICD 705 construction puts mechanical barriers that no badge reader or camera controls (GSA-approved vault doors and locks, forced-entry-rated walls) between the electronic access systems and the hardware: spoofing or disabling the electronics opens nothing.",
         "note": "Second review (Nov 2026, D28): downgrade, strong → partial. ICD 705's mechanical, GSA-approved locks do resist PACS spoofing while the space is closed, which earns a partial."
       }
-    ]
+    ],
+    "gov_accelerable": true,
+    "gov_accelerable_note": "Facility build and accreditation. RR-A4827-1: about 14 months as a national priority (an existing government site, construction 20-30% faster, accreditation expedited to one month 'because the U.S. government controls the accreditation process'), against two to two and a half years plus a year of accreditation."
   },
   {
     "id": "PHY-02",
@@ -280,7 +282,9 @@
         "why": "Blocks RF covert channels out of the isolated network",
         "note": "Exit form only (Nov 2026 gap review): shielding contains channels out of the isolated network, so this link moved from the entry form V-NET-1 to V-NET-1X."
       }
-    ]
+    ],
+    "gov_accelerable": true,
+    "gov_accelerable_note": "Facility build and accreditation: built with PHY-01 ('cannot be deployed faster than the facility itself'), and TEMPEST countermeasure review is a government function."
   },
   {
     "id": "PHY-03",
@@ -483,7 +487,8 @@
       {
         "vector_id": "V-PHYS-6",
         "strength": "strong",
-        "why": "Armed response within 5-15 minutes is the primary counter to forced entry"
+        "why": "Armed response within 5-15 minutes is the primary counter to forced entry",
+        "note": "This link is detection and timely response. The SL5 force that defeats a design-basis team once engaged is PHY-11; with it, this link takes a ladder rung (worth at most about 0.015 on this vector; independent review, Nov 2026: the standard split of detection with timely response from neutralisation)."
       },
       {
         "vector_id": "V-PHYS-1",
@@ -496,7 +501,9 @@
         "why": "ICD 705 intrusion detection is independent of the badge and camera systems an attacker spoofs, with a 5-15 minute response: evading access control still sets off the sensors.",
         "note": "Second review (Nov 2026, D28): revert, strong → partial. RAND defines this vector as compromising the digital systems physical security relies on, 'cameras, alert systems, digital locks', and an ICD 705 IDS is an alert system, so it sits inside the attack surface rather than apart from it."
       }
-    ]
+    ],
+    "gov_accelerable": true,
+    "gov_accelerable_note": "Guards and armed response: the slow part is hiring, training and keeping a 24/7 armed response force, which a government partner can supply or back with its own response. An inference from RR-A4827-1's government-campus scenario; no source gives a figure."
   },
   {
     "id": "PHY-06",
@@ -1001,7 +1008,7 @@
     "name": "Manned Guard Posts (independent identity verification)",
     "category": "physical",
     "summary_group": "physical_facility",
-    "description": "Guards posted on every access route into the weight enclave at all times, two or more at each inner post, who decide who enters without relying on the electronic access-control system, its cameras or its alarms. The standard method is badge exchange: an inner badge held at the post is matched to the bearer's face and never leaves the area. Personal recognition of a small cleared roster and a printed access list issued by the security officer, outside the identity system, back it up. Visitors are confirmed by their escort in person. At SL5 the posts are armed (RAND). A post is not this control if the guard reads the photo off the access-control screen, works from a list printed out of the identity system, confirms a visitor by phone, or lets the electronic system release the door: a post like that fails along with the system it depends on.",
+    "description": "Guards posted on every access route into the weight enclave at all times, two or more at each inner post, who decide who enters without relying on the electronic access-control system, its cameras or its alarms. The standard method is badge exchange: an inner badge held at the post is matched to the bearer's face and never leaves the area. Personal recognition of a small cleared roster and a printed access list issued by the security officer, outside the identity system, back it up. Visitors are confirmed by their escort in person. At SL5 the posts are armed; their strength against an armed team is credited once, under PHY-11 (or PHY-04 without it). A post is not this control if the guard reads the photo off the access-control screen, works from a list printed out of the identity system, confirms a visitor by phone, or lets the electronic system release the door: a post like that fails along with the system it depends on.",
     "current_state": {
       "summary": "Guards already stand at the sites that hold frontier weights, but they belong to the site operator and work through the electronic systems. AWS, for example, says access at building entrances is controlled by professional security staff 'utilizing surveillance, detection systems, and other electronic means'. That is the guarded cloud datacenter RAND assumes for SL1 (rand_full.txt L4356-4358), and RAND's SL3 already asks for physical security run by the organisation or a high-end service rather than the building owner (rand_full.txt L4686-4687). We found no public evidence of a lab running posts that verify identity independently of the access-control system, or two-guard posts on every route into a weight enclave. So the baseline is not_started: counting today's operator guards would credit the defense RAND's score for this vector already assumes.",
       "deployed_by": [
@@ -1139,6 +1146,274 @@
         "why": "RAND defines this vector as defeating physical security that 'critically rel[ies] on digital systems (e.g., cameras, alert systems, digital locks)'. A post that checks identity by badge exchange, recognition or a list issued outside the identity system does not rely on them: spoofing or disabling the electronics still leaves two people at the door who refuse anyone they cannot verify.",
         "note": "Strong only in the independent form the description sets out. RAND's SL1 victim already has guards (rand_full.txt L4356-4358), and Box 5.1 scores a vector with the defense it targets in place (rand_full.txt L1558-1559), so PACS-dependent guards are part of what this score assumes. RAND asks for routes 'guarded at all times with both manned and digital systems' at SL4 (rand_full.txt L5057-5058) and 'multiple armed guards and digital security systems at all times' at SL5 (rand_full.txt L5314-5315). The credit assumes honest guards. Guards are defeated by bribery, extortion or placement (V-HUM-1…3), as contracted vendor staff (V-SUP-3), and by force (V-PHYS-6), so this block is not credited on those vectors. Two or more guards at each inner post is this block's design choice (authored), so that no one guard can be bribed or placed to let someone in: RAND's 'no single individual or pair of individuals' sentence (rand_full.txt L5057-5058) is about who may get in, not how many guards stand at a post. (Reviewed: independent review, Nov 2026.)"
       }
-    ]
+    ],
+    "gov_accelerable": true,
+    "gov_accelerable_note": "Guards and armed response: recruiting, licensing and vetting armed protective officers, which a government partner can supply from cleared personnel. An inference, as for PHY-04."
+  },
+  {
+    "id": "PHY-11",
+    "name": "Protective Force to a Design-Basis Threat (RAND SL5 armed guarding)",
+    "category": "physical",
+    "summary_group": "physical_facility",
+    "description": "Multiple armed officers posted at hardened positions around the weight enclave at all times, sized, armed and trained to defeat a written design-basis threat, and tested in force-on-force exercises against an independent mock adversary. For nuclear material the design-basis threat is a team of well-trained, dedicated attackers with hand-held automatic weapons, explosives, vehicles and inside help (10 CFR 73.1). Its strategy is denial: stop the team before it reaches the hardware, and contain it on site if it does. It needs authority a lab does not have alone: US nuclear licensees' guards could hold machine guns only after Congress allowed it (Atomic Energy Act section 161A, 42 U.S.C. 2201a), and federal sites use federal protective forces. Without that authority it is a commercial armed guard force, which PHY-04 already counts.",
+    "current_state": {
+      "summary": "Labs' sites have the site operator's guards; even PHY-04's ICD 705 response force is not deployed at labs. Nuclear power plants and DOE sites run this kind of force, under a design-basis threat and with force-on-force testing. No AI lab does, and none has the legal authority for its weapons or for using force to stop a theft.",
+      "deployed_by": [
+        "nrc_licensed_nuclear_plants",
+        "doe_nnsa_protective_forces"
+      ],
+      "baseline_state": "not_started"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 90,
+        "notes": "Long-established at nuclear sites. The NRC has run force-on-force inspections since 1991 and, since the Energy Policy Act of 2005, at every plant at least once every three years, with a centrally managed mock adversary. The hard part is legal, not technical.",
+        "trajectory": "stable"
+      },
+      "time_to_deploy_months": {
+        "min": 18,
+        "max": 36,
+        "notes": "A statute, a federal designation or a federal force comes first. Then recruiting and training officers to a tactical standard, hardened fighting positions, an armoury for enhanced weapons, and the first force-on-force test."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 15,
+          "max": 50
+        },
+        "annual_ongoing_millions": {
+          "min": 20,
+          "max": 60
+        },
+        "notes": "Estimate per one or two enclave sites. About 15-25 positions on duty (posts plus an on-site response team), each needing 4.2-6 full-time officers round the clock, so 80-150 officers at an estimated $150-250k fully loaded (tactical training, requalification, enhanced weapons, exercises). Upfront covers hardened positions, the armoury, vehicles and the first cadre. A lab that buys PHY-04 and PHY-10 runs one protective force; this block prices the step up from them, which the schema cannot show as an upgrade."
+      },
+      "vendor_dependency": {
+        "value": 40,
+        "key_vendors": [
+          "guard_force_contractor"
+        ],
+        "notes": "Nuclear-grade security contractors exist; a federal force would replace them."
+      },
+      "supply_scarcity": {
+        "value": 50,
+        "bottleneck": "Officers with tactical training who will stay at remote datacentre sites",
+        "notes": "Competes with nuclear plants, DOE sites and the military for the same people."
+      },
+      "organizational_readiness": {
+        "value": 20,
+        "barriers": [
+          "legal_authority",
+          "armed_guards_cultural_clash",
+          "liability_concerns",
+          "remote_site_staffing"
+        ],
+        "notes": "A force with automatic weapons at a technology company needs a law or a federal partner, and a culture that accepts it. Most frontier weights sit in facilities labs do not run."
+      }
+    },
+    "defense_type": "probabilistic",
+    "sl_requirement": {
+      "first_recommended": 5,
+      "first_required": 5
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 4,
+      "ai_oc_shift": 0.0,
+      "exploit_narrative": "Without it, the site's armed guards are a commercial force that may use deadly force only to defend life and answers alarms; a trained team with automatic weapons that reaches the hardware within the response window takes it."
+    },
+    "dependencies": {
+      "requires": [
+        "PHY-04"
+      ],
+      "enhances": [
+        "PHY-10"
+      ],
+      "enabled_by": [],
+      "completed_by": {
+        "blocks": [
+          "PHY-01"
+        ],
+        "standalone_share": 0.7,
+        "why": "A denial force needs delay to work with: without SCIF-grade construction an assault reaches the hardware before the posts engage."
+      }
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "physical_perimeter"
+      ],
+      "shared_dependencies": [
+        "protective_force",
+        "guard_force_contractor"
+      ]
+    },
+    "open_questions": [
+      {
+        "question": "Who gives an AI lab's force the authority for enhanced weapons and for using force to stop a theft: a statute like section 161A, a federal designation, or a federal protective force on site?",
+        "uncertainty_level": "high",
+        "impact_if_resolved_negatively": "Without it the link stays a partial: the site keeps a commercial armed force, which is PHY-04."
+      },
+      {
+        "question": "The force's own people can be recruited or coerced, and the model has no path for a guard who lets a team in (see PHY-10).",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "The credit assumes honest officers, like PHY-04's and PHY-10's."
+      }
+    ],
+    "real_world_parallels": [
+      {
+        "description": "The NRC's design-basis threat for theft of formula quantities of strategic special nuclear material: well-trained (including military training) and dedicated individuals willing to kill or be killed, with knowledgeable inside assistance, hand-held automatic weapons, explosives and land and water vehicles.",
+        "source": "10 CFR 73.1(a)(2)",
+        "year": 2007
+      },
+      {
+        "description": "NRC force-on-force inspections test each nuclear plant's security force against a centrally managed composite adversary force at least once every three years.",
+        "source": "NRC, Backgrounder on Force-on-Force Security Inspections; Energy Policy Act of 2005",
+        "year": 2005
+      },
+      {
+        "description": "Congress authorised the NRC to let licensees' security personnel possess machine guns and other enhanced weapons to protect designated facilities.",
+        "source": "Atomic Energy Act section 161A, 42 U.S.C. 2201a",
+        "year": 2005
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-PHYS-6",
+        "strength": "strong",
+        "strong_needs_government": true,
+        "why": "RAND SL5 asks for 'multiple armed guards and digital security systems at all times' (rand_full.txt L5314-5315). A force posted, armed and tested against a design-basis team engages the raid at the posts instead of arriving after an alarm, and denies it the hardware.",
+        "note": "Government-dependent: the force needs authority for enhanced weapons and for force to prevent theft that a private lab does not have (for nuclear licensees, Atomic Energy Act section 161A), or a federal protective force. Without a partnership it sits on the ladder like a partial. One force, two parts: PHY-04's strong link is detection and timely response (sensors, assessment, 5-15 minutes); this link is the force's strength once engaged. With this block PHY-04 drops to the ladder on V-PHYS-6. Not credited at the exit (V-X-6): the same force contains the team on site and is counted once, here. Not credited on V-PHYS-7: a military assault overwhelms any site force (needs_government). Draft for independent review (Nov 2026). Independent review (Nov 2026): accepted, with the double count stated here. Detection with timely response (PHY-04) and neutralisation once engaged (PHY-11) is the standard split, and PHY-04's ladder rung on this vector is worth at most about 0.015."
+      }
+    ],
+    "gov_accelerable": true,
+    "gov_accelerable_note": "Guards and armed response: the slow parts are the authority for enhanced weapons and recruiting, training and keeping a tactical force, which a government partner can grant, supply or back with a federal force. An inference from RR-A4827-1's government-campus scenario, as for PHY-04; no source gives a figure."
+  },
+  {
+    "id": "PHY-12",
+    "name": "Government Response and Recovery (pursuit, interdiction, borders)",
+    "category": "physical",
+    "summary_group": "physical_facility",
+    "description": "A standing agreement with national law enforcement and, where the law allows, the military. A tactical response deploys to the site on any armed intrusion; pursuit and road interdiction follow the team; ports, airports and border crossings are alerted for the seized hardware; and trackers sealed inside every HSM and server chassis report movement and location over their own radio, independently of the site's alarms. Its job starts where the site force's ends: once a team is off site with hardware, only a state can stop it leaving the country. Nuclear licensees must keep agreements with local, State and Federal law enforcement that state response times and capabilities (10 CFR 73.55(k)(9)); nothing like it exists for model weights.",
+    "current_state": {
+      "summary": "Labs report crimes to police like any company; RAND's SL3 has severe breaches reported to law enforcement (rand_full.txt L4635). No lab has a pre-arranged tactical response, pursuit plan or border alert for stolen weight hardware. Even the NRC has not credited law enforcement response in licensees' protection programmes; a 2025 proposed interpretive rule would let licensees count it.",
+      "deployed_by": [
+        "nrc_licensee_law_enforcement_agreements",
+        "doe_recapture_recovery"
+      ],
+      "baseline_state": "not_started"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 80,
+        "notes": "Agreements, exercises and tamper-evident trackers are ordinary. What is not ordinary is a state treating stolen weight hardware like stolen nuclear material.",
+        "trajectory": "improving"
+      },
+      "time_to_deploy_months": {
+        "min": 6,
+        "max": 24,
+        "notes": "Months for agreements and trackers once a government partner exists; the partnership itself is the long pole."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 2,
+          "max": 10
+        },
+        "annual_ongoing_millions": {
+          "min": 1,
+          "max": 5
+        },
+        "notes": "Trackers and their monitoring, joint exercises, liaison staff. The government's own forces are not priced."
+      },
+      "vendor_dependency": {
+        "value": 30,
+        "key_vendors": [
+          "tracking_device_vendors"
+        ],
+        "notes": "Commodity trackers; the dependency is on the government, which the government-cooperation setting carries."
+      },
+      "supply_scarcity": {
+        "value": 20,
+        "bottleneck": "A government partner willing to commit tactical forces to a private site",
+        "notes": ""
+      },
+      "organizational_readiness": {
+        "value": 45,
+        "barriers": [
+          "government_partnership",
+          "jurisdiction"
+        ],
+        "notes": "Labs already work with law enforcement on cyber incidents; committing forces and border agencies needs the national-security partnership RAND says SL5 requires."
+      }
+    },
+    "defense_type": "probabilistic",
+    "sl_requirement": {
+      "first_recommended": 5,
+      "first_required": 5
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 4,
+      "ai_oc_shift": 0.0,
+      "exploit_narrative": "Without it, a team that clears the site has a head start of hours: in 2018 a team took half a ton of Iran's nuclear archive from a Tehran warehouse, and was gone before the break-in was found at 7 am; its trucks headed for different points on the border, with decoys."
+    },
+    "dependencies": {
+      "requires": [],
+      "enhances": [
+        "PHY-04",
+        "PHY-11"
+      ],
+      "enabled_by": [],
+      "completed_by": {
+        "blocks": [
+          "PHY-04"
+        ],
+        "standalone_share": 0.8,
+        "why": "A response needs an alarm. The trackers raise their own, so a lab without intrusion detection loses only the early warning."
+      }
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "monitoring_detection"
+      ],
+      "shared_dependencies": [
+        "government_partnership"
+      ]
+    },
+    "open_questions": [
+      {
+        "question": "Would a government commit tactical forces and border agencies to a private AI lab's hardware, and how fast?",
+        "uncertainty_level": "high",
+        "impact_if_resolved_negatively": "Then the link stays a partial and the exit is nearly free once the team is off site."
+      },
+      {
+        "question": "If the team reads the weights near the site (a safehouse or an embassy) instead of carrying hardware abroad, pursuit has to find it in hours.",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "Borders matter less; trackers and pursuit matter more. The weights themselves cross a border as a file once read."
+      }
+    ],
+    "real_world_parallels": [
+      {
+        "description": "Nuclear power plant licensees must keep agreements with local, State and Federal law enforcement, including estimated response times and capabilities.",
+        "source": "10 CFR 73.55(k)(9)",
+        "year": 2009
+      },
+      {
+        "description": "In January 2018 a team broke into a Tehran warehouse with no 24-hour guard, cut open 32 safes, and took about half a ton of Iran's nuclear archive; it was gone before the break-in was found, and the trucks left the country.",
+        "source": "Press accounts, July 2018 (summarised from secondary sources)",
+        "year": 2018
+      },
+      {
+        "description": "The US broke up a network that shipped at least $160 million of export-controlled H100 and H200 GPUs to China under false labels: getting accelerators across borders is routine for a funded network.",
+        "source": "US Department of Justice, Operation Gatekeeper",
+        "year": 2025
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-X-6",
+        "strength": "strong",
+        "strong_needs_government": true,
+        "why": "Once a team is off site with hardware, the site force can do nothing more. A tactical response, pursuit, trackers inside the hardware and alerted borders are what stops seized hardware leaving the country, and only a state has them.",
+        "note": "Government-dependent: no lab can pursue, interdict or close a border; without a partnership the link sits on the ladder like a partial. Its own trackers give it an alarm independent of the site's sensors, so it does not ride wholly on PHY-04's detection. Not credited on V-PHYS-6 (it arrives after the entry is over) or V-PHYS-7 (a state's military seizure is met by the needs_government relief). Draft for independent review (Nov 2026). Strong is an inference, not a sourced figure: no source says how often a state's pursuit, interdiction and border alerts stop seized hardware leaving the country. It is the only counter on this step and acts only with a government partnership (independent review, Nov 2026)."
+      }
+    ],
+    "gov_accelerable": true,
+    "gov_accelerable_note": "Guards and armed response: the long pole is the partnership itself (agreements, exercises, trackers), which a government that commits to it can put in place quickly. An inference, as for PHY-04; no source gives a figure."
   }
 ]

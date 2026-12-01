@@ -59,7 +59,7 @@ interface SimulationStore {
   stepBlockState: (blockId: string, direction: 1 | -1) => void;
   setYear: (year: number) => void;
   setAdversaryOc: (oc: number) => void;
-  setSlider: (key: keyof Sliders, value: number) => void;
+  setSlider: <K extends keyof Sliders>(key: K, value: Sliders[K]) => void;
   setModelServed: (served: boolean) => void;
   setServingTrigger: (trigger: ServingTrigger) => void;
   setScoringMode: (mode: ScoringMode) => void;

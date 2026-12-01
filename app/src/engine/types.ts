@@ -1,3 +1,5 @@
+import type { SlProgress } from "./threat-sl";
+
 export type Category =
   | "network"
   | "machine"
@@ -139,6 +141,14 @@ export interface Block {
   defender_ai_note?: string;
   /** Present when Phase 2 changed the declared defense type, with why. */
   reclassified?: { from: DefenseType; why: string };
+  /** A government partnership shortens this control's build: facility
+   * construction and accreditation, clearances, guards and armed response
+   * (B2, Nov 2026; RAND RR-A4827-1). Its months to deployed fall with
+   * `gov_cooperation`, down to a floor (`schedulableDeployMonths` in
+   * utils/decision-windows.ts). `gov_accelerable_note` says why, and where the
+   * reading is an inference rather than a sourced figure. */
+  gov_accelerable?: boolean;
+  gov_accelerable_note?: string;
 }
 
 export type Stage = "entry" | "reach" | "exfil";
@@ -197,9 +207,14 @@ export interface AttackVector {
   ai_shift_basis?: string;
   rapidly_changing?: boolean;
   headline: boolean;
-  /** Off the weights-theft headline: `integrity` (sabotage) or `capability`
-   * (distillation) have their own meters. */
+  /** Off the weights-theft headline: `integrity` (sabotage) has its own
+   * meter. (`capability` was distillation's until B1, Nov 2026, put it inside
+   * the SL; no vector carries it now.) */
   lane?: "integrity" | "capability";
+  /** What counts as this vector succeeding, where that needs saying (V-ML-5:
+   * a copy, made while the target is still ahead, that crosses the capability
+   * thresholds the lab protects the weights for). */
+  success_definition?: string;
   description: string;
   assumption?: boolean;
   assumption_note?: string;
@@ -232,6 +247,12 @@ export interface Approach {
    * (e.g. model extraction leaves through the API, never by network egress).
    * Entries not listed may use any exit. */
   exits_by_entry?: Record<string, string[]>;
+  /** Entry vector → the only reach vectors a path starting with it can use
+   * (e.g. an armed break-in grabs hardware and reads it later, so it never
+   * works on a running machine in place or plants a tap). Entries not listed
+   * may use any reach vector. An approach that sets it is scored by exact
+   * enumeration of (entry, reach, exit) (`evaluateApproach`). */
+  reach_by_entry?: Record<string, string[]>;
   notes: string;
 }
 
@@ -371,4 +392,20 @@ export interface Sliders {
    * which scores the states a schedule produced. Optional because sliders made
    * before it existed (and the engine's own tests) don't carry it. */
   build_pace?: number;
+  /** What AI capability does after it reaches the top of the curve (1.0, in
+   * 2030 on the default pace): keeps rising, slower (`rising`, the default:
+   * 1/12 a year, about 1.42 by 2035), or stays flat (`flat`, the model before
+   * Nov 2026). See `AI_AFTER_TOP_RATES` in engine/ai-curve.ts, read through
+   * `aiAfterTopRateOf`. Optional for the same reason as `build_pace`: sliders
+   * made before it (and the engine's own tests) don't carry it, and read as
+   * the default. Saves and share links made before it load as
+   * `OLD_LINK_AI_AFTER_2030` (store/persistence.ts). */
+  ai_after_2030?: AiAfter2030;
+  /** How the SL decimal reads, "slide" (the default, approved Dec 2026) or
+   * "jump" (`SlProgress` in engine/threat-sl.ts; Notion row 53). No control
+   * sets it; `EngineOverrides.slProgress` wins over it. */
+  sl_progress?: SlProgress;
 }
+
+/** The AI-after-2030 option (`Sliders.ai_after_2030`). */
+export type AiAfter2030 = "rising" | "flat";

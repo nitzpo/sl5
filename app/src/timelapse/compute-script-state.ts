@@ -2,8 +2,7 @@ import type { Block, BlockState } from "../engine/types";
 import type { TimeLapseScript } from "./types";
 import { blockStateAtYear } from "../engine/maturation";
 import { baselineStates } from "../engine/baseline";
-import { DEFAULT_BUILD_PACE, schedulableDeployMonths } from "../utils/decision-windows";
-import { storyDeployments, type ScheduleOptions } from "./plan";
+import { scheduleMonths, storyDeployments, type ScheduleOptions } from "./plan";
 
 /**
  * The order a story funds its programmes in (the budget queue): blocks it
@@ -24,7 +23,8 @@ export function scriptAdvanceOrder(script: TimeLapseScript, blocks?: Block[], op
 /**
  * Every block's state in a story at `currentYear`. Each block builds over its
  * lead time at the world's build pace (`opts.buildPace`, default 0.75 toward
- * the slow end; `schedulableDeployMonths`); `opts.leadTimeMonths` replaces a
+ * the slow end) and government partnership (`opts.govCooperation`, which
+ * shortens construction-type builds; `scheduleMonths`); `opts.leadTimeMonths` replaces a
  * block's months to deployed — a what-if for the talk deck
  * (`EngineOverrides.leadTimeMonths`, `.buildPace` and `.waveCapacity` all fit
  * here). A planned story's start years come from its plan in that world.
@@ -51,16 +51,11 @@ export function computeScriptBlockStates(
   const deployments = storyDeployments(script, blocks, opts);
   if (deployments.length) {
     const blockMap = new Map(blocks.map((b) => [b.id, b]));
-    const pace = opts.buildPace ?? DEFAULT_BUILD_PACE;
     for (const dep of deployments) {
       if (currentYear >= dep.startYear) {
         const block = blockMap.get(dep.blockId);
         if (block) {
-          const scheduled = blockStateAtYear(
-            dep.startYear,
-            currentYear,
-            schedulableDeployMonths(block, opts.leadTimeMonths, pace)
-          );
+          const scheduled = blockStateAtYear(dep.startYear, currentYear, scheduleMonths(block, opts));
           // Never regress below what the block already had. A story that starts
           // a programme on a control the lab partly runs today begins its build
           // curve at `investing`, and without this clamp the block would visibly

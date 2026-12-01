@@ -1,5 +1,6 @@
-import type { Block, CounterLink, DefenseType } from "./types";
+import type { AttackVector, Block, CounterLink, DefenseType } from "./types";
 import type { ServingTrigger } from "./serving";
+import type { SlProgress } from "./threat-sl";
 
 /**
  * Engine overrides: what-ifs on the authored constants, the vector map and the
@@ -47,7 +48,7 @@ export interface EngineOverrides {
   scoreToP?: Readonly<Partial<Record<1 | 2 | 3 | 4 | 5, number>>>;
   /** Edits to the vector map: one block's link to one vector, set or removed.
    * Applied in order; see `applyLinkOverrides`. `gapLinkOverrides` builds the
-   * four gap presets. */
+   * gap presets. */
   linkOverrides?: readonly LinkOverride[];
   /** Months from a programme's start to deployed, per block id, replacing its
    * estimate at the build pace in every schedule: story playback
@@ -69,6 +70,31 @@ export interface EngineOverrides {
    * world's. `scorePosture` applies it at its year: a served model is scored
    * as internal once the trigger has fired. */
   servingTrigger?: ServingTrigger;
+  /** AI capability's rise per effective year after the curve's top (2030 on
+   * the default pace), over the world's `ai_after_2030` option
+   * (`AI_AFTER_TOP_RATES` in engine/ai-curve.ts: rising 1/12, flat 0). The
+   * SL5Con question: "How fast does AI keep improving after 2030?" Read by
+   * `scorePosture` everywhere AI capability enters: the attacker's tier,
+   * detection, the AC band, distillation and programme completeness. */
+  aiAfterTopRate?: number;
+  /** ABOVE_TOP_SPEED_SHARE: the share of an attacker's AI lift above the top
+   * of RAND's scale (OC + ai_shift × aiCap − 5, where positive) that still
+   * counts, as speed only: on how fast counters erode (and the defender-AI
+   * offset), never on feasibility, which stays capped at OC5 (0.25). 0–1. */
+  aboveTopShare?: number;
+  /** Per-vector AI shift (`AttackVector.ai_shift`: the share of a tier AI
+   * adds to a human attacker at full capability), over the data's, by vector
+   * id. The SL5Con question on distillation: V-ML-5 at 1.0 instead of the
+   * shipped 0.5 (`{ "V-ML-5": 1 }`; the user, Nov 2026, Q3). Unknown ids
+   * throw. */
+  vectorAiShift?: Readonly<Record<string, number>>;
+  /** How the SL decimal reads, over the world's `sl_progress`: "slide" (the
+   * default since Dec 2026: capped by how safely the held tier is held, so it
+   * never jumps at a crossing) or "jump" (level + progress toward the next
+   * tier, the readout before; for comparison). `SlProgress` in
+   * engine/threat-sl.ts; Notion row 53. The integer level and first-held
+   * years are the same either way. */
+  slProgress?: SlProgress;
 }
 
 /** A link's strength, or "none" to remove it. */
@@ -141,18 +167,45 @@ export function applyLinkOverrides(
   return out;
 }
 
+const shiftCache = new WeakMap<AttackVector[], WeakMap<object, AttackVector[]>>();
+
+/**
+ * The vectors with these AI shifts set (`EngineOverrides.vectorAiShift`).
+ * Returns `vectors` itself when there is nothing to apply, and the same array
+ * for the same (`vectors`, `shifts`) pair. Unknown vector ids throw.
+ */
+export function applyVectorAiShift(
+  vectors: AttackVector[],
+  shifts: Readonly<Record<string, number>> | undefined
+): AttackVector[] {
+  if (!shifts || Object.keys(shifts).length === 0) return vectors;
+  let byShifts = shiftCache.get(vectors);
+  const hit = byShifts?.get(shifts);
+  if (hit) return hit;
+  const ids = new Set(vectors.map((v) => v.id));
+  for (const id of Object.keys(shifts)) if (!ids.has(id)) throw new Error(`vectorAiShift: unknown vector ${id}`);
+  const out = vectors.map((v) => (shifts[v.id] === undefined ? v : { ...v, ai_shift: shifts[v.id] }));
+  if (!byShifts) {
+    byShifts = new WeakMap();
+    shiftCache.set(vectors, byShifts);
+  }
+  byShifts.set(shifts, out);
+  return out;
+}
+
 // --------------------------------------------------------------------------
-// The four gap presets — a TALK TOOL, not calibration
+// The gap presets — a TALK TOOL, not calibration
 // --------------------------------------------------------------------------
 
 /**
  * The four attack steps the second review (D28) found with no top-tier
- * counter, each named by its vector. A what-if for the SL5Con deck's "how
+ * counter, and distillation (V-ML-5, Nov 2026), each named by its vector. A
+ * what-if for the SL5Con deck's "how
  * closed is this gap?" question. These are not calibration: the shipped map is
  * the reviewed one, and a link is only changed in the data after its own
  * sourced review (research/v2/decisions.md D28–D29).
  */
-export type GapId = "V-NET-1X" | "V-PHYS-5" | "V-X-5" | "V-SELF";
+export type GapId = "V-NET-1X" | "V-PHYS-5" | "V-X-5" | "V-ML-5" | "V-SELF";
 
 /**
  * - `closed`: the host control counters the step strongly, as a mature
@@ -166,8 +219,10 @@ export type GapId = "V-NET-1X" | "V-PHYS-5" | "V-X-5" | "V-SELF";
 export type GapState = "closed" | "research" | "open";
 
 /**
- * Which block hosts each gap, and why that one. Today's catalogue (D29) has
- * V-NET-1X closed (NET-08 strong) and the other three at `research`.
+ * Which block hosts each gap, and why that one. Today's catalogue has
+ * V-NET-1X closed (NET-08 strong, D29), V-X-5 closed (SRV-02 strong, A6,
+ * Nov 2026), V-ML-5 closed (SRV-03 strong, Nov 2026) and the other two at
+ * `research`.
  */
 export const GAP_HOSTS: Readonly<Record<GapId, ReadonlyArray<{ vectorId: string; blockId: string }>>> = {
   // Air-gap exit (getting data out of the isolated network). NET-08, the
@@ -182,17 +237,36 @@ export const GAP_HOSTS: Readonly<Record<GapId, ReadonlyArray<{ vectorId: string;
   // and the one an intruder already inside has to defeat to touch the
   // hardware. (HW-04's chip-level tamper protection is mapped to reading
   // weights from hardware already in hand, V-X-2, the step after this one.)
-  "V-PHYS-5": [{ vectorId: "V-PHYS-5", blockId: "HW-05" }],
-  // Weight-scale output through the inference API. SRV-01, the hardened
-  // inference interface, is the narrow interface that would bound what the
-  // API can return. Since the serving rescope (Nov 2026) it is engineering,
-  // not research_required: RAND RR-A4827-1 builds it with no research
-  // breakthroughs, but bounds what leaves with cleared users, people screening
-  // every request and a narrow one-way link, which a public API does not have.
-  // So its link here stays partial (query budgets), and a strong form for
-  // serving at scale is still an open problem: the gap's "research" state.
-  // AI-07's output filtering only slows the step.
-  "V-X-5": [{ vectorId: "V-X-5", blockId: "SRV-01" }],
+  // Since the physical review (Nov 2026) the step has two records: in place
+  // (V-PHYS-5, covert entries) and after an alarm (V-PHYS-5S, the armed
+  // break-in and the takeover). HW-05 is on both, so the gap is both; KEY-02's
+  // strong link on V-PHYS-5S is a separate defense and stays.
+  "V-PHYS-5": [
+    { vectorId: "V-PHYS-5", blockId: "HW-05" },
+    { vectorId: "V-PHYS-5S", blockId: "HW-05" },
+  ],
+  // Weight-scale output through the inference API. SRV-02, hardened serving
+  // at public scale (A6, Nov 2026), is the research control written for this
+  // step: an extraction bound across every account in place of the byte cap a
+  // public API cannot have. It ships strong, by the user's decision and
+  // assuming the research succeeds, so "closed" is the shipped map; "research"
+  // and "open" show the step without that assumption. SRV-01's query budgets
+  // (engineering since the serving rescope) and AI-07's output filtering only
+  // narrow the step and stay partial. Closing it no longer lifts a public-API
+  // lab past SL3 on its own: distillation (V-ML-5, inside the SL since B1)
+  // binds first.
+  "V-X-5": [{ vectorId: "V-X-5", blockId: "SRV-02" }],
+  // Distillation through the API (V-ML-5, inside the SL since B1): what each
+  // answer teaches a student. SRV-03, distillation-resistant serving (Nov
+  // 2026), is the research control written for it: answers that stay useful
+  // but teach little, against an adaptive distiller. It ships strong on the
+  // user's assumption, so "closed" is the shipped map; "research" (partial)
+  // and "open" (no link) are the poll's other answers. AI-07 (withholding
+  // traces and log-probabilities) and AI-08 (input classifiers) stay partial.
+  // A link only bites once SRV-03 is built (about 2033 in the stories), so
+  // pair "closed" with `leadTimeMonths` for "solved today" or "known
+  // engineering".
+  "V-ML-5": [{ vectorId: "V-ML-5", blockId: "SRV-03" }],
   // The lab's own model manipulating its operators (V-SELF-7) and using covert
   // and side channels (V-SELF-4): one gap, two steps. AI-10, AI-control
   // protocols (trusted monitors on every agent action, audited routing), is

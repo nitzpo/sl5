@@ -3,7 +3,19 @@ import { migrateBlockOrder, migrateBlockStates } from "../engine/catalogue";
 import { DEFAULT_AI_PROPENSITY, DEFAULT_SL_BAR } from "../engine/threat-sl";
 import { parseServingTrigger, type ServingTrigger } from "../engine/serving";
 import { DEFAULT_BUILD_PACE } from "../utils/decision-windows";
+import { isAiAfter2030 } from "../engine/ai-curve";
+import type { AiAfter2030 } from "../engine/types";
 import { DEFAULT_SCORING_MODE, isScoringMode, type ScoringMode } from "../model/scoring-mode";
+
+/**
+ * What a save or share link made before the "AI after 2030" setting existed
+ * loads as (`Sliders.ai_after_2030`). Those links were made in a world where AI
+ * stayed flat after 2030, so "flat" reopens them as they were made; set this
+ * to `DEFAULT_AI_AFTER_2030` ("rising") to open them on the new default
+ * instead. Pending the user's answer (Q6 of the Nov 2026 batch review); this
+ * constant is the only thing to change.
+ */
+export const OLD_LINK_AI_AFTER_2030: AiAfter2030 = "flat";
 
 // v2 shares its origin with the frozen v1 (/sl5/v1/), so it has its own keys
 // and never writes v1's unprefixed ones. Share links (#state=) are not keyed and
@@ -39,8 +51,9 @@ export interface PersistedState {
  * merged-away block ids (PER-05, SC-02, ...) map onto the blocks that
  * absorbed them, the retired FUT-xx blocks and future toggle are dropped,
  * sliders added since get their defaults (the build pace three-quarters toward
- * slow), the scoring mode defaults to attack paths and the serving trigger to
- * never. Idempotent, so it is safe on every load path. Blocks added since are
+ * slow; AI after 2030 as `OLD_LINK_AI_AFTER_2030`), the scoring mode defaults
+ * to attack paths and the serving trigger to never. Idempotent, so it is safe
+ * on every load path. Blocks added since are
  * filled in at their baseline when the store applies the state (`snapshotFrom`
  * in simulation.ts), which is where the catalogue is known.
  */
@@ -49,6 +62,7 @@ export function migratePersistedState(state: PersistedState): PersistedState {
   if (typeof sliders.sl_bar !== "number") sliders.sl_bar = DEFAULT_SL_BAR;
   if (typeof sliders.ai_propensity !== "number") sliders.ai_propensity = DEFAULT_AI_PROPENSITY;
   if (typeof sliders.build_pace !== "number") sliders.build_pace = DEFAULT_BUILD_PACE;
+  if (!isAiAfter2030(sliders.ai_after_2030)) sliders.ai_after_2030 = OLD_LINK_AI_AFTER_2030;
   const { futureCapabilities: _retired, ...rest } = state;
   void _retired;
   return {

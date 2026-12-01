@@ -22,15 +22,18 @@ import type { StoryPlan, TimeLapseDeployment, TimeLapseScript } from "./types";
  *    many major security programmes can a lab run at once?" plugs straight in.
  * 3. ORDER (`order: "tier"`). By the SL tier that first requires the control
  *    (`sl_requirement.first_required`, lower first); then quick wins first
- *    (months to deployed at the world's build pace); then cheaper first; then
+ *    (months to deployed at the world's build pace and government partnership,
+ *    `scheduleMonths`); then cheaper first; then
  *    id, so the order is total. A prerequisite takes the tier of the earliest
  *    control that requires it, and is queued just before it: a control can't
  *    work until what it requires is in, so a plan that wants it wants that too.
  *    (`order: "listed"` keeps the plan's own order, prerequisites still first.)
- * 4. BUDGET. Funded in start order, research first. A programme the rest of the
- *    budget can't pay for is left out, and so is anything that requires it;
- *    cheaper programmes after it can still be bought. Nothing a planned story
- *    starts is ever past its budget line (`scripts.test.ts`).
+ * 4. BUDGET. Funded in start order, research first, each programme right
+ *    after its in-plan prerequisites (so a research control's prerequisites
+ *    are funded at research priority). A programme the rest of the budget
+ *    can't pay for is left out, and so is anything that requires it; cheaper
+ *    programmes after it can still be bought. Nothing a planned story starts
+ *    is ever past its budget line (`scripts.test.ts`).
  *
  * Every input is authored (plan membership, capacity, budget) or data (tiers,
  * lead times, costs, prerequisites); nothing is chosen for the dates or levels
@@ -54,6 +57,10 @@ export interface ScheduleOptions {
    * `sliderOverrides`. */
   budgetMillions?: number;
   riskTolerance?: number;
+  /** The world's government partnership (`Sliders.gov_cooperation`), which
+   * shortens construction-type builds (B2; `schedulableDeployMonths`).
+   * Default 0: no shortening. */
+  govCooperation?: number;
 }
 
 /** The schedule options for a world (its sliders, after the story's own
@@ -69,7 +76,17 @@ export function scheduleOptionsFor(
     waveCapacity: overrides?.waveCapacity,
     budgetMillions: sliders?.budget_millions,
     riskTolerance: sliders?.risk_tolerance,
+    govCooperation: sliders?.gov_cooperation,
   };
+}
+
+/** A block's months to deployed in a schedule with these options: the one
+ * months function (`schedulableDeployMonths`) at their lead times, build pace
+ * and government partnership. The planner, playback, the race's story lines
+ * and the tests all go through this, so none of them can leave the
+ * government's shortening out. */
+export function scheduleMonths(block: Block, opts: ScheduleOptions = {}): number {
+  return schedulableDeployMonths(block, opts.leadTimeMonths, opts.buildPace ?? DEFAULT_BUILD_PACE, opts.govCooperation ?? 0);
 }
 
 export type LeftOutReason = "plan" | "budget" | "prerequisite";
@@ -95,6 +112,41 @@ export interface PlannedSchedule {
 
 const tierOf = (b: Block) => b.sl_requirement?.first_required ?? 5;
 
+/** The blocks a plan buys from this catalogue. */
+export function planMembers(plan: StoryPlan, blocks: Block[]): Block[] {
+  if (plan.buys === "catalogue") return blocks.filter((b) => plan.leaveOut?.[b.id] === undefined);
+  const byId = new Map(blocks.map((b) => [b.id, b]));
+  return plan.buys.map((id) => {
+    const b = byId.get(id);
+    if (!b) throw new Error(`story plan: unknown block ${id}`);
+    return b;
+  });
+}
+
+/** What a plan costs in all, upfront, at a cost basis: the budget that leaves
+ * nothing of it out (the same sum `planSchedule` spends). */
+export function planCostMillions(plan: StoryPlan, blocks: Block[], riskTolerance: number): number {
+  return planMembers(plan, blocks).reduce((s, b) => s + blockCostBasis(b, riskTolerance), 0);
+}
+
+/**
+ * A story's own slider overrides in this catalogue. A plan with
+ * `budget: "everything"` (the Crash Program, "the money for all of it") gets
+ * the budget its whole plan costs at its cost basis, computed here so it stays
+ * "everything" as the catalogue grows (the user, Nov 2026, Q5). Everything
+ * that builds a story's world goes through this: playback (`storyWorld`), the
+ * race's story lines and `storySlOutcome`, the schedule.
+ */
+export function storySliderOverrides(
+  script: Pick<TimeLapseScript, "id" | "sliderOverrides" | "plan">,
+  blocks?: Block[]
+): Partial<Sliders> {
+  const own = script.sliderOverrides ?? {};
+  if (script.plan?.budget !== "everything") return own;
+  if (!blocks) throw new Error(`story "${script.id}" is budgeted at its plan's cost: its sliders need the catalogue`);
+  return { ...own, budget_millions: planCostMillions(script.plan, blocks, own.risk_tolerance ?? 0.5) };
+}
+
 /** The plan as start years, in this world. Deterministic. */
 export function planSchedule(
   plan: StoryPlan,
@@ -103,25 +155,17 @@ export function planSchedule(
   opts: ScheduleOptions & { budgetMillions: number; riskTolerance: number }
 ): PlannedSchedule {
   const byId = new Map(blocks.map((b) => [b.id, b]));
-  const pace = opts.buildPace ?? DEFAULT_BUILD_PACE;
-  const months = (b: Block) => schedulableDeployMonths(b, opts.leadTimeMonths, pace);
+  const months = (b: Block) => scheduleMonths(b, opts);
   const cost = (b: Block) => blockCostBasis(b, opts.riskTolerance);
   const leftOut: PlannedSchedule["leftOut"] = [];
 
   // Membership.
-  let members: Block[];
+  const members = planMembers(plan, blocks);
   if (plan.buys === "catalogue") {
-    members = blocks.filter((b) => {
+    for (const b of blocks) {
       const note = plan.leaveOut?.[b.id];
       if (note !== undefined) leftOut.push({ blockId: b.id, reason: "plan", note });
-      return note === undefined;
-    });
-  } else {
-    members = plan.buys.map((id) => {
-      const b = byId.get(id);
-      if (!b) throw new Error(`story plan: unknown block ${id}`);
-      return b;
-    });
+    }
   }
   const inPlan = new Set(members.map((b) => b.id));
   const requires = (b: Block) => (b.dependencies?.requires ?? []).filter((id) => inPlan.has(id));
@@ -164,38 +208,41 @@ export function planSchedule(
   };
   for (const b of deployment) place(b);
 
-  // The budget, in funding order (research first). A research programme whose
-  // prerequisite the budget then drops is dropped too, and the pass rerun
-  // without it, so the money goes to what can work.
-  let dropped = new Set<string>();
-  let funded: Block[] = [];
-  let reasons = new Map<string, LeftOutReason>();
+  // The budget, in funding order: research first, and every programme right
+  // after its in-plan prerequisites (recursively, as `place` queues them), so a
+  // research control's prerequisite is funded at research priority. A
+  // programme whose prerequisite the budget left out is left out too
+  // ("prerequisite"); with prerequisites always funded first, nothing is ever
+  // dropped for a prerequisite that is then funded. (Until Dec 2026 a rerun
+  // loop kept such drops for good: the independent review of SRV-03 found it
+  // leaving research out as "prerequisite" while its prerequisite was bought.)
+  const fundingOrder: Block[] = [];
+  const inFunding = new Set<string>();
+  const addFunding = (b: Block) => {
+    if (inFunding.has(b.id)) return;
+    inFunding.add(b.id);
+    for (const id of requires(b)) addFunding(byId.get(id)!);
+    fundingOrder.push(b);
+  };
+  for (const b of [...research, ...queue]) addFunding(b);
+  const funded: Block[] = [];
+  const reasons = new Map<string, LeftOutReason>();
+  const skipped = new Set<string>();
   let spent = 0;
-  for (let pass = 0; pass < members.length + 1; pass++) {
-    funded = [];
-    reasons = new Map();
-    spent = 0;
-    const skipped = new Set<string>(dropped);
-    for (const id of dropped) reasons.set(id, "prerequisite");
-    for (const b of [...research, ...queue]) {
-      if (dropped.has(b.id)) continue;
-      if (requires(b).some((id) => skipped.has(id))) {
-        skipped.add(b.id);
-        reasons.set(b.id, "prerequisite");
-        continue;
-      }
-      const c = cost(b);
-      if (spent + c - opts.budgetMillions > 1e-9) {
-        skipped.add(b.id);
-        reasons.set(b.id, "budget");
-        continue;
-      }
-      spent += c;
-      funded.push(b);
+  for (const b of fundingOrder) {
+    if (requires(b).some((id) => skipped.has(id))) {
+      skipped.add(b.id);
+      reasons.set(b.id, "prerequisite");
+      continue;
     }
-    const stranded = research.filter((b) => !skipped.has(b.id) && requires(b).some((id) => skipped.has(id)));
-    if (stranded.length === 0) break;
-    dropped = new Set([...dropped, ...stranded.map((b) => b.id)]);
+    const c = cost(b);
+    if (spent + c - opts.budgetMillions > 1e-9) {
+      skipped.add(b.id);
+      reasons.set(b.id, "budget");
+      continue;
+    }
+    spent += c;
+    funded.push(b);
   }
   for (const b of members) {
     const reason = reasons.get(b.id);
@@ -236,8 +283,9 @@ const cache = new WeakMap<Block[], Map<string, PlannedSchedule>>();
  * options (playback asks for it every frame). */
 export function storySchedule(script: TimeLapseScript, blocks: Block[], opts: ScheduleOptions = {}): PlannedSchedule | null {
   if (!script.plan) return null;
-  const budgetMillions = opts.budgetMillions ?? script.sliderOverrides?.budget_millions ?? Infinity;
-  const riskTolerance = opts.riskTolerance ?? script.sliderOverrides?.risk_tolerance ?? 0.5;
+  const own = storySliderOverrides(script, blocks);
+  const budgetMillions = opts.budgetMillions ?? own.budget_millions ?? Infinity;
+  const riskTolerance = opts.riskTolerance ?? own.risk_tolerance ?? 0.5;
   const startYear = script.startYear ?? TIMELINE_START;
   const k = JSON.stringify([
     script.id,
@@ -247,6 +295,7 @@ export function storySchedule(script: TimeLapseScript, blocks: Block[], opts: Sc
     budgetMillions === Infinity ? "inf" : budgetMillions,
     riskTolerance,
     opts.leadTimeMonths ?? null,
+    opts.govCooperation ?? 0,
   ]);
   let byKey = cache.get(blocks);
   if (!byKey) {

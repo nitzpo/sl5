@@ -79,16 +79,41 @@
       "reach": [
         "V-X-2",
         "V-PHYS-5",
+        "V-PHYS-5S",
         "V-NET-3",
         "V-NET-2",
         "V-BYP-2"
       ],
       "exfil": [
         "V-X-4",
-        "V-X-3"
+        "V-X-3",
+        "V-X-6"
       ]
     },
-    "notes": "Someone gets to the hardware, reads or taps the weights, and carries them out. Armed break-in and military takeover (V-PHYS-6/7) skip exfil because they take the hardware, but still need a reach step to read it (KEY-01 strong). Wiretaps (V-NET-3) skip exfil."
+    "notes": "Someone gets to the hardware, reads or taps the weights, and gets them out. Two kinds of operation, paired by entry (Nov 2026 physical review). Covert entries (V-PHYS-1 direct access, V-PHYS-4 evading electronic access control) work in place: they may break a live device (V-PHYS-5), read hardware in hand (V-X-2), tap a link or listen to emanations (V-NET-3, V-NET-2), and leave by carrying the take out past exit controls (V-X-4) or over the network (V-X-3); an inside tap also has to be recovered or emptied, so V-NET-3 no longer skips the exit. Forcible seizure grabs and goes: the armed break-in (V-PHYS-6) takes hardware, reads it later off site (V-X-2, V-PHYS-5S), and has to get it off site and out of the country (V-X-6). A less-protected copy (V-BYP-2) is by definition kept somewhere weaker than the enclave a seizure targets, so it stays with the covert entries. RAND reserves 'much more complex operations within the facility' for the military takeover (rand_full.txt L4054-4056), which is countered by a state (needs_government) and still skips the exit, since it holds the facility. It reads what it holds through the same two reach steps as the break-in (V-X-2, V-PHYS-5S): a forcible attack is detected, and detection triggers destruction, so even a force that holds the site works on hardware after the alarm (independent review, Nov 2026). Detection-delay-response by the site force is credited once, at the break-in.",
+    "reach_by_entry": {
+      "V-PHYS-6": [
+        "V-X-2",
+        "V-PHYS-5S"
+      ],
+      "V-PHYS-7": [
+        "V-X-2",
+        "V-PHYS-5S"
+      ]
+    },
+    "exits_by_entry": {
+      "V-PHYS-1": [
+        "V-X-4",
+        "V-X-3"
+      ],
+      "V-PHYS-4": [
+        "V-X-4",
+        "V-X-3"
+      ],
+      "V-PHYS-6": [
+        "V-X-6"
+      ]
+    }
   },
   {
     "id": "supply_chain",
@@ -135,19 +160,28 @@
       ],
       "exfil": [
         "V-X-3",
-        "V-X-5"
+        "V-X-5",
+        "V-X-8"
       ]
     },
-    "notes": "Exists only if the model is served externally (world-state toggle). Prompt-triggered code execution or serving-stack bugs give a foothold on infrastructure that holds weights; model extraction (V-ML-4) needs nothing but the API, but a weight-scale volume of responses still has to leave through it (V-X-5, metered by AI-07). NET-01 does not apply: RAND exempts production serving. Exits are paired with entries (second review, D28): extraction leaves only through the API (V-X-5); a foothold on the serving stack leaves by network egress (V-X-3), never metered by API volume controls. The sources' answer to serving the SL5-covered model is not to: the SL5 Task Force serves weaker models at SL4 (sl5_novel.txt L792-794), and the SL5 Standard's network has no publicly accessible component (sl5_standard.txt L1243). With the toggle off, this approach does not exist.",
+    "notes": "Exists only if the model is served externally (world-state toggle). Prompt-triggered code execution or serving-stack bugs give a foothold on infrastructure that holds weights; model extraction (V-ML-4) needs nothing but the API, but a weight-scale volume of responses still has to leave through it (V-X-5, metered by AI-07). NET-01 does not apply: RAND exempts production serving. Exits are paired with entries (second review, D28; A6-b, Nov 2026): extraction leaves only through the API (V-X-5); a foothold on the serving stack leaves by network egress (V-X-3) or through the public serving boundary itself (V-X-8), where neither the air gap nor the byte cap can sit. A path never uses the same vector twice: a serving-stack bug as the way in (V-ML-1 entry) reaches the weights by another step (reach_by_entry), so V-ML-1's probability is not squared and SRV-01 is not credited twice on one path (Nov 2026, the user's OK). The sources' answer to serving the SL5-covered model is not to: the SL5 Task Force serves weaker models at SL4 (sl5_novel.txt L792-794), and the SL5 Standard's network has no publicly accessible component (sl5_standard.txt L1243). With the toggle off, this approach does not exist.",
     "exits_by_entry": {
       "V-ML-4": [
         "V-X-5"
       ],
       "V-ML-3": [
-        "V-X-3"
+        "V-X-3",
+        "V-X-8"
       ],
       "V-ML-1": [
-        "V-X-3"
+        "V-X-3",
+        "V-X-8"
+      ]
+    },
+    "reach_by_entry": {
+      "V-ML-1": [
+        "V-CRED-4",
+        "V-BYP-1"
       ]
     }
   },
@@ -176,16 +210,18 @@
     "id": "capability_copy",
     "name": "API distillation (capability copy)",
     "adversary": "human",
-    "headline": false,
+    "headline": true,
     "requires_external_serving": true,
     "stages": {
       "entry": [
         "V-ML-5"
       ],
       "reach": [],
-      "exfil": []
+      "exfil": [
+        "V-X-7"
+      ]
     },
-    "notes": "Its own meter, outside the headline: distillation copies capability, not weights.",
+    "notes": "Inside the SL (the user, Nov 2026, Q1): RAND 2024 lists distillation among its 38 attack vectors. Exists only when the model is served externally. Entry is the query campaign and the student's training (V-ML-5); nothing inside the lab is reached; the corpus leaves through the API (V-X-7). What leaves is capability, not weights, so there is no weight-exfiltration stage. A success is a copy, made while the target is still ahead, that crosses the capability thresholds the lab protects the weights for (V-ML-5 `success_definition`). The cumulative-extraction readout (`capabilityLeakage.cumulative`) stays as context, not as a second count. Against the served approach it is a separate approach in the campaign's union: RAND (L2686) treats either path as enough on its own.",
     "meter": "capability_leakage"
   },
   {

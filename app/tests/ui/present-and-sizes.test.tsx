@@ -81,7 +81,7 @@ describe("the summary bar (below 1200px)", () => {
     const stopped = score.tiers.filter((t) => t.band === "usually fails");
     if (stopped.length) expect(ladder).toContain(`You stop ${stopped.map((t) => `OC${t.tier}`).join(", ")}`);
     // New security money on top of today's posture: nothing spent at the start.
-    expect(screen.getByTestId("summary-budget").textContent).toMatch(/\$\d+M? of \$200M/);
+    expect(screen.getByTestId("summary-budget").textContent).toMatch(/\$\d+M? of \$1B/);
     expect(screen.getByTestId("rail-summary").textContent).not.toMatch(/%/);
   });
 

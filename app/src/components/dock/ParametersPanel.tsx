@@ -1,8 +1,8 @@
 import { useMemo } from "react";
 import { useSimulationStore } from "../../store/simulation";
 import { useUiStore } from "../../store/ui";
-import { EVERYDAY_SETTINGS, budgetMaxMillions, budgetSetting } from "../../model/settings";
-import { SCRIPTS } from "../../timelapse/scripts";
+import { EVERYDAY_SETTINGS, budgetSetting } from "../../model/settings";
+import { budgetTop } from "../../store/levers";
 import { RangeRow, ServingChoice } from "../params/controls";
 
 /**
@@ -20,7 +20,7 @@ export function ParametersPanel() {
   const blocks = useSimulationStore((s) => s.blocks);
   // The budget's top comes from the catalogue's cost and the stories' budgets.
   const budget = useMemo(
-    () => budgetSetting(budgetMaxMillions(blocks, SCRIPTS.map((s) => s.sliderOverrides?.budget_millions ?? 0))),
+    () => budgetSetting(budgetTop(blocks)),
     [blocks]
   );
   const settings = EVERYDAY_SETTINGS.map((s) => (s.key === "budget_millions" ? budget : s));

@@ -12,12 +12,12 @@ import {
   BAR_PRESET_WORDS,
   bandTitle,
   completenessWord,
-  leadTime,
   levelSentence,
   misalignmentWord,
   moneyRange,
   presetFor,
   slTitle,
+  worldLeadTime,
 } from "../../model/words";
 import { ownModelVectorIds, rogueAiRole } from "../../model/rogue-ai";
 import { coverageLevel, coverageShareText, type CoverageLevel, type ScoringMode } from "../../model/scoring-mode";
@@ -393,6 +393,7 @@ function NextDefense({ mode }: { mode: ScoringMode }) {
   const setTab = useUiStore((s) => s.setTab);
   const playbackActive = useSimulationStore((s) => s.playbackActive);
   const adversaryOc = useSimulationStore((s) => s.adversaryOc);
+  const gov = useSimulationStore((s) => s.sliders.gov_cooperation);
   if (playbackActive) {
     return (
       <Section title="Next defense to fund">
@@ -419,7 +420,6 @@ function NextDefense({ mode }: { mode: ScoringMode }) {
             const ids = c.blockIds;
             const on = ids.every((id) => highlightIds.includes(id));
             const upfront = candidateUpfrontRange(c);
-            const lead = c.block.dimensions.time_to_deploy_months;
             const narrows = c.narrowed[0]?.approach.id;
             return (
               <li key={c.block.id} className="border-b border-rule last:border-b-0">
@@ -439,7 +439,7 @@ function NextDefense({ mode }: { mode: ScoringMode }) {
                       <span className="font-plex text-[12px] text-ink-3">{c.block.id}</span>
                     </span>
                     <span className="block text-[12px] leading-snug text-ink-2">
-                      {upfront ? moneyRange(upfront.min, upfront.max) : "already funded"} · {leadTime(lead.min, lead.max)}
+                      {upfront ? moneyRange(upfront.min, upfront.max) : "already funded"} · {worldLeadTime(c.block, gov)}
                       {mode === "coverage" ? (
                         <> · adds to {CATEGORY_NAMES[c.block.category]}</>
                       ) : (
@@ -546,17 +546,11 @@ function RogueAiMeter({ score }: { score: PostureScore }) {
 }
 
 function Meters({ score }: { score: PostureScore }) {
+  // Distillation counts inside the SL (B1, Nov 2026); what has been copied
+  // since 2026 stays here as context, not as a second meter.
   const leak = score.capabilityLeakage;
+  const copied = leak.cumulative < 0.2 ? "little" : leak.cumulative < 0.6 ? "a partial copy" : "most of the capability";
   const rows: { label: string; note: string; band: PostureScore["integrity"]["band"] | null; title: string }[] = [
-    {
-      label: "Leakage",
-      note: "capability, via API",
-      band: leak.active ? leak.band : null,
-      title: leak.active
-        ? bandTitle(leak.band, leak.detail, "Capability copied through the API, per campaign") +
-          `. Copied since 2026: ${leak.cumulative < 0.2 ? "little" : leak.cumulative < 0.6 ? "a partial copy" : "most of the capability"}.`
-        : "Off: the model is not served externally",
-    },
     {
       label: "Integrity",
       note: "sabotage",
@@ -583,6 +577,15 @@ function Meters({ score }: { score: PostureScore }) {
           </li>
         ))}
       </ul>
+      {leak.active && (
+        <p
+          className="mt-2 text-[12px] leading-snug text-ink-2"
+          data-testid="distillation-context"
+          title="Distillation counts in the SL, as one of the approaches. This is context: how much of the model's capability campaigns have copied through the API since 2026."
+        >
+          Copied through the API since 2026: {copied} (context; distillation itself counts in the SL).
+        </p>
+      )}
     </Section>
   );
 }

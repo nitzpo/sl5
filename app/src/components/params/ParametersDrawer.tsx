@@ -1,6 +1,8 @@
 import { useEffect } from "react";
 import { SL_BAR_PRESETS } from "../../engine/threat-sl";
-import type { Sliders } from "../../engine/types";
+import type { AiAfter2030 } from "../../engine/types";
+import type { NumericSliderKey } from "../../model/settings";
+import { DEFAULT_AI_AFTER_2030, isAiAfter2030 } from "../../engine/ai-curve";
 import { useSimulationStore } from "../../store/simulation";
 import { useUiStore } from "../../store/ui";
 import { BAR_PRESET_WORDS, misalignmentWord, paceWord, presetFor, sliderWord, type BarPreset } from "../../model/words";
@@ -82,10 +84,46 @@ function ScoringModeChoice() {
   );
 }
 
+const AI_AFTER_2030_CHOICES: { mode: AiAfter2030; label: string; hint: string }[] = [
+  { mode: "rising", label: "Keeps rising, slower", hint: "about 1.4× the 2030 level by 2035" },
+  { mode: "flat", label: "Stays flat", hint: "at the 2030 level" },
+];
+
+/** What AI capability does after it reaches the top of the curve (2030 on the
+ * default pace). A world setting; stories play on the default. */
+function AiAfter2030Choice() {
+  const mode = useSimulationStore((s) => (isAiAfter2030(s.sliders.ai_after_2030) ? s.sliders.ai_after_2030 : DEFAULT_AI_AFTER_2030));
+  const setSlider = useSimulationStore((s) => s.setSlider);
+  return (
+    <Group title="AI after 2030">
+      <p className="-mt-1 text-[13px] leading-snug text-ink-2">
+        Compute growth is expected to slow after about 2030, and capability tracks it. Rising lifts the attacker's tier
+        no further than OC5, but wears defenses down faster.
+      </p>
+      <div className="grid grid-cols-2 gap-1" role="radiogroup" aria-label="AI after 2030">
+        {AI_AFTER_2030_CHOICES.map((c) => (
+          <button
+            key={c.mode}
+            type="button"
+            role="radio"
+            aria-checked={mode === c.mode}
+            onClick={() => setSlider("ai_after_2030", c.mode)}
+            className={`rounded-[3px] border px-2 py-1.5 text-left ${mode === c.mode ? "border-select bg-select text-on-select" : "border-rule-2 hover:border-ink-2"}`}
+          >
+            <span className="block text-[14px] font-semibold">{c.label}</span>
+            <span className={`block text-[12px] ${mode === c.mode ? "text-on-select" : "text-ink-2"}`}>{c.hint}</span>
+          </button>
+        ))}
+      </div>
+    </Group>
+  );
+}
+
 /**
- * Advanced settings: how the level is scored and how strict "stops" is, the
- * build pace, misalignment and the cost basis. The everyday settings (AI pace,
- * cooperation, budget, serving) are in the bottom panel's Parameters tab.
+ * Advanced settings: how the level is scored and how strict "stops" is, what
+ * AI does after 2030, the build pace, misalignment and the cost basis. The
+ * everyday settings (AI pace, cooperation, budget, serving) are in the bottom
+ * panel's Parameters tab.
  */
 export function ParametersDrawer() {
   const open = useUiStore((s) => s.paramsOpen);
@@ -105,7 +143,7 @@ export function ParametersDrawer() {
   }, [open, setOpen]);
 
   if (!open) return null;
-  const set = (k: keyof Sliders) => (v: number) => setSlider(k, v);
+  const set = (k: NumericSliderKey) => (v: number) => setSlider(k, v);
   const preset = presetFor(sliders.sl_bar);
 
   return (
@@ -172,6 +210,8 @@ export function ParametersDrawer() {
             ))}
           </div>
         </Group>
+
+        <AiAfter2030Choice />
 
         <Group title="Your own model">
           <Range

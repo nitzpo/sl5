@@ -25,7 +25,7 @@ import {
 import { baselineStates } from "../../src/engine/baseline";
 import { SCRIPTS } from "../../src/timelapse/scripts";
 import { computeScriptBlockStates, scriptAdvanceOrder } from "../../src/timelapse/compute-script-state";
-import { scheduleOptionsFor, storyDeployments } from "../../src/timelapse/plan";
+import { scheduleOptionsFor, storyDeployments, storySliderOverrides } from "../../src/timelapse/plan";
 import { SERVING_NEVER, servedInYear, servingTriggerYear } from "../../src/engine/serving";
 import {
   DECISION_DEADLINE_YEAR,
@@ -263,8 +263,11 @@ describe("the four gap presets (a talk tool)", () => {
     }
   });
 
-  it("reproduce the shipped map in today's states: V-NET-1X closed, the other three at research", () => {
-    const today = gapLinkOverrides({ "V-NET-1X": "closed", "V-PHYS-5": "research", "V-X-5": "research", "V-SELF": "research" });
+  it("reproduce the shipped map in today's states: V-NET-1X, V-X-5 and V-ML-5 closed, the other two at research", () => {
+    // V-X-5's host is SRV-02 since A6 (Nov 2026), and V-ML-5's is SRV-03 (Dec
+    // 2026), both shipped strong by the user's decision, so the shipped map has
+    // those gaps closed.
+    const today = gapLinkOverrides({ "V-NET-1X": "closed", "V-PHYS-5": "research", "V-X-5": "closed", "V-ML-5": "closed", "V-SELF": "research" });
     const r = sl({ linkOverrides: today });
     expect(r.tiers).toEqual(shipped.tiers);
     expect(r.sl).toEqual(shipped.sl);
@@ -335,13 +338,26 @@ describe("lead-time overrides shape the schedules", () => {
   });
 
   it("buildPace overrides the world's pace, and leadTimeMonths wins over both", () => {
-    const sliders = { ...APP_SLIDERS, ...proactive.sliderOverrides, build_pace: 0 };
+    // No government partnership, so PHY-01's months are the pace's alone (a
+    // partnership shortens them too, B2: "a government partnership shortens
+    // construction" below).
+    const sliders = { ...APP_SLIDERS, ...proactive.sliderOverrides, build_pace: 0, gov_cooperation: 0 };
     expect(scheduleOptionsFor(sliders).buildPace).toBe(0);
     expect(scheduleOptionsFor(sliders, { buildPace: 1 }).buildPace).toBe(1);
     const at = (o: Parameters<typeof scheduleOptionsFor>[1]) => computeScriptBlockStates(proactive, 2029, blocks, scheduleOptionsFor(sliders, o))["PHY-01"];
     expect(at({})).toBe("mature"); // 18 months at the fast end, from 2026
     expect(at({ buildPace: 1 })).toBe("implementing"); // 48 months at the slow end
     expect(at({ buildPace: 1, leadTimeMonths: { "PHY-01": 18 } })).toBe("mature");
+  });
+
+  it("a government partnership shortens construction in a story's schedule, and leadTimeMonths still wins (B2)", () => {
+    const crash = script("crash-program");
+    const order = ["not_started", "investing", "implementing", "deployed", "mature"];
+    const at = (gov: number, o?: Parameters<typeof scheduleOptionsFor>[1]) =>
+      computeScriptBlockStates(crash, 2029, blocks, scheduleOptionsFor({ ...APP_SLIDERS, ...storySliderOverrides(crash, blocks), gov_cooperation: gov }, o))["PHY-01"];
+    expect(order.indexOf(at(0.9))).toBeGreaterThan(order.indexOf(at(0)));
+    for (let g = 0; g <= 1.0001; g += 0.1) expect(order.indexOf(at(g + 0.1))).toBeGreaterThanOrEqual(order.indexOf(at(g)));
+    expect(at(1, { leadTimeMonths: { "PHY-01": 48 } })).toBe(at(0, { leadTimeMonths: { "PHY-01": 48 } }));
   });
 
   it("are not read by scorePosture, which scores the states a schedule produced", () => {
@@ -518,5 +534,40 @@ describe("storySlOutcome: a story's level by half-year, for the deck", () => {
     expect(heldFromYear(at([2, 4, 3, 4, 4]), 4)).toBe(2025.5);
     expect(heldFromYear(at([2, 4, 3, 4, 3]), 4)).toBeNull();
     expect(heldFromYear(at([5, 5]), 4)).toBe(2024);
+  });
+});
+
+describe("vectorAiShift: a vector's AI shift as a what-if", () => {
+  // The user (Nov 2026, Q3): distillation ships at half a tier (V-ML-5
+  // ai_shift 0.5); the talk can show 1.0.
+  const at = (overrides?: EngineOverrides, year = 2030) =>
+    scorePosture({
+      blocks,
+      model,
+      blockStates: allAt(blocks, "mature"),
+      year,
+      sliders: { ...APP_SLIDERS, budget_millions: 1e6 },
+      adversaryOc: 3,
+      modelServedExternally: true,
+      overrides,
+    });
+  const copy = (r: ReturnType<typeof at>) => r.approaches.find((a) => a.id === "capability_copy")!;
+
+  it("ships V-ML-5 at 0.5, and the override sets it", () => {
+    expect(model.vectors.find((v) => v.id === "V-ML-5")!.ai_shift).toBe(0.5);
+    const shipped = at();
+    expect(at({ vectorAiShift: { "V-ML-5": 0.5 } }).tiers).toEqual(shipped.tiers);
+    const full = at({ vectorAiShift: { "V-ML-5": 1 } });
+    expect(copy(full).p).toBeGreaterThan(copy(shipped).p);
+    expect(copy(full).path[0].tier).toBeGreaterThan(copy(shipped).path[0].tier);
+    // Before AI arrives the shift changes nothing.
+    expect(at({ vectorAiShift: { "V-ML-5": 1 } }, 2024).tiers).toEqual(at(undefined, 2024).tiers);
+  });
+
+  it("never edits the model it is given, and throws on an unknown vector", () => {
+    const before = JSON.stringify(model.vectors);
+    at({ vectorAiShift: { "V-ML-5": 1 } });
+    expect(JSON.stringify(model.vectors)).toBe(before);
+    expect(() => at({ vectorAiShift: { "V-NOPE": 1 } })).toThrow(/V-NOPE/);
   });
 });

@@ -39,9 +39,11 @@ export const SCRIPTS: TimeLapseScript[] = [
     //   its world (neutral government help, vendors leaning in), so nothing is
     //   left out by hand; the budget decides the rest.
     // - $4,000M: the row 14 description the user accepted ("about $4B in
-    //   total"). At the shared cost basis (risk_tolerance 0.65) the catalogue
-    //   is $4,840M, so the budget leaves out the four the rule reaches last:
-    //   HW-02, HW-03, PHY-02 and SC-07 (`plan.ts`).
+    //   total"). The catalogue costs more than that at the shared cost basis
+    //   (risk_tolerance 0.65), so the budget leaves out what the rule reaches
+    //   last (`plan.ts`; `scripts.test.ts` lists it). The user kept the budget
+    //   when the Nov 2026 batch grew the catalogue (Q5), and the caption says
+    //   so.
     // - 12 programmes in build at once: two for each of the catalogue's six
     //   areas (network, machine, personnel, physical, supply chain, AI). A
     //   judgement, not a source; the SL5Con question "How many major security
@@ -52,7 +54,7 @@ export const SCRIPTS: TimeLapseScript[] = [
     sliderOverrides: { budget_millions: 4000, org_transformation: 0.5, vendor_cooperation: 0.6, gov_cooperation: 0.5, risk_tolerance: 0.65 },
     plan: { buys: "catalogue", order: "tier", waveCapacity: 12 },
     annotations: [
-      { atYear: 2026, message: "2026: today's typical lab, SL2, only just. Day one: research starts on the six controls that need it, and the first twelve programmes break ground — the quick wins, the air gap, the facility." },
+      { atYear: 2026, message: "2026: today's typical lab, SL2, only just. Day one: research starts on the controls that need it, and the first twelve programmes break ground — the quick wins, the air gap, the facility. The budget stays at $4B, less than the whole catalogue costs, so the controls the plan reaches last are left out." },
       { atYear: 2027.5, message: "AI moves faster than the first wave: SL1 for now, and OC2 is still contested, through the served model. Nothing large has landed yet.", highlight: { type: "block", id: "NET-01" } },
       { atYear: 2028, message: "The air gap, the weight enclave and custody land: back to SL2.", highlight: { type: "block", id: "NET-01" } },
       { atYear: 2029.5, message: "The facility is up, with its zones, data diodes and behavioural monitoring: SL3, only just. OC3 now usually fails.", highlight: { type: "block", id: "PHY-01" } },
@@ -70,15 +72,18 @@ export const SCRIPTS: TimeLapseScript[] = [
     // "Proactive plus": the most a lab could put behind the same rule.
     // Authored:
     // - Buys the whole catalogue, like Proactive.
-    // - $5,000M: enough for all of it ($4,840M at the shared cost basis), so
-    //   the budget leaves nothing out.
+    // - The money for all of it: its budget is what the whole catalogue costs
+    //   at the shared cost basis, computed from the data
+    //   (`plan.budget: "everything"`, `storySliderOverrides` in plan.ts), so
+    //   the budget leaves nothing out however the catalogue grows (the user,
+    //   Nov 2026, Q5).
     // - 24 programmes in build at once, twice Proactive's: the national-
     //   security partnership brings cleared programme staff, not only money.
     // - The partnership RAND says SL5 needs (gov_cooperation 0.9), vendors
     //   building for it (0.8), a lab reorganised around security (0.9): as
     //   before (D27).
-    sliderOverrides: { budget_millions: 5000, org_transformation: 0.9, vendor_cooperation: 0.8, gov_cooperation: 0.9, risk_tolerance: 0.65 },
-    plan: { buys: "catalogue", order: "tier", waveCapacity: 24 },
+    sliderOverrides: { org_transformation: 0.9, vendor_cooperation: 0.8, gov_cooperation: 0.9, risk_tolerance: 0.65 },
+    plan: { buys: "catalogue", order: "tier", waveCapacity: 24, budget: "everything" },
     annotations: [
       { atYear: 2026, message: "2026: everything starts that the plan can run at once — the research, and twenty-four programmes — with the national-security community as a partner. SL2, only just." },
       { atYear: 2027.5, message: "Even so, AI moves faster for a while: SL1, and OC2 is still contested, through the served model.", highlight: { type: "chain", id: "patient-distillation" } },
@@ -156,7 +161,7 @@ export const SCRIPTS: TimeLapseScript[] = [
   {
     id: "budget-constrained",
     name: "Budget-Constrained",
-    description: "$200M limit. Buy the best value first, by the engine's own ranking.",
+    description: "$200M of new security money in all, about $20M a year: well below a typical lab. Buy the best value first, by the engine's own ranking.",
     type: "scripted",
     startYear: STORY_START,
     // The best value under $200M, by a rule: what the rail's "Next defense to
@@ -164,7 +169,11 @@ export const SCRIPTS: TimeLapseScript[] = [
     // 2026, against the tier it is trying to hold next, until nothing
     // affordable moves a number (`greedy-plan.ts`; 13 programmes, $193M).
     // `scripts.test.ts` checks this list is still what that computes. Started
-    // in waves at Proactive's capacity (12 at once): a normal lab's.
+    // in waves at Proactive's capacity (12 at once): a normal lab's. $200M is
+    // a total, like every budget here: about $20M a year over the story's
+    // 2026–2035 (about $40M a year if spent by 2030), well below the $1B over
+    // five years, about $200M a year, a typical lab has for new programmes
+    // (engine/defaults.ts; the user kept it, Dec 2026).
     sliderOverrides: { budget_millions: 200, org_transformation: 0.4, risk_tolerance: 0.65 },
     plan: {
       buys: ["DEC-01", "PHY-03", "PER-01", "PER-06", "PER-02", "PER-09", "PHY-10", "CUS-01", "SRV-01", "PER-03", "NET-06", "HW-05", "SC-04"],

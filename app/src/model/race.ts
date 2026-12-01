@@ -5,7 +5,7 @@ import { servedInYear, type ServingTrigger } from "../engine/serving";
 import type { AttackVector, Block, Sliders, ThreatModel } from "../engine/types";
 import { SCRIPTS } from "../timelapse/scripts";
 import { computeScriptBlockStates, scriptAdvanceOrder } from "../timelapse/compute-script-state";
-import { scheduleOptionsFor } from "../timelapse/plan";
+import { scheduleOptionsFor, storySliderOverrides } from "../timelapse/plan";
 import type { TimeLapseScript } from "../timelapse/types";
 import { TIMELINE_END, TIMELINE_START } from "../utils/timeline";
 
@@ -30,12 +30,14 @@ export function maxAiShift(vectors: AttackVector[]): number {
   return vectors.reduce((m, v) => Math.max(m, v.ai_shift ?? 0), 0);
 }
 
-/** The year the front arrives, or null if it stays beyond `horizon`. Monthly. */
-export function threatFrontYear(aiTimeline: number, shift: number, horizon = 2036): number | null {
+/** The year the front arrives, or null if it stays beyond `horizon`. Monthly.
+ * `afterTopRate` is the world's AI rise after 2030 (`aiAfterTopRateOf`); it
+ * only matters for a shift below 1. */
+export function threatFrontYear(aiTimeline: number, shift: number, horizon = 2036, afterTopRate = 0): number | null {
   if (shift <= 0) return null;
   for (let m = 0; m <= (horizon - TIMELINE_START) * 12; m++) {
     const year = TIMELINE_START + m / 12;
-    if (shift * getAiCapability(year, aiTimeline) >= FRONT_LIFT - 1e-9) return year;
+    if (shift * getAiCapability(year, aiTimeline, undefined, afterTopRate) >= FRONT_LIFT - 1e-9) return year;
   }
   return null;
 }
@@ -88,9 +90,9 @@ export function slOverYears(
 export interface StoryWorld {
   /** Every slider the story does not set itself. The story's own
    * `sliderOverrides` win over these, as they do in playback. Pass
-   * `DEFAULT_SLIDERS` (store/simulation.ts) for the world a story plays in
-   * for a reader on the defaults (playback pins the bar, AI pace and
-   * propensity to those defaults; `timelapse/story-world.ts`). The build pace
+   * `DEFAULT_SLIDERS` (engine/defaults.ts) for the world a story plays in
+   * for a reader on the defaults (playback pins the bar, AI pace, AI after
+   * 2030 and propensity to those defaults; `timelapse/story-world.ts`). The build pace
    * (`build_pace`) is the world's: stories don't pin it. */
   sliders: Sliders;
   /** Sliders forced over the story's own, e.g. a room's vote on vendor
@@ -127,7 +129,7 @@ export function storySlSeries(
   input: { blocks: Block[]; model: ThreatModel; world: StoryWorld; overrides?: EngineOverrides; years?: number[] }
 ): SlSample[] {
   const { blocks, model, world, overrides } = input;
-  const sliders = { ...world.sliders, ...script.sliderOverrides, ...world.forced } as Sliders;
+  const sliders = { ...world.sliders, ...storySliderOverrides(script, blocks), ...world.forced } as Sliders;
   const schedule = scheduleOptionsFor(sliders, overrides);
   const advanceOrder = scriptAdvanceOrder(script, blocks, schedule);
   const servesIt = world.modelServedExternally ?? script.modelServedExternally ?? true;

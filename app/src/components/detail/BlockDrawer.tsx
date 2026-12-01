@@ -19,7 +19,7 @@ import {
   isOperational,
   vectorName,
 } from "../../model/names";
-import { leadTime, moneyRange, shareWord } from "../../model/words";
+import { leadShortenedByGov, leadTime, moneyRange, shareWord, worldLeadTime } from "../../model/words";
 import { ownModelVectorIds, rogueAiRole } from "../../model/rogue-ai";
 import { TypeBar } from "../marks/Marks";
 import { TILE_FILL } from "../marks/geometry";
@@ -109,6 +109,7 @@ export function BlockDrawer() {
   const vectors = useSimulationStore((s) => s.threatModel.vectors);
   const approaches = useSimulationStore((s) => s.threatModel.approaches);
   const blockStates = useSimulationStore((s) => s.blockStates);
+  const gov = useSimulationStore((s) => s.sliders.gov_cooperation);
   const score = useScore();
   const closeRef = useRef<HTMLButtonElement>(null);
   const byId = useMemo(() => new Map(blocks.map((b) => [b.id, b])), [blocks]);
@@ -240,7 +241,12 @@ export function BlockDrawer() {
           </div>
           <div>
             <dt className="cap">Lead time</dt>
-            <dd className="mt-0.5 text-[18px] leading-tight font-medium">{leadTime(lead.min, lead.max)}</dd>
+            <dd className="mt-0.5 text-[18px] leading-tight font-medium">{worldLeadTime(block, gov)}</dd>
+            {leadShortenedByGov(block, gov) && (
+              <dd className="text-[12px] text-ink-2" data-testid="drawer-lead-gov">
+                with this government partnership; {leadTime(lead.min, lead.max)} without
+              </dd>
+            )}
           </div>
           <div>
             <dt className="cap">On its own</dt>

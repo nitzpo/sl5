@@ -1,5 +1,6 @@
 import type { Block, Sliders } from "./types";
 import { DEFAULT_AI_PROPENSITY, DEFAULT_SL_BAR } from "./threat-sl";
+import { DEFAULT_AI_AFTER_2030 } from "./ai-curve";
 import { blockCostBasis } from "./budget";
 import { DEFAULT_BUILD_PACE } from "../utils/decision-windows";
 
@@ -7,15 +8,21 @@ import { DEFAULT_BUILD_PACE } from "../utils/decision-windows";
  * The default world, engine-side, so code outside the app (the SL5Con deck)
  * can import it without the store. `store/simulation.ts` re-exports it as the
  * app's opening sliders.
- *
- * The same names as the numbers branch's `engine/defaults.ts` (which also sets
- * the default budget to $1B and adds `ai_after_2030`): at the merge, that file
- * replaces this one. Until then the numbers stay as they were ($200M).
  */
 
-/** The default budget: new security money over five years, 2026–2030, on top
- * of what the lab already runs. The engine spends it as one pot. */
-export const DEFAULT_BUDGET_MILLIONS = 200;
+/**
+ * The default budget: $1B of NEW security money over five years, 2026–2030,
+ * on top of what the lab already runs (the user, Dec 2026, from the budget
+ * research). The engine spends it as one pot with no years, so it is a total,
+ * and the copy says so. How it was built: about $200M a year of new programme
+ * money for a lab of today's size (roughly half of an estimated $400M-a-year
+ * security budget; triangulated, no lab publishes one), times five years.
+ * Range of that estimate: about $0.5–2B. Five years because RAND and the field
+ * agenda put SL3 at about a year, SL4 at two to three and SL5 at five or more,
+ * and large security commitments are stated as five-year totals (Microsoft and
+ * Google, 2021).
+ */
+export const DEFAULT_BUDGET_MILLIONS = 1000;
 
 export const DEFAULT_SLIDERS: Sliders = {
   ai_timeline: 0.5,
@@ -27,14 +34,16 @@ export const DEFAULT_SLIDERS: Sliders = {
   sl_bar: DEFAULT_SL_BAR,
   ai_propensity: DEFAULT_AI_PROPENSITY,
   build_pace: DEFAULT_BUILD_PACE,
+  ai_after_2030: DEFAULT_AI_AFTER_2030,
 };
 
 /**
- * The budget control's range, for whoever draws it (the Parameters panel draws
- * it on a log scale). From $0 to the whole catalogue at the conservative end
- * of every cost range (`risk_tolerance` 0), never below a story's own budget
- * or the default, rounded up to `BUDGET_RANGE.roundMillions`. Computed from
- * the data, so it follows the catalogue.
+ * The budget control's range, for whoever draws it (the Parameters panel; a
+ * log scale suits it, since the realistic range, $0.2–2B, is the bottom fifth
+ * of the track). From $0 to the whole catalogue at the conservative end of
+ * every cost range (`risk_tolerance` 0, about $10B), never below a story's
+ * own budget or the default, rounded up to `BUDGET_RANGE.roundMillions`.
+ * Computed from the data, so it follows the catalogue.
  */
 export const BUDGET_RANGE = {
   minMillions: 0,

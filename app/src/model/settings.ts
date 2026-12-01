@@ -9,8 +9,12 @@ import { money, sliderWord } from "./words";
  * bottom panel (the everyday ones) and the Advanced settings drawer. Changing
  * a word here changes it everywhere.
  */
+/** The sliders a range control can set: every numeric one (not the
+ * AI-after-2030 option, a choice). */
+export type NumericSliderKey = { [K in keyof Sliders]-?: NonNullable<Sliders[K]> extends number ? K : never }[keyof Sliders];
+
 export interface SliderSetting {
-  key: keyof Sliders;
+  key: NumericSliderKey;
   label: string;
   hint: string;
   low: string;
@@ -90,7 +94,7 @@ export const EVERYDAY_SETTINGS: readonly SliderSetting[] = [
   {
     key: "ai_timeline",
     label: "AI pace",
-    hint: "How fast AI capability arrives; it lifts each attacker's effective tier. OC5, the top tier, is not lifted.",
+    hint: "How fast AI capability arrives; it lifts each attacker's effective tier. OC5, the top tier, gains no new attack steps: it gets a quarter of the lift as speed, and like every tier it gets harder to catch.",
     low: "Slower",
     high: "Faster",
     min: 0,
@@ -101,7 +105,7 @@ export const EVERYDAY_SETTINGS: readonly SliderSetting[] = [
   {
     key: "gov_cooperation",
     label: "Government cooperation",
-    hint: "Clearances, counter-intelligence and classified facilities; relieves what no lab can stop alone.",
+    hint: "Clearances, counter-intelligence and classified facilities; relieves what no lab can stop alone, and shortens facility, clearance and guard builds.",
     low: "None",
     high: "Full partnership",
     min: 0,
@@ -132,10 +136,11 @@ export const EVERYDAY_SETTINGS: readonly SliderSetting[] = [
     word: (v) => sliderWord(v, "Reluctant", "Committed"),
   },
   {
-    // A five-year total, as the engine spends it (one pot, no years). The
-    // panel computes the top from the catalogue (`budgetSetting`: $10B
-    // today); max and high here are only the round figure, for a caller
-    // without the catalogue. A log scale: $0 at the far left, then $50M up.
+    // A five-year total, as the engine spends it (one pot, no years); the
+    // default is $1B (engine/defaults.ts). The panel computes the top from the
+    // catalogue (`budgetSetting`: $11B today); max and high here are only the
+    // round figure, for a caller without the catalogue. A log scale: $0 at the
+    // far left, then $50M up.
     key: "budget_millions",
     label: "New security money, 2026–2030",
     hint: "Money for new programmes on top of what the lab already runs, over five years.",

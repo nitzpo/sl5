@@ -386,7 +386,7 @@ async function interact() {
 
   // A fund that moves nothing says why, in words, and leaves a chip.
   // Backspace on a focused block steps it back.
-  const net = page.locator('[data-block-id="NET-01"]').first();
+  const net = page.locator('[data-block-id="NET-05"]').first();
   await net.click({ button: "right" });
   const why = await page.locator('[data-testid="last-change-why"]').innerText().catch(() => "");
   check("a fund that moves nothing says why, from the engine", /^No change( yet)?[: ]/.test(why), why);
@@ -463,7 +463,7 @@ async function interact() {
   await panel.waitFor({ timeout: 3000 });
   const ptextPanel = await panel.innerText();
   check(
-    "parameters panel: AI pace, government, vendor, organisational change, budget, serving",
+    "parameters panel: AI pace, government, vendor, organisational change, new security money, serving",
     ["AI pace", "Government cooperation", "Vendor cooperation", "Organisational change", "New security money", "Served on a public API", "Leaves the public API"].every((w) => ptextPanel.includes(w)) &&
       (await panel.getByRole("radio", { name: "Never" }).getAttribute("aria-checked")) === "true",
     ptextPanel.split("\n").slice(0, 3).join(" · ")

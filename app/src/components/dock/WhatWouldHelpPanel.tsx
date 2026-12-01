@@ -58,13 +58,13 @@ function Lever({ e, playing }: { e: LeverEffect; playing: boolean }) {
           )}
           {e.stronger.length > 0 && (
             <p className="text-[12px] leading-snug">
-              <span className="text-ink-2">Makes stronger, of what you run:</span> {names(e.stronger)}
+              <span className="text-ink-2">Strengthens what you run:</span> {names(e.stronger)}
               {e.unbuilt > 0 && <span className="text-ink-2">; {e.unbuilt} more once built</span>}.
             </p>
           )}
           {e.stronger.length === 0 && e.unbuilt > 0 && (
             <p className="text-[12px] leading-snug text-ink-2">
-              Makes {e.unbuilt} {e.unbuilt === 1 ? "control" : "controls"} stronger, none of them built yet.
+              Strengthens {e.unbuilt} {e.unbuilt === 1 ? "control" : "controls"}, none of them built yet.
             </p>
           )}
           {e.notes.map((n) => (

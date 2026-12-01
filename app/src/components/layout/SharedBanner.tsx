@@ -12,7 +12,7 @@ export function SharedBanner() {
   if (!viewingShared) return null;
   const hint = playing ? "Stop the story first" : undefined;
   return (
-    <div className="flex items-center gap-4 border-b border-ink bg-tint px-6 py-1.5 text-[13px]" role="status">
+    <div className="flex items-center gap-4 border-b border-rule bg-tint px-6 py-1.5 text-[13px]" role="status">
       <span>
         <b>{scenarioName ? `Viewing “${scenarioName}”` : "Viewing a shared posture"}</b>
         <span className="text-ink-2"> — your own posture is untouched.</span>
@@ -22,7 +22,7 @@ export function SharedBanner() {
         onClick={saveShared}
         disabled={playing}
         title={hint}
-        className="border border-ink bg-ink px-2 py-0.5 font-semibold text-paper disabled:opacity-40"
+        className="rounded-[3px] border border-select bg-select px-2 py-0.5 text-on-select disabled:opacity-40"
       >
         Keep this as mine
       </button>

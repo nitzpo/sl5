@@ -8,7 +8,7 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import { render, cleanup, fireEvent, act } from "@testing-library/react";
 import { useSimulationStore } from "../../src/store/simulation";
-import { useUiStore } from "../../src/store/ui";
+import { RAIL_MORE_KEY, useUiStore } from "../../src/store/ui";
 import { deriveScore, postureInput } from "../../src/store/derived";
 import { recommendInvestments } from "../../src/utils/ciso-recommendations";
 import { STORAGE_KEY, SCENARIOS_KEY } from "../../src/store/persistence";
@@ -21,7 +21,11 @@ import { ApproachLanes } from "../../src/components/approaches/ApproachLanes";
 import { RaceView } from "../../src/components/race/RaceView";
 import { BlockDrawer } from "../../src/components/detail/BlockDrawer";
 import { ParametersDrawer } from "../../src/components/params/ParametersDrawer";
-import { BAND_WORDS } from "../../src/model/words";
+import { BottomDock } from "../../src/components/dock/BottomDock";
+import { Legend } from "../../src/components/catalogue/Legend";
+import { STAGE_STEP, blockColumn, chokeCount, pathAnchors, shownApproach } from "../../src/model/catalogue-layout";
+import { STATE_WORDS, approachName } from "../../src/model/names";
+import { BAND_WORDS, levelSentence } from "../../src/model/words";
 import { ownModelVectorIds, rogueAiRole } from "../../src/model/rogue-ai";
 import { usePlaybackStore } from "../../src/timelapse/playback-store";
 import { SCRIPTS } from "../../src/timelapse/scripts";
@@ -44,7 +48,9 @@ beforeEach(() => {
   localStorage.clear();
   useSimulationStore.setState({ dataLoaded: false, playbackActive: false, year: 2026, scoringMode: "paths" });
   useSimulationStore.getState().loadData(blocks, model, loadWorldState().oc_definitions);
-  useUiStore.setState({ detailId: null, paramsOpen: false, focusApproach: null, highlightIds: [], showAllApproaches: false });
+  // The meters, the served note and the ranking sit under the rail's "More"
+  // fold; most tests read them with it open (the fold has its own test).
+  useUiStore.setState({ detailId: null, paramsOpen: false, focusApproach: null, highlightIds: [], moreOpen: true });
 });
 afterEach(() => cleanup());
 
@@ -103,10 +109,119 @@ describe("the stage matrix", () => {
   });
 });
 
+describe("the attack path in By stage", () => {
+  it("numbers the blocks the engine picks for each step, for the header's tier, and the rail names the same path", () => {
+    for (const oc of [2, 3, 4]) {
+      act(() => useSimulationStore.getState().setAdversaryOc(oc));
+      const score = deriveScore(useSimulationStore.getState());
+      const shown = shownApproach(score, null)!;
+      expect(shown, `OC${oc}`).toBeTruthy();
+      const vById = new Map(model.vectors.map((v) => [v.id, v]));
+      const anchors = pathAnchors(shown, score.catalogue, score.effectiveStates, (b) => blockColumn(b, vById));
+      const { container, getByTestId, unmount } = render(
+        <div>
+          <div data-testid="matrix">
+            <StageMatrix />
+          </div>
+          <VerdictRail />
+        </div>
+      );
+      // Marks, not lines: no path overlay is drawn on the matrix.
+      expect(getByTestId("matrix").querySelectorAll("svg.absolute")).toHaveLength(0);
+      const marked = Array.from(container.querySelectorAll<HTMLElement>("[data-path-step]")).map((el) => ({
+        id: el.closest<HTMLElement>("[data-block-id]")!.dataset.blockId,
+        step: Number(el.dataset.pathStep),
+        kind: el.dataset.pathKind,
+      }));
+      const expected = anchors
+        .filter((a) => a.anchorId)
+        .map((a) => ({ id: a.anchorId!, step: STAGE_STEP[a.stage], kind: a.kind ?? undefined }));
+      expect(marked.length, `OC${oc}`).toBeGreaterThan(0);
+      expect(marked.sort((a, b) => a.step - b.step)).toEqual(expected.sort((a, b) => a.step - b.step));
+      // A gap says so in the tile's label.
+      for (const a of anchors.filter((x) => x.kind === "gap" && x.anchorId)) {
+        const label = container.querySelector(`[data-block-id="${a.anchorId}"] button`)!.getAttribute("aria-label")!;
+        expect(label).toContain(`step ${STAGE_STEP[a.stage]} of the easiest attack path, a gap`);
+      }
+      // The rail describes the same approach, for the same tier.
+      const rail = getByTestId("gets-through").textContent!;
+      expect(rail).toMatch(score.tiers[oc - 1].band === "usually fails" ? `OC${oc} usually fails. Its easiest way in would be` : `OC${oc}'s easiest way in is`);
+      expect(rail).toContain(approachName(shown.id, shown.name));
+      unmount();
+    }
+  });
+});
+
 describe("the clusters", () => {
   it("render the same blocks", () => {
     const { container } = render(<ClusterMap />);
     expect(shownIds(container)).toEqual(today);
+  });
+});
+
+describe("blocks past the budget line", () => {
+  it("are drawn as built today, dashed, and say why, on the map and By stage", () => {
+    act(() => {
+      for (const b of blocks) useSimulationStore.getState().setBlockState(b.id, "deployed");
+      useSimulationStore.getState().setSlider("budget_millions", 50);
+    });
+    const score = deriveScore(useSimulationStore.getState());
+    const unfunded = [...score.budgetExceededIds];
+    expect(unfunded.length).toBeGreaterThan(5);
+    const map = render(<ClusterMap />);
+    for (const id of unfunded.slice(0, 5)) {
+      const hex = map.container.querySelector(`[data-block-id="${id}"]`)!;
+      const label = hex.getAttribute("aria-label")!;
+      // Drawn and named as it actually is, not as set...
+      expect(label, id).toContain(STATE_WORDS[score.effectiveStates[id]].toLowerCase());
+      expect(label, id).toContain("You set it to deployed, but it is past the budget line, so it is not built beyond today.");
+      expect(hex.querySelector("title")!.textContent, id).toContain("past the budget line");
+      // ...with the dashed "waiting" ring.
+      expect(hex.querySelector('path[stroke-dasharray="3 3"]'), id).not.toBeNull();
+    }
+    map.unmount();
+    const matrix = render(<StageMatrix />);
+    for (const id of unfunded.slice(0, 5)) {
+      const button = matrix.container.querySelector(`[data-block-id="${id}"] button`)!;
+      expect(button.getAttribute("aria-label"), id).toContain("past the budget line");
+      expect(button.querySelector(".border-dashed"), id).not.toBeNull();
+    }
+  });
+});
+
+describe("choke points", () => {
+  it("are said in words on hover, in the label and in the drawer, not drawn", () => {
+    const score = deriveScore(useSimulationStore.getState());
+    const chokes = blocks.filter((b) => chokeCount(score, b.id) >= 3);
+    expect(chokes.length).toBeGreaterThan(0);
+    const { container } = render(<StageMatrix />);
+    for (const b of chokes) {
+      const n = chokeCount(score, b.id);
+      const button = container.querySelector(`[data-block-id="${b.id}"] button`)!;
+      expect(button.getAttribute("aria-label"), b.id).toContain(`Counters an attack on the easiest path of ${n} ways in`);
+      expect(button.getAttribute("title"), b.id).toContain(`Counters an attack on the easiest path of ${n} ways in`);
+    }
+    // No numbered badge on any tile.
+    expect(container.querySelectorAll(".border-signal.text-signal-ink")).toHaveLength(0);
+    cleanup();
+    useUiStore.setState({ detailId: chokes[0].id });
+    const drawer = render(<BlockDrawer />);
+    expect(drawer.getByTestId("drawer-choke").textContent).toBe(`Counters an attack on the easiest path of ${chokeCount(score, chokes[0].id)} ways in.`);
+  });
+});
+
+describe("the legend", () => {
+  it("is one short line, with a Key for the rest", () => {
+    useUiStore.setState({ keyOpen: false });
+    const { getByRole, getByLabelText, queryByTestId, getByTestId } = render(<Legend paths />);
+    const legend = getByLabelText("Legend");
+    expect(legend.textContent).toMatch(/not started → built.*start now/);
+    // Choke points are said in words (hover, drawer), not drawn or keyed.
+    expect(legend.textContent).not.toMatch(/choke/i);
+    expect(queryByTestId("legend-key")).toBeNull();
+    fireEvent.click(getByRole("button", { name: "Key" }));
+    const key = getByTestId("legend-key");
+    for (const w of ["hard stop", "probabilistic", "hybrid", "not funded", "easiest attack path"]) expect(key.textContent).toContain(w);
   });
 });
 
@@ -137,6 +252,45 @@ describe("the verdict rail", () => {
     expect(kept.queryByTestId("served-note")).toBeNull();
     kept.unmount();
     useSimulationStore.setState({ modelServedExternally: true });
+  });
+
+  it("keeps three answers on screen and folds the rest under More, remembered in this browser", () => {
+    act(() => useUiStore.getState().setMoreOpen(false));
+    const { getByTestId, queryByTestId, getByRole } = render(<VerdictRail />);
+    // Always: your level in a sentence, who gets through, what still gets through.
+    expect(getByTestId("sl-level")).toBeTruthy();
+    expect(getByTestId("sl-sentence").textContent).toMatch(/^You (usually|don't yet)/);
+    expect(getByTestId("tier-ladder")).toBeTruthy();
+    expect(getByTestId("verdict-rail").textContent).toContain("What still gets through");
+    // Folded: the method, the ranking, the budget, the meters, the served note.
+    for (const id of ["rail-mode", "other-method", "next-defense", "rogue-ai-meter", "served-note"]) expect(queryByTestId(id), id).toBeNull();
+    expect(getByTestId("verdict-rail").textContent).not.toContain("Program completeness");
+    const more = getByRole("button", { name: /More/ });
+    expect(more.getAttribute("aria-expanded")).toBe("false");
+    fireEvent.click(more);
+    expect(more.getAttribute("aria-expanded")).toBe("true");
+    expect(getByTestId("rail-mode")).toBeTruthy();
+    expect(getByTestId("rogue-ai-meter")).toBeTruthy();
+    expect(localStorage.getItem(RAIL_MORE_KEY)).toBe("1");
+  });
+
+  it("warns outside the fold when the posture is over budget", () => {
+    act(() => useUiStore.getState().setMoreOpen(false));
+    const ids = blocks.map((b) => b.id);
+    act(() => {
+      for (const id of ids) useSimulationStore.getState().setBlockState(id, "deployed");
+      useSimulationStore.getState().setSlider("budget_millions", 50);
+    });
+    const { getByTestId } = render(<VerdictRail />);
+    expect(getByTestId("budget-warning").textContent).toMatch(/Over budget: \d+ blocks are past the budget line/);
+  });
+
+  it("states the level in one plain sentence", () => {
+    expect(levelSentence(2, false, 4)).toBe("You usually stop attackers up to OC2; your OC4 adversary needs SL4.");
+    expect(levelSentence(3, true, 3)).toBe("You usually stop attackers up to OC3, only just; that covers your OC3 adversary.");
+    expect(levelSentence(0, false, 4)).toBe("You don't yet usually stop even OC1 attackers; your OC4 adversary needs SL4.");
+    expect(levelSentence(1, false, 1)).toBe("You usually stop OC1 attackers; that covers your OC1 adversary.");
+    expect(levelSentence(5, false, 5)).toBe("You usually stop every attacker tier, OC5 included.");
   });
 
   it("shows the level as a level, with the decimal only in its tooltip", () => {
@@ -192,6 +346,7 @@ describe("no percentages", () => {
         <ApproachLanes />
         <RaceView />
         <VerdictRail />
+        <BottomDock />
         <BlockDrawer />
         <ParametersDrawer />
       </div>
@@ -204,17 +359,28 @@ describe("no percentages", () => {
     const { container, rerender } = render(<Screen />);
     expect(container.querySelector("[data-coverage-share]")).toBeNull();
     expect(readerText(container)).not.toMatch(/%/);
-    // The parameters drawer replaces the block drawer.
+    // The advanced settings drawer replaces the block drawer.
     act(() => useUiStore.getState().setParamsOpen(true));
     rerender(<Screen />);
     expect(readerText(container)).not.toMatch(/%/);
+    // The bottom panel, on either tab, with and without a story.
+    for (const panel of ["parameters", "timeline"] as const) {
+      act(() => useUiStore.getState().setPanel(panel));
+      rerender(<Screen />);
+      expect(readerText(container), panel).not.toMatch(/%/);
+    }
+    act(() => usePlaybackStore.getState().startScript(SCRIPTS.find((s) => s.type === "scripted")!));
+    act(() => usePlaybackStore.getState().setPlaybackT(3));
+    rerender(<Screen />);
+    expect(readerText(container), "story").not.toMatch(/%/);
+    act(() => usePlaybackStore.getState().stop());
     // Every block's drawer, research-required blocks included.
     for (const b of blocks) {
       act(() => useUiStore.getState().openDetail(b.id));
       rerender(<BlockDrawer />);
       expect(readerText(container), b.id).not.toMatch(/%/);
     }
-  });
+  }, 30_000); // renders the whole screen several times; slow on CI runners
 
   it("in coverage mode, appear only in the shares of controls built", () => {
     act(() => useSimulationStore.getState().setScoringMode("coverage"));

@@ -1,47 +1,86 @@
 @import "tailwindcss";
 
 /*
- * "Swiss signal" tokens. Paper and ink, one signal red reserved for the
- * adversary, and a dark palette built from the same roles. Every text pairing
- * below is checked at ≥ 4.5:1 (ink-3 is never set on tint: 4.30:1). `--signal`
- * is for large marks only (3.7:1 on paper); small red text uses `--signal-ink`.
+ * The simulator's tokens (the calm pass, Nov 2026): warm paper and a soft
+ * ink, one signal red reserved for the adversary, and the defense types in
+ * v1's colours as a quiet tint. Both themes define every role; nothing in the
+ * components names a colour directly.
  *
- * The introduction imports this file too, so the tokens are additive: nothing
- * here restyles an element the intro relies on. The app opts in with the
- * `font-archivo bg-paper text-ink` classes on its own root.
+ *   paper, ink, ink-2, ink-3   ground and three text weights (all ≥ 4.5:1 on
+ *                              paper; ink-3 is never set on tint)
+ *   rule, rule-2, tint, mid    hairlines, control borders, washes, AI area
+ *   signal, signal-ink         the adversary: large marks / small red text
+ *   select, on-select          a selected control (never a white box in dark)
+ *   weights, on-weights        the model weights
+ *   type-{hard,prob,hyb}       defense type: edges and glyphs (validated as a
+ *                              set with the dataviz validator, light and dark:
+ *                              lightness, chroma, CVD and contrast all pass)
+ *   type-*-fill                a built block: the type at 40% over paper; text
+ *                              on it stays ink (≥ 6:1 in both themes)
+ *
+ * Signal is not a fourth type colour: it never fills a block and always comes
+ * with a number, an outline or a word (choke badges, path steps, band words).
+ * Under deutan it sits close to the probabilistic orange, which is why a
+ * block's type is always also its glyph (solid, dotted or split edge).
+ *
+ * The introduction has its own stylesheet (intro/intro.css).
  */
 :root {
-  --paper: #f4f3ee;
-  --ink: #111110;
-  --ink-2: #52514c;
+  --paper: #f6f5f1;
+  --ink: #1f1f1d;
+  --ink-2: #55544f;
   --ink-3: #6b6a64;
-  --rule: #d5d4cd;
-  --rule-2: #bdbcb5;
-  --tint: #e6e5de;
-  --mid: #a9a8a1;
-  --signal: #eb3a1c;
-  --signal-ink: #b8260c;
-  --signal-wash: rgb(235 58 28 / 0.08);
-  /* Text set on an ink fill (a deployed tile). */
-  --on-ink: #f4f3ee;
-  --on-ink-2: #bdbcb5;
+  --rule: #e1e0da;
+  --rule-2: #cbcac3;
+  --tint: #ecebe5;
+  --mid: #b3b2ab;
+  --signal: #dc4428;
+  --signal-ink: #b02e16;
+  --signal-wash: rgb(220 68 40 / 0.08);
+  /* Text set on an ink fill. */
+  --on-ink: #f6f5f1;
+  --on-ink-2: #cbcac3;
+  --select: #2e2e2b;
+  --on-select: #f6f5f1;
+  --weights: #34342f;
+  --on-weights: #f6f5f1;
+  --type-hard: #2f62b0;
+  --type-prob: #b8650c;
+  --type-hyb: #008a7d;
+  --type-hard-fill: #a6bad7;
+  --type-prob-fill: #ddbb95;
+  --type-hyb-fill: #94cac3;
+  --on-fill: var(--ink);
+  --on-fill-2: var(--ink-2);
+  color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #131312;
-    --ink: #eeede7;
-    --ink-2: #b4b3ab;
-    --ink-3: #9a9992;
-    --rule: #3a3935;
-    --rule-2: #55544f;
-    --tint: #262523;
-    --mid: #6a6964;
-    --signal: #e5573b;
-    --signal-ink: #f26a4b;
-    --signal-wash: rgb(229 87 59 / 0.12);
-    --on-ink: #131312;
-    --on-ink-2: #46453f;
+    --paper: #1e1f22;
+    --ink: #e7e5df;
+    --ink-2: #b2b0aa;
+    --ink-3: #9a9893;
+    --rule: #33343a;
+    --rule-2: #4a4b52;
+    --tint: #292a2f;
+    --mid: #5c5d64;
+    --signal: #e2603f;
+    --signal-ink: #f0805f;
+    --signal-wash: rgb(226 96 63 / 0.12);
+    --on-ink: #1e1f22;
+    --on-ink-2: #4a4b52;
+    --select: #4a4b52;
+    --on-select: #ecebe6;
+    --weights: #3b3c43;
+    --on-weights: #ecebe6;
+    --type-hard: #6496e4;
+    --type-prob: #d4843a;
+    --type-hyb: #22b09d;
+    --type-hard-fill: #3a4f70;
+    --type-prob-fill: #67472c;
+    --type-hyb-fill: #205953;
+    color-scheme: dark;
   }
 }
 
@@ -59,6 +98,11 @@
   --color-signal-wash: var(--signal-wash);
   --color-on-ink: var(--on-ink);
   --color-on-ink-2: var(--on-ink-2);
+  --color-select: var(--select);
+  --color-on-select: var(--on-select);
+  --color-on-fill: var(--on-fill);
+  --color-weights: var(--weights);
+  --color-on-weights: var(--on-weights);
   --font-archivo: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-plex: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
@@ -96,57 +140,67 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
+/* Emphasis is a weight step, not a shout. */
+.sl5 b,
+.sl5 strong {
+  font-weight: 600;
+}
 .sl5 :focus-visible {
   outline: 2px solid var(--ink);
   outline-offset: 2px;
+  border-radius: 2px;
 }
 .sl5 ::selection {
-  background: var(--ink);
-  color: var(--paper);
+  background: var(--select);
+  color: var(--on-select);
 }
 
-/* Small caps label: the Swiss section header. */
+/* A section label: sentence case, the body face, a quiet weight. */
 .cap {
-  font-family: var(--font-plex);
-  font-size: 12px;
-  line-height: 16px;
-  font-weight: 500;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
+  font-family: var(--font-archivo);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: 0;
   color: var(--ink-2);
 }
 
-/* A range input drawn in ink, not the browser's accent colour. */
+/* A range input: a hairline track and a round thumb. */
 .sl5-range {
   -webkit-appearance: none;
   appearance: none;
   background: transparent;
-  height: 16px;
+  height: 18px;
   cursor: pointer;
 }
 .sl5-range::-webkit-slider-runnable-track {
   height: 2px;
-  background: var(--ink);
+  border-radius: 1px;
+  background: var(--rule-2);
 }
 .sl5-range::-moz-range-track {
   height: 2px;
-  background: var(--ink);
+  border-radius: 1px;
+  background: var(--rule-2);
 }
 .sl5-range::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 12px;
-  height: 16px;
-  margin-top: -7px;
-  background: var(--ink);
-  border: 2px solid var(--paper);
-  outline: 1px solid var(--ink);
+  width: 14px;
+  height: 14px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2px solid var(--ink-2);
 }
 .sl5-range::-moz-range-thumb {
   width: 10px;
-  height: 14px;
-  background: var(--ink);
-  border: 2px solid var(--paper);
-  border-radius: 0;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2px solid var(--ink-2);
+}
+.sl5-range:hover:not(:disabled)::-webkit-slider-thumb {
+  border-color: var(--ink);
 }
 .sl5-range:disabled {
   opacity: 0.4;

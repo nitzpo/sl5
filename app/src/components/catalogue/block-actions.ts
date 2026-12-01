@@ -57,8 +57,14 @@ export function blockHandlers(
   onClick: (e: MouseEvent) => void;
   onContextMenu: (e: MouseEvent) => void;
   onKeyDown: (e: KeyboardEvent) => void;
+  onMouseDown: (e: MouseEvent) => void;
 } {
   return {
+    // Shift-click opens the drawer; without this it would also extend a text
+    // selection across the neighbouring labels.
+    onMouseDown: (e) => {
+      if (e.shiftKey) e.preventDefault();
+    },
     onClick: (e) => {
       if (e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) actions.open(id);
       else actions.step(id, 1);

@@ -18,7 +18,7 @@ export function ChangeChip({ text, svg }: { text: string | null; svg?: { x: numb
         {text && (
           <foreignObject x={svg.x - 70} y={svg.y - 30} width={140} height={22}>
             <div className="sl5-chip flex justify-center">
-              <span className="bg-ink px-1.5 py-[3px] font-plex text-[12px] leading-none whitespace-nowrap text-on-ink">
+              <span className="rounded-[3px] bg-select px-1.5 py-[3px] text-[12px] leading-none whitespace-nowrap text-on-select">
                 {text}
               </span>
             </div>
@@ -29,11 +29,11 @@ export function ChangeChip({ text, svg }: { text: string | null; svg?: { x: numb
   }
   return (
     <>
-      <span aria-hidden="true" className="sl5-ripple pointer-events-none absolute -inset-[3px] border-2 border-ink" />
+      <span aria-hidden="true" className="sl5-ripple pointer-events-none absolute -inset-[3px] rounded-[4px] border-2 border-ink-2" />
       {text && (
         <span
           role="status"
-          className="sl5-chip pointer-events-none absolute -top-[22px] right-0 z-30 bg-ink px-1.5 py-[3px] font-plex text-[12px] leading-none whitespace-nowrap text-on-ink"
+          className="sl5-chip pointer-events-none absolute -top-[22px] right-0 z-30 rounded-[3px] bg-select px-1.5 py-[3px] text-[12px] leading-none whitespace-nowrap text-on-select"
         >
           {text}
         </span>

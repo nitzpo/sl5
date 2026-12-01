@@ -83,7 +83,8 @@ function resolvedActive(script: TimeLapseScript): TimeLapseScript {
 export const usePlaybackStore = create<PlaybackStore>()(
   subscribeWithSelector((set, get) => ({
     state: "idle",
-    speed: 2,
+    // Every story starts at 1×: the pace its captions are written to be read at.
+    speed: 1,
     activeScript: null,
     playbackT: 0,
     savedUserState: null,
@@ -161,6 +162,7 @@ export const usePlaybackStore = create<PlaybackStore>()(
 
       set({
         state: "playing",
+        speed: 1,
         activeScript: script,
         playbackT: 0,
         savedUserState: saved,

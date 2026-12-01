@@ -60,6 +60,18 @@ export function leadShortenedByGov(block: Block, govCooperation: number): boolea
   return Math.round(r.min) !== own.min || Math.round(r.max) !== own.max;
 }
 
+/** The level in one plain sentence: which attackers it usually stops, and
+ * what the selected adversary needs (SL-n stops OC-n). */
+export function levelSentence(level: number, marginal: boolean, adversaryOc: number): string {
+  const oc = Math.min(5, Math.max(1, Math.round(adversaryOc)));
+  const just = marginal ? ", only just" : "";
+  if (level >= 5) return `You usually stop every attacker tier, OC5 included${just}.`;
+  const need = level >= oc ? `that covers your OC${oc} adversary` : `your OC${oc} adversary needs SL${oc}`;
+  if (level <= 0) return `You don't yet usually stop even OC1 attackers; ${need}.`;
+  const upTo = level === 1 ? "OC1 attackers" : `attackers up to OC${level}`;
+  return `You usually stop ${upTo}${just}; ${need}.`;
+}
+
 /** "SL2" etc. The decimal is for tooltips only. */
 export function slTitle(value: number, marginal: boolean): string {
   return `Security level ${value.toFixed(2)}${marginal ? " (marginal: the top tier held sits close to the bar)" : ""}`;

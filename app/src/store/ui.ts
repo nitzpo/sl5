@@ -2,8 +2,40 @@ import { create } from "zustand";
 
 /** Which screen the main area shows. */
 export type MainTab = "catalogue" | "approaches" | "race";
-/** The catalogue's two layouts. */
+/** The catalogue's two layouts: "clusters" is the map (the default view),
+ * "matrix" the stage matrix, shown as "By stage". The UI store is not
+ * persisted and share links don't carry it, so everyone lands on the map;
+ * `?view=stage` opens the other one (see `applyUrlParams` in App.tsx). */
 export type CatalogueView = "matrix" | "clusters";
+export const VIEW_LABELS: Readonly<Record<CatalogueView, string>> = { clusters: "Map", matrix: "By stage" };
+
+/** The map's zoom steps (1 = fit its area, or its smallest readable size). */
+export const MAP_ZOOM_MIN = 1;
+export const MAP_ZOOM_MAX = 3;
+/** One press of − or +. */
+export const MAP_ZOOM_STEP = 1.25;
+
+/** The bottom panel's two tabs, under the catalogue (as in v1). */
+export type BottomPanel = "timeline" | "parameters";
+
+/** The rail's "More" fold, remembered per viewer (this browser only). */
+export const RAIL_MORE_KEY = "sl5v2-rail-more";
+
+function readMoreOpen(): boolean {
+  try {
+    return localStorage.getItem(RAIL_MORE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function writeMoreOpen(open: boolean): void {
+  try {
+    localStorage.setItem(RAIL_MORE_KEY, open ? "1" : "0");
+  } catch {
+    /* private mode or blocked storage: the fold just isn't remembered */
+  }
+}
 
 export interface BlockChange {
   blockId: string;
@@ -18,9 +50,16 @@ interface UiStore {
   catalogueView: CatalogueView;
   /** The block whose detail drawer is open. */
   detailId: string | null;
+  /** The Advanced settings drawer. */
   paramsOpen: boolean;
-  /** Draw every approach's path, not only the leading ones. */
-  showAllApproaches: boolean;
+  /** The bottom panel's open tab, or null when it is closed. */
+  panel: BottomPanel | null;
+  /** The rail's "More" fold. */
+  moreOpen: boolean;
+  /** The legend's full key. */
+  keyOpen: boolean;
+  /** The map's zoom, 1 (fits its area, or its smallest readable size) to 3. */
+  mapZoom: number;
   /** Blocks to ring in the catalogue (a hovered or clicked "next defense"). */
   highlightIds: string[];
   /** Pin one approach's path (a story beat or a click in the rail). */
@@ -31,7 +70,12 @@ interface UiStore {
   setCatalogueView: (view: CatalogueView) => void;
   openDetail: (id: string | null) => void;
   setParamsOpen: (open: boolean) => void;
-  toggleAllApproaches: () => void;
+  setPanel: (panel: BottomPanel | null) => void;
+  /** Open the panel on `panel`, or close it if that tab is already open. */
+  togglePanel: (panel: BottomPanel) => void;
+  setMoreOpen: (open: boolean) => void;
+  setKeyOpen: (open: boolean) => void;
+  setMapZoom: (zoom: number) => void;
   setHighlight: (ids: string[]) => void;
   setFocusApproach: (id: string | null) => void;
   noteChange: (blockId: string, chip: string | null) => void;
@@ -39,10 +83,13 @@ interface UiStore {
 
 export const useUiStore = create<UiStore>((set) => ({
   tab: "catalogue",
-  catalogueView: "matrix",
+  catalogueView: "clusters",
   detailId: null,
   paramsOpen: false,
-  showAllApproaches: false,
+  panel: null,
+  moreOpen: readMoreOpen(),
+  keyOpen: false,
+  mapZoom: MAP_ZOOM_MIN,
   highlightIds: [],
   focusApproach: null,
   lastChange: null,
@@ -51,7 +98,14 @@ export const useUiStore = create<UiStore>((set) => ({
   setCatalogueView: (catalogueView) => set({ catalogueView, tab: "catalogue" }),
   openDetail: (detailId) => set(detailId ? { detailId, paramsOpen: false } : { detailId }),
   setParamsOpen: (paramsOpen) => set(paramsOpen ? { paramsOpen, detailId: null } : { paramsOpen }),
-  toggleAllApproaches: () => set((s) => ({ showAllApproaches: !s.showAllApproaches })),
+  setPanel: (panel) => set({ panel }),
+  togglePanel: (panel) => set((s) => ({ panel: s.panel === panel ? null : panel })),
+  setMoreOpen: (moreOpen) => {
+    writeMoreOpen(moreOpen);
+    set({ moreOpen });
+  },
+  setKeyOpen: (keyOpen) => set({ keyOpen }),
+  setMapZoom: (zoom) => set({ mapZoom: Math.max(MAP_ZOOM_MIN, Math.min(MAP_ZOOM_MAX, zoom < MAP_ZOOM_MIN + 0.02 ? MAP_ZOOM_MIN : zoom)) }),
   setHighlight: (highlightIds) => set({ highlightIds }),
   setFocusApproach: (focusApproach) => set({ focusApproach }),
   noteChange: (blockId, chip) =>

@@ -1,34 +1,37 @@
 import { useSimulationStore } from "../../store/simulation";
-import { useUiStore, type MainTab } from "../../store/ui";
+import { useUiStore, VIEW_LABELS, type MainTab } from "../../store/ui";
 import { approachName } from "../../model/names";
-import { leadingApproaches } from "../../model/catalogue-layout";
+import { shownApproach } from "../../model/catalogue-layout";
 import { bandWord } from "../../engine/threat-sl";
 import { useScore } from "../../store/derived";
 import { Legend } from "../catalogue/Legend";
+import { MapZoom } from "../catalogue/ClusterMap";
 
-/** Which paths the red line is drawing, in words. */
+/** Which path the numbered blocks show, in words: the same one as the rail. */
 function PathCaption() {
   const score = useScore();
   const focus = useUiStore((s) => s.focusApproach);
   const setFocus = useUiStore((s) => s.setFocusApproach);
   const oc = useSimulationStore((s) => s.adversaryOc);
-  const focused = focus ? score.approaches.find((a) => a.id === focus && a.active) : undefined;
-  const shown = focused ? [focused] : leadingApproaches(score);
-  if (shown.length === 0) return null;
-  const band = bandWord(shown[0].p, score.sl.bar);
+  const shown = shownApproach(score, focus);
+  if (!shown) return null;
+  const focused = shown.id === focus;
+  // This approach alone; the tier's own band (the rail's ladder) counts every
+  // approach, so it is only on hover here.
+  const alone = bandWord(shown.p, score.sl.bar);
   return (
     <div className="flex min-w-0 items-center gap-2 text-[13px]" data-testid="path-caption">
-      <span className="inline-block h-[6px] w-[18px] shrink-0 bg-signal" aria-hidden="true" />
-      <span className="min-w-0 truncate">
-        {focused ? "Tracing " : ""}
-        <b>{shown.map((a) => approachName(a.id, a.name)).join(" and ")}</b>
-        <span className="text-ink-2">
-          {" "}
-          · {shown[0].adversary === "ai" ? "own model" : `OC${oc}`} {band}
-        </span>
+      <span className="flex shrink-0 gap-[2px]" aria-hidden="true">
+        {[1, 2, 3].map((n) => (
+          <span key={n} className="h-[8px] w-[8px] rounded-full bg-signal-ink" />
+        ))}
+      </span>
+      <span className="min-w-0 truncate" title={`This approach alone: ${alone}`}>
+        {shown.adversary === "ai" ? "Your own model's" : `OC${oc}'s`} easiest path: <b>{approachName(shown.id, shown.name)}</b>
+        <span className="text-ink-2"> · numbered 1 get in, 2 reach, 3 get out{focused ? " · from the story" : ""}</span>
       </span>
       {focused && (
-        <button type="button" onClick={() => setFocus(null)} className="shrink-0 font-semibold underline underline-offset-2" aria-label="Back to the leading approaches">
+        <button type="button" onClick={() => setFocus(null)} className="shrink-0 underline underline-offset-2" aria-label="Back to the easiest approach">
           clear
         </button>
       )}
@@ -50,22 +53,20 @@ function Tab({ active, onClick, children, controls }: { active: boolean; onClick
       aria-selected={active}
       aria-controls={controls}
       onClick={onClick}
-      className={`relative pt-2 pb-2 text-[16px] ${active ? "font-bold text-ink" : "font-medium text-ink-2 hover:text-ink"}`}
+      className={`relative pt-2 pb-2 text-[15px] ${active ? "font-semibold text-ink" : "text-ink-2 hover:text-ink"}`}
     >
       {children}
-      {active && <span className="absolute -top-[2px] right-0 left-0 h-[5px] bg-ink" />}
+      {active && <span className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-ink-2" />}
     </button>
   );
 }
 
-/** Screen tabs, the catalogue's two layouts, the path toggle and the legend. */
+/** Screen tabs, the catalogue's two layouts, the path caption and the legend. */
 export function ViewBar() {
   const tab = useUiStore((s) => s.tab);
   const setTab = useUiStore((s) => s.setTab);
   const view = useUiStore((s) => s.catalogueView);
   const setView = useUiStore((s) => s.setCatalogueView);
-  const showAll = useUiStore((s) => s.showAllApproaches);
-  const toggleAll = useUiStore((s) => s.toggleAllApproaches);
   return (
     <div className="flex flex-col gap-1.5 pb-2">
       <div className="flex items-center gap-6">
@@ -77,32 +78,34 @@ export function ViewBar() {
           ))}
         </div>
         {tab === "catalogue" && (
-          <div className="flex border border-ink" role="radiogroup" aria-label="Catalogue layout">
-            {(["matrix", "clusters"] as const).map((v) => (
+          <div className="flex gap-1" role="radiogroup" aria-label="Catalogue layout">
+            {(["clusters", "matrix"] as const).map((v) => (
               <button
                 key={v}
                 type="button"
                 role="radio"
                 aria-checked={view === v}
                 onClick={() => setView(v)}
-                className={`px-2.5 py-1 text-[13px] font-semibold whitespace-nowrap ${view === v ? "bg-ink text-paper" : "text-ink hover:bg-tint"}`}
+                className={`rounded-[3px] border px-2.5 py-[3px] text-[13px] whitespace-nowrap ${
+                  view === v ? "border-select bg-select text-on-select" : "border-rule-2 text-ink hover:border-ink-2"
+                }`}
               >
-                {v === "matrix" ? "Stage matrix" : "Clusters"}
+                {VIEW_LABELS[v]}
               </button>
             ))}
           </div>
         )}
-        {tab === "catalogue" && <PathCaption />}
-        <div className="ml-auto flex shrink-0 items-center gap-4 text-[13px]">
-          {!(tab === "catalogue" && view === "clusters") && (
-            <label className="flex cursor-pointer items-center gap-1.5 font-semibold whitespace-nowrap">
-              <input type="checkbox" checked={showAll} onChange={toggleAll} className="h-4 w-4 accent-[var(--ink)]" />
-              All approaches
-            </label>
-          )}
-        </div>
+        {/* The map draws no attack path; "By stage" numbers the rail's. */}
+        {tab === "catalogue" && view === "matrix" && <PathCaption />}
       </div>
-      {tab === "catalogue" && <Legend paths={view !== "clusters"} />}
+      {tab === "catalogue" && (
+        <div className="flex items-start gap-4">
+          <div className="min-w-0 flex-1">
+            <Legend paths={view !== "clusters"} />
+          </div>
+          {view === "clusters" && <MapZoom />}
+        </div>
+      )}
     </div>
   );
 }

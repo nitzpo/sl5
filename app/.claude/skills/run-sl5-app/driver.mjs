@@ -14,7 +14,7 @@
 //
 // Usage:  node .claude/skills/run-sl5-app/driver.mjs [flow] [--url=...] [--out=...] [--headed]
 //
-//   flows: smoke (default) | views | interact | story | dark | gate | intro | all
+//   flows: smoke (default) | views | interact | story | fit | dark | gate | intro | all
 //
 // Exit code is nonzero if any assertion fails, so it works in a pipeline.
 
@@ -98,7 +98,7 @@ const SLIDES = (() => {
   }
 })();
 
-const FLOW_NAMES = ["smoke", "views", "interact", "story", "dark", "gate", "intro"];
+const FLOW_NAMES = ["smoke", "views", "interact", "story", "fit", "dark", "gate", "intro"];
 // Validated before launching a browser, so a typo fails instantly.
 const toRun = flow === "all" ? FLOW_NAMES : [flow];
 if (!toRun.every((f) => FLOW_NAMES.includes(f))) {
@@ -165,7 +165,9 @@ const readerText = (page) =>
     return [clone.innerText ?? clone.textContent, ...attrs].join("\n");
   });
 
-/** Text under 12px anywhere on screen (the type scale's floor). */
+/** Text under 12px anywhere on screen (the type scale's floor). The map's
+ * block names have their own floor, 10px (v1's were about 11px), so the map
+ * can keep naming every block in a small window. */
 const tinyText = (page) =>
   page.evaluate(() => {
     const out = [];
@@ -186,7 +188,8 @@ const tinyText = (page) =>
         const box = svg.getBoundingClientRect();
         size *= Math.min(box.width / vb.width, box.height / vb.height);
       }
-      if (size < 11.95) out.push(`${node.textContent.trim().slice(0, 24)} (${size.toFixed(1)}px)`);
+      const floor = el.closest('svg[aria-label^="Defense catalogue"] [data-block-id]') ? 9.95 : 11.95;
+      if (size < floor) out.push(`${node.textContent.trim().slice(0, 24)} (${size.toFixed(1)}px)`);
     }
     return out;
   });
@@ -205,31 +208,38 @@ async function smoke() {
   const ladder = await page.locator('[data-testid="tier-ladder"]').innerText();
   check("the tier ladder speaks in band words", /usually fails|contested|usually succeeds/.test(ladder));
   check("the ladder is human attackers only (the own model is not on it)", !/own model/i.test(ladder));
+  const rail = page.locator('[data-testid="verdict-rail"]');
+  const more = rail.getByRole("button", { name: /^More/ });
+  check(
+    "the rail shows three answers and folds the rest under More",
+    /What still gets through/i.test(await rail.innerText()) && (await more.getAttribute("aria-expanded")) === "false" && (await page.locator('[data-testid="rogue-ai-meter"]').count()) === 0
+  );
+  await more.click();
   const rogue = await page.locator('[data-testid="rogue-ai-meter"]').innerText();
   check("the rogue-AI meter: a band if misaligned, and overall this year", /Rogue AI/.test(rogue) && /usually fails|contested|usually succeeds/.test(rogue) && /Overall this year/.test(rogue), rogue.replace(/\s+/g, " "));
   const served = await page.locator('[data-testid="served-note"]').innerText();
   check("served publicly by default: the rail notes what SL5 needs", /Served on a public API: SL5 here needs research/.test(served), served);
-  const paths = await page.evaluate(() => document.querySelectorAll('svg rect[fill="var(--signal)"]').length);
-  check("the easiest path is drawn on the matrix", paths > 3, `${paths} path segments`);
+  check("it opens on the map", (await page.getByRole("radio", { name: "Map", exact: true }).getAttribute("aria-checked")) === "true" && (await page.locator('svg[aria-label^="Defense catalogue"]').count()) === 1);
   const text = await readerText(page);
   check("no percentage anywhere on screen", !/%/.test(text), (text.match(/.{0,30}%.{0,10}/) ?? [""])[0]);
   const tiny = await tinyText(page);
   check("nothing set below 12px", tiny.length === 0, tiny.slice(0, 5).join(", ") || "all ≥ 12px");
-  check("no console errors", page.errors.length === 0, page.errors.join(" | ") || "clean");
   await page.screenshot({ path: `${OUT}/smoke.png` });
+  // A laptop screen: the map shrinks to fit and drops its ids, never its floor.
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.waitForTimeout(400);
+  const tinyLaptop = await tinyText(page);
+  check("nothing below 12px at 1440×900 either", tinyLaptop.length === 0, tinyLaptop.slice(0, 5).join(", ") || "all ≥ 12px");
+  check("no console errors", page.errors.length === 0, page.errors.join(" | ") || "clean");
   console.log(`  screenshot → ${OUT}/smoke.png`);
   await page.closeAll();
 }
 
 /** The catalogue's two layouts and the two other screens each mount and lay out. */
 async function views() {
-  console.log("\n[views] stage matrix, clusters, approaches, race");
+  console.log("\n[views] map, by stage, approaches, race");
   const page = await newPage();
   await openApp(page);
-  await page.screenshot({ path: `${OUT}/view-matrix.png` });
-  check("matrix renders", same(await shownIds(page), CATALOGUE.today));
-
-  await page.getByRole("radio", { name: "Clusters" }).click();
   await page.locator("svg [data-block-id]").first().waitFor();
   const hexes = await shownIds(page);
   const fit = await page.evaluate(() => {
@@ -237,8 +247,21 @@ async function views() {
     const b = svg.getBoundingClientRect();
     return { w: Math.round(b.width), h: Math.round(b.height) };
   });
-  check("clusters render every block as a hexagon", same(hexes, CATALOGUE.today), `${hexes.length} hexes, ${fit.w}×${fit.h}px`);
-  await page.screenshot({ path: `${OUT}/view-clusters.png` });
+  check("the map renders every block as a hexagon", same(hexes, CATALOGUE.today), `${hexes.length} hexes, ${fit.w}×${fit.h}px`);
+  await page.screenshot({ path: `${OUT}/view-map.png` });
+
+  await page.getByRole("radio", { name: "By stage", exact: true }).click();
+  await page.locator("[data-matrix-body]").waitFor();
+  await page.waitForTimeout(250);
+  check("by stage renders every block as a tile", same(await shownIds(page), CATALOGUE.today));
+  const steps = await page.locator("[data-path-step]").count();
+  const lines = await page.locator("[data-matrix-body] ~ svg, [data-matrix-body] svg.absolute").count();
+  check("by stage numbers the easiest path's blocks (1 get in, 2 reach, 3 get out), with no lines", steps >= 2 && lines === 0, `${steps} steps`);
+  const rail = await page.locator('[data-testid="gets-through"]').innerText();
+  const caption = await page.locator('[data-testid="path-caption"]').innerText();
+  const name = (caption.match(/easiest path: (.+?) ·/) ?? [])[1] ?? "?";
+  check("the rail names the same path, for the header's tier", rail.includes(name) && /OC4('s| usually fails\. Its) easiest way in/.test(rail), `${name}`);
+  await page.screenshot({ path: `${OUT}/view-stage.png` });
 
   await page.getByRole("tab", { name: "Approaches", exact: true }).click();
   await page.locator('[data-testid="approaches-view"]').waitFor();
@@ -259,13 +282,18 @@ async function views() {
   // header's year strip.
   check("no serving event while the model never leaves the API", (await page.locator('[data-testid="serving-event"]').count()) === 0);
   await page.getByRole("button", { name: "Parameters" }).click();
-  await page.locator('[data-testid="parameters-drawer"]').getByRole("radio", { name: "In a given year" }).click();
-  await page.getByRole("button", { name: "Close parameters" }).click();
+  await page.locator('[data-testid="parameters-panel"]').getByRole("radio", { name: "In a year" }).click();
+  await page.getByRole("button", { name: "Close the panel" }).click();
   await page.waitForTimeout(500);
   const events = await page.locator('[data-testid="serving-event"]').count();
   check("race: the top model leaving the API is marked on both charts", events === 2, `${events} marks`);
-  check("header: and on the year strip", (await page.locator('[data-testid="serving-event-strip"]').count()) === 1);
   await page.screenshot({ path: `${OUT}/view-race-serving.png` });
+  await page.getByRole("tab", { name: "Timeline" }).click();
+  await page.locator('[data-testid="timeline-chart"]').waitFor();
+  await page.waitForTimeout(400);
+  check("the timeline chart marks it too", (await page.locator('[data-testid="serving-event-timeline"]').count()) === 1);
+  check("the header is quiet: year and adversary, no AI histogram", (await page.locator("header svg").count()) === 0);
+  await page.screenshot({ path: `${OUT}/view-timeline-serving.png` });
   check("no console errors", page.errors.length === 0, page.errors.join(" | ") || "clean");
   console.log(`  screenshots → ${OUT}/view-*.png`);
   await page.closeAll();
@@ -277,7 +305,8 @@ async function interact() {
   console.log("\n[interact] blocks, drawers, toggles");
   const page = await newPage();
   await openApp(page);
-  const tile = page.locator('[data-block-id="PER-04"] button').first();
+  // On the map, the hexagon itself is the button.
+  const tile = page.locator('[data-block-id="PER-04"]').first();
   const label = () => tile.getAttribute("aria-label");
   const before = await label();
   await tile.click();
@@ -286,29 +315,42 @@ async function interact() {
   await tile.click({ button: "right" });
   check("right-click steps it back", (await label()) === before);
 
-  await page.locator('[data-block-id="NET-01"] button').first().click({ modifiers: ["Shift"] });
+  await page.locator('[data-block-id="NET-01"]').first().click({ modifiers: ["Shift"] });
   const drawer = page.locator('[data-testid="block-drawer"]');
   await drawer.waitFor({ timeout: 5000 });
   const dtext = await drawer.innerText();
   check("Shift-click opens the block drawer", /Air gap/.test(dtext) && /Counters/i.test(dtext));
+  check("…and selects no text on the map", (await page.evaluate(() => window.getSelection()?.toString() ?? "")) === "");
+  const deployedBy = await page.locator('[data-testid="drawer-deployed-by"]').innerText().catch(() => "");
+  check("the drawer says who deploys it in words, not ids", /Government SCIFs/.test(deployedBy) && !/_/.test(deployedBy), deployedBy);
   await page.screenshot({ path: `${OUT}/drawer.png` });
   await page.keyboard.press("Escape");
   await drawer.waitFor({ state: "detached", timeout: 3000 });
   check("Escape closes it", true);
 
+  // The header's Parameters opens the bottom panel's tab: the everyday settings
+  // as sliders, with the map still on screen above it.
   await page.getByRole("button", { name: "Parameters" }).click();
+  const panel = page.locator('[data-testid="parameters-panel"]');
+  await panel.waitFor({ timeout: 3000 });
+  const ptextPanel = await panel.innerText();
+  check(
+    "parameters panel: AI pace, government, vendor, organisational change, budget, serving",
+    ["AI pace", "Government cooperation", "Vendor cooperation", "Organisational change", "Budget", "Served on a public API", "Leaves the public API"].every((w) => ptextPanel.includes(w)) &&
+      (await panel.getByRole("radio", { name: "Never" }).getAttribute("aria-checked")) === "true",
+    ptextPanel.split("\n").slice(0, 3).join(" · ")
+  );
+  check("the map stays on screen above it", (await page.locator('svg[aria-label^="Defense catalogue"]').isVisible()) === true);
+  await page.screenshot({ path: `${OUT}/parameters-panel.png` });
+  await panel.getByRole("button", { name: /Advanced settings/ }).click();
   const params = page.locator('[data-testid="parameters-drawer"]');
   await params.waitFor({ timeout: 3000 });
   const ptext = await params.innerText();
   check(
-    "parameters: scoring method, strictness, misalignment, serving, government",
-    /How to score your security level/i.test(ptext) && /Strict/.test(ptext) && /How likely is your model misaligned/.test(ptext) && /Model served/.test(ptext) && /Government partnership/.test(ptext)
+    "advanced settings: scoring method, strictness, misalignment",
+    /How to score your security level/i.test(ptext) && /Strict/.test(ptext) && /How likely is your model misaligned/.test(ptext)
   );
-  check(
-    "parameters: the build pace (three-quarters toward slow) and when the top model leaves the API (never)",
-    /Build pace/.test(ptext) && /Three-quarters toward slow/.test(ptext) && /When does the top model leave the public API/.test(ptext) &&
-      (await params.getByRole("radio", { name: "Never" }).getAttribute("aria-checked")) === "true"
-  );
+  check("advanced settings: the build pace (three-quarters toward slow)", /Build pace/.test(ptext) && /Three-quarters toward slow/.test(ptext));
   await page.screenshot({ path: `${OUT}/parameters.png` });
   const rail = page.locator('[data-testid="verdict-rail"]');
   await params.getByRole("radio", { name: /Control coverage/ }).click();
@@ -355,9 +397,20 @@ async function story() {
   await page.getByRole("button", { name: /Scenarios/ }).click();
   await page.getByRole("menuitem", { name: /Proactive Program/ }).click();
   await page.locator('[data-testid="playback-bar"]').waitFor({ timeout: 5000 });
-  check("story starts with the transport and a caption in the rail", (await page.locator('[data-testid="story-caption"]').count()) === 1);
+  check("story starts with the transport and its box in the rail", (await page.locator('[data-testid="story-caption"]').count()) === 1);
+  const timelineTab = page.getByRole("tab", { name: "Timeline" });
+  check(
+    "the Timeline tab opens by itself: the chart with the caption on it and the story's beats on the axis",
+    (await timelineTab.getAttribute("aria-selected")) === "true" &&
+      (await page.locator('[data-testid="timeline-chart"] svg').count()) === 1 &&
+      (await page.locator('[data-testid="timeline-caption"]').count()) === 1 &&
+      (await page.locator('[data-testid="story-event"]').count()) > 3,
+    `${await page.locator('[data-testid="story-event"]').count()} events`
+  );
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${OUT}/story-playing.png` });
+  const tinyStory = await tinyText(page);
+  check("nothing set below 12px with the timeline open (the map shrinks to fit)", tinyStory.length === 0, tinyStory.slice(0, 5).join(", ") || "all ≥ 12px");
   await page.getByRole("button", { name: "Pause" }).click();
   await toEnd();
   const end = await track.getAttribute("aria-valuetext");
@@ -391,6 +444,180 @@ async function story() {
   await page.closeAll();
 }
 
+/** Open the app with query parameters (`src/store/url-params.ts`), past the
+ * first-run modal. */
+async function openAt(page, query) {
+  await page.goto(APP + query, { waitUntil: "domcontentloaded" });
+  await page.locator("[data-block-id]").first().waitFor({ timeout: 20000 });
+  const modal = page.locator('[data-testid="intro-overlay"]');
+  if (await modal.count()) {
+    const quiet = page.getByRole("button", { name: /Explore freely/i });
+    if (await quiet.count()) await quiet.click();
+    else await page.keyboard.press("Escape");
+    await modal.waitFor({ state: "detached", timeout: 5000 });
+  }
+  await page.evaluate(() => document.fonts?.ready);
+  await page.waitForTimeout(500);
+}
+
+/** The bottom bar's controls, each with its box: none may overlap another or
+ * leave the bar. */
+const barOverlaps = (page) =>
+  page.evaluate(() => {
+    const dock = document.querySelector('[data-testid="bottom-dock"]');
+    const bar = dock?.firstElementChild;
+    if (!bar) return ["no bottom bar"];
+    const barBox = bar.getBoundingClientRect();
+    const els = [...bar.querySelectorAll('button, [role="slider"], [role="tab"], [data-testid="playback-bar"] > span')].filter((el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && getComputedStyle(el).display !== "none";
+    });
+    const name = (el) => (el.getAttribute("aria-label") || el.textContent || el.tagName).trim().slice(0, 24);
+    const out = [];
+    const boxes = els.map((el) => ({ el, r: el.getBoundingClientRect() }));
+    for (const { el, r } of boxes) {
+      if (r.left < barBox.left - 1 || r.right > barBox.right + 1) out.push(`${name(el)} leaves the bar`);
+      // Text cut off by the box's own width (an ellipsis on the story name is fine).
+      if (el.scrollWidth > el.clientWidth + 1 && getComputedStyle(el).textOverflow !== "ellipsis") out.push(`${name(el)} is cut off`);
+    }
+    for (let i = 0; i < boxes.length; i++)
+      for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i].r;
+        const b = boxes[j].r;
+        const overlap = Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 1;
+        if (overlap && !boxes[i].el.contains(boxes[j].el) && !boxes[j].el.contains(boxes[i].el))
+          out.push(`${name(boxes[i].el)} overlaps ${name(boxes[j].el)}`);
+      }
+    return out;
+  });
+
+/** Hexagons (their own outline) that are not wholly inside the visible map. */
+const hexesOutside = (page) =>
+  page.evaluate(() => {
+    const area = document.getElementById("main-view").getBoundingClientRect();
+    const out = [];
+    document.querySelectorAll("[data-block-id] [data-hex]").forEach((p) => {
+      const r = p.getBoundingClientRect();
+      if (r.top < area.top - 1 || r.bottom > area.bottom + 1 || r.left < area.left - 1 || r.right > area.right + 1)
+        out.push(p.closest("[data-block-id]").dataset.blockId);
+    });
+    return { out, count: document.querySelectorAll("[data-block-id] [data-hex]").length, area: `${Math.round(area.width)}×${Math.round(area.height)}` };
+  });
+
+/** Hexagons that do not show their name: no label drawn, or drawn under 10px. */
+const unnamedHexes = (page) =>
+  page.evaluate(() => {
+    const svg = document.querySelector('svg[aria-label^="Defense catalogue"]');
+    if (!svg) return { missing: ["no map"], count: 0, mode: null };
+    const vb = svg.viewBox.baseVal;
+    const box = svg.getBoundingClientRect();
+    const k = Math.min(box.width / vb.width, box.height / vb.height);
+    const missing = [];
+    const hexes = [...svg.querySelectorAll("[data-block-id]")];
+    for (const g of hexes) {
+      const labels = [...g.querySelectorAll("text[data-label]")].filter((t) => t.textContent.trim());
+      const ok = labels.length > 0 && labels.every((t) => parseFloat(getComputedStyle(t).fontSize) * k >= 9.95);
+      if (!ok) missing.push(g.dataset.blockId);
+    }
+    return { missing, count: hexes.length, mode: document.querySelector("[data-label-mode]")?.getAttribute("data-label-mode") };
+  });
+
+/** Whether the map area can scroll (the map is larger than its area). */
+const mapScrolls = (page) =>
+  page.evaluate(() => {
+    const el = document.querySelector('[data-testid="map-scroll"]');
+    return !!el && (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1);
+  });
+
+/**
+ * A small laptop window (1000×750), a projector (1280×720), a laptop
+ * (1440×900) and a big screen (1920×1080), with the bottom panel closed and
+ * open (a story paused, then the Parameters tab): every hexagon names
+ * itself at 10px or more; the map either fits its area or scrolls (drag to
+ * pan, −/+ zoom), never hiding a block; the bar's controls don't overlap;
+ * nothing else under 12px.
+ */
+async function fit() {
+  console.log("\n[fit] 1000×750, 1280×720, 1440×900, 1920×1080: names on the map, the bar, the panel open and closed");
+  for (const viewport of [
+    { width: 1000, height: 750 },
+    { width: 1280, height: 720 },
+    { width: 1440, height: 900 },
+    { width: 1920, height: 1080 },
+  ]) {
+    const size = `${viewport.width}×${viewport.height}`;
+    const page = await newPage(viewport);
+    const states = [
+      { name: "panel closed", query: "" },
+      { name: "story, Timeline open", query: "?story=proactive-program&at=2030" },
+      { name: "Parameters open", query: "?panel=parameters" },
+    ];
+    for (const s of states) {
+      await openAt(page, s.query);
+      const named = await unnamedHexes(page);
+      check(`${size}, ${s.name}: every hexagon shows its name (≥10px)`, named.count > 0 && named.missing.length === 0, `${named.count} hexes, ${named.mode} labels${named.missing.length ? `; unnamed: ${named.missing.slice(0, 5).join(", ")}` : ""}`);
+      const outside = await hexesOutside(page);
+      const scrolls = await mapScrolls(page);
+      check(
+        `${size}, ${s.name}: the map fits its area, or scrolls`,
+        outside.out.length === 0 || scrolls,
+        outside.out.length === 0 ? `fits ${outside.area}` : `scrolls: ${outside.out.length} hexes beyond ${outside.area}, reachable by drag or scroll`
+      );
+      const tiny = await tinyText(page);
+      check(`${size}, ${s.name}: nothing else under 12px`, tiny.length === 0, tiny.slice(0, 4).join(", ") || "clean");
+      if (s.query.includes("story")) {
+        const bar = await barOverlaps(page);
+        check(`${size}, ${s.name}: no two bar controls overlap or leave the bar`, bar.length === 0, bar.slice(0, 3).join("; ") || "clean");
+      }
+      await page.screenshot({ path: `${OUT}/fit-${s.name.split(/[ ,]+/)[0].toLowerCase()}-${size}.png` });
+    }
+    check(`${size}: no console errors`, page.errors.length === 0, page.errors.join(" | ") || "clean");
+    await page.closeAll();
+  }
+  // Zoom, as v1 had it: in grows the map (and its names), Fit returns.
+  const page = await newPage({ width: 1440, height: 900 });
+  await openAt(page, "");
+  const width = () => page.evaluate(() => document.querySelector('svg[aria-label^="Defense catalogue"]').getBoundingClientRect().width);
+  const before = await width();
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await page.waitForTimeout(200);
+  const zoomed = await width();
+  const scrolls = await mapScrolls(page);
+  await page.getByRole("button", { name: "Fit the map" }).click();
+  await page.waitForTimeout(200);
+  check("zoom in grows the map and lets it scroll; Fit returns", zoomed > before * 1.2 && scrolls && Math.abs((await width()) - before) < 2, `${Math.round(before)} → ${Math.round(zoomed)}px`);
+  // The wheel zooms around the cursor: the hexagon under it stays under it.
+  const hex = page.locator('[data-block-id="NET-01"] [data-hex]');
+  const at = await hex.boundingBox();
+  await page.mouse.move(at.x + at.width / 2, at.y + at.height / 2);
+  await page.mouse.wheel(0, -400);
+  await page.waitForTimeout(300);
+  const after = await hex.boundingBox();
+  const drift = Math.hypot(after.x + after.width / 2 - (at.x + at.width / 2), after.y + after.height / 2 - (at.y + at.height / 2));
+  check("the wheel zooms the map around the cursor", after.width > at.width * 1.2 && drift < 8, `${Math.round(at.width)} → ${Math.round(after.width)}px wide, ${drift.toFixed(1)}px drift`);
+  // At the size that fits, wheeling out is not the map's: it is left alone.
+  await page.getByRole("button", { name: "Fit the map" }).click();
+  await page.waitForTimeout(200);
+  const prevented = await page.evaluate(() => {
+    const el = document.querySelector('[data-testid="map-scroll"]');
+    const ev = new WheelEvent("wheel", { deltaY: 200, bubbles: true, cancelable: true, clientX: 300, clientY: 300 });
+    el.dispatchEvent(ev);
+    return ev.defaultPrevented;
+  });
+  check("…and leaves the wheel alone when the map can't zoom out further", prevented === false);
+  // Dragging the map selects no text.
+  await page.getByRole("button", { name: "Zoom in" }).click();
+  await page.waitForTimeout(200);
+  const box = await page.locator('[data-testid="map-scroll"]').boundingBox();
+  await page.mouse.move(box.x + box.width / 2, box.y + 30);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 - 120, box.y + 140, { steps: 6 });
+  await page.mouse.up();
+  check("dragging the map pans it and selects no text", (await page.evaluate(() => window.getSelection()?.toString() ?? "")) === "");
+  await page.closeAll();
+  console.log(`  screenshots → ${OUT}/fit-*.png`);
+}
+
 /** prefers-color-scheme: dark gets the dark palette. */
 async function dark() {
   console.log("\n[dark] dark palette");
@@ -399,10 +626,10 @@ async function dark() {
   const bg = await page.evaluate(() => getComputedStyle(document.querySelector(".sl5")).backgroundColor);
   const lum = (bg.match(/\d+/g) ?? []).slice(0, 3).map(Number).reduce((a, b) => a + b, 0) / 3;
   check("the app paints a dark paper", lum < 60, bg);
-  await page.screenshot({ path: `${OUT}/dark-matrix.png` });
-  await page.getByRole("radio", { name: "Clusters" }).click();
+  await page.screenshot({ path: `${OUT}/dark-map.png` });
+  await page.getByRole("radio", { name: "By stage", exact: true }).click();
   await page.waitForTimeout(300);
-  await page.screenshot({ path: `${OUT}/dark-clusters.png` });
+  await page.screenshot({ path: `${OUT}/dark-stage.png` });
   check("no console errors", page.errors.length === 0, page.errors.join(" | ") || "clean");
   console.log(`  screenshots → ${OUT}/dark-*.png`);
   await page.closeAll();
@@ -490,7 +717,7 @@ async function intro() {
   await page.closeAll();
 }
 
-const flows = { smoke, views, interact, story, dark, gate, intro };
+const flows = { smoke, views, interact, story, fit, dark, gate, intro };
 
 console.log(`driving ${APP}  (flows: ${toRun.join(", ")})`);
 const started = Date.now();

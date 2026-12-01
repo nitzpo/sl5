@@ -2,7 +2,7 @@ import type { AttackVector, Block, BlockState, Category, Stage } from "../engine
 import { STAGES } from "../engine/types";
 import { DETECTION_BLOCKS } from "../engine/vector-model";
 import type { ApproachResult, PostureScore } from "../engine/posture";
-import { CATEGORY_ORDER, isOperational } from "./names";
+import { CATEGORY_ORDER, isOperational, type BlockConstraint } from "./names";
 import { coverageWord, detectionWord, type CoverageWord } from "./words";
 
 /**
@@ -147,19 +147,54 @@ export interface PathStepAnchor {
   vectorId: string;
   /** p / baseP: the share of this step the defenses let past. */
   pass: number;
-  /** The block the line is drawn through at this stage, if one counters the
-   * vector from this stage's column. */
+  /** The block marked for this step, if one counters the vector from this
+   * stage's column. */
   anchorId: string | null;
-  /** An operational strong counter holds here: draw a break mark. */
+  /** An operational strong counter holds here. */
   holds: boolean;
+  /** Why this block: it holds the step, it weakens it (a counter in force),
+   * or it is a gap — the strongest control against the step, not in force
+   * (usually not built yet). Null when no block counters the step. */
+  kind: "holds" | "working" | "gap" | null;
+}
+
+/** Whether a block is held back from the state you set: past the budget line
+ * or waiting on a block it needs. The catalogue then draws what is actually
+ * built (`effectiveStates`) and says why. */
+export function constraintFor(
+  score: PostureScore,
+  planned: Record<string, BlockState>,
+  id: string
+): BlockConstraint | null {
+  const p = planned[id] ?? "not_started";
+  if (score.budgetExceededIds.has(id)) return { kind: "unfunded", planned: p, requires: [] };
+  if (score.dependencyUnmetIds.has(id)) return { kind: "capped", planned: p, requires: score.dependencyUnmetRequires.get(id) ?? [] };
+  return null;
+}
+
+/** 1 get in, 2 reach the weights, 3 get out: the step badges in By stage. */
+export const STAGE_STEP: Readonly<Record<Stage, 1 | 2 | 3>> = { entry: 1, reach: 2, exfil: 3 };
+
+/**
+ * The one attack path the screen shows, for the selected adversary tier: the
+ * approach a story beat pinned (if it is open at this tier), else the human
+ * approach with the highest campaign success. The rail's "what still gets
+ * through" and the numbered blocks in By stage both read this, so the screen
+ * never shows two different paths.
+ */
+export function shownApproach(score: PostureScore, focus: string | null): ApproachResult | null {
+  const active = headlineApproaches(score);
+  const focused = focus ? active.find((a) => a.id === focus) : undefined;
+  if (focused) return focused;
+  return leadingApproaches(score, 1)[0] ?? null;
 }
 
 /**
  * Where an approach's easiest path crosses the catalogue: for each step, the
  * block that counters its vector from that stage's own column. In order of
- * preference: an operational strong counter (it holds: a break mark), the
- * counter in force doing the most, then the strongest counter not yet built —
- * the gap the path runs through.
+ * preference: an operational strong counter (it holds), the counter in force
+ * doing the most, then the strongest counter not in force — the gap the path
+ * runs through.
  */
 export function pathAnchors(
   approach: ApproachResult,
@@ -191,6 +226,7 @@ export function pathAnchors(
       pass: step.baseP > 0 ? step.p / step.baseP : 1,
       anchorId: pick?.block.id ?? null,
       holds: !!operationalStrong[0],
+      kind: operationalStrong[0] ? "holds" : working[0] ? "working" : pick ? "gap" : null,
     };
   });
 }

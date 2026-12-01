@@ -3,9 +3,12 @@ import { useSimulationStore } from "./store/simulation";
 import { loadFromUrlHashLive, clearUrlHash } from "./store/persistence";
 import { introSeen } from "./store/intro-seen";
 import { useUiStore } from "./store/ui";
+import { parseUrlState } from "./store/url-params";
+import { TIMELINE_END, TIMELINE_START } from "./utils/timeline";
 import { Header } from "./components/layout/Header";
 import { SharedBanner } from "./components/layout/SharedBanner";
 import { ViewBar } from "./components/layout/ViewBar";
+import { AboutOverlay } from "./components/overlays/AboutOverlay";
 import { IntroOverlay } from "./components/overlays/IntroOverlay";
 import { StageMatrix } from "./components/catalogue/StageMatrix";
 import { ClusterMap } from "./components/catalogue/ClusterMap";
@@ -14,8 +17,7 @@ import { RaceView } from "./components/race/RaceView";
 import { VerdictRail } from "./components/rail/VerdictRail";
 import { BlockDrawer } from "./components/detail/BlockDrawer";
 import { ParametersDrawer } from "./components/params/ParametersDrawer";
-import { PlaybackBar } from "./components/timelapse/PlaybackBar";
-import { StoryTrack } from "./components/timelapse/StoryTrack";
+import { BottomDock } from "./components/dock/BottomDock";
 import { SCRIPTS } from "./timelapse/scripts";
 import { usePlaybackStore } from "./timelapse/playback-store";
 import { usePlaybackLoop } from "./timelapse/use-playback-loop";
@@ -75,6 +77,7 @@ function App() {
   const loadData = useSimulationStore((s) => s.loadData);
   const dataLoaded = useSimulationStore((s) => s.dataLoaded);
   const [showIntro, setShowIntro] = useState(() => !introSeen());
+  const [showAbout, setShowAbout] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const tab = useUiStore((s) => s.tab);
@@ -103,20 +106,35 @@ function App() {
     load().catch((err: unknown) => setLoadError(err instanceof Error ? err.message : String(err)));
   }, [loadData, loadAttempt]);
 
-  // `?story=<id>` — the introduction's "Watch the 1-min story" CTA hands off
-  // to the app with a script already running. Waits for dataLoaded because
-  // startScript writes block states, then strips the param so a reload (or a
-  // Share link built afterwards) doesn't restart the story.
+  // State in the query string (`store/url-params.ts`): `?story=<id>` is the
+  // introduction's "Watch the 1-min story" hand-off; `view`, `panel`, `more`
+  // and `at` open a given screen, for links and the talk deck's screenshots.
+  // Waits for dataLoaded because startScript writes block states, then strips
+  // the params so a reload (or a Share link built afterwards) doesn't reapply
+  // them.
   useEffect(() => {
     if (!dataLoaded) return;
-    const params = new URLSearchParams(window.location.search);
-    const requested = params.get("story");
-    if (!requested) return;
-    params.delete("story");
-    const query = params.toString();
-    history.replaceState(null, "", window.location.pathname + (query ? `?${query}` : "") + window.location.hash);
-    const script = SCRIPTS.find((s) => s.id === requested);
-    if (script) usePlaybackStore.getState().startScript(script);
+    const { state: url, rest } = parseUrlState(window.location.search);
+    if (rest !== window.location.search) {
+      history.replaceState(null, "", window.location.pathname + rest + window.location.hash);
+    }
+    const ui = useUiStore.getState();
+    if (url.view) ui.setCatalogueView(url.view);
+    if (url.more !== undefined) ui.setMoreOpen(url.more);
+    const script = url.story ? SCRIPTS.find((s) => s.id === url.story) : undefined;
+    if (script) {
+      const playback = usePlaybackStore.getState();
+      playback.startScript(script);
+      if (url.at !== undefined) {
+        const start = script.startYear ?? TIMELINE_START;
+        const end = script.endYear ?? TIMELINE_END;
+        playback.pause();
+        playback.setPlaybackT(Math.max(0, Math.min(end - start, url.at - start)));
+      }
+    }
+    // After the story: starting one opens the timeline, and the URL may ask
+    // for the other tab.
+    if (url.panel) useUiStore.getState().setPanel(url.panel);
   }, [dataLoaded]);
 
   // A share link pasted into this tab.
@@ -134,7 +152,7 @@ function App() {
   if (loadError) {
     return (
       <div className="sl5 flex h-screen flex-col items-center justify-center gap-3 bg-paper font-archivo text-ink">
-        <span className="text-[16px] font-bold">The model's data didn't load.</span>
+        <span className="text-[16px] font-semibold">The model's data didn't load.</span>
         <span className="font-plex text-[12px] text-ink-2">{loadError}</span>
         <button
           type="button"
@@ -142,7 +160,7 @@ function App() {
             setLoadError(null);
             setLoadAttempt((n) => n + 1);
           }}
-          className="border border-ink px-4 py-1.5 text-[14px] font-semibold hover:bg-ink hover:text-paper"
+          className="rounded-[3px] border border-rule-2 px-4 py-1.5 text-[14px] font-medium hover:border-ink-2"
         >
           Retry
         </button>
@@ -162,20 +180,20 @@ function App() {
   const fill = tab === "catalogue" && view === "clusters";
   return (
     <div className="sl5 flex h-screen flex-col bg-paper font-archivo text-ink">
-      <Header onShowHelp={() => setShowIntro(true)} />
+      <Header onShowHelp={() => setShowAbout(true)} />
       <SharedBanner />
       {showIntro && <IntroOverlay onClose={() => setShowIntro(false)} />}
+      {showAbout && <AboutOverlay onClose={() => setShowAbout(false)} />}
       <div className="relative flex min-h-0 flex-1">
-        <main className="flex min-w-0 flex-1 flex-col pr-6 pl-6">
+        <main className="flex min-w-0 flex-1 flex-col px-4 min-[1200px]:px-6">
           <ViewBar />
           <div id="main-view" role="tabpanel" className={`min-h-0 flex-1 ${fill ? "overflow-hidden" : "overflow-auto"}`}>
             <MainView />
           </div>
           {/* The race tab has its own lines over time. */}
-          {tab !== "race" && <StoryTrack />}
-          <PlaybackBar />
+          <BottomDock />
         </main>
-        <aside className="w-[392px] shrink-0 overflow-y-auto border-l border-rule px-6" aria-label="Verdict">
+        <aside className="w-[340px] shrink-0 overflow-y-auto border-l border-rule px-5 min-[1200px]:w-[392px] min-[1200px]:px-6" aria-label="Verdict">
           <VerdictRail />
         </aside>
         <BlockDrawer />

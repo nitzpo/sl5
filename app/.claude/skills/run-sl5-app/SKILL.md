@@ -67,22 +67,47 @@ Flows — pass one, or `all`:
 
 | flow | what it asserts |
 |---|---|
-| `smoke` | app loads past the first-run modal; every block of the catalogue renders once (counted from `public/data`: 64 today); the rail states a level and band words; the tier ladder is OC1–OC5 only and the rogue-AI meter (the own model, outside the SL) has its band and its "overall this year"; the served-publicly note is up; a path is drawn; **no `%` anywhere on screen** (text, titles, aria labels; quoted research prose excepted); **nothing under 12px**; no console errors |
-| `views` | Stage matrix, Clusters, Approaches and Race each mount and lay out (tile/hex/lane/bar counts); nothing under 12px on the race; setting "when does the top model leave the public API?" to a year marks the event on both race charts and the header's year strip |
-| `interact` | click advances a block, right-click steps it back; Shift-click opens the block drawer, Escape closes it; the Parameters drawer has the scoring method, strictness, "How likely is your model misaligned?", serving, government, the build pace (three-quarters toward slow) and the serving trigger (never); switching the scoring method to control coverage and back flips the rail |
-| `story` | Scenarios ▾ → Proactive Program plays with the transport and a caption in the rail; stories run 2026 → 2035 and the end shows a takeaway; Proactive ends 2035 at SL4 and, stepped back to 2030, is SL3; the Crash Program ends at SL4 and is SL3 in 2030 (SL4 from mid-2030); stopping restores the reader's year |
-| `dark` | `prefers-color-scheme: dark` paints the dark paper |
+| `smoke` | app loads past the first-run modal and **opens on the map**; every block of the catalogue renders once (counted from `public/data`: 65 today); the rail states a level and band words; the tier ladder is OC1–OC5 only; the rail shows its three answers with the rest folded under **More**, and opening it shows the rogue-AI meter (the own model, outside the SL) with its band and "overall this year" and the served-publicly note; **no `%` anywhere on screen** (text, titles, aria labels; quoted research prose excepted); **nothing under 12px** (the map's block names: 10px), also at 1440×900; no console errors |
+| `views` | the Map and By stage each render every block; By stage numbers the easiest path's blocks (1 get in, 2 reach, 3 get out) with no lines, and the rail names the same path for the header's tier; Approaches and Race mount and lay out (lane/bar counts); nothing under 12px on the race; setting "leaves the public API" to a year in the Parameters panel marks the event on both race charts and on the timeline chart; the header has no AI histogram |
+| `interact` | on the map, click advances a block, right-click steps it back; Shift-click opens the block drawer without selecting any text, and the drawer names who deploys the block in words; Escape closes it; the header's Parameters opens the bottom panel with AI pace, government and vendor cooperation, organisational change, budget and serving (trigger: never), the map still on screen; its "Advanced settings…" opens the drawer with the scoring method, strictness, "How likely is your model misaligned?" and the build pace (three-quarters toward slow); switching the scoring method to control coverage and back flips the rail |
+| `story` | Scenarios ▾ → Proactive Program plays with the transport and the story's box in the rail; the Timeline tab opens by itself with the chart, the caption on it and the story's beats on the axis; nothing under 12px with the panel open (the map's names: 10px); stories run 2026 → 2035 and the end shows a takeaway; Proactive ends 2035 at SL4 and, stepped back to 2030, is SL3; the Crash Program ends at SL4 and is SL3 in 2030 (SL4 from mid-2030); stopping restores the reader's year |
+| `fit` | at 1000×750 (a small laptop window), 1280×720 (a projector), 1440×900 and 1920×1080, with the panel closed, a story paused (`?story=proactive-program&at=2030`, Timeline open) and the Parameters tab open: **every hexagon shows its name at 10px or more**; the map either fits its area or scrolls (drag to pan, −/Fit/+ zoom), never hiding a block; no two controls in the bottom bar overlap, leave it or are cut off; nothing else under 12px; zoom in grows the map and Fit returns; the wheel zooms around the cursor (and is left alone when the map cannot zoom out further); dragging the map selects no text |
+| `dark` | `prefers-color-scheme: dark` paints the dark grey ground |
 | `gate` | below 768px the gate replaces the app (no catalogue mounts), and tracks a live resize both ways |
 | `intro` | `/sl5/intro/` renders, `#the-oc-ladder` deep-links to its slide (title and position read from `src/intro/slides/index.ts`), readable at 390px |
-| `all` | all of the above (~50 checks, ~20s) |
+| `all` | all of the above (~110 checks, ~30s) |
 
 Flags: `--url=http://localhost:4173` (works against `npm run preview` too),
 `--out=<dir>` (default `/tmp/sl5-shots`), `--headed`.
 
-Screenshots → `<out>/*.png`: `smoke`, `view-{matrix,clusters,approaches,race,race-serving}`,
-`drawer`, `parameters`, `story-{playing,end}`, `dark-{matrix,clusters}`, `gate`,
-`intro{,-deeplink,-phone}`. Exit code is nonzero if any check fails. **Open the
-screenshots** — a blank frame passes no check but means the launch failed.
+Screenshots → `<out>/*.png`: `smoke`, `view-{map,stage,approaches,race,race-serving,timeline-serving}`,
+`drawer`, `parameters-panel`, `parameters` (Advanced settings), `story-{playing,end}`,
+`fit-{panel,story,parameters}-{1000×750,1280×720,1440×900,1920×1080}`, `dark-{map,stage}`, `gate`,
+`intro{,-deeplink,-phone}`. Exit code is nonzero if any
+check fails. **Open the screenshots** — a blank frame passes no check but means the
+launch failed.
+
+The dev server reloads the page when a source file changes; a flow started right after
+an edit can catch that reload and time out on its first click. Run it again, or run
+against `npm run build && npm run preview` (`--url=http://localhost:4173`).
+
+### Opening a given screen (links, the talk deck's screenshots)
+
+Query parameters set the state on load and are then stripped from the address bar
+(`src/store/url-params.ts`), so a reload or a Share link built afterwards doesn't
+reapply them:
+
+| param | opens |
+|---|---|
+| `?view=map` / `?view=stage` | the catalogue as the Map (default) or By stage (the stage matrix, with the numbered path) |
+| `?panel=timeline` / `?panel=parameters` | the bottom panel on that tab |
+| `?more=1` | the rail's "More" fold (it is remembered per browser otherwise) |
+| `?story=<id>` | a story, playing (`proactive-program`, `crash-program`, `reactive-ciso`, `budget-constrained`, `do-nothing`) |
+| `?story=<id>&at=<year>` | that story, paused at the year (`2030`, `2029.5`); the Timeline tab opens with it |
+
+They combine, e.g. `/sl5/?story=proactive-program&at=2030&view=stage&more=1`. A fresh
+browser shows the first-run modal over any of them: set `localStorage.sl5v2_intro_seen`
+first (Playwright: `context.addInitScript`) or click "Explore freely".
 
 After a visible UI change, also refresh the version picker's v2 thumbnail from the repo
 root: `PLAYWRIGHT_DIR=/tmp/pw node site/capture-thumbnails.mjs --only v2` (it builds v2,
@@ -92,12 +117,14 @@ is the same main screen at 1600×1000, device scale factor 1, saved as PNG.
 
 ### Why the driver exists
 
-The unit tests render components in jsdom, which has no layout. The stage matrix
-measures its tiles to draw the attack-path overlay (`useGeometry` in
-`components/catalogue/StageMatrix.tsx`), the clusters SVG scales to fit, and the 12px
-floor depends on that scale — all only observable in a real browser. The `smoke` flow's
-`%` check is the browser-side half of `tests/ui/catalogue.test.tsx`; the 12px floor has
-no jsdom half, so only the driver checks it.
+The unit tests render components in jsdom, which has no layout. The map scales to fit
+its area and chooses what to label from that scale (`labelMode` in
+`components/catalogue/ClusterMap.tsx`: names and ids, names only, or short one-line
+names, and below that it scrolls and zooms), the timeline chart is drawn at
+its measured width, and the 12px floor depends on both — all only observable in a real
+browser. The `smoke` flow's `%` check is the browser-side half of
+`tests/ui/catalogue.test.tsx`; the 12px floor has no jsdom half, so only the driver
+checks it.
 
 ## Run: engine directly (no browser)
 

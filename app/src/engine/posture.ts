@@ -37,6 +37,8 @@ import {
   bandWord,
   DEFAULT_AI_PROPENSITY,
   DEFAULT_SL_BAR,
+  DEFAULT_SL_PROGRESS,
+  isSlProgress,
   icd203Word,
   securityLevel,
   type BandWord,
@@ -411,7 +413,9 @@ export function scorePosture(input: PostureInput): PostureScore {
   });
 
   // The SL: human attackers only.
-  const level = securityLevel({ tierP: tiers.map((t) => t.p), bar });
+  // How the decimal reads: the override, else the world's (default "jump").
+  const progressMode = overrides?.slProgress ?? (isSlProgress(sliders.sl_progress) ? sliders.sl_progress : DEFAULT_SL_PROGRESS);
+  const level = securityLevel({ tierP: tiers.map((t) => t.p), bar, progressMode });
 
   // The lab's own model, at this year's AC band: the rogue-AI meter. If it is
   // misaligned it tries (as a human attacker is scored "if they try");

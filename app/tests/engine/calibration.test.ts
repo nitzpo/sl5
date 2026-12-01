@@ -5,7 +5,7 @@
 import { describe, it, expect } from "vitest";
 import { scorePosture, type PostureInput } from "../../src/engine/posture";
 import { baselineStates } from "../../src/engine/baseline";
-import { SL_BAR_PRESETS, bandWord, icd203Word, progressToward, securityLevel } from "../../src/engine/threat-sl";
+import { DEFAULT_SL_PROGRESS, SL_BAR_PRESETS, bandWord, heldMargin, icd203Word, progressToward, securityLevel } from "../../src/engine/threat-sl";
 import { allAt, APP_SLIDERS, FAVOURABLE_SLIDERS, loadBlocks, loadModel } from "../load-data";
 
 const blocks = loadBlocks();
@@ -201,6 +201,36 @@ describe("threat-relative SL semantics", () => {
     // SL5 is OC5 held, and nothing else (D32: human attackers only).
     expect(securityLevel({ tierP: [0.01, 0.02, 0.05, 0.1, 0.15], bar: 0.2 }).level).toBe(5);
     expect(securityLevel({ tierP: [0.01, 0.02, 0.05, 0.1, 0.25], bar: 0.2 }).level).toBe(4);
+  });
+
+  it("slides by default (Notion row 53): the decimal is also capped by how safely the held tier is held", () => {
+    expect(DEFAULT_SL_PROGRESS).toBe("slide");
+    const bar = 0.2;
+    // OC2 held on the bar's edge, OC3 nearly through: jump reads 2.9x, slide about 2.0.
+    const tierP = [0.01, 0.199, 0.21, 0.9, 0.9];
+    const jump = securityLevel({ tierP, bar, progressMode: "jump" });
+    const slide = securityLevel({ tierP, bar });
+    expect(slide.level).toBe(2);
+    expect(jump.level).toBe(2);
+    expect(jump.value).toBeGreaterThan(2.9);
+    expect(slide.value).toBeCloseTo(2 + heldMargin(0.199, bar), 12);
+    expect(slide.value).toBeLessThan(2.05);
+    expect(slide.marginal).toBe(jump.marginal);
+    // The cap: 0 on the bar, 1 a quarter inside it (the "only just" line), log-linear between.
+    expect(heldMargin(bar, bar)).toBe(0);
+    expect(heldMargin(0.75 * bar, bar)).toBeCloseTo(1, 12);
+    expect(heldMargin(0.01, bar)).toBe(1);
+    const mid = Math.sqrt(0.75) * bar;
+    expect(heldMargin(mid, bar)).toBeCloseTo(0.5, 12);
+    // Crossing the bar no longer jumps the value: just before OC3 is held, and just after.
+    const before = securityLevel({ tierP: [0.01, 0.05, 0.2001, 0.9, 0.9], bar });
+    const after = securityLevel({ tierP: [0.01, 0.05, 0.1999, 0.9, 0.9], bar });
+    expect(after.level).toBe(before.level + 1);
+    expect(after.value - before.value).toBeLessThan(0.01);
+    expect(after.value).toBeGreaterThanOrEqual(before.value);
+    // No held tier: no cap. SL5: 5.
+    expect(securityLevel({ tierP: [0.3, 0.9, 0.9, 0.9, 0.9], bar }).value).toBe(securityLevel({ tierP: [0.3, 0.9, 0.9, 0.9, 0.9], bar, progressMode: "jump" }).value);
+    expect(securityLevel({ tierP: [0.01, 0.02, 0.05, 0.1, 0.19], bar }).value).toBe(5);
   });
 
   it("names the first tier that fails as what blocks the next level, and nothing at SL5", () => {

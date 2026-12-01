@@ -285,8 +285,9 @@ describe("counter data integrity", () => {
     // ACA-01 (now verified access gates) and HW-06 (now signed code only) left
     // it with the research-list review (B3, Nov 2026); HW-06's composition-
     // attack prevention became its own research block, HW-11. SRV-02,
-    // hardened serving at public scale, joined it with A6 (Nov 2026).
-    expect(research.map((b) => b.id).sort()).toEqual(["AI-02", "AI-10", "HW-04", "HW-11", "SC-03", "SRV-02"]);
+    // hardened serving at public scale, joined it with A6 (Nov 2026), and
+    // SRV-03, distillation-resistant serving, after its review (Dec 2026).
+    expect(research.map((b) => b.id).sort()).toEqual(["AI-02", "AI-10", "HW-04", "HW-11", "SC-03", "SRV-02", "SRV-03"]);
     for (const b of research) {
       expect((b.research_note ?? "").length, `${b.id} research_note`).toBeGreaterThan(40);
       // Low technical feasibility, and a lead time that lands after 2029 if started in 2024–2026.

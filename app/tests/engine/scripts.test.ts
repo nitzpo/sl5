@@ -13,14 +13,14 @@
 import { describe, it, expect } from "vitest";
 import { SCRIPTS, STORY_START } from "../../src/timelapse/scripts";
 import { computeScriptBlockStates, scriptAdvanceOrder } from "../../src/timelapse/compute-script-state";
-import { planCostMillions, scheduleMonths, scheduleOptionsFor, storyDeployments, storySchedule, storySliderOverrides, type ScheduleOptions } from "../../src/timelapse/plan";
+import { governmentDependent, planCostMillions, planSchedule, scheduleMonths, scheduleOptionsFor, storyDeployments, storySchedule, storySliderOverrides, type ScheduleOptions } from "../../src/timelapse/plan";
 import { greedyBudgetPicks } from "../../src/timelapse/greedy-plan";
 import { applyBudgetConstraint, blockCostBasis } from "../../src/engine/budget";
 import { baselineStates } from "../../src/engine/baseline";
 import { scorePosture } from "../../src/engine/posture";
 import { storySlSeries } from "../../src/model/race";
 import { DEFAULT_SLIDERS } from "../../src/store/simulation";
-import type { Sliders } from "../../src/engine/types";
+import type { Block, Sliders } from "../../src/engine/types";
 import type { TimeLapseScript } from "../../src/timelapse/types";
 import { loadBlocks, loadModel } from "../load-data";
 import { TIMELINE_END } from "../../src/utils/timeline";
@@ -89,8 +89,8 @@ describe("every story starts now, from today's typical lab", () => {
 });
 
 describe("the ordering rule (planned stories)", () => {
-  it("is what Proactive, the Crash Program and Budget-Constrained follow; Reactive keeps its incidents, Do Nothing its nothing", () => {
-    expect(planned.map((s) => s.id).sort()).toEqual(["budget-constrained", "crash-program", "proactive-program"]);
+  it("is what Proactive, the Crash Program, the Government-led programme and Budget-Constrained follow; Reactive keeps its incidents, Do Nothing its nothing", () => {
+    expect(planned.map((s) => s.id).sort()).toEqual(["budget-constrained", "crash-program", "government-led", "proactive-program"]);
     expect(script("reactive-ciso").deployments?.length).toBeGreaterThan(0);
     expect(script("do-nothing").deployments).toEqual([]);
   });
@@ -150,8 +150,20 @@ describe("the ordering rule (planned stories)", () => {
       const position = new Map(sched.queue.map((id, i) => [id, i]));
       const months = (id: string) => scheduleMonths(blockById.get(id)!, opts);
       const prerequisites = new Set(sched.queue.flatMap((id) => blockById.get(id)!.dependencies?.requires ?? []));
-      for (let i = 1; i < sched.queue.length; i++) {
-        const [a, b] = [sched.queue[i - 1], sched.queue[i]];
+      // A government-led plan queues the government-dependent controls first
+      // (with their prerequisites), then the rest: tier order holds within each
+      // group. Every other plan is one group.
+      const gov = s.plan!.governmentFirst ? sched.queue.filter((id) => governmentDependent(blockById.get(id)!)) : [];
+      const split = gov.length ? Math.max(...gov.map((id) => position.get(id)!)) + 1 : 0;
+      if (s.plan!.governmentFirst) {
+        expect(gov.length, `${s.id}: no government-dependent control queued`).toBeGreaterThan(0);
+        for (let i = 1; i < gov.length; i++) expect(sched.tier[gov[i - 1]], `${s.id}: ${gov[i - 1]} before ${gov[i]}`).toBeLessThanOrEqual(sched.tier[gov[i]]);
+        // Nothing in the first group but those controls and their prerequisites.
+        for (const id of sched.queue.slice(0, split)) expect(governmentDependent(blockById.get(id)!) || prerequisites.has(id), `${s.id}: ${id} queued with the government's`).toBe(true);
+      }
+      const rest = sched.queue.slice(split);
+      for (let i = 1; i < rest.length; i++) {
+        const [a, b] = [rest[i - 1], rest[i]];
         expect(sched.tier[a], `${s.id}: ${a} before ${b}`).toBeLessThanOrEqual(sched.tier[b]);
       }
       for (const id of sched.queue) {
@@ -167,14 +179,76 @@ describe("the ordering rule (planned stories)", () => {
       }
       // Quick wins first: within a tier, among programmes nothing else waits
       // on, the faster build is queued first.
+      const group = (id: string) => (position.get(id)! < split ? 0 : 1);
       for (let i = 0; i < sched.queue.length; i++) {
         for (let j = i + 1; j < sched.queue.length; j++) {
           const [a, b] = [sched.queue[i], sched.queue[j]];
-          if (sched.tier[a] !== sched.tier[b] || prerequisites.has(a) || prerequisites.has(b)) continue;
+          if (group(a) !== group(b) || sched.tier[a] !== sched.tier[b] || prerequisites.has(a) || prerequisites.has(b)) continue;
           expect(months(a), `${s.id}: ${a} (${months(a)}) ahead of quicker ${b} (${months(b)})`).toBeLessThanOrEqual(months(b) + 1e-9);
         }
       }
     }
+  });
+});
+
+describe("funding prerequisites (the Dec 2026 plan fix)", () => {
+  // Each programme is funded right after its in-plan prerequisites, so a
+  // research control is never left out as "prerequisite" while its
+  // prerequisite is bought (the bug the SRV-03 review found: a rerun loop kept
+  // such drops for good).
+  const mk = (id: string, cost: number, research: boolean, requires: string[] = [], tier = 4): Block =>
+    ({
+      id,
+      name: id,
+      category: "ai_specific",
+      description: "",
+      defense_type: "probabilistic",
+      sl_requirement: { first_recommended: tier, first_required: tier },
+      dimensions: {
+        time_to_deploy_months: { min: 12, max: 12 },
+        cost: { upfront_millions: { min: cost, max: cost }, annual_ongoing_millions: { min: 0, max: 0 } },
+        technical_feasibility: { value: 50 },
+        vendor_dependency: { value: 0 },
+        supply_scarcity: { value: 0 },
+        organizational_readiness: { value: 60 },
+      },
+      adversary_exploitation: { oc_threshold_to_exploit: 3, ai_oc_shift: 0 },
+      dependencies: { requires, enhances: [], enabled_by: [] },
+      research_required: research,
+      counters: [],
+    }) as unknown as Block;
+
+  /** Every block left out as "prerequisite" requires something that is itself left out. */
+  const prerequisiteReasonsHold = (sched: { leftOut: { blockId: string; reason: string }[] }, catalogue: Block[]) => {
+    const out = new Set(sched.leftOut.map((x) => x.blockId));
+    const byId = new Map(catalogue.map((b) => [b.id, b]));
+    for (const x of sched.leftOut.filter((y) => y.reason === "prerequisite")) {
+      const req = byId.get(x.blockId)!.dependencies?.requires ?? [];
+      expect(req.some((id) => out.has(id)), `${x.blockId} left out as "prerequisite" with ${req.join(", ")} bought`).toBe(true);
+    }
+  };
+
+  it("funds a research control's prerequisite at research priority (the reviewer's four-block case)", () => {
+    // R (research, needs P) $50M; S (research) $40M; P (deployment) $60M; X (deployment, an earlier tier) $30M.
+    // Budget $160M. Before the fix: S, X and P funded, R left out "prerequisite", $30M unused.
+    const blocks4 = [mk("R", 50, true, ["P"]), mk("S", 40, true), mk("P", 60, false), mk("X", 30, false, [], 3)];
+    const sched = planSchedule({ buys: "catalogue", order: "tier", waveCapacity: 4 }, 2026, blocks4, { budgetMillions: 160, riskTolerance: 0.5 });
+    expect(new Set(sched.deployments.map((d) => d.blockId))).toEqual(new Set(["S", "R", "P"]));
+    expect(sched.leftOut).toEqual([{ blockId: "X", reason: "budget" }]);
+    expect(sched.costMillions).toBe(150);
+    prerequisiteReasonsHold(sched, blocks4);
+  });
+
+  it("on the shipped data: no story leaves out a control as \"prerequisite\" while its prerequisite is bought", () => {
+    for (const s of planned)
+      for (const w of WORLDS) prerequisiteReasonsHold(storySchedule(s, blocks, optionsFor(s, w.over, w.o))!, blocks);
+    // The case the review found: the Crash Program at its old $5,000M left
+    // HW-11 out as "prerequisite" while HW-06 was funded.
+    const crash = script("crash-program");
+    const sched = storySchedule(crash, blocks, { ...optionsFor(crash), budgetMillions: 5000 })!;
+    prerequisiteReasonsHold(sched, blocks);
+    const funded = new Set(sched.deployments.map((d) => d.blockId));
+    if (funded.has("HW-06")) expect(sched.leftOut.find((x) => x.blockId === "HW-11")?.reason).not.toBe("prerequisite");
   });
 });
 
@@ -223,6 +297,24 @@ describe("plan membership", () => {
       riskTolerance: 0.65,
     });
     expect([...posture.exceededIds]).toEqual([]);
+  });
+
+  it("the Government-led programme: a full partnership, what only the government makes whole first, the money for all of it", () => {
+    // Notion row 46 (Dec 2026). Its values are sourced or labelled authored in scripts.ts.
+    const s = script("government-led");
+    expect(s.sliderOverrides!.gov_cooperation).toBe(1);
+    expect(s.plan!.buys).toBe("catalogue");
+    expect(s.plan!.budget).toBe("everything");
+    expect(s.plan!.governmentFirst).toBe(true);
+    const sched = storySchedule(s, blocks, optionsFor(s))!;
+    expect(sched.leftOut).toEqual([]);
+    // The government-dependent controls are read from the data: PER-03, SC-08,
+    // PHY-11 and PHY-12 (strong only with a partner) and B2's faster builds.
+    const gov = blocks.filter(governmentDependent).map((b) => b.id).sort();
+    expect(gov).toEqual(["NET-06", "PER-03", "PER-04", "PHY-01", "PHY-02", "PHY-04", "PHY-10", "PHY-11", "PHY-12", "SC-08"]);
+    // They all start in the first wave, with their prerequisites.
+    const start = new Map(sched.deployments.map((d) => [d.blockId, d.startYear]));
+    for (const id of gov) expect(start.get(id), id).toBe(STORY_START);
   });
 
   it("Budget-Constrained buys what the next-defense ranking picks, best value first, until nothing affordable moves a number", () => {

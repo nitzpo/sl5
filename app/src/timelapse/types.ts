@@ -45,6 +45,11 @@ export interface StoryPlan {
    * the budget never leaves anything out, however the catalogue grows. The
    * script then sets no `budget_millions` of its own. */
   budget?: "everything";
+  /** Queue the government-dependent controls (`governmentDependent` in
+   * plan.ts: a strong form that needs the national-security community, or a
+   * build a partnership shortens) ahead of the rest of the deployment track,
+   * each group in the plan's order. The Government-led programme. */
+  governmentFirst?: boolean;
 }
 
 export interface TimeLapseScript {

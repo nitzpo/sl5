@@ -1,5 +1,6 @@
 import type { AttackVector, Block, CounterLink, DefenseType } from "./types";
 import type { ServingTrigger } from "./serving";
+import type { SlProgress } from "./threat-sl";
 
 /**
  * Engine overrides: what-ifs on the authored constants, the vector map and the
@@ -47,7 +48,7 @@ export interface EngineOverrides {
   scoreToP?: Readonly<Partial<Record<1 | 2 | 3 | 4 | 5, number>>>;
   /** Edits to the vector map: one block's link to one vector, set or removed.
    * Applied in order; see `applyLinkOverrides`. `gapLinkOverrides` builds the
-   * four gap presets. */
+   * gap presets. */
   linkOverrides?: readonly LinkOverride[];
   /** Months from a programme's start to deployed, per block id, replacing its
    * estimate at the build pace in every schedule: story playback
@@ -87,6 +88,13 @@ export interface EngineOverrides {
    * shipped 0.5 (`{ "V-ML-5": 1 }`; the user, Nov 2026, Q3). Unknown ids
    * throw. */
   vectorAiShift?: Readonly<Record<string, number>>;
+  /** How the SL decimal reads, over the world's `sl_progress`: "slide" (the
+   * default since Dec 2026: capped by how safely the held tier is held, so it
+   * never jumps at a crossing) or "jump" (level + progress toward the next
+   * tier, the readout before; for comparison). `SlProgress` in
+   * engine/threat-sl.ts; Notion row 53. The integer level and first-held
+   * years are the same either way. */
+  slProgress?: SlProgress;
 }
 
 /** A link's strength, or "none" to remove it. */
@@ -186,17 +194,18 @@ export function applyVectorAiShift(
 }
 
 // --------------------------------------------------------------------------
-// The four gap presets — a TALK TOOL, not calibration
+// The gap presets — a TALK TOOL, not calibration
 // --------------------------------------------------------------------------
 
 /**
  * The four attack steps the second review (D28) found with no top-tier
- * counter, each named by its vector. A what-if for the SL5Con deck's "how
+ * counter, and distillation (V-ML-5, Nov 2026), each named by its vector. A
+ * what-if for the SL5Con deck's "how
  * closed is this gap?" question. These are not calibration: the shipped map is
  * the reviewed one, and a link is only changed in the data after its own
  * sourced review (research/v2/decisions.md D28–D29).
  */
-export type GapId = "V-NET-1X" | "V-PHYS-5" | "V-X-5" | "V-SELF";
+export type GapId = "V-NET-1X" | "V-PHYS-5" | "V-X-5" | "V-ML-5" | "V-SELF";
 
 /**
  * - `closed`: the host control counters the step strongly, as a mature
@@ -212,7 +221,8 @@ export type GapState = "closed" | "research" | "open";
 /**
  * Which block hosts each gap, and why that one. Today's catalogue has
  * V-NET-1X closed (NET-08 strong, D29), V-X-5 closed (SRV-02 strong, A6,
- * Nov 2026) and the other two at `research`.
+ * Nov 2026), V-ML-5 closed (SRV-03 strong, Nov 2026) and the other two at
+ * `research`.
  */
 export const GAP_HOSTS: Readonly<Record<GapId, ReadonlyArray<{ vectorId: string; blockId: string }>>> = {
   // Air-gap exit (getting data out of the isolated network). NET-08, the
@@ -246,6 +256,17 @@ export const GAP_HOSTS: Readonly<Record<GapId, ReadonlyArray<{ vectorId: string;
   // lab past SL3 on its own: distillation (V-ML-5, inside the SL since B1)
   // binds first.
   "V-X-5": [{ vectorId: "V-X-5", blockId: "SRV-02" }],
+  // Distillation through the API (V-ML-5, inside the SL since B1): what each
+  // answer teaches a student. SRV-03, distillation-resistant serving (Nov
+  // 2026), is the research control written for it: answers that stay useful
+  // but teach little, against an adaptive distiller. It ships strong on the
+  // user's assumption, so "closed" is the shipped map; "research" (partial)
+  // and "open" (no link) are the poll's other answers. AI-07 (withholding
+  // traces and log-probabilities) and AI-08 (input classifiers) stay partial.
+  // A link only bites once SRV-03 is built (about 2033 in the stories), so
+  // pair "closed" with `leadTimeMonths` for "solved today" or "known
+  // engineering".
+  "V-ML-5": [{ vectorId: "V-ML-5", blockId: "SRV-03" }],
   // The lab's own model manipulating its operators (V-SELF-7) and using covert
   // and side channels (V-SELF-4): one gap, two steps. AI-10, AI-control
   // protocols (trusted monitors on every agent action, audited routing), is

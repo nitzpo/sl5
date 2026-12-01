@@ -45,12 +45,15 @@ export {
   SL_BAR_PRESETS,
   DEFAULT_SL_BAR,
   DEFAULT_AI_PROPENSITY,
+  DEFAULT_SL_PROGRESS,
+  heldMargin,
+  isSlProgress,
   bandWord,
   icd203Word,
   progressToward,
   securityLevel,
 } from "./threat-sl";
-export type { BandWord, Icd203Word } from "./threat-sl";
+export type { BandWord, Icd203Word, SlProgress } from "./threat-sl";
 export { applyBudgetConstraint, blockCostBasis } from "./budget";
 export { applyDependencyConstraint } from "./dependencies";
 export {

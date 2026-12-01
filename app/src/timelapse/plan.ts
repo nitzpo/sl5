@@ -28,10 +28,15 @@ import type { StoryPlan, TimeLapseDeployment, TimeLapseScript } from "./types";
  *    control that requires it, and is queued just before it: a control can't
  *    work until what it requires is in, so a plan that wants it wants that too.
  *    (`order: "listed"` keeps the plan's own order, prerequisites still first.)
- * 4. BUDGET. Funded in start order, research first. A programme the rest of the
- *    budget can't pay for is left out, and so is anything that requires it;
- *    cheaper programmes after it can still be bought. Nothing a planned story
- *    starts is ever past its budget line (`scripts.test.ts`).
+ *    A government-led plan (`governmentFirst`) queues the controls only a
+ *    government partnership makes whole ahead of the rest, in the same order
+ *    (`governmentDependent`).
+ * 4. BUDGET. Funded in start order, research first, each programme right
+ *    after its in-plan prerequisites (so a research control's prerequisites
+ *    are funded at research priority). A programme the rest of the budget
+ *    can't pay for is left out, and so is anything that requires it; cheaper
+ *    programmes after it can still be bought. Nothing a planned story starts
+ *    is ever past its budget line (`scripts.test.ts`).
  *
  * Every input is authored (plan membership, capacity, budget) or data (tiers,
  * lead times, costs, prerequisites); nothing is chosen for the dates or levels
@@ -109,6 +114,15 @@ export interface PlannedSchedule {
 }
 
 const tierOf = (b: Block) => b.sl_requirement?.first_required ?? 5;
+
+/** A control only a government partnership makes whole: a link whose strong
+ * form needs the national-security community (`strong_needs_government`:
+ * PER-03, SC-08, PHY-11, PHY-12), or a build a partnership shortens
+ * (`gov_accelerable`, B2: facilities, clearances, guards). Read from the data,
+ * so it follows the catalogue. */
+export function governmentDependent(b: Block): boolean {
+  return !!b.gov_accelerable || (b.counters ?? []).some((c) => c.strong_needs_government && c.strength === "strong");
+}
 
 /** The blocks a plan buys from this catalogue. */
 export function planMembers(plan: StoryPlan, blocks: Block[]): Block[] {
@@ -204,40 +218,49 @@ export function planSchedule(
     for (const p of prereqs) place(p);
     queue.push(b);
   };
-  for (const b of deployment) place(b);
+  // A government-led plan queues the government-dependent controls first
+  // (`governmentDependent`), each with its prerequisites, then the rest; both
+  // groups keep the plan's order.
+  const ordered = plan.governmentFirst
+    ? [...deployment.filter(governmentDependent), ...deployment.filter((b) => !governmentDependent(b))]
+    : deployment;
+  for (const b of ordered) place(b);
 
-  // The budget, in funding order (research first). A research programme whose
-  // prerequisite the budget then drops is dropped too, and the pass rerun
-  // without it, so the money goes to what can work.
-  let dropped = new Set<string>();
-  let funded: Block[] = [];
-  let reasons = new Map<string, LeftOutReason>();
+  // The budget, in funding order: research first, and every programme right
+  // after its in-plan prerequisites (recursively, as `place` queues them), so a
+  // research control's prerequisite is funded at research priority. A
+  // programme whose prerequisite the budget left out is left out too
+  // ("prerequisite"); with prerequisites always funded first, nothing is ever
+  // dropped for a prerequisite that is then funded. (Until Dec 2026 a rerun
+  // loop kept such drops for good: the independent review of SRV-03 found it
+  // leaving research out as "prerequisite" while its prerequisite was bought.)
+  const fundingOrder: Block[] = [];
+  const inFunding = new Set<string>();
+  const addFunding = (b: Block) => {
+    if (inFunding.has(b.id)) return;
+    inFunding.add(b.id);
+    for (const id of requires(b)) addFunding(byId.get(id)!);
+    fundingOrder.push(b);
+  };
+  for (const b of [...research, ...queue]) addFunding(b);
+  const funded: Block[] = [];
+  const reasons = new Map<string, LeftOutReason>();
+  const skipped = new Set<string>();
   let spent = 0;
-  for (let pass = 0; pass < members.length + 1; pass++) {
-    funded = [];
-    reasons = new Map();
-    spent = 0;
-    const skipped = new Set<string>(dropped);
-    for (const id of dropped) reasons.set(id, "prerequisite");
-    for (const b of [...research, ...queue]) {
-      if (dropped.has(b.id)) continue;
-      if (requires(b).some((id) => skipped.has(id))) {
-        skipped.add(b.id);
-        reasons.set(b.id, "prerequisite");
-        continue;
-      }
-      const c = cost(b);
-      if (spent + c - opts.budgetMillions > 1e-9) {
-        skipped.add(b.id);
-        reasons.set(b.id, "budget");
-        continue;
-      }
-      spent += c;
-      funded.push(b);
+  for (const b of fundingOrder) {
+    if (requires(b).some((id) => skipped.has(id))) {
+      skipped.add(b.id);
+      reasons.set(b.id, "prerequisite");
+      continue;
     }
-    const stranded = research.filter((b) => !skipped.has(b.id) && requires(b).some((id) => skipped.has(id)));
-    if (stranded.length === 0) break;
-    dropped = new Set([...dropped, ...stranded.map((b) => b.id)]);
+    const c = cost(b);
+    if (spent + c - opts.budgetMillions > 1e-9) {
+      skipped.add(b.id);
+      reasons.set(b.id, "budget");
+      continue;
+    }
+    spent += c;
+    funded.push(b);
   }
   for (const b of members) {
     const reason = reasons.get(b.id);

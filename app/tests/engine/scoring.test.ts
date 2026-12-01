@@ -161,6 +161,47 @@ describe("AI after 2030 (B5)", () => {
   });
 });
 
+describe("research controls count for nothing until deployed", () => {
+  // Independent review of SRV-03 (Dec 2026): a research control's mechanism
+  // does not exist while it is investing or implementing, so it earns none of
+  // the 0.1 / 0.4 a partly built ordinary control earns.
+  const blocks = loadBlocks();
+  const model = loadModel();
+  const research = blocks.filter((b) => b.research_required);
+  const STATES = ["not_started", "investing", "implementing", "deployed", "mature"] as const;
+
+  it("is 0 until deployed, then as any block, and monotone as it advances", () => {
+    expect(research.length).toBeGreaterThan(0);
+    for (const b of research) {
+      const at = STATES.map((s) => blockEffectiveness(b, s, 2026, APP_SLIDERS));
+      expect(at.slice(0, 3), b.id).toEqual([0, 0, 0]);
+      expect(at[3], b.id).toBeGreaterThan(0);
+      for (let i = 1; i < at.length; i++) expect(at[i], b.id).toBeGreaterThanOrEqual(at[i - 1]);
+    }
+    // Ordinary controls keep their partial credit.
+    const net01 = blocks.find((b) => b.id === "NET-01")!;
+    expect(blockEffectiveness(net01, "implementing", 2026, APP_SLIDERS)).toBeGreaterThan(0);
+  });
+
+  it("a posture with every research control implementing scores as one with none started", () => {
+    const score = (state: "implementing" | "not_started") =>
+      scorePosture({
+        blocks,
+        model,
+        blockStates: { ...Object.fromEntries(blocks.map((b) => [b.id, "mature" as const])), ...Object.fromEntries(research.map((b) => [b.id, state])) },
+        year: 2030,
+        sliders: { ...APP_SLIDERS, budget_millions: 1e6 },
+        adversaryOc: 4,
+        modelServedExternally: true,
+      });
+    const a = score("implementing");
+    const b = score("not_started");
+    expect(a.tiers.map((t) => t.p)).toEqual(b.tiers.map((t) => t.p));
+    expect(a.rogueAi.p).toBe(b.rogueAi.p);
+    expect(a.programCompleteness).toBeCloseTo(b.programCompleteness, 12);
+  });
+});
+
 describe("Block Effectiveness", () => {
   const blocks = loadBlocks();
   const net01 = blocks.find((b) => b.id === "NET-01")!;

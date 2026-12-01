@@ -263,10 +263,11 @@ describe("the four gap presets (a talk tool)", () => {
     }
   });
 
-  it("reproduce the shipped map in today's states: V-NET-1X and V-X-5 closed, the other two at research", () => {
-    // V-X-5's host is SRV-02 since A6 (Nov 2026), shipped strong by the user's
-    // decision, so the shipped map has that gap closed.
-    const today = gapLinkOverrides({ "V-NET-1X": "closed", "V-PHYS-5": "research", "V-X-5": "closed", "V-SELF": "research" });
+  it("reproduce the shipped map in today's states: V-NET-1X, V-X-5 and V-ML-5 closed, the other two at research", () => {
+    // V-X-5's host is SRV-02 since A6 (Nov 2026), and V-ML-5's is SRV-03 (Dec
+    // 2026), both shipped strong by the user's decision, so the shipped map has
+    // those gaps closed.
+    const today = gapLinkOverrides({ "V-NET-1X": "closed", "V-PHYS-5": "research", "V-X-5": "closed", "V-ML-5": "closed", "V-SELF": "research" });
     const r = sl({ linkOverrides: today });
     expect(r.tiers).toEqual(shipped.tiers);
     expect(r.sl).toEqual(shipped.sl);

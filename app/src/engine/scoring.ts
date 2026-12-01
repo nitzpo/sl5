@@ -74,6 +74,24 @@ export function getStateEffectiveness(state: BlockState | string): number {
   return STATE_EFFECTIVENESS[state] ?? 0.0;
 }
 
+/** The states in which a research control's research has landed. */
+const RESEARCH_LANDED: ReadonlySet<string> = new Set(["deployed", "mature"]);
+
+/**
+ * A block's effectiveness for its state, before slider and enablement
+ * factors. A `research_required` control counts for nothing until it is
+ * deployed: while investing or implementing its mechanism does not exist yet
+ * (v2 lead times include the research), so the 0.1 and 0.4 that partial
+ * builds of other controls earn would credit research that has not succeeded
+ * (D28: "credit it ... assuming its research succeeds"). Independent review of
+ * SRV-03, Nov 2026, for every research control, not one. Still monotone as a
+ * block advances: 0, 0, 0, 0.85, 1.
+ */
+export function researchEffectiveness(block: Pick<Block, "research_required">, state: BlockState | string): number {
+  if (block.research_required && !RESEARCH_LANDED.has(state)) return 0;
+  return getStateEffectiveness(state);
+}
+
 /**
  * How much of a `hybrid` block is structural rather than probabilistic.
  *
@@ -226,7 +244,7 @@ export function blockEffectiveness(
     ? { ai_timeline: sliders, gov_cooperation: 1, vendor_cooperation: 1, budget_millions: 2000, org_transformation: 1, risk_tolerance: 0.5, sl_bar: 0.2, ai_propensity: 0.5 }
     : sliders;
 
-  const base = getStateEffectiveness(state);
+  const base = researchEffectiveness(block, state);
   const degradation =
     opts.aiErosion === false
       ? 0

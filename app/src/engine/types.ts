@@ -1,3 +1,5 @@
+import type { SlProgress } from "./threat-sl";
+
 export type Category =
   | "network"
   | "machine"
@@ -399,6 +401,10 @@ export interface Sliders {
    * the default. Saves and share links made before it load as
    * `OLD_LINK_AI_AFTER_2030` (store/persistence.ts). */
   ai_after_2030?: AiAfter2030;
+  /** How the SL decimal reads, "slide" (the default, approved Dec 2026) or
+   * "jump" (`SlProgress` in engine/threat-sl.ts; Notion row 53). No control
+   * sets it; `EngineOverrides.slProgress` wins over it. */
+  sl_progress?: SlProgress;
 }
 
 /** The AI-after-2030 option (`Sliders.ai_after_2030`). */

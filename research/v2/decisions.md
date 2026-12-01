@@ -1,6 +1,6 @@
 # v2 decision log
 
-A chronological record of the decisions behind SL5 Explorable v2, made between 26 and 28 November 2026. It expands the orchestrating agent's working log. For each decision it gives the options that were on the table, what was chosen, why, who decided, and what was rejected.
+A chronological record of the decisions behind SL5 Explorable v2, made between 26 November and 1 December 2026. It expands the orchestrating agent's working log. For each decision it gives the options that were on the table, what was chosen, why, who decided, and what was rejected.
 
 - **User** means the repository owner. **Agent** means the orchestrating Claude session or one of the subagents it ran (reviewers, designers, implementers).
 - Quotes are the user's own words, verbatim, typos included.
@@ -22,7 +22,7 @@ The review pages linked below are claude.ai artifacts. They are **private to the
 | [D7](#d7-a-threat-relative-security-level) | 26–27 Nov | Threat-relative SL, after a design and an independent review | User | Active |
 | [D8](#d8-the-bar-is-1-in-5-and-configurable) | 27 Nov | "Holds" = under 1 in 5, configurable | User | Active |
 | [D9](#d9-every-attacker-tries-every-approach) | 27 Nov | Every attacker tries every approach it can afford | User (overruled the agent) | Active |
-| [D10](#d10-rogue-ai-option-a) | 27 Nov | SL5 also requires holding the own-model insider | User | Active |
+| [D10](#d10-rogue-ai-option-a) | 27 Nov | SL5 also requires holding the own-model insider | User | Superseded by D32 |
 | [D11](#d11-sl-is-a-level-plus-a-progress-bar) | 27 Nov | SL shown as a level plus a progress bar | User accepted agent's pick | Active |
 | [D12](#d12-coverage-survives-as-programme-completeness) | 27 Nov | Keep coverage as "programme completeness" | Agent | Active (see D25) |
 | [D13](#d13-rebuild-the-backbone-on-rands-attack-vectors) | 27 Nov | Rebuild the model on RAND's attack vectors | User accepted agent's recommendation | Active |
@@ -39,6 +39,12 @@ The review pages linked below are claude.ai artifacts. They are **private to the
 | [D24](#d24-recalibrate-the-sobering-numbers) | 28 Nov | Recalibrate against evidence about today's labs | User asked | Active (`bbc2c18`); open questions |
 | [D25](#d25-a-setting-for-the-scoring-method) | 28 Nov | Setting: attack-path analysis or control coverage | User | Active (`22af6de`) |
 | [D26](#d26-document-the-research-in-the-repo) | 28 Nov | Put the research in the repo | User | This folder |
+| [D27](#d27-proactive-ends-at-sl4-sl5-by-2030-takes-a-crash-program) | 28 Nov | Split Proactive; add the Crash Program | User | Active; numbers moved by D32 |
+| [D28](#d28-an-independent-review-of-the-31-map-changes-ship-the-honest-picture-then-close-the-gaps) | 28 Nov | Review of the map changes; ship the honest picture | User | Active |
+| [D29](#d29-close-what-the-sources-close-the-gap-review) | 28 Nov | The gap review: NET-08, PHY-09, the double count | User | Active |
+| [D30](#d30-the-timeline-runs-to-2035-engine-overrides-for-the-talk) | 28–29 Nov | Timeline to 2035; overrides for the talk | User | Active; AI after 2030 changed by D32 |
+| [D31](#d31-research-round-2-serving-the-own-model-the-ai-curve-standard-v013) | 29 Nov | Research round 2: SRV-01, PHY-10, Standard v0.1.3 | User | Active |
+| [D32](#d32-the-29-november-walkthrough-the-batch-srv-03-the-budget-and-the-calm-ui) | 29 Nov – 1 Dec | The walkthrough, the batch, SRV-03, the budget, the calm UI | User | Active; END-02 / PHY-08 pending |
 
 ---
 
@@ -159,6 +165,7 @@ The review pages linked below are claude.ai artifacts. They are **private to the
 - **Chosen:** A. User: "A yes".
 - **Why:** the SL5 Standard calls misaligned AI an insider threat whose mitigations "substantially overlap with nation-state defenses". The reviewer argued that a parallel ladder adds two acronyms for policymakers, rests on an unverified source, and reuses the attacker AI curve a fourth time.
 - **Rejected:** B, the AC/CL ladder.
+- **Status:** superseded by D32 (29 Nov, Notion row 5): the SL counts human attackers only, as RAND 2024 defines it, and the own model has its own rogue-AI meter.
 
 ### D11. SL is a level plus a progress bar
 
@@ -563,3 +570,32 @@ These came out of D23 and D24, and are waiting for the user:
   - per-story serving dates.
 - **Status:** active. The other Notion questions await the user's answers.
 
+## 29 November – 1 December: the walkthrough, the batch, the calm UI
+
+### D32. The 29 November walkthrough, the batch, SRV-03, the budget and the calm UI
+
+- **The walkthrough (29 Nov).** The user answered all 59 rows of the Notion page "SL5 Explorable v2: questions to align on (Nov 2026)", https://app.notion.com/p/42658933bf32812195c2d7883dc94810. That page is the record of the answers, and its tracker marks what has gone in; this entry does not copy it. Among them, row 5: the SL counts human attackers only, as RAND 2024 defines it, and the own model gets its own rogue-AI meter (D10 superseded; the code cites D32 for it).
+- **The batch (C1, B1–B5, A6, A6-b).** Sourced proposals, one independent review re-measuring everything, then one OK for the whole batch. **User:** "1. ok" (all eight of the review's recommendations). The review's key parts are in `round3-2026-11/batch-review-key-parts.txt`. Applied:
+  - C1: the physical approach paired by entry; the getaway V-X-6; PHY-11 (protective force) and PHY-12 (government pursuit), strong only with a government partnership; KEY-02 on hardware read after an alarm (V-PHYS-5S); KEY-01 and HW-04 off the military takeover.
+  - B1: distillation is an approach inside the SL, with the amended success definition (V-ML-5 `success_definition`: a model trained on the target's outputs, "while the target is still ahead of what the attacker could otherwise get (months, not a year)", that "crosses the same capability thresholds the lab protects the weights for"), its exit V-X-7, `ai_shift` 0.5 and a `vectorAiShift` override for the talk.
+  - B2: a government partnership shortens construction-type builds (RAND RR-A4827-1). B3: the research list (HW-11 split from HW-06, ACA-01 rescoped, AI-10 off V-ML-3). B4: OC5 gets a quarter of the lift, as speed. B5: AI keeps rising after 2030, at half the earlier rate.
+  - A6: SRV-02, hardened serving at public scale, research, strong by the user's decision. A6-b: V-X-8, a public serving host's own way out. The served path counts V-ML-1 once.
+  - Restricted serving (B6) deferred.
+- **Distillation.** With B1 every public-API lab stopped at SL3. **User:** "I don't think distillation makes everything at SL3!!! in theory there could be a solution for distillation that's good enough!!!" An author agent proposed SRV-03, distillation-resistant serving (research, strong on V-ML-5 by the user's assumption), and a second agent reviewed it: accept, made probabilistic, the grader route named as assumed solved, AI-07's double credit disclosed. Proposal and review: `round3-2026-11/srv03-distillation-proposal.txt`, `srv03-distillation-review.txt`.
+- **Research counts only once deployed; the plan funds a research control's prerequisites at research priority.** Both from the SRV-03 review, approved with the plan: "OK". Research controls score 0, 0, 0, 0.85, 1 from not started to mature.
+- **The SL decimal slides.** **User:** "OK" (Notion row 53). Progress is capped by how safely the held tier is held, so the value never jumps at a crossing; "jump" stays as an override.
+- **Government-led story.** Added (Notion row 46), then **User:** "drop it". Removed.
+- **Budget.** **User:** "i don't know; consult another agent with internet access". A research agent with web access estimated about $200M a year of new programme money for a lab of today's size (no lab publishes one; range about $0.5–2B over five years): `round3-2026-11/budget-research-findings.txt`. **User:** "ok" to a $1B five-year total, "New security money, 2026–2030". Stories keep their own budgets: Proactive stays at $4B (the user's Q5 answer), and its captions say it does not buy the whole catalogue.
+- **Tuning.** "Never tune toward targets", as before (D28–D30). Nothing in this round was chosen for the level or date it gives; B1's `ai_shift` was proposed after a result was seen, and the review disclosed it.
+- **The UI.** **User:** "This whole new version is a bit too much"; "i still don't understand how to use this"; "Generally - don't separate concerns for before and after the talk". An independent usability review and a v1/v2 feature inventory led the usability pass (short versions: `round3-2026-11/ux-review-short.txt`, `v1-v2-inventory-short.txt`): click opens a block's card, the rail's Last change line, one level bar, "Spent $X of $Y", What's next, the timeline strip under the map.
+  - The map. **User:** "think of 'physics' for how to organize the hexagons". Clusters in rows by stage, with paths drawn on demand. On numbered path steps: "why do we need numbered steps at all?" None.
+  - The name. **User:** "yes rename to simulator".
+  - Credit: "Made by Nitzan Pomerantz", small, at the bottom of the About page.
+- **Result** (default world: $1B, AI rising after 2030, the top model on the public API; `research/scoring-model.md` Part 11):
+  - Full catalogue: SL4, 4.86 in 2026 → 4.28 (only just) in 2030, limited by distillation. SL5 only in the favourable world: off the public API with room, on it only just and only with SRV-03. Without the research controls, SL2 on the public API.
+  - Proactive ($4B, seventeen controls left out): SL1 from mid-2026, SL2 from May 2030, SL3 from Oct 2032 when SRV-03 lands; never SL4. With the money for everything, the same plan holds SL4 from 2034.
+  - Crash Program: SL3 from 2031, SL4 (only just) from Apr 2033. Off the public API from 2028: SL5 from mid-2029.
+  - Reactive CISO, Budget-Constrained, Do Nothing: SL1 from 2026 to 2035, held by the served model, later remote intrusion or distillation.
+- **Captions and tests.** Captions recomputed from the engine (`npm run story-trace` prints each story's arc and checks each caption); the caption check now also reads the way in, money and landed blocks, and every pinned beat names its way in. Each failing number test was either updated as a regression pin, with the change that moved it, or rewritten to what is now true (`calibration`, `overrides`, `scripts`, `scoring`, the intro). Intro figures and claims updated.
+- **Pending, not applied:** END-02, a software port-control block, and PHY-08 no longer hard-requiring the SCIF. Proposal, review and drafted blocks: `round3-2026-11/pending-end02-phy08-*.txt`, `pending-*.json`. Awaiting the user.
+- **Status:** active. END-02 / PHY-08 pending.

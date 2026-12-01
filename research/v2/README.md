@@ -1,6 +1,6 @@
 # research/v2: the research behind SL5 Explorable v2
 
-This folder records how and why v2 was built, in November 2026. Use it to pick up the work or to understand a decision. It holds the review that started v2, the design debates, the user's decisions in their own words, the reviewed data drafts and the scripts behind them, probe scripts, and the visual directions explored.
+This folder records how and why v2 was built, in November 2026. Use it to pick up the work or to understand a decision. It holds the review that started v2, the design debates, the user's decisions in their own words, the reviewed data drafts and the scripts behind them, probe scripts, and the visual directions explored. The later rounds (D29–D32) have their own folders.
 
 ## What v2 is
 
@@ -16,11 +16,11 @@ v1, frozen at commit `ec5d9bd` and live at `/sl5/v1/`, scored seven hand-written
 
 > **For anything the app computes, the code wins:** [`app/src/engine/`](../../app/src/engine/), the data in [`app/public/data/`](../../app/public/data/), and the model reference [`research/scoring-model.md`](../scoring-model.md).
 
-This folder explains *why*. It is a historical record: numbers in it come from probes and drafts at the time, and several were later changed. In particular, the recalibration of 28 Nov (commit `bbc2c18`) landed after most of this folder was written. It made SL5 reachable with the full catalogue, retired the invented "future capabilities" (FUT) blocks in favour of `research_required` flags on seven existing controls, and moved today's baseline from SL1 to SL2. [`decisions.md`](decisions.md) D23–D25 record what was done and the questions it left open; D27 split the Proactive story; D28 (an independent review of the recalibration's map changes) reverted most of them, so SL5 is again out of reach of today's catalogue in today's world. Mentions of the FUT blocks elsewhere in this folder are history. If a number here disagrees with `scoring-model.md`, trust `scoring-model.md`.
+This folder explains *why*. It is a historical record: numbers in it come from probes and drafts at the time, and several were later changed. In particular, the recalibration of 28 Nov (commit `bbc2c18`) landed after most of this folder was written. It made SL5 reachable with the full catalogue, retired the invented "future capabilities" (FUT) blocks in favour of `research_required` flags on seven existing controls, and moved today's baseline from SL1 to SL2. [`decisions.md`](decisions.md) D23–D25 record what was done and the questions it left open; D27 split the Proactive story; D28 (an independent review of the recalibration's map changes) reverted most of them, so SL5 is again out of reach of today's catalogue in today's world. Mentions of the FUT blocks elsewhere in this folder are history. D32 (29 Nov – 1 Dec) moved the numbers again: distillation counts inside the SL, and on the public API it is what holds the full catalogue at SL4. If a number here disagrees with `scoring-model.md`, trust `scoring-model.md`.
 
 ## Reading order
 
-1. **[`decisions.md`](decisions.md)**: the decision log. Twenty-eight decisions in order, each with the options, what was chosen, why, who decided, and the user's words. **Start here.**
+1. **[`decisions.md`](decisions.md)**: the decision log. Thirty-two decisions in order, each with the options, what was chosen, why, who decided, and the user's words. **Start here.** D32 is the latest: the 29 Nov walkthrough, the batch, SRV-03, the $1B budget and the calm UI.
 2. **[`2026-11-review.md`](2026-11-review.md)**: the review of v1 that started it all. Every finding with evidence and sources, plus a table of what v2 did with each.
 3. **[`threat-relative-sl.md`](threat-relative-sl.md)**: how the SL rule was designed, cut down by an independent reviewer, corrected by the user ("a top-priority operation DEFINITELY will try all strategies"), and probed.
 4. **[`vector-model/README.md`](vector-model/README.md)**: how RAND's table was transcribed and verified, how controls were mapped, the reviewer's corrections, the staging fix, and the seven approved decisions.
@@ -33,13 +33,19 @@ This folder explains *why*. It is a historical record: numbers in it come from p
 ```
 research/v2/
 ├── README.md                  this file
-├── decisions.md               the decision log (D1–D28)
+├── decisions.md               the decision log (D1–D32)
 ├── link-review-2026-11.md     the independent second review of the 31 map changes (D28), + .json
 ├── 2026-11-review.md          the initial review of v1, converted from HTML
 ├── threat-relative-sl.md      SL design → independent review → user correction → adopted rule
 ├── scope-and-rogue-ai.md      SL5 scope, versions, AI705 losses, rogue AI, chosen scope
 ├── visual-directions.md       all visual directions with images, scores, feedback, outcome
 ├── process-and-lessons.md     orchestration, mistakes and learnings, tips for agents
+├── gap-review-2026-11/        the gap review (D29): proposals, review, applier
+├── round2-2026-11/            research round 2 (D31): serving and SL4 timing, the own model,
+│                              the AI curve, PHY-10, and the independent review
+├── round3-2026-11/            the sources behind D32: the batch review, SRV-03's proposal and
+│                              review, the budget research, the usability review and v1/v2
+│                              inventory (short), and the pending END-02 / PHY-08 proposal
 ├── img/                       19 compressed mockups and screenshots (JPEG, ≤1600px wide)
 │   ├── v1-*.jpg               v1 for reference
 │   ├── dir-*.jpg              path-view directions: ops room, field manual, briefing intro,

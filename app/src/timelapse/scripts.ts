@@ -16,11 +16,18 @@ export const STORY_START = 2026;
  * checks each claim against the rail.
  *
  * Every captioned number is for a reader on the defaults: the standard bar,
- * the default AI pace, builds three-quarters toward slow, the top model on the
- * public API throughout. Stories pin the bar, AI pace and propensity, and the
- * lab serving its model; they run at the reader's build pace and under the
- * reader's serving trigger (`story-world.ts`), and their caption says so when
- * those differ.
+ * the default AI pace, AI rising after 2030, builds three-quarters toward
+ * slow, the top model on the public API throughout. Stories pin the bar, AI
+ * pace, AI after 2030 and propensity, and the lab serving its model; they run
+ * at the reader's build pace and under the reader's serving trigger
+ * (`story-world.ts`), and their caption says so when those differ.
+ *
+ * To rewrite them after the numbers move, run `npm run story-trace`
+ * (`scripts/story-trace.ts`): each story's arc month by month and every
+ * caption checked against it. The claims the tests read are the level ("SL2"),
+ * "only just", "OCn now usually fails", "OCn is (still) contested", the way in
+ * after an OC ("…, through the served model"), "$X spent", a "$X budget" or
+ * "$X cap", and that a highlighted block "lands" or "is in" by its beat.
  *
  * Planned stories (Proactive, Crash, Budget-Constrained) follow the ordering
  * rule in `plan.ts`: research on day one, the rest in half-year waves within
@@ -31,7 +38,7 @@ export const SCRIPTS: TimeLapseScript[] = [
   {
     id: "proactive-program",
     name: "Proactive Program",
-    description: "Start now: research on day one, then the catalogue in waves, quick wins first.",
+    description: "Start now with $4B: research on day one, then the catalogue in waves, quick wins first. $4B does not buy all of it.",
     type: "scripted",
     startYear: STORY_START,
     // A realistic, well-funded lab that starts now. Authored:
@@ -41,9 +48,11 @@ export const SCRIPTS: TimeLapseScript[] = [
     // - $4,000M: the row 14 description the user accepted ("about $4B in
     //   total"). The catalogue costs more than that at the shared cost basis
     //   (risk_tolerance 0.65), so the budget leaves out what the rule reaches
-    //   last (`plan.ts`; `scripts.test.ts` lists it). The user kept the budget
-    //   when the Nov 2026 batch grew the catalogue (Q5), and the caption says
-    //   so.
+    //   last (`plan.ts`; `scripts.test.ts` lists it): seventeen controls in
+    //   Dec 2026, confidential computing among them. The user kept the budget
+    //   when the Nov 2026 batch grew the catalogue (Q5), and the captions say
+    //   so: on the public API it ends at SL3, where the same plan with the
+    //   money for everything holds SL4 from 2034 (`scripts.test.ts`).
     // - 12 programmes in build at once: two for each of the catalogue's six
     //   areas (network, machine, personnel, physical, supply chain, AI). A
     //   judgement, not a source; the SL5Con question "How many major security
@@ -54,13 +63,14 @@ export const SCRIPTS: TimeLapseScript[] = [
     sliderOverrides: { budget_millions: 4000, org_transformation: 0.5, vendor_cooperation: 0.6, gov_cooperation: 0.5, risk_tolerance: 0.65 },
     plan: { buys: "catalogue", order: "tier", waveCapacity: 12 },
     annotations: [
-      { atYear: 2026, message: "2026: today's typical lab, SL2, only just. Day one: research starts on the controls that need it, and the first twelve programmes break ground — the quick wins, the air gap, the facility. The budget stays at $4B, less than the whole catalogue costs, so the controls the plan reaches last are left out." },
-      { atYear: 2027.5, message: "AI moves faster than the first wave: SL1 for now, and OC2 is still contested, through the served model. Nothing large has landed yet.", highlight: { type: "block", id: "NET-01" } },
-      { atYear: 2028, message: "The air gap, the weight enclave and custody land: back to SL2.", highlight: { type: "block", id: "NET-01" } },
-      { atYear: 2029.5, message: "The facility is up, with its zones, data diodes and behavioural monitoring: SL3, only just. OC3 now usually fails.", highlight: { type: "block", id: "PHY-01" } },
-      { atYear: 2030, message: "2030: SL3, and OC4 is still contested, through the served model. A quarter of the queue is still waiting for a free place.", highlight: { type: "block", id: "SRV-01" } },
-      { atYear: 2031.5, message: "The research started on day one lands. It changes little: still SL3, and OC4 is still contested, through the served model.", highlight: { type: "block", id: "HW-04" } },
-      { atYear: 2034, message: "Confidential computing lands on the accelerators, three and a half years after it reached the front of the queue: SL4, only just. OC5 is still contested, through physical intrusion.", highlight: { type: "block", id: "HW-07" } },
+      { atYear: 2026, message: "2026: today's typical lab, SL2, only just. Day one: research starts on the seven controls that need it, and the first twelve programmes break ground. A $4B budget does not buy the whole catalogue: the seventeen controls the plan reaches last are left out." },
+      { atYear: 2026.5, message: "AI moves faster than the first wave: SL1 for now, and OC2 is contested, through the served model. Nothing large has landed yet.", highlight: { type: "approach", id: "served" } },
+      { atYear: 2027.75, message: "The air gap lands. Serving the model to the public stays outside it: still SL1, and OC2 is still contested, through the served model.", highlight: { type: "block", id: "NET-01" } },
+      { atYear: 2028.5, message: "The facility is up. For OC3 the easiest way in is now distillation, copying the model through its public API: still SL1, and OC3 is still contested, through distillation.", highlight: { type: "approach", id: "capability_copy" } },
+      { atYear: 2030.5, message: "Mid-2030: behavioural monitoring, the data diodes and the zones have matured: SL2, only just. OC2 now usually fails. $3.5B spent.", highlight: { type: "block", id: "PER-03" } },
+      { atYear: 2031.5, message: "Chip-level tamper protection lands, five and a half years after its research started: still SL2, only just. OC3 is still contested, through distillation.", highlight: { type: "block", id: "HW-04" } },
+      { atYear: 2032.75, message: "Distillation-resistant serving lands, research the plan started on day one: SL3. OC3 now usually fails; OC4 is still contested.", highlight: { type: "block", id: "SRV-03" } },
+      { atYear: 2034, message: "It ends at SL3, and OC4 is still contested, through the supply chain. $3.9B spent. With the money for what it left out, the same plan would hold SL4 from 2034." },
     ],
   },
   {
@@ -85,15 +95,13 @@ export const SCRIPTS: TimeLapseScript[] = [
     sliderOverrides: { org_transformation: 0.9, vendor_cooperation: 0.8, gov_cooperation: 0.9, risk_tolerance: 0.65 },
     plan: { buys: "catalogue", order: "tier", waveCapacity: 24, budget: "everything" },
     annotations: [
-      { atYear: 2026, message: "2026: everything starts that the plan can run at once — the research, and twenty-four programmes — with the national-security community as a partner. SL2, only just." },
-      { atYear: 2027.5, message: "Even so, AI moves faster for a while: SL1, and OC2 is still contested, through the served model.", highlight: { type: "approach", id: "served" } },
-      { atYear: 2028, message: "The air gap, the weight enclave and the personnel baseline land: SL2.", highlight: { type: "block", id: "NET-01" } },
-      { atYear: 2028.5, message: "Two-person integrity lands and the personnel controls mature: SL3, only just. OC3 now usually fails.", highlight: { type: "block", id: "PER-02" } },
-      { atYear: 2029.5, message: "The facility is up: still SL3, and OC4 is still contested, through the served model.", highlight: { type: "block", id: "PHY-01" } },
-      { atYear: 2030, message: "2030: SL3, and OC4 is still contested, through the served model. The hardened serving interface, queued behind the quick wins, is months away.", highlight: { type: "block", id: "SRV-01" } },
-      { atYear: 2030.5, message: "The hardened serving interface lands: SL4, only just. OC5 is still contested, through the served model.", highlight: { type: "block", id: "SRV-01" } },
-      { atYear: 2031.5, message: "The research started on day one lands: still SL4, and OC5 is still contested, now through physical intrusion.", highlight: { type: "block", id: "HW-04" } },
-      { atYear: 2033.5, message: "Every programme has landed, $4.8B in all. It stays SL4 to the end: OC5 is still contested.", highlight: { type: "block", id: "HW-05" } },
+      { atYear: 2026, message: "2026: today's typical lab, SL2, only just. Everything starts that the plan can run at once: the research and twenty-four programmes, with the national-security community as a partner and a $5.4B budget, enough for the whole catalogue." },
+      { atYear: 2026.75, message: "Even so, AI moves faster for a while: SL1, and OC2 is contested, through the served model.", highlight: { type: "approach", id: "served" } },
+      { atYear: 2027.75, message: "The air gap, the weight enclave and the personnel programmes land together: SL2, only just. OC2 now usually fails. OC3 is contested, now through distillation.", highlight: { type: "block", id: "NET-01" } },
+      { atYear: 2030, message: "2030: $4.5B spent, and the facility, the protective force and the air gap's transfer regime are in: SL2. From OC3 up, the easiest way in is distillation through the public API. OC3 is still contested, through distillation.", highlight: { type: "block", id: "PHY-11" } },
+      { atYear: 2031, message: "Confidential computing lands on the accelerators: SL3, only just. OC3 now usually fails. OC4 is still contested, through distillation.", highlight: { type: "block", id: "HW-07" } },
+      { atYear: 2033.25, message: "Hardened serving at public scale lands, months after distillation-resistant serving: SL4, only just. OC5 is still contested, through distillation. Every programme is in: $5.4B spent.", highlight: { type: "block", id: "SRV-02" } },
+      { atYear: 2034.5, message: "It holds SL4 to the end, only just. OC5 is still contested, through distillation. Off the public API from 2028, the same programme would hold SL5 from mid-2029." },
     ],
   },
   {
@@ -146,16 +154,16 @@ export const SCRIPTS: TimeLapseScript[] = [
       { blockId: "HW-05", startYear: 2031 },
     ],
     annotations: [
-      { atYear: 2026, message: "2026: today's typical lab and no plan beyond it — we deploy only after each threat lands." },
-      { atYear: 2027, message: "Nothing has happened to us yet, so nothing gets funded. The budget is intact and so is the exposure." },
-      { atYear: 2027.5, message: "Network probe detected — scrambling to deploy firewall controls" },
-      { atYear: 2028, message: "Distillation through the API is detected: the serving channel gets its defenses, late", highlight: { type: "block", id: "AI-07" } },
-      { atYear: 2028.5, message: "Breach attempt. Starting the air-gap project — it won't be in before 2030", highlight: { type: "block", id: "NET-01" } },
-      { atYear: 2029, message: "Insider incident. Personnel controls start, but AI capability is already strong: SL1, and OC2 is still contested" },
-      { atYear: 2030, message: "2030: the first of what it bought is in, a step behind: SL1, and OC2 is still contested." },
-      { atYear: 2030.5, message: "AI-specific controls started too late — they won't land before 2033", highlight: { type: "block", id: "AI-01" } },
-      { atYear: 2031.5, message: "The facility is up and the air gap and the SOC have matured: SL2, only just. OC3 is still contested.", highlight: { type: "block", id: "PHY-01" } },
-      { atYear: 2034, message: "The AI-insider controls it started in 2030 are finally in. They change little: still SL2, and OC3 is still contested.", highlight: { type: "block", id: "AI-01" } },
+      { atYear: 2026, message: "2026: today's typical lab, SL2, only just, and no plan beyond it. We deploy only after each threat lands." },
+      { atYear: 2026.5, message: "AI moves first: SL1, and OC2 is contested, through the served model. Nothing has happened to us yet, so nothing gets funded.", highlight: { type: "approach", id: "served" } },
+      { atYear: 2027.5, message: "A network probe is detected. We scramble to deploy patching, identity and network controls." },
+      { atYear: 2028, message: "Distillation through the API is detected: the serving channel gets its defenses, late.", highlight: { type: "block", id: "AI-07" } },
+      { atYear: 2028.5, message: "A breach attempt. We start the air-gap project. It won't be in before 2030.", highlight: { type: "block", id: "NET-01" } },
+      { atYear: 2029, message: "An insider incident. Personnel controls start, but AI is already strong: SL1, and OC2 is still contested, through the served model." },
+      { atYear: 2030, message: "2030: the first of what it bought is in, a step behind. $1.6B spent: still SL1, and OC2 is still contested." },
+      { atYear: 2030.5, message: "AI-specific controls start too late. They won't land before 2033.", highlight: { type: "block", id: "AI-01" } },
+      { atYear: 2031.5, message: "The facility is up, and the air gap and the SOC have matured. Still SL1: OC2 is still contested, through the served model. Off the public API it would be SL2 by now.", highlight: { type: "block", id: "PHY-01" } },
+      { atYear: 2034, message: "The AI-insider controls it started in 2030 are finally in. They change little: still SL1, and OC2 is still contested, through the served model. $1.9B spent.", highlight: { type: "block", id: "AI-01" } },
     ],
   },
   {
@@ -167,7 +175,8 @@ export const SCRIPTS: TimeLapseScript[] = [
     // The best value under $200M, by a rule: what the rail's "Next defense to
     // fund" would buy, one move after another, from today's typical lab in
     // 2026, against the tier it is trying to hold next, until nothing
-    // affordable moves a number (`greedy-plan.ts`; 13 programmes, $193M).
+    // affordable moves a number (`greedy-plan.ts`; 13 programmes, $198M in
+    // Dec 2026).
     // `scripts.test.ts` checks this list is still what that computes. Started
     // in waves at Proactive's capacity (12 at once): a normal lab's. $200M is
     // a total, like every budget here: about $20M a year over the story's
@@ -176,16 +185,16 @@ export const SCRIPTS: TimeLapseScript[] = [
     // (engine/defaults.ts; the user kept it, Dec 2026).
     sliderOverrides: { budget_millions: 200, org_transformation: 0.4, risk_tolerance: 0.65 },
     plan: {
-      buys: ["DEC-01", "PHY-03", "PER-01", "PER-06", "PER-02", "PER-09", "PHY-10", "CUS-01", "SRV-01", "PER-03", "NET-06", "HW-05", "SC-04"],
+      buys: ["DEC-01", "PHY-03", "PER-01", "PER-06", "PER-02", "PER-09", "PHY-10", "AI-07", "CUS-01", "SRV-01", "PER-03", "NET-06", "SC-04"],
       order: "listed",
       waveCapacity: 12,
     },
     annotations: [
-      { atYear: 2026, message: "2026: a $200M cap. It buys what the next-defense ranking picks, best value per dollar first, until nothing affordable moves a number: thirteen programmes, $193M." },
-      { atYear: 2027, message: "Deception, mantraps and custody land first: SL2, only just. OC2 now usually fails.", highlight: { type: "block", id: "DEC-01" } },
-      { atYear: 2028.5, message: "AI lifts OC2 past it through remote intrusion: SL1, and OC2 is still contested.", highlight: { type: "chain", id: "zero-day-cascade" } },
-      { atYear: 2029, message: "The hardened serving interface lands, and it is back on the bar against OC2. No air gap, no facility, no hardware encryption: every structural control is out of reach.", highlight: { type: "block", id: "SRV-01" } },
-      { atYear: 2031, message: "Everything it bought has matured, and it ends right on the bar against OC2: about one campaign in five gets through, as AI peaks." },
+      { atYear: 2026, message: "2026: today's typical lab, SL2, only just, and a $200M cap. It buys what the next-defense ranking picks, best value per dollar first, until nothing affordable moves a number: thirteen programmes, $198M." },
+      { atYear: 2026.75, message: "AI moves faster than the first programmes: SL1, and OC2 is contested, through the served model.", highlight: { type: "approach", id: "served" } },
+      { atYear: 2028.5, message: "The serving channel's outbound defense lands: $198M spent, all it will spend. Still SL1, and OC2 is still contested, through the served model.", highlight: { type: "approach", id: "served" } },
+      { atYear: 2030.5, message: "Mid-2030: everything it bought has matured. Still SL1, and OC2 is still contested, now through remote intrusion. The air gap, the facility and hardware encryption are out of its reach.", highlight: { type: "chain", id: "zero-day-cascade" } },
+      { atYear: 2034, message: "It ends at SL1, and OC2 is still contested, now through distillation. Off the public API from 2028, it would have been SL2 in 2030." },
     ],
   },
   {
@@ -198,10 +207,10 @@ export const SCRIPTS: TimeLapseScript[] = [
     deployments: [],
     annotations: [
       { atYear: 2026, message: "2026: today's typical lab, SL2, only just, and no plan to add to it. We just watch." },
-      { atYear: 2027, message: "AI capability strong — today's probabilistic defenses are eroding: SL1, and OC2 is still contested, through the served model.", highlight: { type: "approach", id: "served" } },
-      { atYear: 2028.5, message: "AI capability very strong — OC3 attackers get through on several approaches" },
-      { atYear: 2030, message: "Full AI capability, nothing added: SL1, and OC2 is still contested. A real decline, not a collapse." },
-      { atYear: 2032, message: "After 2030 the model's AI curve is at the top of its scale, so with nothing added the picture stops moving: still SL1, and OC2 is still contested." },
+      { atYear: 2026.5, message: "AI lifts the attackers and today's probabilistic defenses erode: SL1, and OC2 is contested, through the served model.", highlight: { type: "approach", id: "served" } },
+      { atYear: 2030, message: "2030, nothing added: still SL1, and OC2 is still contested, now through remote intrusion. A real decline, not a collapse.", highlight: { type: "chain", id: "zero-day-cascade" } },
+      { atYear: 2032.75, message: "AI keeps rising after 2030, more slowly, so the slide goes on: SL1, only just. Even OC1 is getting close to the bar." },
+      { atYear: 2034.5, message: "Still SL1, only just. Had AI levelled off in 2030, it would have stayed where it was then." },
     ],
   },
   {
@@ -214,6 +223,7 @@ export const SCRIPTS: TimeLapseScript[] = [
       { atYear: 2026, message: "2026: your current posture, held fixed while time advances." },
       { atYear: 2027, message: "AI capability strong — check which probabilistic defenses are eroding" },
       { atYear: 2028, message: "AI capability very strong — are your hard stops in place?" },
+      { atYear: 2031, message: "AI keeps rising after 2030, more slowly, so a posture held fixed keeps slipping." },
     ],
   },
 ];

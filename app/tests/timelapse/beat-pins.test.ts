@@ -1,7 +1,7 @@
 // A story beat can pin a path (a scenario's approach, or an approach by id),
-// which the map draws and the rail calls "the story's path". When the beat's
-// words name the way in ("…, through the served model"), the pin must be that
-// way in, or the words and the drawing disagree.
+// which the map draws and the rail calls "the story's path". The beat's words
+// must name that way in ("…, through the served model"), or the reader sees a
+// path drawn that nothing on screen explains, or words and drawing disagree.
 import { describe, it, expect } from "vitest";
 import { SCRIPTS } from "../../src/timelapse/scripts";
 import { loadModel } from "../load-data";
@@ -36,14 +36,20 @@ describe("story beats that pin a path", () => {
         expect(pinned, `${h.type} ${h.id}`).not.toBeNull();
         expect(approachIds.has(pinned!), pinned!).toBe(true);
         const named = WORDS.find(([re]) => re.test(beat.message))?.[1];
-        if (named) expect(pinned, beat.message).toBe(named);
+        expect(named, `${beat.message}: names no way in`).toBeDefined();
+        expect(pinned, beat.message).toBe(named);
       });
     }
   }
 
-  it("the Crash Program at mid-2027 and Do Nothing in 2027 pin the served model, as their words say", () => {
+  it("the Crash Program in late 2026 and Do Nothing in mid-2026 pin the served model, as their words say", () => {
     const at = (id: string, year: number) => SCRIPTS.find((s) => s.id === id)!.annotations!.find((a) => a.atYear === year)!;
-    expect(pinnedApproach(at("crash-program", 2027.5).highlight)).toBe("served");
-    expect(pinnedApproach(at("do-nothing", 2027).highlight)).toBe("served");
+    expect(pinnedApproach(at("crash-program", 2026.75).highlight)).toBe("served");
+    expect(pinnedApproach(at("do-nothing", 2026.5).highlight)).toBe("served");
+  });
+
+  it("Budget-Constrained in mid-2028 pins the served model, the way in that holds OC2 then (it said remote intrusion until Dec 2026)", () => {
+    const beat = SCRIPTS.find((s) => s.id === "budget-constrained")!.annotations!.find((a) => a.atYear === 2028.5)!;
+    expect(pinnedApproach(beat.highlight)).toBe("served");
   });
 });

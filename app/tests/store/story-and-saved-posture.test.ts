@@ -186,18 +186,53 @@ describe("a story never saves its frame as the reader's posture", () => {
   });
 });
 
-/** The outcomes a caption states, checked against the rail's score. */
-function claimsIn(message: string) {
-  const claims: { what: string; check: (s: ReturnType<typeof deriveScore>) => boolean }[] = [];
+/** The way in a caption names after "through", by approach id. */
+const WAY_IN: Record<string, string> = {
+  "the served model": "served",
+  "remote intrusion": "remote",
+  "physical intrusion": "physical",
+  "an insider": "insider",
+  "the supply chain": "supply_chain",
+  distillation: "capability_copy",
+};
+
+/** "$3.5B" → 3500 ± 50 (half the last digit shown); "$198M" → 198 ± 0.5. */
+function dollars(amount: string, unit: string): { millions: number; within: number } {
+  const scale = unit === "B" ? 1000 : 1;
+  const decimals = amount.split(".")[1]?.length ?? 0;
+  return { millions: Number(amount) * scale, within: (0.5 * scale) / 10 ** decimals };
+}
+
+type Rail = { score: ReturnType<typeof deriveScore>; budgetMillions: number };
+
+/** The outcomes a caption states, checked against the rail: the level, "only
+ * just", each tier's band and the way in it names, the money spent and the
+ * budget, and that the block it highlights is in when its words say it lands. */
+function claimsIn(message: string, highlight?: { type: string; id: string }) {
+  const claims: { what: string; check: (r: Rail) => boolean }[] = [];
   const sl = message.match(/\bSL(\d)\b/);
-  if (sl) claims.push({ what: `SL${sl[1]}`, check: (s) => s.sl.level === Number(sl[1]) });
-  for (const m of message.matchAll(/OC(\d) now usually fails/g))
-    claims.push({ what: m[0], check: (s) => s.tiers[Number(m[1]) - 1].band === "usually fails" });
-  for (const m of message.matchAll(/OC(\d) is still contested/g))
-    claims.push({ what: m[0], check: (s) => s.tiers[Number(m[1]) - 1].band === "contested" });
+  if (sl) claims.push({ what: `SL${sl[1]}`, check: ({ score }) => score.sl.level === Number(sl[1]) });
+  for (const m of message.matchAll(/OC(\d) (?:now )?usually fails/g))
+    claims.push({ what: m[0], check: ({ score }) => score.tiers[Number(m[1]) - 1].band === "usually fails" });
+  for (const m of message.matchAll(/OC(\d) is (?:still |now )?contested/g))
+    claims.push({ what: m[0], check: ({ score }) => score.tiers[Number(m[1]) - 1].band === "contested" });
   for (const m of message.matchAll(/Even OC(\d) gets through/g))
-    claims.push({ what: m[0], check: (s) => !s.tiers[Number(m[1]) - 1].held });
-  if (/only just/.test(message)) claims.push({ what: "only just", check: (s) => s.sl.marginal });
+    claims.push({ what: m[0], check: ({ score }) => !score.tiers[Number(m[1]) - 1].held });
+  // The way in, tied to the nearest OC before it in the same sentence.
+  const ways = Object.keys(WAY_IN).join("|");
+  for (const m of message.matchAll(new RegExp(`OC(\\d)(?:(?!OC\\d)[^.;])*?\\bthrough (${ways})\\b`, "g")))
+    claims.push({ what: `OC${m[1]} … through ${m[2]}`, check: ({ score }) => score.tiers[Number(m[1]) - 1].easiestApproach === WAY_IN[m[2]] });
+  if (/only just/.test(message)) claims.push({ what: "only just", check: ({ score }) => score.sl.marginal });
+  for (const m of message.matchAll(/\$(\d+(?:\.\d+)?)(B|M) spent/g)) {
+    const { millions, within } = dollars(m[1], m[2]);
+    claims.push({ what: m[0], check: ({ score }) => Math.abs(score.spentMillions - millions) <= within });
+  }
+  for (const m of message.matchAll(/\$(\d+(?:\.\d+)?)(B|M) (?:budget|cap)/g)) {
+    const { millions, within } = dollars(m[1], m[2]);
+    claims.push({ what: m[0], check: ({ budgetMillions }) => Math.abs(budgetMillions - millions) <= within });
+  }
+  if (highlight?.type === "block" && /\b(?:lands|land together|is up|is in|are in|finally in)\b/.test(message))
+    claims.push({ what: `${highlight.id} is in`, check: ({ score }) => ["deployed", "mature"].includes(score.effectiveStates[highlight.id]) });
   return claims;
 }
 
@@ -218,8 +253,14 @@ describe("a story plays in its own world", () => {
         playback().setPlaybackT(a.atYear - (script.startYear ?? TIMELINE_START));
         expect(playback().currentAnnotation).toBe(a.message);
         const score = deriveScore(sim());
-        for (const claim of claimsIn(a.message)) {
-          expect(claim.check(score), `${script.id} ${a.atYear}: “${claim.what}” (rail: SL${score.sl.level}, ${score.tiers.map((t) => t.band).join(" / ")})`).toBe(true);
+        const rail: Rail = { score, budgetMillions: sim().sliders.budget_millions };
+        for (const claim of claimsIn(a.message, a.highlight)) {
+          expect(
+            claim.check(rail),
+            `${script.id} ${a.atYear}: “${claim.what}” (rail: SL${score.sl.level}${score.sl.marginal ? " only just" : ""}, ${score.tiers
+              .map((t) => `${t.band} ${t.easiestApproach}`)
+              .join(" / ")}, spent ${score.spentMillions.toFixed(0)} of ${rail.budgetMillions.toFixed(0)})`
+          ).toBe(true);
           checked++;
         }
       }
@@ -228,7 +269,7 @@ describe("a story plays in its own world", () => {
       expect(sim().sliders.sl_bar).toBe(SL_BAR_PRESETS.strict);
       expect(sim().modelServedExternally).toBe(false);
     }
-    expect(checked).toBeGreaterThanOrEqual(20);
+    expect(checked).toBeGreaterThanOrEqual(60);
     expect(saved()).toEqual(mine);
   });
 });
@@ -250,15 +291,18 @@ describe("a story runs at the reader's build pace and under their serving trigge
     playback().startScript(proactive);
     playback().pause();
     expect(sim().sliders.build_pace).toBe(1);
-    // The facility starts on day one and takes its full 48 months at the slow
-    // end: not deployed by mid-2029, where the default pace has it in.
-    playback().setPlaybackT(3.5);
+    // The facility starts on day one. At the slow end it takes 34 months with
+    // Proactive's government help (0.5), so it is not deployed by mid-2028,
+    // where the default pace (28 months) has it in. A regression pin: before
+    // B2 (the government partnership shortens construction, Nov 2026 batch)
+    // it took the full 48 months and the pin was mid-2029.
+    playback().setPlaybackT(2.5);
     expect(sim().blockStates["PHY-01"]).toBe("implementing");
     playback().stop();
     sim().setSlider("build_pace", 0.75);
     playback().startScript(proactive);
     playback().pause();
-    playback().setPlaybackT(3.5);
+    playback().setPlaybackT(2.5);
     expect(sim().blockStates["PHY-01"]).toBe("deployed");
   });
 
@@ -284,10 +328,11 @@ describe("a story runs at the reader's build pace and under their serving trigge
   it("steps the transport to the months its planned programmes start", () => {
     playback().startScript(proactive);
     playback().pause();
-    playback().setPlaybackT(0);
+    playback().setPlaybackT(0.5);
     playback().stepForward();
-    // Proactive's second wave starts in 2027, before its first caption after
-    // day one (mid-2027): the stop is the wave, which only the plan knows.
+    // From its mid-2026 caption: Proactive's second wave starts in 2027,
+    // before its next caption (Oct 2027), so the stop is the wave, which only
+    // the plan knows.
     expect(proactive.startYear! + playback().playbackT).toBe(2027);
   });
 });

@@ -19,7 +19,8 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "calibrate": "node scripts/run-ts.mjs scripts/calibration.ts",
-    "model-values": "node scripts/run-ts.mjs scripts/model-values.ts"
+    "model-values": "node scripts/run-ts.mjs scripts/model-values.ts",
+    "story-trace": "node scripts/run-ts.mjs scripts/story-trace.ts"
   },
   "dependencies": {
     "react": "^19.2.6",

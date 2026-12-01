@@ -1,24 +1,19 @@
-import { useEffect, useRef, useState } from "react";
-import { SCRIPTS } from "../../timelapse/scripts";
-import type { TimeLapseScript } from "../../timelapse/types";
+import { useEffect, useRef } from "react";
 import { usePlaybackStore } from "../../timelapse/playback-store";
+import { firstStory } from "../../timelapse/first-story";
 import { markIntroSeen } from "../../store/intro-seen";
 
 interface IntroOverlayProps {
   onClose: () => void;
 }
 
-// First-time viewers pick from the authored stories only; "Your Current
-// Config" (a passthrough that advances time on an existing posture) makes no
-// sense before you've built anything.
-const STORY_CHOICES = SCRIPTS.filter((s) => s.type !== "passthrough");
-
 /** The first-run modal, written for the people this is for: defenders
  * planning what to build. The introduction is the primary way in; a story
- * and free exploration are secondary. */
+ * and free exploration are secondary. "Watch the 1-min story" plays the
+ * Proactive Program at once: a second list to choose from was one step too
+ * many (the other stories are under "Play a story" and Stories). */
 export function IntroOverlay({ onClose }: IntroOverlayProps) {
   const startScript = usePlaybackStore((s) => s.startScript);
-  const [choosingStory, setChoosingStory] = useState(false);
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -28,25 +23,21 @@ export function IntroOverlay({ onClose }: IntroOverlayProps) {
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
       if (e.key !== "Escape") return;
-      // First Escape backs out of the story chooser; a second closes.
-      if (choosingStory) setChoosingStory(false);
-      else {
-        markIntroSeen();
-        onClose();
-      }
+      markIntroSeen();
+      onClose();
     }
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [onClose, choosingStory]);
+  }, [onClose]);
 
   function dismiss() {
     markIntroSeen();
     onClose();
   }
 
-  function playStory(script: TimeLapseScript) {
+  function playStory() {
     dismiss();
-    startScript(script);
+    startScript(firstStory());
   }
 
   return (
@@ -89,49 +80,29 @@ export function IntroOverlay({ onClose }: IntroOverlayProps) {
           <span className="text-[20px]">→</span>
         </a>
 
-        {choosingStory ? (
-          <div className="mt-4">
-            <div className="flex items-baseline justify-between">
-              <span className="cap">Watch a 1-minute story</span>
-              <button type="button" onClick={() => setChoosingStory(false)} className="text-[13px] font-semibold underline underline-offset-2">
-                ← Back
-              </button>
-            </div>
-            <ul className="mt-2 border-t border-rule">
-              {STORY_CHOICES.map((script) => (
-                <li key={script.id} className="border-b border-rule">
-                  <button type="button" onClick={() => playStory(script)} className="w-full py-2 text-left hover:bg-tint">
-                    <span className="block text-[14px] font-semibold">▶ {script.name}</span>
-                    <span className="block text-[13px] text-ink-2">{script.description}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ) : (
-          <div className="mt-3 grid grid-cols-2 gap-3">
-            <button
-              type="button"
-              onClick={() => setChoosingStory(true)}
-              className="rounded-[3px] border border-rule-2 px-4 py-2.5 text-[14px] font-medium hover:border-ink-2"
-            >
-              ▶ Watch the 1-min story
-            </button>
-            <button type="button" onClick={dismiss} className="rounded-[3px] border border-rule-2 px-4 py-2.5 text-[14px] font-medium hover:border-ink-2">
-              Explore freely
-            </button>
-          </div>
-        )}
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={playStory}
+            title={`${firstStory().name}: ${firstStory().description}`}
+            className="rounded-[3px] border border-rule-2 px-4 py-2.5 text-[14px] font-medium hover:border-ink-2"
+          >
+            ▶ Watch the 1-min story
+          </button>
+          <button type="button" onClick={dismiss} className="rounded-[3px] border border-rule-2 px-4 py-2.5 text-[14px] font-medium hover:border-ink-2">
+            Explore freely
+          </button>
+        </div>
 
         <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-rule pt-3 text-[13px] leading-snug">
           <dt className="font-semibold">Click a block</dt>
           <dd className="text-ink-2">to read it: what it is, what it costs, and Fund one step. Right-click funds it one step too.</dd>
-          <dt className="font-semibold">Read the rail</dt>
-          <dd className="text-ink-2">for your security level, who still gets through, and what still gets through. The rest is under More.</dd>
+          <dt className="font-semibold">Read your level</dt>
+          <dd className="text-ink-2">on the right: your security level, who still gets through, and what still gets through. A “?” there explains its words; the rest is under More.</dd>
           <dt className="font-semibold">The easiest path</dt>
           <dd className="text-ink-2">"Show the easiest attack path" over the map draws how your adversary gets in, reaches the weights and gets out, and marks the block that would stop each step.</dd>
           <dt className="font-semibold">Under the map</dt>
-          <dd className="text-ink-2">the Timeline shows your level over the years as AI lifts attackers; Parameters sets the world you plan for.</dd>
+          <dd className="text-ink-2">the timeline shows your level over the years as AI lifts attackers, and plays the stories; Parameters sets the world you plan for.</dd>
         </dl>
 
         <p className="mt-5 text-[12px] text-ink-2">

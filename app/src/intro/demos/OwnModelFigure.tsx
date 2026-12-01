@@ -13,7 +13,7 @@ const YEARS = [2026, 2028, 2030];
 
 function StageCell({ stage, children, inside = false }: { stage: string; children: React.ReactNode; inside?: boolean }) {
   return (
-    <div className={`min-h-[64px] border-t-2 pt-2 ${inside ? "border-dashed border-ink-3" : "border-ink"}`}>
+    <div className={`min-h-[64px] border-t pt-2 ${inside ? "border-dashed border-ink-3" : "border-rule-2"}`}>
       <p className="cap">{stage}</p>
       <div className="mt-1.5 text-[14px] leading-[1.45] text-ink">{children}</div>
     </div>
@@ -47,7 +47,7 @@ function Verdicts() {
             <th key={y.year} scope="col" className="pr-2 pb-2 align-bottom">
               <span className="mono block text-[14px] font-semibold text-ink">{y.year}</span>
               <span className="mt-1 flex flex-wrap items-center gap-x-1.5" title={`AI capability band ${y.ac.toFixed(1)} of 5`}>
-                <span aria-hidden className="relative inline-block h-[8px] w-[48px] border border-ink">
+                <span aria-hidden className="relative inline-block h-[8px] w-[48px] border border-ink-2">
                   <span className="hatch-ink absolute inset-y-0 left-0" style={{ width: `${((y.ac - 1) / 4) * 100}%` }} />
                 </span>
                 <span className="text-[12px] font-normal text-ink-2">its capability</span>

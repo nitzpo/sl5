@@ -1,49 +1,60 @@
 /*
  * The introduction's own stylesheet. The intro is a separate Vite entry, so it
- * loads this instead of the app's index.css: the app is being restyled on its
- * own schedule, and the intro must not pick up rules meant for the simulator.
+ * loads this instead of the app's index.css (whose rules are for the
+ * simulator's one screen).
  *
- * Same "Swiss signal" system as the app, same token names and values: paper
- * and ink, one signal red reserved for the adversary, a defender ink for your
- * own posture. Checked pairings (WCAG, ≥ 4.5:1 for text):
- *   light  ink 17.0 · ink-2 7.2 · ink-3 4.9 · signal-ink 5.7 on paper
- *   dark   ink 15.9 · ink-2 8.8 · ink-3 6.5 · signal-ink 6.1 on paper
- * ink-3 is never set on tint (4.3:1). `--signal` is for large marks only
- * (3.7:1 on paper); small red text uses `--signal-ink`.
+ * The calm look the simulator has had since Nov 2026, with the same token
+ * names and values (`src/index.css`): warm paper and a soft ink, one signal
+ * red reserved for the adversary, hairlines rather than heavy rules, a
+ * selected control in `select` (never a white box in dark mode), sentence-case
+ * labels in the body face, and a dark grey dark mode. Checked pairings (WCAG,
+ * ≥ 4.5:1 for text): ink, ink-2 and ink-3 on paper in both themes; ink-3 is
+ * never set on tint. `--signal` is for large marks only; small red text uses
+ * `--signal-ink`.
  */
 @import "tailwindcss" source(none);
 @source "./";
 
 :root {
-  --paper: #f4f3ee;
-  --ink: #111110;
-  --ink-2: #52514c;
+  --paper: #f6f5f1;
+  --ink: #1f1f1d;
+  --ink-2: #55544f;
   --ink-3: #6b6a64;
-  --rule: #d5d4cd;
-  --rule-2: #bdbcb5;
-  --tint: #e6e5de;
-  --mid: #a9a8a1;
-  --signal: #eb3a1c;
-  --signal-ink: #b8260c;
-  --signal-wash: rgb(235 58 28 / 0.1);
-  --on-ink: #f4f3ee;
+  --rule: #e1e0da;
+  --rule-2: #cbcac3;
+  --tint: #ecebe5;
+  --mid: #b3b2ab;
+  --signal: #dc4428;
+  --signal-ink: #b02e16;
+  --signal-wash: rgb(220 68 40 / 0.08);
+  --on-ink: #f6f5f1;
+  --select: #2e2e2b;
+  --on-select: #f6f5f1;
+  --type-hard: #2f62b0;
+  --type-prob: #b8650c;
+  --type-hyb: #008a7d;
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --paper: #131312;
-    --ink: #eeede7;
-    --ink-2: #b4b3ab;
-    --ink-3: #9a9992;
-    --rule: #3a3935;
-    --rule-2: #55544f;
-    --tint: #262523;
-    --mid: #6a6964;
-    --signal: #e5573b;
-    --signal-ink: #f26a4b;
-    --signal-wash: rgb(229 87 59 / 0.14);
-    --on-ink: #131312;
+    --paper: #1e1f22;
+    --ink: #e7e5df;
+    --ink-2: #b2b0aa;
+    --ink-3: #9a9893;
+    --rule: #33343a;
+    --rule-2: #4a4b52;
+    --tint: #292a2f;
+    --mid: #5c5d64;
+    --signal: #e2603f;
+    --signal-ink: #f0805f;
+    --signal-wash: rgb(226 96 63 / 0.12);
+    --on-ink: #1e1f22;
+    --select: #4a4b52;
+    --on-select: #ecebe6;
+    --type-hard: #6496e4;
+    --type-prob: #d4843a;
+    --type-hyb: #22b09d;
     color-scheme: dark;
   }
 }
@@ -61,6 +72,8 @@
   --color-signal-ink: var(--signal-ink);
   --color-signal-wash: var(--signal-wash);
   --color-on-ink: var(--on-ink);
+  --color-select: var(--select);
+  --color-on-select: var(--on-select);
   --font-archivo: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-plex: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
@@ -89,41 +102,51 @@
   }
 
   ::selection {
-    background: var(--ink);
-    color: var(--paper);
+    background: var(--select);
+    color: var(--on-select);
   }
 
   /* One focus style everywhere: an ink outline, never a glow. */
   :focus-visible {
     outline: 2px solid var(--ink);
     outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  /* Emphasis is a weight step, not a shout. */
+  b,
+  strong {
+    font-weight: 600;
   }
 }
 
 @layer components {
   /* ---- Type --------------------------------------------------------------- */
 
-  /* Mono small caps: section labels, figure captions, axis labels. 12px is the
-   * floor; nothing in the intro is set smaller. */
+  /* A label: sentence case, the body face, a quiet weight (the app's `.cap`).
+   * 12px is the floor; nothing in the intro is set smaller. */
   .cap {
-    font-family: var(--font-plex);
-    font-size: 12px;
-    line-height: 16px;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-family: var(--font-archivo);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+    letter-spacing: 0;
     color: var(--ink-2);
   }
 
+  /* Figures and codes: the body face with even-width digits. (It was a
+   * monospace face; the calm pass keeps one face.) */
   .mono {
-    font-family: var(--font-plex);
+    font-family: var(--font-archivo);
+    font-variant-numeric: tabular-nums;
   }
 
+  /* Headings: lighter than before, still large. */
   .display {
     font-family: var(--font-archivo);
-    font-weight: 750;
-    letter-spacing: -0.02em;
-    line-height: 1.02;
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.08;
   }
 
   /* ---- Marks -------------------------------------------------------------- */
@@ -137,16 +160,16 @@
     );
   }
 
-  /* AI capability: ink with a hatch, never a hue of its own. */
+  /* AI capability: a soft hatch, never a hue of its own. */
   .hatch-ink {
     background-image: repeating-linear-gradient(
       -45deg,
-      var(--ink-2) 0 1px,
+      var(--ink-3) 0 1px,
       transparent 1px 5px
     );
   }
 
-  /* Inputs drawn in ink rather than the browser's accent colour. */
+  /* A range input: a hairline track and a round thumb, as in the app. */
   .intro-range {
     -webkit-appearance: none;
     appearance: none;
@@ -157,26 +180,32 @@
   }
   .intro-range::-webkit-slider-runnable-track {
     height: 2px;
-    background: var(--ink);
+    border-radius: 1px;
+    background: var(--rule-2);
   }
   .intro-range::-moz-range-track {
     height: 2px;
-    background: var(--ink);
+    border-radius: 1px;
+    background: var(--rule-2);
   }
   .intro-range::-webkit-slider-thumb {
     -webkit-appearance: none;
-    width: 14px;
-    height: 20px;
-    margin-top: -9px;
-    background: var(--ink);
-    border: 2px solid var(--paper);
+    width: 16px;
+    height: 16px;
+    margin-top: -7px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 2px solid var(--ink-2);
   }
   .intro-range::-moz-range-thumb {
-    width: 14px;
-    height: 20px;
-    border-radius: 0;
-    background: var(--ink);
-    border: 2px solid var(--paper);
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 2px solid var(--ink-2);
+  }
+  .intro-range:hover::-webkit-slider-thumb {
+    border-color: var(--ink);
   }
 }
 

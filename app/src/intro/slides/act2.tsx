@@ -61,8 +61,8 @@ export function Blocks() {
             ),
           },
           {
-            label: "The detail drawer",
-            body: "Every defense opens to its cost range, lead time, prerequisites, the attack vectors it counters, and the open questions experts still argue about.",
+            label: "Each one opens",
+            body: "In the simulator every defense opens to its cost range, lead time, prerequisites, the attack vectors it counters, and the open questions experts still argue about.",
           },
         ]}
       />
@@ -146,8 +146,8 @@ export function AttackPaths() {
             label: "Scenarios",
             body: (
               <>
-                The simulator also tells some paths as stories, called <Term term="scenario">scenarios</Term>, with a
-                one-minute playback. They illustrate; the level is computed over every approach.
+                Some paths are told as stories, called <Term term="scenario">scenarios</Term>, such as an insider
+                path, “The Long Game”. They illustrate; the level is computed over every approach.
               </>
             ),
           },
@@ -258,7 +258,7 @@ export function Timeline() {
           <>
             An air gap takes {monthRange(airGap.deployMonths.min, airGap.deployMonths.max)} to build; chip-level tamper
             protection, {monthRange(chip.deployMonths.min, chip.deployMonths.max)}. Meanwhile AI keeps lifting the
-            attackers. The simulator's race view puts the two on one axis.
+            attackers. The simulator puts the two on one time axis, out to 2035.
           </>
         }
       />
@@ -311,7 +311,7 @@ export function Ready() {
         title="Open the simulator."
         lede="Everything you've seen is on one screen. Start from a typical lab today, choose your adversary, and fund defenses until the tier you care about usually fails, or until you learn why it won't."
       />
-      <Figure n={14} label="The simulator's screen, and the order to read it in">
+      <Figure n={14} label="The simulator's screen, roughly, and the order to read it in">
         <InstrumentMap />
       </Figure>
       <div className="mt-8">

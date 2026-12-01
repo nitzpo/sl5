@@ -1,8 +1,10 @@
 // @vitest-environment jsdom
 //
 // The bottom panel (v1's, back): Timeline and Parameters tabs under the
-// catalogue. The header's Parameters opens it; the everyday settings live in
-// it and the rest in Advanced settings; a story opens the Timeline by itself.
+// catalogue, and the timeline always on screen as a strip. The header's
+// Parameters opens it; the everyday settings live in it and the rest in
+// Advanced settings; "Play a story" sits in its bar, and a story plays on the
+// strip without opening the panel.
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import { render, cleanup, fireEvent, act, within } from "@testing-library/react";
 import { useSimulationStore } from "../../src/store/simulation";
@@ -108,17 +110,40 @@ describe("the bottom panel", () => {
     for (const s of EVERYDAY_SETTINGS) expect(within(drawer).queryByLabelText(s.label), s.key).toBeNull();
   });
 
-  it("toggles from its tabs, and a story opens the timeline by itself", () => {
-    const { getByRole } = render(<Screen />);
+  it("toggles from its tabs; a story plays on the strip and leaves the panel alone", () => {
+    const { getByRole, getByTestId, queryByTestId } = render(<Screen />);
+    // Closed: the strip is the timeline, always on screen.
+    expect(getByTestId("timeline-strip")).toBeTruthy();
     const timeline = getByRole("tab", { name: "Timeline" });
     fireEvent.click(timeline);
     expect(useUiStore.getState().panel).toBe("timeline");
     expect(timeline.getAttribute("aria-selected")).toBe("true");
+    // Open: the full chart replaces the strip.
+    expect(queryByTestId("timeline-strip")).toBeNull();
+    expect(getByTestId("timeline-chart")).toBeTruthy();
     fireEvent.click(timeline);
     expect(useUiStore.getState().panel).toBeNull();
-    act(() => useUiStore.getState().setPanel("parameters"));
     act(() => usePlaybackStore.getState().startScript(SCRIPTS.find((s) => s.type === "scripted")!));
+    // The map keeps its height: the story's words are on the strip.
+    expect(useUiStore.getState().panel).toBeNull();
+    expect(getByTestId("strip-words").textContent).toBe(SCRIPTS.find((s) => s.type === "scripted")!.description);
+  });
+
+  it("offers the stories from the bar when none plays", () => {
+    const { getByTestId, getByRole, queryByTestId } = render(<Screen />);
+    fireEvent.click(getByTestId("play-story"));
+    const menu = getByRole("menu", { name: "Stories" });
+    for (const s of SCRIPTS) expect(menu.textContent).toContain(s.name);
+    fireEvent.click(within(menu).getByRole("menuitem", { name: /Crash Program/ }));
+    expect(usePlaybackStore.getState().activeScript?.id).toBe("crash-program");
+    // Playing, the bar holds the transport instead.
+    expect(queryByTestId("play-story")).toBeNull();
+    expect(getByTestId("playback-bar")).toBeTruthy();
+  });
+
+  it("opens the full timeline from the strip", () => {
+    const { getByRole } = render(<Screen />);
+    fireEvent.click(getByRole("button", { name: /Open the full timeline/ }));
     expect(useUiStore.getState().panel).toBe("timeline");
-    expect(getByRole("tab", { name: "Timeline" }).getAttribute("aria-selected")).toBe("true");
   });
 });

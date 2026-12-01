@@ -11,6 +11,8 @@ import type { BottomPanel, CatalogueView } from "./ui";
  *   ?path=1                          the easiest attack path drawn on the map
  *   ?story=<id>                      start a story (e.g. proactive-program)
  *   ?story=<id>&at=<year>            ...paused at that year (e.g. 2030, 2029.5)
+ *   ?present=1                       present mode: large type, the map, the
+ *                                    level and the timeline (for the talk)
  *
  * Unknown values are ignored. `at` only means something with `story`.
  */
@@ -21,9 +23,10 @@ export interface UrlState {
   path?: boolean;
   story?: string;
   at?: number;
+  present?: boolean;
 }
 
-export const URL_STATE_KEYS = ["view", "panel", "more", "path", "story", "at"] as const;
+export const URL_STATE_KEYS = ["view", "panel", "more", "path", "story", "at", "present"] as const;
 
 export function parseUrlState(search: string): { state: UrlState; rest: string } {
   const params = new URLSearchParams(search);
@@ -41,6 +44,8 @@ export function parseUrlState(search: string): { state: UrlState; rest: string }
   if (story) state.story = story;
   const at = Number(params.get("at"));
   if (params.get("at") !== null && Number.isFinite(at)) state.at = at;
+  const present = params.get("present");
+  if (present !== null) state.present = present === "1" || present === "true" || present === "";
   for (const k of URL_STATE_KEYS) params.delete(k);
   const rest = params.toString();
   return { state, rest: rest ? `?${rest}` : "" };

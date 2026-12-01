@@ -43,8 +43,8 @@ function TierBar({ tier, selected, onSelect }: { tier: OcTier; selected: boolean
       className="group relative h-full min-w-0 flex-1"
     >
       <span
-        className={`absolute inset-x-0 bottom-0 border-2 transition-colors ${
-          top ? "hatch-signal border-signal" : selected ? "border-ink bg-ink" : "border-ink bg-tint group-hover:bg-rule"
+        className={`absolute inset-x-0 bottom-0 border transition-colors ${
+          top ? "hatch-signal border-signal" : selected ? "border-select bg-select" : "border-ink-3 bg-tint group-hover:bg-rule"
         }`}
         style={{ height: pct(d) }}
       />
@@ -85,7 +85,7 @@ export function OcLadderFigure() {
               </span>
             ))}
           </div>
-          <div className="relative h-[230px] flex-1 border-b-2 border-ink sm:h-[320px]">
+          <div className="relative h-[230px] flex-1 border-b border-ink-3 sm:h-[320px]">
             {AXIS.map((a) => (
               <span
                 key={a.d}
@@ -130,7 +130,7 @@ export function OcLadderFigure() {
         <CliffNote className="mt-4 border-l-2 border-signal pl-3 sm:hidden" />
       </div>
 
-      <div className="border-t border-ink pt-3" aria-live="polite">
+      <div className="border-t border-rule pt-3" aria-live="polite">
         <p className="cap">
           OC{tier.level} · {tier.short}
         </p>

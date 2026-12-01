@@ -1,11 +1,12 @@
-import { useDeferredValue, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent, type ReactNode, type RefObject } from "react";
 import { usePlaybackStore } from "../../timelapse/playback-store";
 import { useSimulationStore } from "../../store/simulation";
-import { usePostureInput } from "../../store/derived";
 import { SCRIPTS } from "../../timelapse/scripts";
 import { storyEvents } from "../../timelapse/events";
-import { maxAiShift, slOverYears, storySlSeries, storyYears, RACE_YEARS, type SlSample } from "../../model/race";
+import { maxAiShift, storyYears, type SlSample } from "../../model/race";
 import { threatFrontYear } from "../../model/race";
+import { sl5PossibleWords, SL5_POSSIBLE_NOTE } from "../../model/sl5-possible";
+import { useTimelineSeries, useWorldLines } from "./use-timeline-series";
 import { bandPosition, sampleAt } from "../../model/timeline";
 import { getAiCapability } from "../../engine/ai-curve";
 import { bandWord } from "../../engine/threat-sl";
@@ -14,7 +15,6 @@ import { aiWord } from "../../model/words";
 import { blockName } from "../../model/names";
 import { formatYear } from "../../utils/format";
 import { TIMELINE_END, TIMELINE_START } from "../../utils/timeline";
-import type { TimeLapseScript } from "../../timelapse/types";
 
 /** Lane geometry, in CSS pixels (the chart is drawn at its real width, so its
  * text is real 12–13px text). */
@@ -37,48 +37,8 @@ export const CHART_H = Y_AXIS + AXIS_H;
 
 const BANDS = ["usually fails", "contested", "usually succeeds"] as const;
 
-/**
- * The series: a playing story's level (its plan run to each half-year, in the
- * world it plays in), or, with no story, your posture held as it is, scored at
- * each half-year. Either way one `scorePosture` per sample (about 20), carrying
- * every tier's campaign chance, memoised on everything but the year, so a
- * playback frame or a year scrub costs nothing.
- */
-function useTimelineSeries(script: TimeLapseScript | null): { samples: SlSample[]; stale: boolean } {
-  const blocks = useSimulationStore((s) => s.blocks);
-  const model = useSimulationStore((s) => s.threatModel);
-  const sliders = useSimulationStore((s) => s.sliders);
-  const servesIt = useSimulationStore((s) => s.modelServedExternally);
-  const trigger = useSimulationStore((s) => s.servingTrigger);
-  const story = useMemo(
-    () =>
-      script
-        ? storySlSeries(script, {
-            blocks,
-            model,
-            world: { sliders, modelServedExternally: servesIt, servingTrigger: trigger },
-          })
-        : null,
-    [script, blocks, model, sliders, servesIt, trigger]
-  );
-  // Your posture: deferred, so a click repaints the catalogue and the rail
-  // first. Never while a story plays (its frames change the block states).
-  const live = usePostureInput();
-  const deferred = useDeferredValue(live);
-  const { blockStates, advanceOrder, adversaryOc } = deferred;
-  const mine = useMemo(
-    () =>
-      script
-        ? null
-        : slOverYears(
-            { blocks: deferred.blocks, model: deferred.model, blockStates, advanceOrder, sliders: deferred.sliders, adversaryOc, modelServedExternally: servesIt },
-            RACE_YEARS,
-            trigger
-          ),
-    [script, deferred.blocks, deferred.model, blockStates, advanceOrder, deferred.sliders, adversaryOc, servesIt, trigger]
-  );
-  return { samples: story ?? mine ?? [], stale: !script && (deferred.blockStates !== live.blockStates || deferred.sliders !== live.sliders) };
-}
+/** Text over the lines stays readable: a paper halo behind it. */
+const HALO = { paintOrder: "stroke" as const, stroke: "var(--paper)", strokeWidth: 3, strokeLinejoin: "round" as const };
 
 function useWidth(): [RefObject<HTMLDivElement | null>, number] {
   const ref = useRef<HTMLDivElement>(null);
@@ -133,6 +93,10 @@ export function TimelineChart() {
   // written out, and the series plans from the original.
   const script = active?.type === "scripted" ? (SCRIPTS.find((s) => s.id === active.id) ?? null) : null;
   const { samples, stale } = useTimelineSeries(script);
+  // The earliest SL5 if everything started now, in your world; not while a
+  // story plays its own.
+  const { lines } = useWorldLines(!active);
+  const sl5 = !active && lines ? lines.sl5.year : undefined;
   const [ref, width] = useWidth();
   const [hover, setHover] = useState<number | null>(null);
 
@@ -170,6 +134,13 @@ export function TimelineChart() {
   const nearest = hover === null ? null : samples.reduce<SlSample | null>((m, s) => (!m || Math.abs(s.year - hover) < Math.abs(m.year - hover) ? s : m), null);
   const yearTicks = Array.from({ length: Math.floor(y1) - Math.ceil(y0) + 1 }, (_, k) => Math.ceil(y0) + k);
 
+  // The pointer in the SVG's own pixels: present mode zooms the page, and the
+  // bounding box is in zoomed pixels while the drawing is not.
+  const pointerX = (e: MouseEvent<SVGSVGElement>) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    return ((e.clientX - r.left) * width) / Math.max(1, r.width);
+  };
+
   const moveTo = (yr: number) => {
     if (active) {
       const start = active.startYear ?? TIMELINE_START;
@@ -193,14 +164,12 @@ export function TimelineChart() {
           role="img"
           aria-label={summary}
           onMouseMove={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            const px = e.clientX - r.left;
+            const px = pointerX(e);
             setHover(px >= GUTTER ? yearAtX(px) : null);
           }}
           onMouseLeave={() => setHover(null)}
           onClick={(e) => {
-            const r = e.currentTarget.getBoundingClientRect();
-            const px = e.clientX - r.left;
+            const px = pointerX(e);
             if (px < GUTTER) return;
             if (pbState === "playing") pause();
             moveTo(yearAtX(px));
@@ -266,7 +235,7 @@ export function TimelineChart() {
             <g>
               <title>{`Threat front, ${formatYear(Math.round(front * 12) / 12)}: from here AI lifts an attacker on code, credential and ML-stack attacks by a whole tier.`}</title>
               <line x1={x(front)} y1={Y_LEVEL} x2={x(front)} y2={Y_AI + AI_H} stroke="var(--signal)" strokeWidth={1.5} />
-              <text x={x(front) + 4} y={Y_LEVEL + LEVEL_H - 5} fontSize={12} fill="var(--signal-ink)">
+              <text x={x(front) + 4} y={Y_LEVEL + LEVEL_H - 5} fontSize={12} fill="var(--signal-ink)" {...HALO}>
                 threat front
               </text>
             </g>
@@ -275,8 +244,26 @@ export function TimelineChart() {
             <g data-testid="serving-event-timeline">
               <title>{`${formatYear(Math.round(leaves * 12) / 12)}: the top model leaves the public API (an outside trigger, set in Parameters)`}</title>
               <line x1={x(leaves)} y1={Y_LEVEL} x2={x(leaves)} y2={Y_AI + AI_H} stroke="var(--ink-2)" strokeDasharray="2 3" />
-              <text x={x(leaves) + 4} y={Y_LEVEL + 12} fontSize={12} fill="var(--ink-2)">
+              <text x={x(leaves) + 4} y={Y_LEVEL + LEVEL_H - 21} fontSize={12} fill="var(--ink-2)" {...HALO}>
                 off the public API
+              </text>
+            </g>
+          )}
+
+          {/* SL5 if everything started now (the Crash Program in your world). */}
+          {sl5 !== undefined && (
+            <g data-testid="timeline-sl5">
+              <title>{SL5_POSSIBLE_NOTE}</title>
+              {sl5 !== null && <path d={`M${x(sl5)} ${yLevel(5) - 5} l5 5 l-5 5 l-5 -5 Z`} fill="var(--ink)" />}
+              <text
+                x={sl5 === null ? GUTTER + plotW : x(sl5) > GUTTER + plotW - 330 ? x(sl5) - 9 : x(sl5) + 9}
+                y={yLevel(5) + 13}
+                textAnchor={sl5 === null || x(sl5) > GUTTER + plotW - 330 ? "end" : "start"}
+                fontSize={12}
+                fill="var(--ink)"
+                {...HALO}
+              >
+                {sl5PossibleWords(sl5)}
               </text>
             </g>
           )}

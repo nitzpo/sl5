@@ -14,6 +14,15 @@ export function introSeen(): boolean {
   }
 }
 
+/** Arrivals that skip the first-run box whatever the flag says: a shared
+ * posture (`#state=`), which would otherwise land under it with its banner
+ * hidden, and present mode (`?present=1`). */
+export function opensPastIntro(where: { hash: string; search: string }): boolean {
+  if (where.hash.startsWith("#state=")) return true;
+  const present = new URLSearchParams(where.search).get("present");
+  return present !== null && present !== "0" && present !== "false";
+}
+
 export function markIntroSeen(): void {
   try {
     localStorage.setItem(INTRO_SEEN_KEY, "1");

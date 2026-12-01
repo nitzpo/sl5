@@ -11,8 +11,8 @@ const SPEED_CYCLE: PlaybackSpeed[] = [0.5, 1, 2, 4];
 
 const BTN = "flex h-7 min-w-7 items-center justify-center rounded-[3px] border border-rule-2 px-2 text-[13px] hover:border-ink-2";
 
-/** The story transport: under the catalogue while a story plays. Its caption
- * lives in the rail, next to the verdict it is talking about. */
+/** The story transport: under the catalogue while a story plays. Its words
+ * sit on the timeline just under it (`StoryWords`). */
 export function PlaybackBar() {
   const state = usePlaybackStore((s) => s.state);
   const speed = usePlaybackStore((s) => s.speed);

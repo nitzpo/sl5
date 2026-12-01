@@ -12,6 +12,16 @@ import { BandCells } from "../marks/Marks";
 import { STATE_FILL, typeBarRects, typeColor } from "../marks/geometry";
 
 const STAGE_ORDER: Stage[] = ["entry", "reach", "exfil"];
+
+/** A label cut to about `maxPx` wide, by an average glyph width for the
+ * semibold face at 92% stretch (an estimate on the safe side; SVG text has no
+ * ellipsis of its own). */
+function fitLabel(text: string, maxPx: number, fontSize: number): string {
+  const per = fontSize * 0.56;
+  const room = Math.floor(maxPx / per);
+  if (text.length <= room) return text;
+  return `${text.slice(0, Math.max(1, room - 1)).trimEnd()}…`;
+}
 const LANE_H = 96;
 const BAND_H = 40;
 const BAND_Y = 30;
@@ -86,9 +96,14 @@ function Lane({
   STAGE_ORDER.forEach((st, i) => {
     const x0 = i * SEG_W;
     const step = steps.get(st);
+    const full = step ? vectorName(step.vectorId) : isAi && st === "entry" ? "already inside" : "not needed";
+    // Each step's name stays inside its own third: cut with an ellipsis (the
+    // whole name on hover) rather than printed over the next one.
+    const shown = fitLabel(full, SEG_W - 10, 13);
     const label = (
       <text key={`t${i}`} x={x0 + 4} y={16} fontSize={13} fontWeight={step ? 600 : 400} fill={step ? "var(--ink)" : "var(--ink-3)"} style={{ fontStretch: "92%" }}>
-        {step ? vectorName(step.vectorId) : isAi && st === "entry" ? "already inside" : "not needed"}
+        {shown !== full && <title>{full}</title>}
+        {shown}
       </text>
     );
     shapes.push(label);
@@ -190,7 +205,9 @@ export function ApproachLanes() {
   const laneRef = useRef<HTMLDivElement>(null);
   const laneW = useElementWidth(laneRef, 720);
   return (
-    <div className="pt-4 pb-6" data-testid="approaches-view">
+    // Never narrower than its three columns need: in a small window it
+    // scrolls sideways instead of drawing the lanes under the verdicts.
+    <div className="min-w-[840px] pt-4 pb-6" data-testid="approaches-view">
       <div className="flex items-baseline justify-between gap-6">
         <h2 className="text-[22px] leading-tight font-semibold">
           Approaches still open: {open} of {lanes.filter((a) => a.active).length}

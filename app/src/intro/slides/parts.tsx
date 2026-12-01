@@ -1,6 +1,6 @@
-// The introduction's building blocks, in the simulator's Swiss system: rules
-// and space instead of cards, hierarchy from scale and weight, mono small caps
-// for labels, one signal red for the adversary.
+// The introduction's building blocks, in the simulator's calm look: hairlines
+// and space instead of cards, hierarchy from scale more than weight,
+// sentence-case labels in the body face, one signal red for the adversary.
 
 import { useId, useState, type ReactNode } from "react";
 import type { BandWord } from "../../engine/threat-sl";
@@ -61,9 +61,9 @@ export function Figure({
   caption?: ReactNode;
 }) {
   return (
-    <figure className="mt-8 border-t-2 border-ink pt-3 sm:mt-10">
+    <figure className="mt-8 border-t border-rule pt-3 sm:mt-10">
       <p className="cap mb-5">
-        <span className="text-ink">Fig. {n}</span> — {label}
+        <span className="text-ink">Figure {n}</span> · {label}
       </p>
       {children}
       {caption && (
@@ -125,8 +125,8 @@ export function Segmented<T extends string | number>({
               onClick={() => onChange(o.value)}
               className={`-ml-px min-h-[36px] border px-3 text-[14px] font-medium transition-colors first:ml-0 ${
                 on
-                  ? "relative z-[1] border-ink bg-ink text-paper"
-                  : "border-rule-2 text-ink hover:border-ink"
+                  ? "relative z-[1] border-select bg-select text-on-select"
+                  : "border-rule-2 text-ink hover:border-ink-2"
               }`}
             >
               {o.label}
@@ -160,13 +160,13 @@ export function Switch({
     >
       <span
         aria-hidden
-        className={`relative inline-block h-[18px] w-[32px] shrink-0 border transition-colors ${
-          checked ? "border-ink bg-ink" : "border-ink-2 bg-paper"
+        className={`relative inline-block h-[18px] w-[32px] shrink-0 rounded-full border transition-colors ${
+          checked ? "border-select bg-select" : "border-ink-3 bg-paper"
         }`}
       >
         <span
-          className={`absolute top-[2px] h-[12px] w-[12px] transition-[left] ${
-            checked ? "left-[16px] bg-paper" : "left-[2px] bg-ink-2"
+          className={`absolute top-[2px] h-[12px] w-[12px] rounded-full transition-[left] ${
+            checked ? "left-[16px] bg-on-select" : "left-[2px] bg-ink-3"
           }`}
         />
       </span>
@@ -215,14 +215,14 @@ export function BandMark({
             key={k}
             className="inline-block h-[12px] w-[12px] border"
             style={{
-              borderColor: k === i ? (k === 2 ? "var(--signal)" : "var(--ink)") : "var(--rule-2)",
+              borderColor: k === i ? (k === 2 ? "var(--signal)" : "var(--ink-2)") : "var(--rule-2)",
               background:
                 k !== i
                   ? "transparent"
                   : k === 0
-                    ? "var(--ink)"
+                    ? "var(--ink-2)"
                     : k === 1
-                      ? "linear-gradient(135deg, var(--ink) 50%, transparent 50%)"
+                      ? "linear-gradient(135deg, var(--ink-2) 50%, transparent 50%)"
                       : "var(--signal)",
             }}
           />
@@ -278,10 +278,10 @@ export function SlMeter({
       )}
       {marginal && (
         <p className="mt-2">
-          <span className="mono border border-dashed border-ink px-1.5 py-0.5 text-[12px] font-medium tracking-wide text-ink uppercase">
-            Marginal
+          <span className="rounded-[3px] border border-dashed border-ink-3 px-1.5 py-0.5 text-[12px] font-medium text-ink">
+            Only just
           </span>
-          <span className="ml-2 text-[14px] text-ink-2">only just holding SL{level}</span>
+          <span className="ml-2 text-[14px] text-ink-2">the strongest tier you stop sits close to the bar</span>
         </p>
       )}
     </div>
@@ -294,10 +294,10 @@ export function ProgressBar({ value, width = 140 }: { value: number; width?: num
   return (
     <span
       aria-hidden
-      className="relative inline-block h-[10px] border border-ink"
+      className="relative inline-block h-[6px] overflow-hidden rounded-full bg-tint"
       style={{ width }}
     >
-      <span className="absolute inset-y-0 left-0 bg-ink" style={{ width: `${v * 100}%` }} />
+      <span className="absolute inset-y-0 left-0 rounded-full bg-ink-2" style={{ width: `${v * 100}%` }} />
       {[1, 2, 3, 4].map((k) => (
         <span
           key={k}
@@ -338,7 +338,7 @@ export function TierLadder({ rows, label }: { rows: LadderRow[]; label: string }
                 <span
                   key={`${r.chipKey ?? 0}-${r.chip}`}
                   className={`intro-chip mono mr-2 border px-1.5 py-0.5 text-[12px] font-medium ${
-                    r.chip.startsWith("+") ? "border-signal text-signal-ink" : "border-ink text-ink"
+                    r.chip.startsWith("+") ? "border-signal text-signal-ink" : "border-ink-3 text-ink"
                   }`}
                 >
                   {r.chip}
@@ -466,7 +466,7 @@ export function Term({ term, children }: { term: keyof typeof GLOSSARY; children
         <span
           id={id}
           role="tooltip"
-          className="absolute bottom-full left-1/2 z-30 mb-2 block w-72 max-w-[min(18rem,calc(100vw-2rem))] -translate-x-1/2 border border-ink bg-paper px-3 py-2.5 text-left text-[14px] leading-[1.5] font-normal text-ink-2"
+          className="absolute bottom-full left-1/2 z-30 mb-2 block w-72 max-w-[min(18rem,calc(100vw-2rem))] -translate-x-1/2 rounded-[4px] border border-rule-2 bg-paper px-3 py-2.5 shadow-[0_8px_24px_rgb(0_0_0/0.10)] text-left text-[14px] leading-[1.5] font-normal text-ink-2"
         >
           <span className="mb-1 block font-semibold text-ink">{entry.label}</span>
           {entry.definition}
@@ -482,7 +482,7 @@ export function Reveal({ summary, children }: { summary: string; children: React
   return (
     <details className="group mt-6 border-t border-rule">
       <summary className="flex min-h-[44px] cursor-pointer list-none items-center gap-2 text-[14px] font-semibold text-ink">
-        <span aria-hidden className="mono inline-block transition-transform group-open:rotate-90">
+        <span aria-hidden className="inline-block transition-transform group-open:rotate-90">
           ›
         </span>
         {summary}

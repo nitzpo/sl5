@@ -14,7 +14,7 @@
 //
 // Usage:  node .claude/skills/run-sl5-app/driver.mjs [flow] [--url=...] [--out=...] [--headed]
 //
-//   flows: smoke (default) | views | interact | story | fit | dark | gate | intro | all
+//   flows: smoke (default) | views | interact | story | fit | present | dark | gate | intro | all
 //
 // Exit code is nonzero if any assertion fails, so it works in a pipeline.
 
@@ -98,7 +98,7 @@ const SLIDES = (() => {
   }
 })();
 
-const FLOW_NAMES = ["smoke", "views", "interact", "story", "fit", "dark", "gate", "intro"];
+const FLOW_NAMES = ["smoke", "views", "interact", "story", "fit", "present", "dark", "gate", "intro"];
 // Validated before launching a browser, so a typo fails instantly.
 const toRun = flow === "all" ? FLOW_NAMES : [flow];
 if (!toRun.every((f) => FLOW_NAMES.includes(f))) {
@@ -315,6 +315,8 @@ async function views() {
   await page.locator('[data-testid="timeline-chart"]').waitFor();
   await page.waitForTimeout(400);
   check("the timeline chart marks it too", (await page.locator('[data-testid="serving-event-timeline"]').count()) === 1);
+  const sl5Chart = await page.locator('[data-testid="timeline-sl5"]').textContent().catch(() => "");
+  check("the timeline chart says when SL5 is possible if everything starts now", /SL5 (possible from \S+( \d{4})? if everything starts now|not possible by 2035, even if everything starts now)/.test(sl5Chart ?? ""), sl5Chart ?? "missing");
   check("the header is quiet: year and adversary, no AI histogram", (await page.locator("header svg").count()) === 0);
   await page.screenshot({ path: `${OUT}/view-timeline-serving.png` });
   check("no console errors", page.errors.length === 0, page.errors.join(" | ") || "clean");
@@ -322,8 +324,9 @@ async function views() {
   await page.closeAll();
 }
 
-/** Click advances, right-click steps back, Shift-click opens the drawer, the
- * parameters drawer opens, and its scoring method switches the rail. */
+/** Click opens a block's card, right-click funds a step, Shift-click opens
+ * the drawer, the path toggle draws the path, the parameters drawer opens,
+ * and its scoring method switches the rail. */
 async function interact() {
   console.log("\n[interact] blocks, drawers, toggles");
   const page = await newPage();
@@ -476,29 +479,39 @@ async function story() {
     await page.waitForTimeout(450);
     return (await track.getAttribute("aria-valuetext")) === String(year);
   };
-  await page.getByRole("button", { name: /Scenarios/ }).click();
+  // The bottom bar's "Play a story" and the header's Stories menu both list them.
+  const playStory = page.locator('[data-testid="play-story"]');
+  check("the bottom bar offers ▶ Play a story", (await playStory.count()) === 1 && /Play a story/.test(await playStory.innerText()));
+  await playStory.click();
+  const listed = await page.getByRole("menu", { name: "Stories" }).getByRole("menuitem").count();
+  check("…which lists the stories", listed >= 5, `${listed} stories`);
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: /^Stories/ }).click();
   await page.getByRole("menuitem", { name: /Proactive Program/ }).click();
   await page.locator('[data-testid="playback-bar"]').waitFor({ timeout: 5000 });
   check("story starts with the transport and its box in the rail", (await page.locator('[data-testid="story-caption"]').count()) === 1);
   const timelineTab = page.getByRole("tab", { name: "Timeline" });
   check(
-    "the Timeline tab opens by itself: the chart with the caption on it and the story's beats on the axis",
-    (await timelineTab.getAttribute("aria-selected")) === "true" &&
-      (await page.locator('[data-testid="timeline-chart"] svg').count()) === 1 &&
-      (await page.locator('[data-testid="timeline-caption"]').count()) === 1 &&
-      (await page.locator('[data-testid="story-event"]').count()) > 3,
-    `${await page.locator('[data-testid="story-event"]').count()} events`
+    "the story plays on the strip: its words on it, its beats on the axis, the panel left closed",
+    (await timelineTab.getAttribute("aria-selected")) === "false" &&
+      (await page.locator('[data-testid="timeline-strip"] svg').count()) === 1 &&
+      (await page.locator('[data-testid="strip-words"] [data-testid="timeline-caption"]').count()) === 1
   );
   await page.waitForTimeout(2500);
   await page.screenshot({ path: `${OUT}/story-playing.png` });
   const tinyStory = await tinyText(page);
-  check("nothing set below 12px with the timeline open (the map shrinks to fit)", tinyStory.length === 0, tinyStory.slice(0, 5).join(", ") || "all ≥ 12px");
+  check("nothing set below 12px while it plays", tinyStory.length === 0, tinyStory.slice(0, 5).join(", ") || "all ≥ 12px");
   await page.getByRole("button", { name: "Pause" }).click();
+  // The full chart is a click away, with the story's beats on its axis.
+  await page.locator('[data-testid="timeline-strip"] [role="button"]').click();
+  await page.locator('[data-testid="timeline-chart"]').waitFor({ timeout: 3000 });
+  check("the strip opens the full chart, with the story's beats", (await page.locator('[data-testid="story-event"]').count()) > 3, `${await page.locator('[data-testid="story-event"]').count()} events`);
+  await page.getByRole("button", { name: "Close the panel" }).click();
   await toEnd();
   const end = await track.getAttribute("aria-valuetext");
-  const caption = await page.locator('[data-testid="story-caption"]').innerText();
+  const takeaway = await page.locator('[data-testid="story-takeaway"]').innerText().catch(() => "");
   check("the story runs to 2035", end === "2035", end);
-  check("the end shows a takeaway with the level", /SL\d/.test(caption) && /Replay/.test(caption), caption.split("\n").slice(1, 2).join(" "));
+  check("the end shows a takeaway with the level on the strip", /SL\d/.test(takeaway) && /Replay/.test(takeaway), takeaway.split("\n")[0]);
   const sl = await level();
   check("Proactive Program ends 2035 at SL4, once confidential computing is in (2034)", sl === "SL4", sl);
   await page.screenshot({ path: `${OUT}/story-end.png` });
@@ -508,7 +521,7 @@ async function story() {
   // The Crash Program (the same rule with twice the capacity, all the money
   // and government help) gets furthest: SL4 from mid-2030, close to SL5, no
   // further. Switching stories mid-playback must work too.
-  await page.getByRole("button", { name: /Scenarios/ }).click();
+  await page.getByRole("button", { name: /^Stories/ }).click();
   await page.getByRole("menuitem", { name: /Crash Program/ }).click();
   await page.getByRole("button", { name: "Pause" }).click();
   await toEnd();
@@ -522,6 +535,36 @@ async function story() {
   const yearAfter = await page.locator("header").getByLabel(/^Year \d/).first().innerText();
   check("stopping restores the reader's year", yearAfter === yearBefore, `${yearBefore} → ${yearAfter}`);
   check("no console errors", page.errors.length === 0, page.errors.join(" | ") || "clean");
+
+  // A first visit: "Watch the 1-min story" plays the Proactive Program at once.
+  const fresh = await newPage();
+  await fresh.goto(APP, { waitUntil: "domcontentloaded" });
+  await fresh.locator('[data-testid="intro-overlay"]').waitFor({ timeout: 20000 });
+  await fresh.getByRole("button", { name: /Watch the 1-min story/ }).click();
+  await fresh.locator('[data-testid="playback-bar"]').waitFor({ timeout: 5000 });
+  const playing = await fresh.locator('[data-testid="story-caption"]').innerText();
+  check("the first-run box's story button plays the Proactive Program, no list", /Proactive Program/.test(playing) && (await fresh.getByRole("menuitem").count()) === 0);
+  await fresh.closeAll();
+
+  // A shared link lands on the shared posture, not under the first-run box.
+  // The link is built from a real saved posture (the app saves on every click).
+  const shared = await newPage();
+  await openApp(shared);
+  // A right-click funds a step (a plain click only opens the block's card).
+  await shared.locator('[data-block-id="PER-04"]').first().click({ button: "right" });
+  await shared.waitForTimeout(300);
+  const link = await shared.evaluate(() => {
+    const saved = localStorage.getItem("sl5v2-state");
+    const b64 = btoa(saved ?? "{}").replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+    return `${location.origin}${location.pathname}#state=${b64}`;
+  });
+  await shared.closeAll();
+  const viewer = await newPage();
+  await viewer.goto(link, { waitUntil: "domcontentloaded" });
+  await viewer.locator("[data-block-id]").first().waitFor({ timeout: 20000 });
+  await viewer.waitForTimeout(400);
+  check("a shared link skips the first-run box and shows its banner", (await viewer.locator('[data-testid="intro-overlay"]').count()) === 0 && /shared posture/.test(await viewer.locator('[role="status"]').first().innerText()));
+  await viewer.closeAll();
   console.log(`  screenshots → ${OUT}/story-{playing,end}.png`);
   await page.closeAll();
 }
@@ -632,11 +675,45 @@ async function fit() {
     const states = [
       { name: "panel closed", query: "" },
       { name: "path shown", query: "?path=1" },
-      { name: "story, Timeline open", query: "?story=proactive-program&at=2030" },
+      { name: "story, on the strip", query: "?story=proactive-program&at=2030" },
+      { name: "Timeline open", query: "?panel=timeline" },
       { name: "Parameters open", query: "?panel=parameters" },
     ];
     for (const s of states) {
       await openAt(page, s.query);
+      if (s.query === "") {
+        // Below 1200px the rail folds into a summary bar and the map takes the
+        // width; the header keeps its words.
+        const narrow = viewport.width < 1200;
+        const summary = await page.locator('[data-testid="rail-summary"]').isVisible();
+        const rail = await page.locator("#verdict-rail").isVisible();
+        check(`${size}: ${narrow ? "the summary bar stands in for the rail" : "the rail is beside the map"}`, narrow ? summary && !rail : rail && !summary);
+        if (narrow) {
+          const text = await page.locator('[data-testid="rail-summary"]').innerText();
+          check(`${size}: the summary bar says the level, the ladder and the budget`, /SL\d/.test(text) && /OC1/.test(text) && /OC5/.test(text) && /of \$/.test(text), text.replace(/\s+/g, " "));
+          await page.getByRole("button", { name: /Show the rail/ }).click();
+          check(`${size}: "Show the rail" opens it beside the map`, await page.locator("#verdict-rail").isVisible());
+          await page.getByRole("button", { name: /Hide the rail/ }).click();
+        }
+        const header = await page.evaluate(() => {
+          const h = document.querySelector('[data-testid="app-header"]');
+          const vis = (el) => !!el && el.getBoundingClientRect().width > 0 && getComputedStyle(el).display !== "none";
+          const brand = [...h.querySelectorAll("span")].find((e) => e.textContent === "Explorable");
+          const label = h.querySelector('[data-testid="adversary-label"]');
+          const oc = h.querySelector('[role="radio"][aria-checked="true"]');
+          const overflow = h.scrollWidth > h.clientWidth + 1;
+          const red = (c) => {
+            const [r, g, b] = (c.match(/\d+(\.\d+)?/g) ?? []).map(Number);
+            return r > 150 && r - g > 80 && r - b > 80;
+          };
+          const cs = getComputedStyle(oc);
+          return { brand: vis(brand), label: vis(label) ? label.innerText.replace(/\s+/g, " ") : "", red: red(cs.backgroundColor) || red(cs.borderColor) || red(cs.color), overflow };
+        });
+        check(`${size}: the header keeps "Explorable", "Adversary" and the tier's name, and fits`, header.brand && /Adversary/.test(header.label) && /Nation-state/.test(header.label) && !header.overflow, header.label);
+        check(`${size}: the selected tier is in ink, not red`, !header.red);
+        const strip = await page.locator('[data-testid="timeline-strip"]').isVisible();
+        check(`${size}: the timeline strip is on screen under the map`, strip);
+      }
       const named = await unnamedHexes(page);
       check(`${size}, ${s.name}: every hexagon shows its name (≥10px)`, named.count > 0 && named.missing.length === 0, `${named.count} hexes, ${named.mode} labels${named.missing.length ? `; unnamed: ${named.missing.slice(0, 5).join(", ")}` : ""}`);
       const outside = await hexesOutside(page);
@@ -655,6 +732,19 @@ async function fit() {
       if (s.query.includes("story")) {
         const bar = await barOverlaps(page);
         check(`${size}, ${s.name}: no two bar controls overlap or leave the bar`, bar.length === 0, bar.slice(0, 3).join("; ") || "clean");
+        // The words sit on the strip, whole (two lines at most, not cut to one).
+        const words = await page.evaluate(() => {
+          const p = document.querySelector('[data-testid="strip-words"] [data-testid="timeline-caption"]');
+          return p ? { clipped: p.scrollWidth > p.clientWidth + 1, text: p.textContent } : null;
+        });
+        check(`${size}, ${s.name}: the story's words are on the strip and not cut sideways`, !!words && !words.clipped && words.text.length > 20, words?.text?.slice(0, 50));
+      }
+      if (s.query.includes("panel=timeline")) {
+        const caption = await page.evaluate(() => {
+          const p = document.querySelector('[data-testid="timeline-panel"] p');
+          return p ? { text: p.textContent, h: p.getBoundingClientRect().height, w: p.getBoundingClientRect().width } : null;
+        });
+        check(`${size}, ${s.name}: the chart's line is not cut off`, !!caption && caption.w > 200 && caption.h >= 16, caption ? `${Math.round(caption.w)}px wide` : "missing");
       }
       await page.screenshot({ path: `${OUT}/fit-${s.name.split(/[ ,]+/)[0].toLowerCase()}-${size}.png` });
     }
@@ -703,6 +793,70 @@ async function fit() {
   check("dragging the map pans it and selects no text", (await page.evaluate(() => window.getSelection()?.toString() ?? "")) === "");
   await page.closeAll();
   console.log(`  screenshots → ${OUT}/fit-*.png`);
+}
+
+/**
+ * Present mode, for the talk (SL5Con, a 1920×1080 projector): `?present=1`
+ * skips the first-run box and zooms the app to 1.35; only the map, the level
+ * (with who gets through) and the timeline strip; Space starts the Proactive
+ * Program and pauses it, → steps it, Esc leaves.
+ */
+async function present() {
+  console.log("\n[present] present mode at 1920×1080");
+  const page = await newPage({ width: 1920, height: 1080 });
+  await page.goto(`${APP}?present=1`, { waitUntil: "domcontentloaded" });
+  await page.locator("[data-block-id]").first().waitFor({ timeout: 20000 });
+  await page.evaluate(() => document.fonts?.ready);
+  await page.waitForTimeout(600);
+  check("?present=1 skips the first-run box", (await page.locator('[data-testid="intro-overlay"]').count()) === 0);
+  const zoom = await page.evaluate(() => Number(getComputedStyle(document.querySelector(".sl5")).zoom));
+  check("the app is zoomed to 1.35 at 1920px", Math.abs(zoom - 1.35) < 0.01, `zoom ${zoom}`);
+  const fills = await page.evaluate(() => {
+    const r = document.querySelector(".sl5").getBoundingClientRect();
+    return { h: Math.round(r.height), w: Math.round(r.width), scroll: document.documentElement.scrollHeight > innerHeight + 1 };
+  });
+  check("…and exactly fills the window, without a page scrollbar", Math.abs(fills.h - 1080) <= 2 && Math.abs(fills.w - 1920) <= 2 && !fills.scroll, `${fills.w}×${fills.h}`);
+  const shown = await page.evaluate(() => ({
+    tabs: document.querySelectorAll('[role="radiogroup"][aria-label="Views"], [data-testid="path-toggle"]').length,
+    more: document.querySelectorAll('[data-testid="rail-more"]').length,
+    level: document.querySelectorAll('[data-testid="sl-block"]').length,
+    ladder: document.querySelectorAll('[data-testid="tier-ladder"]').length,
+    strip: document.querySelectorAll('[data-testid="timeline-strip"]').length,
+    map: document.querySelectorAll('svg[aria-label^="Defense catalogue"]').length,
+  }));
+  check(
+    "only the map, the level with who gets through, and the timeline: no views, no path toggle, no More",
+    shown.tabs === 0 && shown.more === 0 && shown.level === 1 && shown.ladder === 1 && shown.strip === 1 && shown.map === 1,
+    JSON.stringify(shown)
+  );
+  const named = await unnamedHexes(page);
+  check("every hexagon names itself (≥10px before the zoom)", named.count > 0 && named.missing.length === 0, `${named.count} hexes, ${named.mode} labels`);
+  const tiny = await tinyText(page);
+  check("nothing else under 12px before the zoom (16px on the projector)", tiny.length === 0, tiny.slice(0, 4).join(", ") || "clean");
+  await page.screenshot({ path: `${OUT}/present.png` });
+  await page.keyboard.press("Space");
+  await page.locator('[data-testid="playback-bar"]').waitFor({ timeout: 5000 });
+  const story = await page.locator('[data-testid="story-caption"]').innerText();
+  check("Space starts the Proactive Program", /Proactive Program/.test(story));
+  await page.waitForTimeout(1500);
+  await page.keyboard.press("Space");
+  const track = page.locator('[data-testid="playback-bar"] [role="slider"]');
+  const at = await track.getAttribute("aria-valuetext");
+  check("Space again pauses it", (await page.getByRole("button", { name: "Play", exact: true }).count()) === 1, at);
+  for (let i = 0; i < 3; i++) await page.keyboard.press("ArrowRight");
+  await page.waitForTimeout(400);
+  const stepped = await track.getAttribute("aria-valuetext");
+  check("→ steps it forward, beat by beat", stepped !== at, `${at} → ${stepped}`);
+  const words = await page.locator('[data-testid="strip-words"]').innerText();
+  check("the story's words are on the timeline", words.length > 20, words.slice(0, 60));
+  await page.screenshot({ path: `${OUT}/present-story.png` });
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(300);
+  const after = await page.evaluate(() => Number(getComputedStyle(document.querySelector(".sl5")).zoom));
+  check("Esc leaves present mode", after === 1 && (await page.getByRole("button", { name: "Present" }).count()) === 1, `zoom ${after}`);
+  check("no console errors", page.errors.length === 0, page.errors.join(" | ") || "clean");
+  console.log(`  screenshots → ${OUT}/present{,-story}.png`);
+  await page.closeAll();
 }
 
 /** prefers-color-scheme: dark gets the dark palette. */
@@ -761,7 +915,29 @@ async function intro() {
   const text = await page.locator("body").innerText();
   check("intro renders content", text.trim().length > 200, `${text.trim().length} chars of copy`);
   check("no console errors", page.errors.length === 0, page.errors.join(" | ") || "clean");
+  // The calm look, as in the app: sentence-case labels, no heavy rules, the
+  // same paper.
+  const look = await page.evaluate(() => {
+    const caps = [...document.querySelectorAll(".cap")];
+    const upper = caps.filter((el) => getComputedStyle(el).textTransform === "uppercase").length;
+    const heavy = [...document.querySelectorAll("*")].filter((el) => {
+      const cs = getComputedStyle(el);
+      return ["Top", "Bottom"].some((s) => parseFloat(cs[`border${s}Width`]) >= 2 && cs[`border${s}Style`] === "solid" && el.getBoundingClientRect().width > 300);
+    }).length;
+    return { caps: caps.length, upper, heavy, paper: getComputedStyle(document.body).backgroundColor };
+  });
+  check("intro labels are sentence case and its rules hairlines", look.caps > 0 && look.upper === 0 && look.heavy === 0, `${look.caps} labels, ${look.upper} in capitals, ${look.heavy} heavy rules`);
+  check("intro paper is the app's", look.paper === "rgb(246, 245, 241)", look.paper);
   await page.screenshot({ path: `${OUT}/intro.png` });
+  const darkIntro = await newPage(WIDE, "dark");
+  await darkIntro.goto(`${INTRO}#ready`, { waitUntil: "domcontentloaded" });
+  await darkIntro.getByRole("heading", { level: 2 }).first().waitFor({ timeout: 15000 });
+  const darkPaper = await darkIntro.evaluate(() => getComputedStyle(document.body).backgroundColor);
+  check("intro dark mode is the app's dark grey", darkPaper === "rgb(30, 31, 34)", darkPaper);
+  const ready = await darkIntro.locator("main").innerText();
+  check("the last slide describes today's screen (no By stage, no numbered path, no More)", /timeline/i.test(ready) && !/By stage|More ▾|1 · 2 · 3/.test(ready));
+  await darkIntro.screenshot({ path: `${OUT}/intro-ready-dark.png` });
+  await darkIntro.closeAll();
 
   // Deep links: every slide is addressable by hash. The expected slide comes
   // from the intro's own slide list, so this follows it as it changes.
@@ -807,7 +983,7 @@ async function intro() {
   await page.closeAll();
 }
 
-const flows = { smoke, views, interact, story, fit, dark, gate, intro };
+const flows = { smoke, views, interact, story, fit, present, dark, gate, intro };
 
 console.log(`driving ${APP}  (flows: ${toRun.join(", ")})`);
 const started = Date.now();

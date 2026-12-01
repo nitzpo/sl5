@@ -35,7 +35,7 @@ function Erosion({ type }: { type: DefenseType }) {
     <div aria-hidden>
       <div className="flex h-[36px] items-end gap-[3px]">
         {kept.map((k, i) => (
-          <span key={i} className="w-[14px] bg-ink" style={{ height: `${k * 100}%` }} />
+          <span key={i} className="w-[14px] rounded-t-[2px] bg-ink-2" style={{ height: `${k * 100}%` }} />
         ))}
       </div>
       <div className="mono mt-1 flex gap-[3px] text-[12px] text-ink-2">
@@ -66,7 +66,7 @@ function TryTile() {
             step(-1);
           }}
           aria-label={`${block.id} ${block.name}, ${TYPE_LABEL[block.defenseType].toLowerCase()}, ${STATE_LABEL[state].toLowerCase()}. Click to advance, right-click to step back.`}
-          className="flex min-h-[52px] min-w-[16rem] items-center gap-3 border border-ink bg-paper px-3 py-2 text-left hover:bg-tint"
+          className="flex min-h-[52px] min-w-[16rem] items-center gap-3 rounded-[3px] border border-rule-2 bg-paper px-3 py-2 text-left hover:border-ink-2"
         >
           <BlockGlyph type={block.defenseType} state={state} w={10} h={32} />
           <span className="flex-1">
@@ -79,7 +79,7 @@ function TryTile() {
         <button
           type="button"
           onClick={() => step(-1)}
-          className="min-h-[36px] border border-rule-2 px-3 text-[14px] text-ink hover:border-ink"
+          className="min-h-[36px] border border-rule-2 px-3 text-[14px] text-ink hover:border-ink-2"
         >
           Step back
         </button>

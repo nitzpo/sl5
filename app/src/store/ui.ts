@@ -71,6 +71,12 @@ interface UiStore {
   /** The block whose card is open on the catalogue (a click, or Enter). */
   cardId: string | null;
   lastChange: BlockChange | null;
+  /** Present mode, for a talk: large type, the map, the level and the
+   * timeline only (`?present=1`, or the header's Present). */
+  present: boolean;
+  /** Below 1200px the rail folds into a summary bar over the map; this opens
+   * the full rail beside it. */
+  railOpen: boolean;
 
   setTab: (tab: MainTab) => void;
   setCatalogueView: (view: CatalogueView) => void;
@@ -87,6 +93,8 @@ interface UiStore {
   setShowPath: (on: boolean) => void;
   openCard: (id: string | null) => void;
   noteChange: (blockId: string, chip: string | null) => void;
+  setPresent: (present: boolean) => void;
+  setRailOpen: (open: boolean) => void;
 }
 
 export const useUiStore = create<UiStore>((set) => ({
@@ -103,6 +111,8 @@ export const useUiStore = create<UiStore>((set) => ({
   showPath: false,
   cardId: null,
   lastChange: null,
+  present: false,
+  railOpen: false,
 
   setTab: (tab) => set({ tab }),
   setCatalogueView: (catalogueView) => set({ catalogueView, tab: "catalogue" }),
@@ -123,4 +133,14 @@ export const useUiStore = create<UiStore>((set) => ({
   openCard: (cardId) => set({ cardId }),
   noteChange: (blockId, chip) =>
     set((s) => ({ lastChange: { blockId, chip, seq: (s.lastChange?.seq ?? 0) + 1 } })),
+  // Presenting shows the map (not By stage or the other screens) with the
+  // bottom panel closed, so the strip and the map have the screen; the
+  // drawers and a block's card close.
+  setPresent: (present) =>
+    set(
+      present
+        ? { present, tab: "catalogue", catalogueView: "clusters", panel: null, detailId: null, paramsOpen: false, cardId: null }
+        : { present }
+    ),
+  setRailOpen: (railOpen) => set({ railOpen }),
 }));

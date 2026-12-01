@@ -120,7 +120,7 @@ function Demo({ data }: { data: ThreatData }) {
           <TierLadder rows={rows} label="Each attacker tier against this posture" />
         </div>
         {limitText && limit && (
-          <div className="mt-4 border-t border-ink pt-3">
+          <div className="mt-4 border-t border-rule pt-3">
             <p className="cap">What still gets through</p>
             <p className="mt-1 text-[16px] font-semibold text-ink">{limitText}</p>
             <ol className="mt-1 space-y-0.5 text-[14px] text-ink-2">

@@ -23,11 +23,11 @@ const MAX_CUT = 1 - STRONG_MULTIPLIER;
 function SuccessBar({ p, base, bar }: { p: number; base: number; bar: number }) {
   return (
     <div aria-hidden>
-      <div className="relative h-[28px] border border-ink">
+      <div className="relative h-[28px] border border-rule-2">
         <span className="absolute inset-y-0 left-0 border-r-2 border-dashed border-ink-3" style={{ width: `${base * 100}%` }} />
         <span className="absolute inset-y-[3px] left-0 bg-signal transition-[width] duration-300" style={{ width: `${p * 100}%` }} />
-        <span className="absolute -inset-y-1 w-[2px] bg-ink" style={{ left: `${bar * 100}%` }} />
-        <span className="absolute -inset-y-1 w-[2px] bg-ink" style={{ left: `${SUCCEEDS_ABOVE * 100}%` }} />
+        <span className="absolute -inset-y-1 w-[2px] bg-ink-2" style={{ left: `${bar * 100}%` }} />
+        <span className="absolute -inset-y-1 w-[2px] bg-ink-2" style={{ left: `${SUCCEEDS_ABOVE * 100}%` }} />
       </div>
       <div className="relative mt-1 h-[32px] text-[12px] leading-tight text-ink-2">
         <span className="absolute left-0" style={{ width: `${bar * 100}%` }}>
@@ -122,8 +122,8 @@ function Demo({ data }: { data: ThreatData }) {
                     {isOn ? (
                       a && a.rung !== null ? (
                         <span className="inline-flex flex-col items-end gap-1">
-                          <span aria-hidden className="relative block h-[8px] w-[84px] border border-ink">
-                            <span className="absolute inset-y-0 left-0 bg-ink" style={{ width: `${(cut / MAX_CUT) * 100}%` }} />
+                          <span aria-hidden className="relative block h-[8px] w-[84px] overflow-hidden rounded-full bg-tint">
+                            <span className="absolute inset-y-0 left-0 rounded-full bg-ink-2" style={{ width: `${(cut / MAX_CUT) * 100}%` }} />
                           </span>
                           <span className="text-[12px] text-ink-2">{cut / MAX_CUT > 0.3 ? "a big cut" : cut / MAX_CUT > 0.08 ? "a smaller cut" : "a little"}</span>
                         </span>

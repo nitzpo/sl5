@@ -10,7 +10,7 @@ function Mark({ kind, label }: { kind: "primary" | "informs" | null; label: stri
     <span className="inline-flex items-center gap-1.5">
       <span
         aria-hidden
-        className={`inline-block h-[14px] w-[14px] border-2 border-ink ${kind === "primary" ? "bg-ink" : ""}`}
+        className={`inline-block h-[14px] w-[14px] rounded-[2px] border-[1.5px] border-ink-2 ${kind === "primary" ? "bg-ink-2" : ""}`}
       />
       <span className="sr-only">{kind === "primary" ? `primary source for ${label}` : `informs ${label}`}</span>
     </span>
@@ -26,7 +26,7 @@ export function SourcesFigure() {
       {/* Desktop: a matrix. */}
       <table className="hidden w-full border-collapse text-left md:table" aria-label="What each source supplies to the simulator">
         <thead>
-          <tr className="border-b border-ink">
+          <tr className="border-b border-rule-2">
             <th className="cap pb-2 font-medium">Source</th>
             {SUPPLIES.map((s) => (
               <th key={s.key} scope="col" className="cap w-[6.5rem] pr-3 pb-2 align-bottom font-medium">
@@ -65,8 +65,8 @@ export function SourcesFigure() {
                 <span key={s.key} className="inline-flex items-center gap-1.5">
                   <span
                     aria-hidden
-                    className={`inline-block h-[12px] w-[12px] border-2 border-ink ${
-                      src.primary.includes(s.key) ? "bg-ink" : ""
+                    className={`inline-block h-[12px] w-[12px] rounded-[2px] border-[1.5px] border-ink-2 ${
+                      src.primary.includes(s.key) ? "bg-ink-2" : ""
                     }`}
                   />
                   {s.label}
@@ -79,11 +79,11 @@ export function SourcesFigure() {
 
       <p className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-ink-2">
         <span className="inline-flex items-center gap-2">
-          <span aria-hidden className="inline-block h-[14px] w-[14px] border-2 border-ink bg-ink" />
+          <span aria-hidden className="inline-block h-[14px] w-[14px] rounded-[2px] border-[1.5px] border-ink-2 bg-ink-2" />
           primary source
         </span>
         <span className="inline-flex items-center gap-2">
-          <span aria-hidden className="inline-block h-[14px] w-[14px] border-2 border-ink" />
+          <span aria-hidden className="inline-block h-[14px] w-[14px] rounded-[2px] border-[1.5px] border-ink-2" />
           informs it
         </span>
       </p>

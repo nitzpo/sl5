@@ -102,6 +102,9 @@ function MiniBlock({
 export function BlockDrawer() {
   const detailId = useUiStore((s) => s.detailId);
   const openDetail = useUiStore((s) => s.openDetail);
+  // Below 1200px the rail folds into the summary bar unless it is opened
+  // (App.tsx); the drawer then docks at the window's edge.
+  const railFolded = useUiStore((s) => !s.present && !s.railOpen);
   const blocks = useSimulationStore((s) => s.blocks);
   const vectors = useSimulationStore((s) => s.threatModel.vectors);
   const approaches = useSimulationStore((s) => s.threatModel.approaches);
@@ -145,9 +148,12 @@ export function BlockDrawer() {
 
   return (
     // Docked left of the rail (340px, 392px from 1200px: App.tsx), so the
-    // rail's level and ladder stay in view while you change the block.
+    // rail's level and ladder stay in view while you change the block; below
+    // 1200px with the rail folded, at the edge (the summary bar keeps the level).
     <aside
-      className="absolute top-0 right-[340px] bottom-0 z-40 flex w-[420px] max-w-[calc(100%-340px)] flex-col border-x border-rule-2 bg-paper shadow-[-8px_0_24px_rgb(0_0_0/0.08)] min-[1200px]:right-[392px] min-[1200px]:max-w-[calc(100%-392px)]"
+      className={`absolute top-0 bottom-0 z-40 flex w-[420px] flex-col border-x border-rule-2 bg-paper shadow-[-8px_0_24px_rgb(0_0_0/0.08)] min-[1200px]:right-[392px] min-[1200px]:max-w-[calc(100%-392px)] ${
+        railFolded ? "right-0 max-w-full" : "right-[340px] max-w-[calc(100%-340px)]"
+      }`}
       aria-label={`Details: ${blockName(block.id, block.name)}`}
       data-testid="block-drawer"
     >

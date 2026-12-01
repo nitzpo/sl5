@@ -46,17 +46,17 @@ describe("StoryPicker on a narrow screen", () => {
     render(<StoryPicker />);
     expect(document.querySelectorAll("a").length).toBe(0);
     expect(screen.getByText(/needs a desktop/i)).toBeTruthy();
-    expect(screen.queryByText(/Watch a 1-minute scenario/)).toBeNull();
+    expect(screen.queryByText(/Watch a 1-minute story/)).toBeNull();
   });
 });
 
 describe("StoryPicker on a desktop", () => {
   beforeEach(() => setViewport(1400));
 
-  it("opens the simulator, and links to every scripted scenario", () => {
+  it("opens the simulator, and links to every scripted story", () => {
     render(<StoryPicker />);
     expect(screen.getByText("Open the simulator →").closest("a")!.getAttribute("href")).toBe(APP_URL);
-    fireEvent.click(screen.getByText(/Watch a 1-minute scenario/));
+    fireEvent.click(screen.getByText(/Watch a 1-minute story/));
     const hrefs = [...document.querySelectorAll("a")].map((a) => a.getAttribute("href"));
     for (const s of SCRIPTS.filter((x) => x.type !== "passthrough")) expect(hrefs).toContain(storyUrl(s.id));
   });

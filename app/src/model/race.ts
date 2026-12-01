@@ -2,6 +2,7 @@ import { getAiCapability } from "../engine/ai-curve";
 import { scorePosture, type PostureInput } from "../engine/posture";
 import type { EngineOverrides } from "../engine/overrides";
 import { servedInYear, type ServingTrigger } from "../engine/serving";
+import type { BandWord } from "../engine/threat-sl";
 import type { AttackVector, Block, Sliders, ThreatModel } from "../engine/types";
 import { SCRIPTS } from "../timelapse/scripts";
 import { computeScriptBlockStates, scriptAdvanceOrder } from "../timelapse/compute-script-state";
@@ -53,6 +54,22 @@ export interface SlSample {
    * scoring pass: the timeline chart draws the selected tier's band from it.
    * Optional so hand-built samples (tests) can leave it out. */
   tierP?: number[];
+  /** The rogue-AI meter that year, from the same scoring pass
+   * (`PostureScore.rogueAi`; outside the SL, which counts human attackers
+   * only). Set by the story series (`storySlSeries`, `storySlOutcome`). */
+  rogueAi?: SampleRogueAi;
+}
+
+/** The rogue-AI meter in a sample: the lab's own model, at the year's AC band. */
+export interface SampleRogueAi {
+  /** If the model is misaligned (it tries): its easiest path's success. The
+   * meter's main, conditional reading. */
+  p: number;
+  /** Overall this year: `sliders.ai_propensity` (how likely it is
+   * misaligned) × p. */
+  overall: number;
+  /** `p` in words against the world's bar. */
+  band: BandWord;
 }
 
 /** Half-year grid across the timeline: 2024, 2024.5, … 2035. */
@@ -135,7 +152,7 @@ export function storySlSeries(
   const servesIt = world.modelServedExternally ?? script.modelServedExternally ?? true;
   const servingTrigger = overrides?.servingTrigger ?? world.servingTrigger;
   return (input.years ?? storyYears(script)).map((year) => {
-    const { sl, tiers } = scorePosture({
+    const { sl, tiers, rogueAi } = scorePosture({
       blocks,
       model,
       blockStates: computeScriptBlockStates(script, year, blocks, schedule),
@@ -150,7 +167,15 @@ export function storySlSeries(
       }),
       overrides,
     });
-    return { year, level: sl.level, progress: sl.progress, value: sl.value, marginal: sl.marginal, tierP: tiers.map((t) => t.p) };
+    return {
+      year,
+      level: sl.level,
+      progress: sl.progress,
+      value: sl.value,
+      marginal: sl.marginal,
+      tierP: tiers.map((t) => t.p),
+      rogueAi: { p: rogueAi.p, overall: rogueAi.overall, band: rogueAi.band },
+    };
   });
 }
 
@@ -177,6 +202,10 @@ export interface StoryOutcome {
   /** For SL3, SL4 and SL5: the first half-year the story reaches the level,
    * even if it slips back later; null if it never does. */
   firstReached: Record<3 | 4 | 5, number | null>;
+  /** The highest SL value (level + progress) over the samples. */
+  peakSl: number;
+  /** The first half-year at that peak. */
+  peakYear: number;
 }
 
 /**
@@ -188,6 +217,9 @@ export interface StoryOutcome {
  *
  * With `world.sliders` = `DEFAULT_SLIDERS` and no overrides it is what the
  * story plays in the app for a reader on the defaults, sampled every half-year.
+ * Each sample carries the rogue-AI meter too (`sample.rogueAi`: `p` if the
+ * model is misaligned, `overall`, `band`), and the outcome its peak SL
+ * (`peakSl`, `peakYear`).
  */
 export function storySlOutcome(input: {
   blocks: Block[];
@@ -199,10 +231,13 @@ export function storySlOutcome(input: {
   const script = SCRIPTS.find((s) => s.id === input.storyId);
   if (!script || script.type !== "scripted") throw new Error(`storySlOutcome: no scripted story "${input.storyId}"`);
   const samples = storySlSeries(script, input);
+  const peak = samples.reduce((m, s) => (s.value > m.value ? s : m), samples[0]);
   return {
     storyId: script.id,
     samples,
     heldFrom: { 3: heldFromYear(samples, 3), 4: heldFromYear(samples, 4), 5: heldFromYear(samples, 5) },
     firstReached: { 3: firstReachedYear(samples, 3), 4: firstReachedYear(samples, 4), 5: firstReachedYear(samples, 5) },
+    peakSl: peak.value,
+    peakYear: peak.year,
   };
 }

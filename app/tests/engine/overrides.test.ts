@@ -518,6 +518,45 @@ describe("storySlOutcome: a story's level by half-year, for the deck", () => {
     }
   });
 
+  it("carries the rogue-AI meter in every sample, from the same scoring pass, and the story's peak SL", () => {
+    const s = script("crash-program");
+    const sliders = { ...APP_SLIDERS, ...storySliderOverrides(s, blocks) };
+    const schedule = scheduleOptionsFor(sliders);
+    const out = storySlOutcome({ blocks, model, storyId: s.id, world });
+    for (const sample of out.samples) {
+      const direct = scorePosture({
+        blocks,
+        model,
+        blockStates: computeScriptBlockStates(s, sample.year, blocks, schedule),
+        advanceOrder: scriptAdvanceOrder(s, blocks, schedule),
+        year: sample.year,
+        sliders,
+        adversaryOc: 4,
+        modelServedExternally: true,
+      }).rogueAi;
+      expect(sample.rogueAi, `${sample.year}`).toEqual({ p: direct.p, overall: direct.overall, band: direct.band });
+      // Overall is the conditional reading times the world's misalignment.
+      expect(sample.rogueAi!.overall).toBeCloseTo(sliders.ai_propensity! * sample.rogueAi!.p, 12);
+    }
+    for (const id of ["reactive-ciso", "proactive-program", "crash-program"]) {
+      const o = storySlOutcome({ blocks, model, storyId: id, world });
+      const values = o.samples.map((x) => x.value);
+      expect(o.peakSl, id).toBe(Math.max(...values));
+      expect(o.samples.find((x) => x.year === o.peakYear)!.value).toBe(o.peakSl);
+      expect(o.samples.filter((x) => x.year < o.peakYear).every((x) => x.value < o.peakSl)).toBe(true);
+      // The fields the deck already reads are still there.
+      expect(Object.keys(o).sort()).toEqual(["firstReached", "heldFrom", "peakSl", "peakYear", "samples", "storyId"]);
+      for (const x of o.samples) expect(Object.keys(x).sort()).toEqual(["level", "marginal", "progress", "rogueAi", "tierP", "value", "year"]);
+    }
+    // The meter moves with the world's misalignment; the SL does not.
+    const sure = storySlOutcome({ blocks, model, storyId: "crash-program", world: { sliders: { ...APP_SLIDERS, ai_propensity: 1 } } });
+    for (let i = 0; i < out.samples.length; i++) {
+      expect(sure.samples[i].value).toBe(out.samples[i].value);
+      expect(sure.samples[i].rogueAi!.p).toBe(out.samples[i].rogueAi!.p);
+      expect(sure.samples[i].rogueAi!.overall).toBeCloseTo(out.samples[i].rogueAi!.p, 12);
+    }
+  });
+
   it("gives the first half-year each level is held for good, and the first it is reached", () => {
     for (const s of SCRIPTS.filter((x) => x.type === "scripted")) {
       const out = storySlOutcome({ blocks, model, storyId: s.id, world });

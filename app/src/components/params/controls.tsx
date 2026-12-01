@@ -2,7 +2,7 @@ import { useId, type ReactNode } from "react";
 import { useSimulationStore } from "../../store/simulation";
 import { SERVING_NEVER, servingTriggerYear } from "../../engine/serving";
 import { aiWord } from "../../model/words";
-import { TRIGGER_KINDS, servingStatus, triggerOfKind, type SliderSetting } from "../../model/settings";
+import { SLIDER_STEPS, TRIGGER_KINDS, nudgeValue, servingStatus, sliderToValue, triggerOfKind, valueToSlider, type SliderSetting } from "../../model/settings";
 import { TIMELINE_END, TIMELINE_START } from "../../utils/timeline";
 import { formatYear } from "../../utils/format";
 
@@ -69,15 +69,18 @@ export function Range({
 }
 
 /** One setting on one row, v1-style: the label, the slider with its two ends
- * in plain words under it, and the current word. The hint is the row's hover
- * and the slider's description. */
+ * in plain words under it, the current word, and what the setting does,
+ * printed under the slider (it is also the slider's description). A log-scale
+ * setting (the budget) moves through `sliderToValue`. */
 export function RangeRow({ setting, value, onChange }: { setting: SliderSetting; value: number; onChange: (v: number) => void }) {
   const id = useId();
   const hintId = useId();
   const word = setting.word(value);
+  const log = setting.scale === "log";
   return (
-    <div className={`grid ${ROW_GRID} items-start gap-x-3`} title={setting.hint}>
-      <label htmlFor={id} className="truncate pt-px text-[13px] font-semibold">
+    <div className={`grid ${ROW_GRID} items-start gap-x-3`} data-setting={setting.key}>
+      {/* Wraps rather than cuts: "New security money, 2026–2030" is two lines. */}
+      <label htmlFor={id} className="pt-px text-[13px] leading-snug font-semibold">
         {setting.label}
       </label>
       <div className="min-w-0">
@@ -85,23 +88,36 @@ export function RangeRow({ setting, value, onChange }: { setting: SliderSetting;
           id={id}
           type="range"
           className="sl5-range block w-full"
-          min={setting.min}
-          max={setting.max}
-          step={setting.step}
-          value={value}
+          min={log ? 0 : setting.min}
+          max={log ? SLIDER_STEPS : setting.max}
+          step={log ? 1 : setting.step}
+          value={log ? valueToSlider(setting, value) : value}
           aria-valuetext={word}
           aria-describedby={hintId}
-          onChange={(e) => onChange(Number(e.target.value))}
+          onChange={(e) => onChange(log ? sliderToValue(setting, Number(e.target.value)) : Number(e.target.value))}
+          onKeyDown={
+            log
+              ? (e) => {
+                  // One round sum per arrow press (a slider position is finer than the rounding).
+                  const dir = e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "PageUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" || e.key === "PageDown" ? -1 : 0;
+                  if (!dir) return;
+                  e.preventDefault();
+                  let v = value;
+                  for (let i = 0; i < (e.key.startsWith("Page") ? 5 : 1); i++) v = nudgeValue(setting, v, dir);
+                  onChange(v);
+                }
+              : undefined
+          }
         />
         <span className="flex justify-between gap-2 text-[12px] leading-tight text-ink-2" aria-hidden="true">
           <span>{setting.low}</span>
           <span>{setting.high}</span>
         </span>
-        <span id={hintId} className="sr-only">
-          {setting.hint}
-        </span>
       </div>
       <span className="truncate pt-px text-right text-[13px]">{word}</span>
+      <p id={hintId} className="col-span-2 col-start-2 mt-0.5 text-[12px] leading-snug text-ink-2" data-testid="setting-hint">
+        {setting.hint}
+      </p>
     </div>
   );
 }
@@ -160,10 +176,7 @@ export function ServingChoice() {
   const yearId = useId();
   return (
     <>
-      <div
-        className="grid grid-cols-[150px_1fr] items-center gap-x-3"
-        title="An API others can query: adds the served-model approach and the distillation meter. Not served: always internal."
-      >
+      <div className="grid grid-cols-[150px_1fr] items-center gap-x-3">
         <span className="text-[13px] font-semibold">Served on a public API</span>
         <Segmented
           label="Served on a public API"
@@ -174,11 +187,11 @@ export function ServingChoice() {
           value={served ? "yes" : "no"}
           onChange={(v) => setServed(v === "yes")}
         />
+        <p className="col-start-2 mt-1 text-[12px] leading-snug text-ink-2" data-testid="setting-hint">
+          An API others can query: it adds the served-model way in and the distillation meter. Not served: always internal.
+        </p>
       </div>
-      <div
-        className="grid grid-cols-[150px_1fr] items-start gap-x-3"
-        title="An outside trigger (regulation, or models too dangerous to serve), not part of the lab's security plan. Every story runs under it; the timeline marks it."
-      >
+      <div className="grid grid-cols-[150px_1fr] items-start gap-x-3">
         <span className="pt-[3px] text-[13px] font-semibold">Leaves the public API</span>
         <div className="flex min-w-0 flex-col gap-1">
           <div className="flex items-center gap-2.5">
@@ -229,6 +242,10 @@ export function ServingChoice() {
           <span className="text-[12px] leading-snug text-ink-2" data-testid="serving-status">
             {servingStatus(served, when, year)}
           </span>
+          <p className="text-[12px] leading-snug text-ink-2" data-testid="setting-hint">
+            An outside trigger, such as regulation or models too dangerous to serve, not part of the lab's security plan. Every
+            story runs under it; the timeline marks it.
+          </p>
         </div>
       </div>
     </>

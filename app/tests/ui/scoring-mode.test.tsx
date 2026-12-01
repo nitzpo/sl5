@@ -143,9 +143,10 @@ describe("the rail in coverage mode", () => {
     expect(getByTestId("verdict-rail").textContent).not.toContain("What still gets through");
   });
 
-  it("notes the attack-path level as the other method", () => {
+  it("notes the attack-path level as the other method, in Advanced settings", () => {
     setMode("coverage");
-    const { getByTestId } = render(<VerdictRail />);
+    act(() => useUiStore.getState().setParamsOpen(true));
+    const { getByTestId } = render(<ParametersDrawer />);
     const score = deriveScore(useSimulationStore.getState());
     const note = getByTestId("other-method");
     expect(note.textContent).toContain(`Other method: SL${score.sl.level} by attack paths`);
@@ -182,7 +183,13 @@ describe("the rail in coverage mode", () => {
 
 describe("the rail in attack-path mode", () => {
   it("is today's rail, with completeness secondary and the coverage level as the other method", () => {
-    const { getByTestId, queryByTestId } = render(<VerdictRail />);
+    act(() => useUiStore.getState().setParamsOpen(true));
+    const { getByTestId, queryByTestId } = render(
+      <div>
+        <VerdictRail />
+        <ParametersDrawer />
+      </div>
+    );
     const score = deriveScore(useSimulationStore.getState());
     const cov = coverageLevel(score);
     expect(getByTestId("tier-ladder")).toBeTruthy();
@@ -190,19 +197,13 @@ describe("the rail in attack-path mode", () => {
     expect(getByTestId("sl-level").textContent).toBe(`SL${score.sl.level}`);
     expect(getByTestId("verdict-rail").textContent).toContain("Program completeness");
     expect(getByTestId("other-method").textContent).toContain(`Other method: SL${cov.level} by control coverage`);
+    // The method's switch and the other level are in Advanced settings only.
+    expect(within(getByTestId("verdict-rail")).queryByTestId("other-method")).toBeNull();
+    expect(queryByTestId("rail-mode")).toBeNull();
   });
 });
 
 describe("switching modes", () => {
-  it("the rail header's switch shows and flips the mode", () => {
-    const { getByTestId } = render(<VerdictRail />);
-    const sw = within(getByTestId("rail-mode"));
-    expect(sw.getByRole("radio", { name: "Attack paths" }).getAttribute("aria-checked")).toBe("true");
-    fireEvent.click(sw.getByRole("radio", { name: "Coverage" }));
-    expect(useSimulationStore.getState().scoringMode).toBe("coverage");
-    expect(getByTestId("verdict-rail").dataset.scoringMode).toBe("coverage");
-    expect(sw.getByRole("radio", { name: "Coverage" }).getAttribute("aria-checked")).toBe("true");
-  });
 
   it("the parameters drawer leads with the choice, in the reader's words", () => {
     act(() => useUiStore.getState().setParamsOpen(true));
@@ -233,7 +234,6 @@ describe("switching modes", () => {
     expect(getByTestId("verdict-rail").dataset.scoringMode).toBe("paths");
     for (const r of within(getByRole("radiogroup", { name: "How to score your security level" })).getAllByRole("radio"))
       expect((r as HTMLButtonElement).disabled).toBe(true);
-    for (const r of within(getByTestId("rail-mode")).getAllByRole("radio")) expect((r as HTMLButtonElement).disabled).toBe(true);
     act(() => usePlaybackStore.getState().stop());
     expect(getByTestId("verdict-rail").dataset.scoringMode).toBe("coverage");
   });

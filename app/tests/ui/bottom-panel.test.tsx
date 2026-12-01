@@ -12,7 +12,9 @@ import { useUiStore } from "../../src/store/ui";
 import { Header } from "../../src/components/layout/Header";
 import { BottomDock } from "../../src/components/dock/BottomDock";
 import { ParametersDrawer } from "../../src/components/params/ParametersDrawer";
-import { EVERYDAY_SETTINGS, budgetMaxMillions } from "../../src/model/settings";
+import { EVERYDAY_SETTINGS, SLIDER_STEPS, budgetSetting, nudgeValue, sliderToValue, valueToSlider } from "../../src/model/settings";
+import { BUDGET_RANGE } from "../../src/engine/defaults";
+import { budgetTop } from "../../src/store/levers";
 import { blockCostBasis } from "../../src/engine/budget";
 import { money } from "../../src/model/words";
 import { usePlaybackStore } from "../../src/timelapse/playback-store";
@@ -58,12 +60,15 @@ describe("the bottom panel", () => {
     fireEvent.click(getByRole("button", { name: "Parameters" }));
     expect(useUiStore.getState().panel).toBe("parameters");
     const panel = getByTestId("parameters-panel");
+    const sliders = useSimulationStore.getState().sliders;
     for (const s of EVERYDAY_SETTINGS) {
       const slider = within(panel).getByLabelText(s.label) as HTMLInputElement;
-      expect(slider.getAttribute("aria-valuetext"), s.key).toBe(s.word(Number(slider.value)));
+      expect(slider.getAttribute("aria-valuetext"), s.key).toBe(s.word(sliders[s.key] ?? s.min));
       expect(panel.textContent).toContain(s.low);
       // The budget's top end is worked out from the catalogue (budgetMaxMillions).
-      expect(panel.textContent).toContain(s.key === "budget_millions" ? money(Number(slider.max)) : s.high);
+      expect(panel.textContent).toContain(s.key === "budget_millions" ? money(budgetTop(blocks)) : s.high);
+      // What each setting does is printed under it, not only on hover.
+      expect(panel.textContent, s.key).toContain(s.hint);
     }
     expect(within(panel).getByRole("radiogroup", { name: "Served on a public API" })).toBeTruthy();
     expect(within(panel).getByRole("radiogroup", { name: "When does the top model leave the public API?" })).toBeTruthy();
@@ -71,17 +76,46 @@ describe("the bottom panel", () => {
     expect(panel.textContent).not.toMatch(/How strict|Build pace|misaligned|score your security level/i);
   });
 
-  it("lets the budget reach the whole catalogue and every story's budget", () => {
+  it("lets the budget reach the whole catalogue and every story's budget, on a log scale with a stop at zero", () => {
     useUiStore.setState({ panel: "parameters" });
     const { getByTestId } = render(<Screen />);
-    const slider = within(getByTestId("parameters-panel")).getByLabelText("Budget") as HTMLInputElement;
-    const max = Number(slider.max);
-    const wholeAtMid = blocks.reduce((s, b) => s + blockCostBasis(b, 0.5), 0);
-    expect(max).toBeGreaterThanOrEqual(wholeAtMid);
-    for (const s of SCRIPTS) expect(max, s.id).toBeGreaterThanOrEqual(s.sliderOverrides?.budget_millions ?? 0);
-    expect(max % 500).toBe(0);
-    expect(budgetMaxMillions([], [4200])).toBe(4500);
-    expect(budgetMaxMillions([])).toBe(3000);
+    const top = budgetTop(blocks);
+    const budget = budgetSetting(top);
+    const slider = within(getByTestId("parameters-panel")).getByLabelText(budget.label) as HTMLInputElement;
+    // Its ends: $0 (Do Nothing spends nothing), then $50M, up to the computed top.
+    expect(budget.min).toBe(BUDGET_RANGE.minMillions);
+    expect(sliderToValue(budget, Number(slider.min))).toBe(0);
+    expect(sliderToValue(budget, 1)).toBe(BUDGET_RANGE.stepMillions);
+    expect(sliderToValue(budget, Number(slider.max))).toBe(top);
+    const wholeConservative = blocks.reduce((s, b) => s + blockCostBasis(b, 0), 0);
+    expect(top).toBeGreaterThanOrEqual(wholeConservative);
+    for (const s of SCRIPTS) expect(top, s.id).toBeGreaterThanOrEqual(s.sliderOverrides?.budget_millions ?? 0);
+    expect(top % BUDGET_RANGE.roundMillions).toBe(0);
+    // Log scale: $50M, $200M and $1B are each a real stretch of the track,
+    // and every value lands on a round sum, in $50M steps or coarser.
+    const at = (v: number) => valueToSlider(budget, v) / SLIDER_STEPS;
+    expect(at(200) - at(50)).toBeGreaterThan(0.15);
+    expect(at(1000) - at(200)).toBeGreaterThan(0.15);
+    for (const v of [0, 50, 200, 1000, 4000, top]) expect(sliderToValue(budget, valueToSlider(budget, v))).toBe(v);
+    for (let p = 0; p <= SLIDER_STEPS; p += 7) expect(sliderToValue(budget, p) % BUDGET_RANGE.stepMillions, String(p)).toBe(0);
+    // Moving it writes the money, not the position.
+    fireEvent.change(slider, { target: { value: String(valueToSlider(budget, 1000)) } });
+    expect(useSimulationStore.getState().sliders.budget_millions).toBe(1000);
+    expect(slider.getAttribute("aria-valuetext")).toBe("$1B");
+    // The arrow keys move one round sum at a time (a position is finer than the rounding).
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    expect(useSimulationStore.getState().sliders.budget_millions).toBe(1100);
+    fireEvent.keyDown(slider, { key: "ArrowLeft" });
+    fireEvent.keyDown(slider, { key: "ArrowLeft" });
+    expect(useSimulationStore.getState().sliders.budget_millions).toBe(950);
+    act(() => useSimulationStore.getState().setSlider("budget_millions", 50));
+    fireEvent.keyDown(slider, { key: "ArrowLeft" });
+    expect(useSimulationStore.getState().sliders.budget_millions).toBe(0);
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    expect(useSimulationStore.getState().sliders.budget_millions).toBe(50);
+    expect(nudgeValue(budget, top, 1)).toBe(top);
+    expect(nudgeValue(budget, 3000, 1)).toBe(3500);
+    expect(nudgeValue(budget, 3000, -1)).toBe(2900);
   });
 
   it("plays every story at 1× to start with, whatever the last one was set to", () => {

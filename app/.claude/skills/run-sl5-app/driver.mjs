@@ -220,6 +220,15 @@ async function smoke() {
     "the rail shows three answers and folds the rest under More",
     /What still gets through/i.test(await rail.innerText()) && (await more.getAttribute("aria-expanded")) === "false" && (await page.locator('[data-testid="rogue-ai-meter"]').count()) === 0
   );
+  const bar = (await page.locator('[data-testid="level-bar"]').innerText()).replace(/\s+/g, " ").trim();
+  check("the level has one bar to the next level, labelled at both ends (no squares)", /^SL\d SL\d$/.test(bar) && (await page.locator('[data-testid="sl-block"] rect').count()) === 0, bar);
+  const money = (await page.locator('[data-testid="budget-line"]').innerText()).replace(/\s+/g, " ");
+  check("the money is under the level: spent of the budget, new security money 2026–2030", /^Spent \$\d+M? of \$\d/.test(money) && /New security money, 2026–2030, on top of today's posture/.test(money), money.slice(0, 40));
+  const last = await page.locator('[data-testid="last-change"]').innerText();
+  check("the last change line invites a first click", /Last change/i.test(last) && /Fund a block on the map/.test(last));
+  const next = await page.locator('[data-testid="whats-next"]').innerText();
+  check("under the first tier that still gets through: its way in, what helps most, and what that costs", /To stop OC\d: its easiest way in is/.test(next) && /Helps most:/.test(next) && /together/.test(next), next.replace(/\s+/g, " ").slice(0, 90));
+  check("the scoring method is not on the rail", (await page.locator('[data-testid="rail-mode"], [data-testid="other-method"]').count()) === 0);
   await more.click();
   const rogue = await page.locator('[data-testid="rogue-ai-meter"]').innerText();
   check("the rogue-AI meter: a band if misaligned, and overall this year", /Rogue AI/.test(rogue) && /usually fails|contested|usually succeeds/.test(rogue) && /Overall this year/.test(rogue), rogue.replace(/\s+/g, " "));
@@ -360,17 +369,51 @@ async function interact() {
   await page.keyboard.press("Escape");
   await card.waitFor({ state: "detached", timeout: 3000 });
   check("Escape closes the card", true);
+  const lastWhat = () => page.locator('[data-testid="last-change-what"]').innerText();
   await tile.click({ button: "right" });
   check("right-click funds one step, as in v1", (await label()) !== before);
+  check("…and the rail's last change says what it did, with the money", /→ investing \(\$\d+M/.test(await lastWhat()), await lastWhat());
   await tile.click();
   await card.getByRole("button", { name: "Step back" }).click();
   check("…and the card steps it back again", (await label()) === before);
+  check("…and the last change says that too", /→ not started \(\$\d+M back\)/.test(await lastWhat()), await lastWhat());
   await page.keyboard.press("Escape");
   await tile.focus();
   await page.keyboard.press("Enter");
   await card.waitFor({ timeout: 3000 });
   check("Enter on a block opens its card", true);
   await page.keyboard.press("Escape");
+
+  // A fund that moves nothing says why, in words, and leaves a chip.
+  // Backspace on a focused block steps it back.
+  const net = page.locator('[data-block-id="NET-01"]').first();
+  await net.click({ button: "right" });
+  const why = await page.locator('[data-testid="last-change-why"]').innerText().catch(() => "");
+  check("a fund that moves nothing says why, from the engine", /^No change( yet)?[: ]/.test(why), why);
+  check("…and the chip at the block says so in plain words", (await page.getByText("No change", { exact: true }).count()) > 0);
+  await net.focus();
+  await page.keyboard.press("Backspace");
+  // A fund that helps: the line says how the level moved, and the bar grows.
+  const dec = page.locator('[data-block-id="DEC-01"]').first();
+  const fill = () => page.locator('[data-testid="level-bar-fill"]').evaluate((el) => el.getBoundingClientRect().width);
+  const w0 = await fill();
+  for (let i = 0; i < 3; i++) await dec.click({ button: "right" });
+  await page.waitForTimeout(900); // the bar slides to its new length
+  const helped = await page.locator('[data-testid="last-change-result"]').innerText();
+  const w1 = await fill();
+  check("a fund that helps: the last change says the level moved, and the bar grows", /closer to SL\d|Up from SL\d|now (contested|usually fails)/.test(helped) && w1 > w0 + 1, `${helped} (bar ${Math.round(w0)} → ${Math.round(w1)}px)`);
+  await dec.focus();
+  for (let i = 0; i < 3; i++) await page.keyboard.press("Backspace");
+  // What's next names the blocks to fund against the first tier that gets through, and marks them.
+  const show = page.locator('[data-testid="whats-next-show"]');
+  await show.click();
+  check("what's next marks its blocks on the map", (await show.getAttribute("aria-pressed")) === "true" && (await page.evaluate(() => document.querySelectorAll("[data-block-id]").length)) > 0);
+  await show.click();
+  // A new adversary is a change too.
+  await page.getByRole("radio", { name: /^OC3:/ }).click();
+  const tierWhat = await lastWhat();
+  check("choosing another adversary is reported", /^Adversary: OC4 → OC3\.$/.test(tierWhat), tierWhat);
+  await page.getByRole("radio", { name: /^OC4:/ }).click();
 
   // Hovering a block for a beat traces the ways in whose easiest paths run
   // through it (only while no path is shown).
@@ -421,12 +464,27 @@ async function interact() {
   const ptextPanel = await panel.innerText();
   check(
     "parameters panel: AI pace, government, vendor, organisational change, budget, serving",
-    ["AI pace", "Government cooperation", "Vendor cooperation", "Organisational change", "Budget", "Served on a public API", "Leaves the public API"].every((w) => ptextPanel.includes(w)) &&
+    ["AI pace", "Government cooperation", "Vendor cooperation", "Organisational change", "New security money", "Served on a public API", "Leaves the public API"].every((w) => ptextPanel.includes(w)) &&
       (await panel.getByRole("radio", { name: "Never" }).getAttribute("aria-checked")) === "true",
     ptextPanel.split("\n").slice(0, 3).join(" · ")
   );
   check("the map stays on screen above it", (await page.locator('svg[aria-label^="Defense catalogue"]').isVisible()) === true);
+  check("each setting's description is printed under it", (await panel.locator('[data-testid="setting-hint"]').count()) >= 7);
   await page.screenshot({ path: `${OUT}/parameters-panel.png` });
+  // What would help: each lever at its best, in words; hovering one is the
+  // timeline's "with this lever" line.
+  await page.getByRole("tab", { name: "What would help" }).click();
+  const help = page.locator('[data-testid="what-would-help"]');
+  await help.waitFor({ timeout: 3000 });
+  const htext = await help.innerText();
+  check(
+    "what would help: government, vendors, organisational change, the money and serving, each in words",
+    (await help.locator("[data-lever]").count()) === 5 && /Government cooperation/.test(htext) && /Serving/.test(htext) && /SL\d/.test(htext) && !/%/.test(htext)
+  );
+  const tinyHelp = await tinyText(page);
+  check("nothing set below 12px in what would help", tinyHelp.length === 0, tinyHelp.slice(0, 4).join(", ") || "all ≥ 12px");
+  await page.screenshot({ path: `${OUT}/what-would-help.png` });
+  await page.getByRole("tab", { name: "Parameters" }).click();
   await panel.getByRole("button", { name: /Advanced settings/ }).click();
   const params = page.locator('[data-testid="parameters-drawer"]');
   await params.waitFor({ timeout: 3000 });
@@ -436,6 +494,7 @@ async function interact() {
     /How to score your security level/i.test(ptext) && /Strict/.test(ptext) && /How likely is your model misaligned/.test(ptext)
   );
   check("advanced settings: the build pace (three-quarters toward slow)", /Build pace/.test(ptext) && /Three-quarters toward slow/.test(ptext));
+  check("advanced settings: the other method's level, moved off the rail", /Other method: SL\d by control coverage/.test(ptext));
   await page.screenshot({ path: `${OUT}/parameters.png` });
   const rail = page.locator('[data-testid="verdict-rail"]');
   await params.getByRole("radio", { name: /Control coverage/ }).click();
@@ -699,6 +758,7 @@ async function fit() {
       { name: "story, on the strip", query: "?story=proactive-program&at=2030" },
       { name: "Timeline open", query: "?panel=timeline" },
       { name: "Parameters open", query: "?panel=parameters" },
+      { name: "help open", query: "?panel=help" },
     ];
     for (const s of states) {
       await openAt(page, s.query);
@@ -807,6 +867,23 @@ async function fit() {
         check(`${size}, ${s.name}: the chart's line is not cut off`, !!caption && caption.w > 200 && caption.h >= 16, caption ? `${Math.round(caption.w)}px wide` : "missing");
       }
       await page.screenshot({ path: `${OUT}/fit-${s.name.split(/[ ,]+/)[0].toLowerCase()}-${size}.png` });
+      if (s.query === "") {
+        // Act → see: after a click, the level, the money and the last change
+        // are all on screen without scrolling the rail, and the chip at the
+        // block reads at 12px however small the map is drawn.
+        await page.locator('[data-block-id="DEC-01"]').first().click();
+        await page.waitForTimeout(300);
+        const seen = await page.evaluate(() =>
+          ["sl-block", "budget-line", "last-change-what", "last-change-result"].filter((id) => {
+            const r = document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
+            return !r || r.bottom > window.innerHeight || r.top < 0;
+          })
+        );
+        check(`${size}, after a click: the level, the money and the last change are in view`, seen.length === 0, seen.join(", ") || "all in view");
+        const tinyAfter = await tinyText(page);
+        check(`${size}, after a click: the chip and the rail stay at 12px or more`, tinyAfter.length === 0, tinyAfter.slice(0, 4).join(", ") || "clean");
+        await page.locator('[data-block-id="DEC-01"]').first().click({ button: "right" });
+      }
     }
     check(`${size}: no console errors`, page.errors.length === 0, page.errors.join(" | ") || "clean");
     await page.closeAll();

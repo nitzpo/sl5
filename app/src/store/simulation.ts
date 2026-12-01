@@ -2,10 +2,9 @@ import { create } from "zustand";
 import { subscribeWithSelector } from "zustand/middleware";
 import type { Block, BlockState, Sliders, OcDefinition, ThreatModel } from "../engine/types";
 import { baselineStates, isAtOrBelowBaseline } from "../engine/baseline";
-import { DEFAULT_AI_PROPENSITY, DEFAULT_SL_BAR } from "../engine/threat-sl";
+import { DEFAULT_SLIDERS } from "../engine/defaults";
 import { SERVING_NEVER, type ServingTrigger } from "../engine/serving";
 import { TIMELINE_REFERENCE } from "../utils/timeline";
-import { DEFAULT_BUILD_PACE } from "../utils/decision-windows";
 import { DEFAULT_SCORING_MODE, type ScoringMode } from "../model/scoring-mode";
 import {
   saveToLocalStorage,
@@ -83,17 +82,9 @@ interface SimulationStore {
 
 export const STATE_CYCLE: BlockState[] = ["not_started", "investing", "implementing", "deployed", "mature"];
 
-export const DEFAULT_SLIDERS: Sliders = {
-  ai_timeline: 0.5,
-  gov_cooperation: 0.2,
-  vendor_cooperation: 0.3,
-  budget_millions: 200,
-  org_transformation: 0.3,
-  risk_tolerance: 0.5,
-  sl_bar: DEFAULT_SL_BAR,
-  ai_propensity: DEFAULT_AI_PROPENSITY,
-  build_pace: DEFAULT_BUILD_PACE,
-};
+// The opening world lives engine-side (engine/defaults.ts), so the talk deck
+// can import it without the store; re-exported here for the app.
+export { DEFAULT_SLIDERS };
 
 const EMPTY_MODEL: ThreatModel = { vectors: [], approaches: [], scenarios: [] };
 

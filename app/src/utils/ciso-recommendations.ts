@@ -164,7 +164,15 @@ export function candidateUpfrontRange(c: Pick<InvestmentCandidate, "block" | "pr
 
 export function recommendInvestments(
   input: PostureInput,
-  opts: { limit?: number; objective?: RecommendationObjective } = {}
+  opts: {
+    limit?: number;
+    objective?: RecommendationObjective;
+    /** Only moves that put new money in: drop a move whose every block the
+     * programme already pays for (finishing it is free). The rail's lists use
+     * this, so they never suggest a block marked "already funded"; the greedy
+     * story plan leaves it off. Applied before `limit`. */
+    newOnly?: boolean;
+  } = {}
 ): InvestmentAnalysis {
   const byCoverage = opts.objective === "coverage";
   const baseline = scorePosture(input);
@@ -226,6 +234,7 @@ export function recommendInvestments(
       return { id, millions: alreadyFunded ? 0 : blockCostBasis(byId.get(id)!, rt), alreadyFunded };
     });
     const costMillions = costs.reduce((sum, c) => sum + c.millions, 0);
+    if (opts.newOnly && costs.every((c) => c.alreadyFunded)) continue;
 
     const after = new Map(result.approaches.map((a) => [a.id, a.p]));
     const narrowed = baseline.approaches

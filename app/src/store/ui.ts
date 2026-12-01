@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { LeverId } from "../model/what-would-help";
 
 /** Which screen the main area shows. */
 export type MainTab = "catalogue" | "approaches" | "race";
@@ -15,8 +16,12 @@ export const MAP_ZOOM_MAX = 3;
 /** One press of − or +. */
 export const MAP_ZOOM_STEP = 1.25;
 
-/** The bottom panel's two tabs, under the catalogue (as in v1). */
-export type BottomPanel = "timeline" | "parameters";
+/** The bottom panel's tabs, under the catalogue (as in v1): the timeline,
+ * the settings, and what each setting at its best would do. */
+export type BottomPanel = "timeline" | "parameters" | "help";
+
+/** A lever of "What would help" (`model/what-would-help.ts`). */
+export type GhostLever = LeverId;
 
 /** The rail's "More" fold, remembered per viewer (this browser only). */
 export const RAIL_MORE_KEY = "sl5v2-rail-more";
@@ -62,6 +67,10 @@ interface UiStore {
   mapZoom: number;
   /** Blocks to ring in the catalogue (a hovered or clicked "next defense"). */
   highlightIds: string[];
+  /** The lever hovered in "What would help": the timeline draws its "with
+   * this lever" line from it (`selectGhostLever`; the line's samples are
+   * `useLeverGhost` in store/levers.ts). */
+  ghostLever: GhostLever | null;
   /** Pin one approach's path (a story beat or a click in the rail). */
   focusApproach: string | null;
   /** The easiest attack path, drawn on the Map and By stage for the header's
@@ -89,6 +98,7 @@ interface UiStore {
   setKeyOpen: (open: boolean) => void;
   setMapZoom: (zoom: number) => void;
   setHighlight: (ids: string[]) => void;
+  setGhostLever: (lever: GhostLever | null) => void;
   setFocusApproach: (id: string | null) => void;
   setShowPath: (on: boolean) => void;
   openCard: (id: string | null) => void;
@@ -107,6 +117,7 @@ export const useUiStore = create<UiStore>((set) => ({
   keyOpen: false,
   mapZoom: MAP_ZOOM_MIN,
   highlightIds: [],
+  ghostLever: null,
   focusApproach: null,
   showPath: false,
   cardId: null,
@@ -128,6 +139,7 @@ export const useUiStore = create<UiStore>((set) => ({
   setKeyOpen: (keyOpen) => set({ keyOpen }),
   setMapZoom: (zoom) => set({ mapZoom: Math.max(MAP_ZOOM_MIN, Math.min(MAP_ZOOM_MAX, zoom < MAP_ZOOM_MIN + 0.02 ? MAP_ZOOM_MIN : zoom)) }),
   setHighlight: (highlightIds) => set({ highlightIds }),
+  setGhostLever: (ghostLever) => set({ ghostLever }),
   setFocusApproach: (focusApproach) => set({ focusApproach }),
   setShowPath: (showPath) => set({ showPath }),
   openCard: (cardId) => set({ cardId }),
@@ -144,3 +156,7 @@ export const useUiStore = create<UiStore>((set) => ({
     ),
   setRailOpen: (railOpen) => set({ railOpen }),
 }));
+
+/** The lever hovered in "What would help", or null: what the timeline reads
+ * to draw its "with this lever" line (`useUiStore(selectGhostLever)`). */
+export const selectGhostLever = (s: { ghostLever: GhostLever | null }): GhostLever | null => s.ghostLever;

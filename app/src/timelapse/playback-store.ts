@@ -125,13 +125,16 @@ export const usePlaybackStore = create<PlaybackStore>()(
         // the next. What its captions turn on is pinned (`storyWorld`).
         const world = storyWorld(script, mine);
 
-        const newBlockStates: Record<string, BlockState> = {};
-        for (const b of sim.blocks) {
-          newBlockStates[b.id] = "not_started";
-        }
-        if (script.initialBlockStates) {
-          Object.assign(newBlockStates, script.initialBlockStates);
-        }
+        // The story's own first frame (today's typical lab, plus anything it
+        // starts on day one), not a bare field: until the first tick replaced
+        // it, the rail showed an empty posture for a moment, and a step from
+        // there was told as "up from SL0".
+        const newBlockStates: Record<string, BlockState> = computeScriptBlockStates(
+          script,
+          startYear,
+          sim.blocks,
+          scheduleOptionsFor(world.sliders)
+        );
 
         // Budget funding follows the story's own deployment order. Blocks a
         // script explicitly starts as not_started take their slot from their

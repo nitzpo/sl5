@@ -223,12 +223,13 @@ body {
 }
 @keyframes sl5-chip {
   0% { opacity: 0; transform: translateY(2px); }
-  15% { opacity: 1; transform: translateY(0); }
-  80% { opacity: 1; }
+  5% { opacity: 1; transform: translateY(0); }
+  90% { opacity: 1; }
   100% { opacity: 0; transform: translateY(-6px); }
 }
+/* Four seconds: long enough to read (ChangeChip's CHIP_MS). */
 .sl5-chip {
-  animation: sl5-chip 1600ms ease-out forwards;
+  animation: sl5-chip 4000ms ease-out forwards;
 }
 @keyframes sl5-pulse-rail {
   from { background-color: var(--tint); }

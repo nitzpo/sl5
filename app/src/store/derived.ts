@@ -5,6 +5,7 @@ import type { PostureInput, PostureScore } from "../engine/posture";
 import type { Block, BlockState, Sliders, ThreatModel } from "../engine/types";
 import { recommendInvestments, type InvestmentAnalysis } from "../utils/ciso-recommendations";
 import { servedInYear, type ServingTrigger } from "../engine/serving";
+import { whatsNext, type WhatsNext } from "../model/whats-next";
 
 /**
  * Just the money: planned spend and which blocks the budget can't pay for.
@@ -152,12 +153,29 @@ export function useRecommendations(limit = 3): { analysis: InvestmentAnalysis | 
   const mode = useSimulationStore((s) => s.scoringMode);
   const deferred = useDeferredValue(input);
   const deferredMode = useDeferredValue(mode);
+  // New money only: a block the programme already pays for is never offered.
   const analysis = useMemo(
     () =>
       playbackActive || deferred.blocks.length === 0
         ? null
-        : recommendInvestments(deferred, { limit, objective: deferredMode }),
+        : recommendInvestments(deferred, { limit, objective: deferredMode, newOnly: true }),
     [deferred, deferredMode, limit, playbackActive]
   );
   return { analysis, stale: deferred !== input || deferredMode !== mode };
+}
+
+/**
+ * "What's next" under the first tier that still gets through: the same
+ * ranking aimed at that tier (~60 `scorePosture` runs), so it reads a deferred
+ * copy of the inputs like `useRecommendations`. Skipped during playback.
+ */
+export function useWhatsNext(): { next: WhatsNext | null; stale: boolean } {
+  const input = usePostureInput();
+  const playbackActive = useSimulationStore((s) => s.playbackActive);
+  const deferred = useDeferredValue(input);
+  const next = useMemo(
+    () => (playbackActive || deferred.blocks.length === 0 ? null : whatsNext(deferred)),
+    [deferred, playbackActive]
+  );
+  return { next, stale: deferred !== input };
 }

@@ -301,3 +301,12 @@ describe("words", () => {
     expect(coverageWord(0.9)).toBe("Held");
   });
 });
+
+describe("slDecimal", () => {
+  it("rounds down, so a level never reads higher than it holds", async () => {
+    const { slDecimal } = await import("../../src/model/words");
+    expect(slDecimal(3.9997)).toBe("3.99");
+    expect(slDecimal(4)).toBe("4.00");
+    expect(slDecimal(2.235)).toBe("2.23");
+  });
+});

@@ -96,7 +96,7 @@ export function costBasisWords(riskTolerance: number): string {
 
 /** "SL2" etc. The decimal is for tooltips only. */
 export function slTitle(value: number, marginal: boolean): string {
-  return `Security level ${value.toFixed(2)}${marginal ? " (marginal: the top tier held sits close to the bar)" : ""}`;
+  return `Security level ${slDecimal(value)}${marginal ? " (marginal: the top tier held sits close to the bar)" : ""}`;
 }
 
 /** How a completed_by standalone share reads: "about half". */
@@ -195,4 +195,11 @@ export function propensityWord(p: number): string {
   if (p <= 0.65) return "Might well try";
   if (p < 0.9) return "Likely tries";
   return "Will try";
+}
+
+/** The SL value to two decimals, rounded down: 3.9997 reads "3.99", never
+ * "4.00" while the level held is SL3. */
+export function slDecimal(value: number, digits = 2): string {
+  const f = 10 ** digits;
+  return (Math.floor(value * f + 1e-9) / f).toFixed(digits);
 }

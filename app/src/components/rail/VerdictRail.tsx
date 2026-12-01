@@ -16,6 +16,7 @@ import {
   misalignmentWord,
   moneyRange,
   presetFor,
+  slDecimal,
   slTitle,
   worldLeadTime,
 } from "../../model/words";
@@ -140,7 +141,7 @@ function ServedNote({ score }: { score: PostureScore }) {
 }
 
 function coverageSlTitle(value: number): string {
-  return `Security level ${value.toFixed(2)} by control coverage: 0.3 × the weakest category + 0.7 × the average, as in v1`;
+  return `Security level ${slDecimal(value)} by control coverage: 0.3 × the weakest category + 0.7 × the average, as in v1`;
 }
 
 /** The coverage-mode headline: v1's level, programme completeness, shown as a

@@ -4,7 +4,7 @@ import { useSimulationStore } from "../../store/simulation";
 import { usePostureInput } from "../../store/derived";
 import { SCRIPTS } from "../../timelapse/scripts";
 import { LONG_LEAD_MONTHS, maxAiShift, slOverYears, storySlSeries, threatFrontYear } from "../../model/race";
-import { leadTime } from "../../model/words";
+import { leadTime, slDecimal } from "../../model/words";
 import { buildPaceOf, deployMonthsRange, NO_DEADLINE_MONTHS, schedulableDeployMonths } from "../../utils/decision-windows";
 import { servingTriggerYear } from "../../engine/serving";
 import { aiAfterTopRateOf } from "../../engine/ai-curve";
@@ -317,7 +317,7 @@ export function RaceView() {
         <polyline points={minePts} fill="none" stroke="var(--ink)" strokeWidth={3} strokeLinejoin="round" />
         {mine.map((s) => (
           <circle key={s.year} cx={sx(s.year)} cy={sy(s.value)} r={2.5} fill="var(--ink)">
-            <title>{`${formatYear(s.year)}: SL${s.level}${s.marginal ? " (marginal)" : ""} — ${s.value.toFixed(2)}`}</title>
+            <title>{`${formatYear(s.year)}: SL${s.level}${s.marginal ? " (marginal)" : ""} — ${slDecimal(s.value)}`}</title>
           </circle>
         ))}
         <line x1={sx(start)} y1={8} x2={sx(start)} y2={S_H - 22} stroke="var(--ink)" strokeDasharray="2 3" />

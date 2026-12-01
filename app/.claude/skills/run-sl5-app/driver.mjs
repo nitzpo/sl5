@@ -216,8 +216,8 @@ async function smoke() {
   );
   const bar = (await page.locator('[data-testid="level-bar"]').innerText()).replace(/\s+/g, " ").trim();
   check("the level has one bar to the next level, labelled at both ends (no squares)", /^SL\d SL\d$/.test(bar) && (await page.locator('[data-testid="sl-block"] rect').count()) === 0, bar);
-  const money = await page.locator('[data-testid="budget-line"]').innerText();
-  check("the money is under the level: new security money spent of the budget", /New security money: \$\d+M? spent of \$\d/.test(money), money.split("\n")[0]);
+  const money = (await page.locator('[data-testid="budget-line"]').innerText()).replace(/\s+/g, " ");
+  check("the money is under the level: spent of the budget, new security money 2026–2030", /^Spent \$\d+M? of \$\d/.test(money) && /New security money, 2026–2030, on top of today's posture/.test(money), money.slice(0, 40));
   const last = await page.locator('[data-testid="last-change"]').innerText();
   check("the last change line invites a first click", /Last change/i.test(last) && /Click a block/.test(last));
   const next = await page.locator('[data-testid="whats-next"]').innerText();

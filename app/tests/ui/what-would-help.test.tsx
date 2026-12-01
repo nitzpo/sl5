@@ -77,8 +77,10 @@ describe("the rail's feedback loop", () => {
 
   it("keeps the money in view under the level", () => {
     const { getByTestId } = render(<VerdictRail />);
-    expect(getByTestId("budget-line").textContent).toContain("New security money: $0 spent of $200M");
-    expect(getByTestId("cost-basis").textContent).toContain("priced at the middle of each cost range");
+    expect(getByTestId("budget-spent").textContent).toBe("Spent $0 of $200M");
+    expect(getByTestId("budget-note").textContent).toBe("New security money, 2026–2030, on top of today's posture.");
+    // How it is priced is on hover, not on the rail.
+    expect(getByTestId("budget-line").getAttribute("title")).toContain("the middle of its cost range");
     act(() => {
       useSimulationStore.getState().setSlider("budget_millions", 50);
       useSimulationStore.getState().setBlockState("PHY-01", "deployed");

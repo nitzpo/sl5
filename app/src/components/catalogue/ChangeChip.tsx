@@ -20,9 +20,20 @@ export function ChangeChip({ text, svg }: { text: string | null; svg?: { x: numb
     const t = setTimeout(() => setVisible(false), CHIP_MS + 100);
     return () => clearTimeout(t);
   }, []);
+  // Measured on mount and again whenever the map is redrawn at another size
+  // (a panel opening under it, a zoom), so the words never drop below 12px.
   useLayoutEffect(() => {
-    const m = ref.current?.ownerSVGElement?.getScreenCTM?.();
-    if (m && m.a > 0) setK(Math.max(1, 1 / m.a));
+    const svgEl = ref.current?.ownerSVGElement;
+    if (!svgEl) return;
+    const measure = () => {
+      const m = svgEl.getScreenCTM?.();
+      if (m && m.a > 0) setK(Math.max(1, 1 / m.a));
+    };
+    measure();
+    if (typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(measure);
+    ro.observe(svgEl);
+    return () => ro.disconnect();
   }, []);
   if (!visible) return null;
   if (svg) {

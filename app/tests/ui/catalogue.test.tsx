@@ -263,7 +263,8 @@ describe("the verdict rail", () => {
     expect(getByTestId("tier-ladder")).toBeTruthy();
     expect(getByTestId("verdict-rail").textContent).toContain("What still gets through");
     // Always too: the money under the level, and the last change.
-    expect(getByTestId("budget-line").textContent).toMatch(/^New security money: \$\d+M? spent of \$\d+(\.\d)?[MB]/);
+    expect(getByTestId("budget-spent").textContent).toMatch(/^Spent \$\d+M? of \$\d+(\.\d)?[MB]$/);
+    expect(getByTestId("budget-note").textContent).toContain("New security money, 2026–2030, on top of today's posture");
     expect(getByTestId("last-change")).toBeTruthy();
     // Folded: the ranking, completeness, the meters, the served note.
     for (const id of ["next-defense", "rogue-ai-meter", "served-note"]) expect(queryByTestId(id), id).toBeNull();

@@ -44,8 +44,11 @@ export const COALESCE_MS = 1500;
 
 type Sim = ReturnType<typeof useSimulationStore.getState>;
 
-/** A setting's name and its value, in the words the panels use. */
-export function settingWords(key: keyof Sliders, value: number): { label: string; word: string } {
+/** A setting's name and its value, in the words the panels use. The value is
+ * not always a number: a setting can be a choice (a word as it is). */
+export function settingWords(key: keyof Sliders, raw: unknown): { label: string; word: string } {
+  if (typeof raw !== "number") return { label: String(key), word: String(raw) };
+  const value = raw;
   const everyday = EVERYDAY_SETTINGS.find((s) => s.key === key);
   if (everyday) return { label: everyday.label, word: everyday.word(value) };
   switch (key) {

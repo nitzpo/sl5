@@ -68,22 +68,23 @@ Flows — pass one, or `all`:
 | flow | what it asserts |
 |---|---|
 | `smoke` | app loads past the first-run modal and **opens on the map**; every block of the catalogue renders once (counted from `public/data`: 59 today); the rail states a level and band words; the tier ladder is OC1–OC5 only; the rail shows its three answers with the rest folded under **More**, and opening it shows the rogue-AI meter (the own model, outside the SL) with its band and "overall this year" and the served-publicly note; **no `%` anywhere on screen** (text, titles, aria labels; quoted research prose excepted); **nothing under 12px** (the map's block names: 10px), also at 1440×900; no console errors |
-| `views` | the Map and By stage each render every block; By stage numbers the easiest path's blocks (1 get in, 2 reach, 3 get out) with no lines, and the rail names the same path for the header's tier; Approaches and Race mount and lay out (lane/bar counts); nothing under 12px on the race; setting "leaves the public API" to a year in the Parameters panel marks the event on both race charts and on the timeline chart; the header has no AI histogram |
+| `views` | the Map and By stage each render every block; By stage numbers the easiest path's blocks (1 get in, 2 reach, 3 get out) with no lines, and the rail names the same path for the header's tier; Approaches and Race mount and lay out (lane/bar counts); nothing under 12px on the race; setting "leaves the public API" to a year in the Parameters panel marks the event on both race charts and on the timeline chart; the timeline chart says "SL5 possible from … if everything starts now" (or "not possible by 2035"); the header has no AI histogram |
 | `interact` | on the map, click advances a block, right-click steps it back; Shift-click opens the block drawer without selecting any text, and the drawer names who deploys the block in words; Escape closes it; the header's Parameters opens the bottom panel with AI pace, government and vendor cooperation, organisational change, budget and serving (trigger: never), the map still on screen; its "Advanced settings…" opens the drawer with the scoring method, strictness, "How likely is your model misaligned?" and the build pace (three-quarters toward slow); switching the scoring method to control coverage and back flips the rail |
-| `story` | Scenarios ▾ → Proactive Program plays with the transport and the story's box in the rail; the Timeline tab opens by itself with the chart, the caption on it and the story's beats on the axis; nothing under 12px with the panel open (the map's names: 10px); stories run 2026 → 2035 and the end shows a takeaway; Proactive ends 2035 at SL4 and, stepped back to 2030, is SL3; the Crash Program ends at SL4 and is SL3 in 2030 (SL4 from mid-2030); stopping restores the reader's year |
-| `fit` | at 1000×750 (a small laptop window), 1280×720 (a projector), 1440×900 and 1920×1080, with the panel closed, a story paused (`?story=proactive-program&at=2030`, Timeline open) and the Parameters tab open: **every hexagon shows its name at 10px or more**; the map either fits its area or scrolls (drag to pan, −/Fit/+ zoom), never hiding a block; no two controls in the bottom bar overlap, leave it or are cut off; nothing else under 12px; zoom in grows the map and Fit returns; the wheel zooms around the cursor (and is left alone when the map cannot zoom out further); dragging the map selects no text |
+| `story` | the bottom bar's **▶ Play a story** lists the stories; **Stories ▾** → Proactive Program plays with the transport and the story's box in the rail; it plays **on the timeline strip** under the map, its words on the strip, and the panel stays closed; nothing under 12px while it plays (the map's names: 10px); clicking the strip opens the full chart with the story's beats; stories run 2026 → 2035 and the end shows a takeaway (with Replay) on the strip; Proactive ends 2035 at SL4 and, stepped back to 2030, is SL3; the Crash Program ends at SL4 and is SL3 in 2030 (SL4 from mid-2030); stopping restores the reader's year; a fresh visitor's "Watch the 1-min story" plays the Proactive Program at once (no list); a shared `#state=` link skips the first-run box and shows its banner |
+| `fit` | at 1000×750 (a small laptop window), 1280×720 (a projector), 1440×900 and 1920×1080, with the panel closed, a story paused on the strip (`?story=proactive-program&at=2030`), the Timeline tab open and the Parameters tab open: **below 1200px the rail is a summary bar** over the map (level, the ladder in one line, budget) and "Show the rail" opens it, at 1200px and up the rail is beside the map; the header keeps "Explorable", "Adversary" and the tier's name and fits, with the selected tier in ink, not red; the timeline strip is on screen; **every hexagon shows its name at 10px or more**; the map either fits its area or scrolls (drag to pan, −/Fit/+ zoom), never hiding a block; no two controls in the bottom bar overlap, leave it or are cut off; the story's words and the Timeline tab's line are not cut off; nothing else under 12px; zoom in grows the map and Fit returns; the wheel zooms around the cursor (and is left alone when the map cannot zoom out further); dragging the map selects no text |
+| `present` | at 1920×1080, `?present=1` skips the first-run box, zooms the app to 1.35 and exactly fills the window; only the map, the level with who gets through, and the strip (no tabs, no More); names and the 12px floor hold before the zoom; Space starts the Proactive Program and pauses it, → steps it, its words are on the strip; Esc leaves |
 | `dark` | `prefers-color-scheme: dark` paints the dark grey ground |
 | `gate` | below 768px the gate replaces the app (no catalogue mounts), and tracks a live resize both ways |
-| `intro` | `/sl5/intro/` renders, `#the-oc-ladder` deep-links to its slide (title and position read from `src/intro/slides/index.ts`), readable at 390px |
-| `all` | all of the above (~110 checks, ~30s) |
+| `intro` | `/sl5/intro/` renders in the calm look (sentence-case labels, hairline rules, the app's paper, and its dark grey in dark mode); the last slide describes today's screen; `#the-oc-ladder` deep-links to its slide (title and position read from `src/intro/slides/index.ts`), readable at 390px |
+| `all` | all of the above (~200 checks, ~60s) |
 
 Flags: `--url=http://localhost:4173` (works against `npm run preview` too),
 `--out=<dir>` (default `/tmp/sl5-shots`), `--headed`.
 
 Screenshots → `<out>/*.png`: `smoke`, `view-{map,stage,approaches,race,race-serving,timeline-serving}`,
 `drawer`, `parameters-panel`, `parameters` (Advanced settings), `story-{playing,end}`,
-`fit-{panel,story,parameters}-{1000×750,1280×720,1440×900,1920×1080}`, `dark-{map,stage}`, `gate`,
-`intro{,-deeplink,-phone}`. Exit code is nonzero if any
+`fit-{panel,story,timeline,parameters}-{1000×750,1280×720,1440×900,1920×1080}`, `present{,-story}`,
+`dark-{map,stage}`, `gate`, `intro{,-ready-dark,-deeplink,-phone}`. Exit code is nonzero if any
 check fails. **Open the screenshots** — a blank frame passes no check but means the
 launch failed.
 
@@ -103,11 +104,20 @@ reapply them:
 | `?panel=timeline` / `?panel=parameters` | the bottom panel on that tab |
 | `?more=1` | the rail's "More" fold (it is remembered per browser otherwise) |
 | `?story=<id>` | a story, playing (`proactive-program`, `crash-program`, `reactive-ciso`, `budget-constrained`, `do-nothing`) |
-| `?story=<id>&at=<year>` | that story, paused at the year (`2030`, `2029.5`); the Timeline tab opens with it |
+| `?story=<id>&at=<year>` | that story, paused at the year (`2030`, `2029.5`), on the timeline strip; add `&panel=timeline` for the full chart |
+| `?present=1` | present mode (the header's Present): the app zoomed up to 1.35 at 1920px wide, the map, the level and who gets through, the timeline strip; ← → step a story (or the year), Space plays and pauses (starting the Proactive Program), Esc leaves |
 
-They combine, e.g. `/sl5/?story=proactive-program&at=2030&view=stage&more=1`. A fresh
-browser shows the first-run modal over any of them: set `localStorage.sl5v2_intro_seen`
-first (Playwright: `context.addInitScript`) or click "Explore freely".
+They combine, e.g. `/sl5/?story=proactive-program&at=2030&view=stage&more=1`, or
+`/sl5/?present=1&story=proactive-program&at=2029.5` for the talk. A fresh browser shows
+the first-run modal over any of them except `?present=1` (and a shared `#state=` link):
+set `localStorage.sl5v2_intro_seen` first (Playwright: `context.addInitScript`) or click
+"Explore freely".
+
+Below 1200px wide the rail folds into a summary bar over the map ("Show the rail" opens
+it). The timeline is always on screen under the map as a short strip (your level
+2026–2035, the stories as faint lines, the threat front, the off-API marker and "SL5
+possible from …", the Crash Program's first held SL5 year in your world); a story plays
+on it with its words, and clicking it opens the full Timeline tab.
 
 After a visible UI change, also refresh the version picker's v2 thumbnail from the repo
 root: `PLAYWRIGHT_DIR=/tmp/pw node site/capture-thumbnails.mjs --only v2` (it builds v2,
@@ -221,4 +231,4 @@ npx vitest run tests/engine tests/utils
   rendered and the app never mounted. The driver uses 1600x1000 for app flows; only the
   `gate` flow goes narrow.
 - **`unknown flow "..."`** (exit 2) — valid flows are `smoke`, `views`, `interact`,
-  `story`, `dark`, `gate`, `intro`, `all`.
+  `story`, `fit`, `present`, `dark`, `gate`, `intro`, `all`.

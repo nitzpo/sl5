@@ -65,6 +65,25 @@ export function valueToSlider(s: Pick<SliderSetting, "min" | "max" | "step" | "s
   return Math.round(1 + ((SLIDER_STEPS - 1) * Math.log(v / floor)) / Math.log(s.max / floor));
 }
 
+/**
+ * One keyboard step on a log slider: the next round sum up or down ($0, $50M,
+ * $100M … $1B, $1.1B … $3B, $3.5B …), clamped to the ends. A step of one
+ * slider position is too small to change the rounded value, so the arrow
+ * keys use this instead.
+ */
+export function nudgeValue(s: Pick<SliderSetting, "min" | "max" | "step">, value: number, dir: 1 | -1): number {
+  const unit = (v: number) => Math.max(s.step, v < 1000 ? 50 : v < 3000 ? 100 : 500);
+  const v = Math.min(s.max, Math.max(s.min, value));
+  if (dir > 0) {
+    if (v < logFloor(s)) return Math.min(s.max, logFloor(s));
+    const u = unit(v);
+    return Math.min(s.max, (Math.floor(v / u) + 1) * u);
+  }
+  if (v <= logFloor(s)) return s.min;
+  const u = unit(v - 1);
+  return Math.max(logFloor(s), (Math.ceil(v / u) - 1) * u);
+}
+
 /** The world you plan for, in the bottom panel's Parameters tab. Serving sits
  * beside them (`ServingChoice`). */
 export const EVERYDAY_SETTINGS: readonly SliderSetting[] = [

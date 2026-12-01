@@ -10,7 +10,7 @@ import { useUiStore } from "../../src/store/ui";
 import { Header } from "../../src/components/layout/Header";
 import { BottomDock } from "../../src/components/dock/BottomDock";
 import { ParametersDrawer } from "../../src/components/params/ParametersDrawer";
-import { EVERYDAY_SETTINGS, SLIDER_STEPS, budgetSetting, sliderToValue, valueToSlider } from "../../src/model/settings";
+import { EVERYDAY_SETTINGS, SLIDER_STEPS, budgetSetting, nudgeValue, sliderToValue, valueToSlider } from "../../src/model/settings";
 import { BUDGET_RANGE } from "../../src/engine/defaults";
 import { budgetTop } from "../../src/store/levers";
 import { blockCostBasis } from "../../src/engine/budget";
@@ -100,6 +100,20 @@ describe("the bottom panel", () => {
     fireEvent.change(slider, { target: { value: String(valueToSlider(budget, 1000)) } });
     expect(useSimulationStore.getState().sliders.budget_millions).toBe(1000);
     expect(slider.getAttribute("aria-valuetext")).toBe("$1B");
+    // The arrow keys move one round sum at a time (a position is finer than the rounding).
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    expect(useSimulationStore.getState().sliders.budget_millions).toBe(1100);
+    fireEvent.keyDown(slider, { key: "ArrowLeft" });
+    fireEvent.keyDown(slider, { key: "ArrowLeft" });
+    expect(useSimulationStore.getState().sliders.budget_millions).toBe(950);
+    act(() => useSimulationStore.getState().setSlider("budget_millions", 50));
+    fireEvent.keyDown(slider, { key: "ArrowLeft" });
+    expect(useSimulationStore.getState().sliders.budget_millions).toBe(0);
+    fireEvent.keyDown(slider, { key: "ArrowRight" });
+    expect(useSimulationStore.getState().sliders.budget_millions).toBe(50);
+    expect(nudgeValue(budget, top, 1)).toBe(top);
+    expect(nudgeValue(budget, 3000, 1)).toBe(3500);
+    expect(nudgeValue(budget, 3000, -1)).toBe(2900);
   });
 
   it("plays every story at 1× to start with, whatever the last one was set to", () => {

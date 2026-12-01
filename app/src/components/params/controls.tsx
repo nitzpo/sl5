@@ -2,7 +2,7 @@ import { useId, type ReactNode } from "react";
 import { useSimulationStore } from "../../store/simulation";
 import { SERVING_NEVER, servingTriggerYear } from "../../engine/serving";
 import { aiWord } from "../../model/words";
-import { SLIDER_STEPS, TRIGGER_KINDS, servingStatus, sliderToValue, triggerOfKind, valueToSlider, type SliderSetting } from "../../model/settings";
+import { SLIDER_STEPS, TRIGGER_KINDS, nudgeValue, servingStatus, sliderToValue, triggerOfKind, valueToSlider, type SliderSetting } from "../../model/settings";
 import { TIMELINE_END, TIMELINE_START } from "../../utils/timeline";
 import { formatYear } from "../../utils/format";
 
@@ -95,6 +95,19 @@ export function RangeRow({ setting, value, onChange }: { setting: SliderSetting;
           aria-valuetext={word}
           aria-describedby={hintId}
           onChange={(e) => onChange(log ? sliderToValue(setting, Number(e.target.value)) : Number(e.target.value))}
+          onKeyDown={
+            log
+              ? (e) => {
+                  // One round sum per arrow press (a slider position is finer than the rounding).
+                  const dir = e.key === "ArrowRight" || e.key === "ArrowUp" || e.key === "PageUp" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowDown" || e.key === "PageDown" ? -1 : 0;
+                  if (!dir) return;
+                  e.preventDefault();
+                  let v = value;
+                  for (let i = 0; i < (e.key.startsWith("Page") ? 5 : 1); i++) v = nudgeValue(setting, v, dir);
+                  onChange(v);
+                }
+              : undefined
+          }
         />
         <span className="flex justify-between gap-2 text-[12px] leading-tight text-ink-2" aria-hidden="true">
           <span>{setting.low}</span>

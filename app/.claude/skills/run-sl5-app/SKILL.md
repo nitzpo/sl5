@@ -76,7 +76,7 @@ Flows — pass one, or `all`:
 | `dark` | `prefers-color-scheme: dark` paints the dark grey ground |
 | `gate` | below 768px the gate replaces the app (no catalogue mounts), and tracks a live resize both ways |
 | `intro` | `/sl5/intro/` renders in the calm look (sentence-case labels, hairline rules, the app's paper, and its dark grey in dark mode); the last slide describes today's screen; `#the-oc-ladder` deep-links to its slide (title and position read from `src/intro/slides/index.ts`), readable at 390px |
-| `all` | all of the above (~200 checks, ~60s) |
+| `all` | all of the above (~170 checks, ~55s) |
 
 Flags: `--url=http://localhost:4173` (works against `npm run preview` too),
 `--out=<dir>` (default `/tmp/sl5-shots`), `--headed`.

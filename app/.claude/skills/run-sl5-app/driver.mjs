@@ -571,15 +571,22 @@ async function story() {
   const takeaway = await page.locator('[data-testid="story-takeaway"]').innerText().catch(() => "");
   check("the story runs to 2035", end === "2035", end);
   check("the end shows a takeaway with the level on the strip", /SL\d/.test(takeaway) && /Replay/.test(takeaway), takeaway.split("\n")[0]);
+  // Since the 29 Nov batch (D32): on the public API Proactive's $4B leaves
+  // seventeen controls out, confidential computing among them, and it ends at
+  // SL3, reached when distillation-resistant serving lands (Oct 2032). Until
+  // Dec 2026 it ended at SL4. `npm run story-trace` prints the arc.
   const sl = await level();
-  check("Proactive Program ends 2035 at SL4, once confidential computing is in (2034)", sl === "SL4", sl);
+  check("Proactive Program ends 2035 at SL3, its $4B short of the whole catalogue", sl === "SL3", sl);
   await page.screenshot({ path: `${OUT}/story-end.png` });
   const at2030 = await backTo(2030);
   const sl2030 = await level();
-  check("…and is SL3 in 2030", at2030 && sl2030 === "SL3", `${await track.getAttribute("aria-valuetext")}: ${sl2030}`);
+  // SL1 from mid-2026 to May 2030 (OC2 through the served model), so SL1 in
+  // 2030 (was SL3).
+  check("…and is SL1 in 2030", at2030 && sl2030 === "SL1", `${await track.getAttribute("aria-valuetext")}: ${sl2030}`);
   // The Crash Program (the same rule with twice the capacity, all the money
-  // and government help) gets furthest: SL4 from mid-2030, close to SL5, no
-  // further. Switching stories mid-playback must work too.
+  // and government help) gets furthest: SL4 from Apr 2033, close to SL5, no
+  // further on the public API (D32; it was SL4 from mid-2030). Switching
+  // stories mid-playback must work too.
   await page.getByRole("button", { name: /^Stories/ }).click();
   await page.getByRole("menuitem", { name: /Crash Program/ }).click();
   await page.getByRole("button", { name: "Pause" }).click();
@@ -588,16 +595,18 @@ async function story() {
   check("Crash Program ends 2035 at SL4, close to SL5", crashSl === "SL4", crashSl);
   const crashAt2030 = await backTo(2030);
   const crash2030 = await level();
-  check("…and is SL3 in 2030, months before the hardened serving interface lands", crashAt2030 && crash2030 === "SL3", `${await track.getAttribute("aria-valuetext")}: ${crash2030}`);
+  // SL2 from Oct 2027 to Dec 2030, OC3 through distillation (was SL3).
+  check("…and is SL2 in 2030, held there by distillation", crashAt2030 && crash2030 === "SL2", `${await track.getAttribute("aria-valuetext")}: ${crash2030}`);
   await page.getByRole("button", { name: /Stop the story/ }).click();
   await page.locator('[data-testid="playback-bar"]').waitFor({ state: "detached", timeout: 3000 });
   const yearAfter = await page.locator("header").getByLabel(/^Year \d/).first().innerText();
   check("stopping restores the reader's year", yearAfter === yearBefore, `${yearBefore} → ${yearAfter}`);
   check("no console errors", page.errors.length === 0, page.errors.join(" | ") || "clean");
 
-  // A beat that names a scenario pins its approach: the map draws that path
-  // (and the rail and the caption say it is the story's) while the beat's
-  // words are on the strip. Budget-constrained, 2028.5: remote intrusion.
+  // A beat that names a way in pins it: the map draws that path (and the rail
+  // and the caption say it is the story's) while the beat's words are on the
+  // strip. Budget-constrained, 2028.5: the served model (D32; it said remote
+  // intrusion, but the engine has the served model holding OC2 then).
   const beat = await newPage();
   await openAt(beat, "?story=budget-constrained&at=2028.6");
   const pinned = await beat.evaluate(() => ({
@@ -608,8 +617,8 @@ async function story() {
     rail: document.querySelector('[data-testid="gets-through"]')?.textContent ?? "",
   }));
   check(
-    "a story beat that names a scenario draws its path on the map, its words on the strip",
-    pinned.shown === "remote" && pinned.rings >= 2 && pinned.lines === 1 && /remote intrusion/.test(pinned.words) && /^The story's path: Remote intrusion/.test(pinned.rail),
+    "a story beat that names a way in draws its path on the map, its words on the strip",
+    pinned.shown === "served" && pinned.rings >= 2 && pinned.lines === 1 && /through the served model/.test(pinned.words) && /^The story's path: Served model/.test(pinned.rail),
     `${pinned.shown}, ${pinned.rings} rings; "${pinned.words.slice(0, 40)}…"`
   );
   await beat.screenshot({ path: `${OUT}/story-path.png` });

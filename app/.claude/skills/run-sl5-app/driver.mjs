@@ -536,6 +536,27 @@ async function story() {
   check("stopping restores the reader's year", yearAfter === yearBefore, `${yearBefore} → ${yearAfter}`);
   check("no console errors", page.errors.length === 0, page.errors.join(" | ") || "clean");
 
+  // A beat that names a scenario pins its approach: the map draws that path
+  // (and the rail and the caption say it is the story's) while the beat's
+  // words are on the strip. Budget-constrained, 2028.5: remote intrusion.
+  const beat = await newPage();
+  await openAt(beat, "?story=budget-constrained&at=2028.6");
+  const pinned = await beat.evaluate(() => ({
+    shown: document.querySelector("[data-path-shown]")?.getAttribute("data-path-shown") ?? null,
+    rings: document.querySelectorAll("[data-path-marks] [data-ring]").length,
+    lines: document.querySelectorAll("[data-path-line]").length,
+    words: document.querySelector('[data-testid="strip-words"]')?.textContent ?? "",
+    rail: document.querySelector('[data-testid="gets-through"]')?.textContent ?? "",
+  }));
+  check(
+    "a story beat that names a scenario draws its path on the map, its words on the strip",
+    pinned.shown === "remote" && pinned.rings >= 2 && pinned.lines === 1 && /remote intrusion/.test(pinned.words) && /^From the story/.test(pinned.rail),
+    `${pinned.shown}, ${pinned.rings} rings; "${pinned.words.slice(0, 40)}…"`
+  );
+  await beat.screenshot({ path: `${OUT}/story-path.png` });
+  check("no console errors on the beat", beat.errors.length === 0, beat.errors.join(" | ") || "clean");
+  await beat.closeAll();
+
   // A first visit: "Watch the 1-min story" plays the Proactive Program at once.
   const fresh = await newPage();
   await fresh.goto(APP, { waitUntil: "domcontentloaded" });
@@ -565,7 +586,7 @@ async function story() {
   await viewer.waitForTimeout(400);
   check("a shared link skips the first-run box and shows its banner", (await viewer.locator('[data-testid="intro-overlay"]').count()) === 0 && /shared posture/.test(await viewer.locator('[role="status"]').first().innerText()));
   await viewer.closeAll();
-  console.log(`  screenshots → ${OUT}/story-{playing,end}.png`);
+  console.log(`  screenshots → ${OUT}/story-{playing,end,path}.png`);
   await page.closeAll();
 }
 
@@ -713,6 +734,45 @@ async function fit() {
         check(`${size}: the selected tier is in ink, not red`, !header.red);
         const strip = await page.locator('[data-testid="timeline-strip"]').isVisible();
         check(`${size}: the timeline strip is on screen under the map`, strip);
+        // A block's card stays inside the map, clear of the rail or the
+        // summary bar; the drawer docks against the rail, or the window's
+        // edge when the rail is folded (340px / 392px from 1200px).
+        for (const railOpen of narrow ? [false, true] : [true]) {
+          if (narrow && railOpen) await page.getByRole("button", { name: /Show the rail/ }).click();
+          await page.waitForTimeout(150);
+          await page.locator('[data-block-id="HW-07"]').first().click();
+          await page.locator('[data-testid="block-card"]').waitFor({ timeout: 3000 });
+          const card = await page.evaluate(() => {
+            const c = document.querySelector('[data-testid="block-card"]').getBoundingClientRect();
+            const m = document.getElementById("main-view").getBoundingClientRect();
+            const rail = document.getElementById("verdict-rail");
+            const r = rail && getComputedStyle(rail).display !== "none" ? rail.getBoundingClientRect() : null;
+            const s = document.querySelector('[data-testid="rail-summary"]');
+            const sb = s && s.getBoundingClientRect().height ? s.getBoundingClientRect() : null;
+            const inside = c.left >= m.left - 1 && c.right <= m.right + 1 && c.top >= m.top - 1 && c.bottom <= m.bottom + 1;
+            const clear = (!r || c.right <= r.left + 1) && (!sb || c.top >= sb.bottom - 1);
+            return { inside, clear };
+          });
+          check(`${size}${narrow ? (railOpen ? ", rail open" : ", rail folded") : ""}: a block's card stays inside the map, clear of the rail`, card.inside && card.clear);
+          await page.keyboard.press("Escape");
+          await page.locator('[data-block-id="HW-07"]').first().click({ modifiers: ["Shift"] });
+          await page.locator('[data-testid="block-drawer"]').waitFor({ timeout: 3000 });
+          const dock = await page.evaluate(() => {
+            const d = document.querySelector('[data-testid="block-drawer"]').getBoundingClientRect();
+            const rail = document.getElementById("verdict-rail");
+            const r = rail && getComputedStyle(rail).display !== "none" ? rail.getBoundingClientRect() : null;
+            const edge = r ? r.left : document.documentElement.clientWidth;
+            return { right: Math.round(d.right), edge: Math.round(edge), left: Math.round(d.left) };
+          });
+          check(
+            `${size}${narrow ? (railOpen ? ", rail open" : ", rail folded") : ""}: the block drawer docks against ${narrow && !railOpen ? "the window's edge" : "the rail"}`,
+            Math.abs(dock.right - dock.edge) <= 2 && dock.left >= 0,
+            `drawer ${dock.left}–${dock.right}, edge ${dock.edge}`
+          );
+          await page.keyboard.press("Escape");
+          await page.locator('[data-testid="block-drawer"]').waitFor({ state: "detached", timeout: 3000 });
+          if (narrow && railOpen) await page.getByRole("button", { name: /Hide the rail/ }).click();
+        }
       }
       const named = await unnamedHexes(page);
       check(`${size}, ${s.name}: every hexagon shows its name (≥10px)`, named.count > 0 && named.missing.length === 0, `${named.count} hexes, ${named.mode} labels${named.missing.length ? `; unnamed: ${named.missing.slice(0, 5).join(", ")}` : ""}`);
@@ -855,8 +915,65 @@ async function present() {
   const after = await page.evaluate(() => Number(getComputedStyle(document.querySelector(".sl5")).zoom));
   check("Esc leaves present mode", after === 1 && (await page.getByRole("button", { name: "Present" }).count()) === 1, `zoom ${after}`);
   check("no console errors", page.errors.length === 0, page.errors.join(" | ") || "clean");
-  console.log(`  screenshots → ${OUT}/present{,-story}.png`);
   await page.closeAll();
+
+  // The map under the zoom: pointer positions and boxes are in rendered
+  // pixels, the map's scroll in CSS pixels. The wheel keeps the hexagon under
+  // the cursor, a drag moves the map with the pointer (not 1.35× faster), and
+  // a block's card opens beside its hexagon.
+  const map = await newPage({ width: 1920, height: 1080 });
+  await map.goto(`${APP}?present=1`, { waitUntil: "domcontentloaded" });
+  await map.locator("[data-block-id]").first().waitFor({ timeout: 20000 });
+  await map.evaluate(() => document.fonts?.ready);
+  await map.waitForTimeout(600);
+  const hex = map.locator('[data-block-id="NET-01"] [data-hex]');
+  const centre = (b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 });
+  const wheelAt = centre(await hex.boundingBox());
+  await map.mouse.move(wheelAt.x, wheelAt.y);
+  await map.mouse.wheel(0, -400);
+  await map.waitForTimeout(300);
+  const zoomedBox = await hex.boundingBox();
+  const drift = Math.hypot(centre(zoomedBox).x - wheelAt.x, centre(zoomedBox).y - wheelAt.y);
+  check("present: the wheel zooms the map around the cursor", drift < 8, `${drift.toFixed(1)}px drift`);
+  // Drag 120 rendered px each way the map has room to scroll.
+  const room = await map.evaluate(() => {
+    const el = document.querySelector('[data-testid="map-scroll"]');
+    return { left: el.scrollLeft, right: el.scrollWidth - el.clientWidth - el.scrollLeft, up: el.scrollTop, down: el.scrollHeight - el.clientHeight - el.scrollTop };
+  });
+  const dx = room.right >= 100 ? -120 : 120;
+  const dy = room.down >= 100 ? -120 : 120;
+  const box = await map.locator('[data-testid="map-scroll"]').boundingBox();
+  const from = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  const before = centre(await hex.boundingBox());
+  await map.mouse.move(from.x, from.y);
+  await map.mouse.down();
+  await map.mouse.move(from.x + dx, from.y + dy, { steps: 8 });
+  await map.mouse.up();
+  await map.waitForTimeout(150);
+  const dragged = centre(await hex.boundingBox());
+  const moved = { x: dragged.x - before.x, y: dragged.y - before.y };
+  check(
+    "present: a drag moves the map with the pointer",
+    Math.abs(moved.x - dx) < 4 && Math.abs(moved.y - dy) < 4,
+    `pointer ${dx},${dy}; map ${moved.x.toFixed(1)},${moved.y.toFixed(1)}`
+  );
+  await map.locator('[data-block-id="PER-04"]').first().click();
+  const card = map.locator('[data-testid="block-card"]');
+  await card.waitFor({ timeout: 3000 });
+  await map.waitForTimeout(150);
+  const beside = await map.evaluate(() => {
+    const c = document.querySelector('[data-testid="block-card"]').getBoundingClientRect();
+    const h = document.querySelector('[data-block-id="PER-04"] [data-hex]').getBoundingClientRect();
+    const gapX = Math.max(c.left - h.right, h.left - c.right, 0);
+    const gapY = Math.max(c.top - h.bottom, h.top - c.bottom, 0);
+    const overlaps = c.left < h.right - 1 && c.right > h.left + 1 && c.top < h.bottom - 1 && c.bottom > h.top + 1;
+    return { gap: Math.round(Math.hypot(gapX, gapY)), overlaps };
+  });
+  check("present: a block's card opens beside its hexagon", !beside.overlaps && beside.gap <= 30, `${beside.gap}px away${beside.overlaps ? ", over it" : ""}`);
+  await map.screenshot({ path: `${OUT}/present-card.png` });
+  check("present: no console errors on the map", map.errors.length === 0, map.errors.join(" | ") || "clean");
+  await map.closeAll();
+  console.log(`  screenshots → ${OUT}/present{,-story,-card}.png`);
 }
 
 /** prefers-color-scheme: dark gets the dark palette. */

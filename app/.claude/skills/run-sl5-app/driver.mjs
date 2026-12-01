@@ -609,7 +609,7 @@ async function story() {
   }));
   check(
     "a story beat that names a scenario draws its path on the map, its words on the strip",
-    pinned.shown === "remote" && pinned.rings >= 2 && pinned.lines === 1 && /remote intrusion/.test(pinned.words) && /^From the story/.test(pinned.rail),
+    pinned.shown === "remote" && pinned.rings >= 2 && pinned.lines === 1 && /remote intrusion/.test(pinned.words) && /^The story's path: Remote intrusion/.test(pinned.rail),
     `${pinned.shown}, ${pinned.rings} rings; "${pinned.words.slice(0, 40)}…"`
   );
   await beat.screenshot({ path: `${OUT}/story-path.png` });

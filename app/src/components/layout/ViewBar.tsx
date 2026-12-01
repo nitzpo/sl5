@@ -128,19 +128,24 @@ function PathCaption() {
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-2" data-testid="path-caption">
       <span className="text-[13px] text-ink">
-        {shown.adversary === "ai" ? "Your own model's" : `OC${oc}'s`} easiest path: <b>{approachName(shown.id, shown.name)}</b>
-        {focused && (
+        {focused && playing ? (
+          // A story beat pins it: the story's path, not necessarily the
+          // tier's easiest.
+          <>
+            The story's path: <b>{approachName(shown.id, shown.name)}</b>
+          </>
+        ) : (
+          <>
+            {shown.adversary === "ai" ? "Your own model's" : `OC${oc}'s`} easiest path: <b>{approachName(shown.id, shown.name)}</b>
+          </>
+        )}
+        {focused && !playing && (
           <span className="text-ink-2">
             {" "}
-            · {playing ? "from the story" : "picked in Approaches"}
-            {!playing && (
-              <>
-                {" "}
-                <button type="button" onClick={() => setFocus(null)} className="underline underline-offset-2" aria-label="Back to the easiest approach">
-                  clear
-                </button>
-              </>
-            )}
+            · picked in Approaches{" "}
+            <button type="button" onClick={() => setFocus(null)} className="underline underline-offset-2" aria-label="Back to the easiest approach">
+              clear
+            </button>
           </span>
         )}
       </span>

@@ -34,8 +34,8 @@ const BLOCK_FILES = [
   "blocks-ai-specific.json",
 ];
 
-/** A story beat can point at a block or a scenario; show it in the catalogue
- * while the beat is on screen. */
+/** A story beat can point at a block, a scenario or an approach; show it in
+ * the catalogue while the beat is on screen. */
 function useStoryHighlights() {
   useEffect(
     () =>
@@ -51,13 +51,21 @@ function useStoryHighlights() {
           const script = usePlaybackStore.getState().activeScript;
           const beat = script?.annotations?.find((a) => a.message === message);
           const h = beat?.highlight;
+          // A beat's pin lasts while its words are on screen: the next beat
+          // pins its own path, or none, so the rail never names a path the
+          // words on the strip have moved past.
           if (h?.type === "block") {
+            ui.setFocusApproach(null);
             ui.setHighlight([h.id]);
           } else if (h?.type === "chain") {
             const scenario = useSimulationStore.getState().threatModel.scenarios.find((s) => s.id === h.id);
             ui.setFocusApproach(scenario?.approach ?? null);
             ui.setHighlight([]);
+          } else if (h?.type === "approach") {
+            ui.setFocusApproach(h.id);
+            ui.setHighlight([]);
           } else {
+            ui.setFocusApproach(null);
             ui.setHighlight([]);
           }
         },

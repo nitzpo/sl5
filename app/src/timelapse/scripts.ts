@@ -86,7 +86,7 @@ export const SCRIPTS: TimeLapseScript[] = [
     plan: { buys: "catalogue", order: "tier", waveCapacity: 24, budget: "everything" },
     annotations: [
       { atYear: 2026, message: "2026: everything starts that the plan can run at once — the research, and twenty-four programmes — with the national-security community as a partner. SL2, only just." },
-      { atYear: 2027.5, message: "Even so, AI moves faster for a while: SL1, and OC2 is still contested, through the served model.", highlight: { type: "chain", id: "patient-distillation" } },
+      { atYear: 2027.5, message: "Even so, AI moves faster for a while: SL1, and OC2 is still contested, through the served model.", highlight: { type: "approach", id: "served" } },
       { atYear: 2028, message: "The air gap, the weight enclave and the personnel baseline land: SL2.", highlight: { type: "block", id: "NET-01" } },
       { atYear: 2028.5, message: "Two-person integrity lands and the personnel controls mature: SL3, only just. OC3 now usually fails.", highlight: { type: "block", id: "PER-02" } },
       { atYear: 2029.5, message: "The facility is up: still SL3, and OC4 is still contested, through the served model.", highlight: { type: "block", id: "PHY-01" } },
@@ -198,7 +198,7 @@ export const SCRIPTS: TimeLapseScript[] = [
     deployments: [],
     annotations: [
       { atYear: 2026, message: "2026: today's typical lab, SL2, only just, and no plan to add to it. We just watch." },
-      { atYear: 2027, message: "AI capability strong — today's probabilistic defenses are eroding: SL1, and OC2 is still contested, through remote intrusion.", highlight: { type: "chain", id: "patient-distillation" } },
+      { atYear: 2027, message: "AI capability strong — today's probabilistic defenses are eroding: SL1, and OC2 is still contested, through the served model.", highlight: { type: "approach", id: "served" } },
       { atYear: 2028.5, message: "AI capability very strong — OC3 attackers get through on several approaches" },
       { atYear: 2030, message: "Full AI capability, nothing added: SL1, and OC2 is still contested. A real decline, not a collapse." },
       { atYear: 2032, message: "After 2030 the model's AI curve is at the top of its scale, so with nothing added the picture stops moving: still SL1, and OC2 is still contested." },

@@ -8,7 +8,11 @@ export interface TimeLapseDeployment {
 export interface TimeLapseAnnotation {
   atYear: number;
   message: string;
-  highlight?: { type: "chain" | "block"; id: string };
+  /** What the beat points at while its words are on screen: a block (ringed),
+   * a scenario (`chain`: its approach's path is drawn), or an approach by id
+   * (its path is drawn), for a way in no scenario tells, such as the served
+   * model. */
+  highlight?: { type: "chain" | "block" | "approach"; id: string };
 }
 
 /**

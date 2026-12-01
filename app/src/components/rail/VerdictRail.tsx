@@ -337,18 +337,20 @@ function GetsThrough({ score, adversaryOc }: { score: PostureScore; adversaryOc:
       }
     >
       <p className="text-[15px] leading-snug" data-testid="gets-through">
-        {focus === shown.id && (
+        {focus === shown.id && !playing && (
           <span className="text-ink-2">
-            {playing ? "From the story: " : "Picked in Approaches "}
-            {!playing && (
-              <button type="button" className="underline decoration-rule-2 underline-offset-2 hover:decoration-ink" onClick={() => setFocus(null)}>
-                (clear)
-              </button>
-            )}
-            {!playing && ": "}
+            Picked in Approaches{" "}
+            <button type="button" className="underline decoration-rule-2 underline-offset-2 hover:decoration-ink" onClick={() => setFocus(null)}>
+              (clear)
+            </button>
+            :{" "}
           </span>
         )}
-        {shown.adversary === "ai" ? (
+        {focus === shown.id && playing ? (
+          // A story beat pins this path; it is the story's, not necessarily
+          // the tier's easiest way in.
+          <>The story's path: {name}.</>
+        ) : shown.adversary === "ai" ? (
           <>Your own model, if misaligned: its easiest way out is {name}.</>
         ) : tierBand === "usually fails" ? (
           <>

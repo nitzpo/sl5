@@ -1,0 +1,133 @@
+SRV-03 DISTILLATION-RESISTANT SERVING: a research-gated counter to API distillation
+Proposal for SL5 Explorable v2, on top of the 29 Nov 2026 review batch (data-all). 29 Nov 2026. Repo not edited.
+Data: block.json (same folder). Measurements: out-*.txt, made with build_srv03.py and probe/.
+
+1. WHAT IT IS
+Answers that stay useful to the person who asked but teach a student model little. Every public-API response
+(final answers and tool-use transcripts, not only reasoning) is sampled so that training on it gives far less
+than training on the unmodified model would. The protection must still hold when the distiller adapts: it
+filters or resamples, paraphrases, re-queries, or uses the target as a grader. It acts on every response, so it
+does not depend on catching the account farm. It is the research form of AI-07's per-answer half.
+"Strong" rests on Nitzan's statement ("in theory there could be a solution for distillation that's good
+enough"), not on evidence. The block's link says so, as A6 does for SRV-02.
+
+2. WHAT THE SOURCES SAY (quotes checked on 29 Nov 2026 unless marked)
+Exists today, all partial:
+ - RAND RR-A2849-1, SL3 monitoring (rand_full.txt L4793-4801): block "queries that appear to try to apply
+   distillation ... (including anomalous amounts of queries)", aggregated across a user's sessions and all
+   users, and "suspend the account". AI-07, AI-08 and DET-01 already carry this.
+ - Anthropic, 23 Feb 2026 (anthropic.com/news/detecting-and-preventing-distillation-attacks): "over 16 million
+   exchanges ... approximately 24,000 fraudulent accounts"; "When one account is banned, a new one takes its
+   place"; "no company can solve this alone". Its plans include "Product, API and model-level safeguards
+   designed to reduce the efficacy of model outputs for illicit distillation": a direction, not a result.
+   DeepSeek used "Rubric-based grading tasks that made Claude function as a reward model for reinforcement
+   learning", a route that output poisoning does not touch.
+ - Anthropic, Threat Intelligence Report, Sep 2026 (anthropic.com/threat-intelligence-report-september-2026):
+   Alibaba, "over 151 million exchanges", >3,500 accounts. "When we banned this pool of accounts, Alibaba quickly
+   shifted its traffic through the second pool". Moonshot replayed the "thinking signature" to recover raw
+   reasoning. Its response is identity checks "to retain access" and "No single safeguard can address this issue
+   alone". It also found distillation "can deliver significant uplift ... using fewer exchanges than those
+   harvested".
+ - Identity verification (KYC) is engineering and deployed in part: OpenAI's Verified Organization (government
+   ID; help.openai.com/en/articles/10910291); Anthropic (above). A state can supply real identities, front
+   companies and resellers, so it stays inside AI-07's partial V-X-7 link. It is not research.
+Partial, and only after the fact:
+ - Watermark "radioactivity" can show that a model was trained on watermarked outputs. That needs access to the
+   suspect model (Sander et al., arXiv:2402.14904). Pan et al. (arXiv:2502.11598, ACL 2025): targeted
+   paraphrasing and neutralisation "thoroughly eliminate inherited watermarks". Attribution deters firms that face courts. It does
+   not stop a state that keeps its copy private, so it is not a counter on the path.
+Research, small-model results only:
+ - Antidistillation sampling, Savani et al., arXiv:2504.13146 (NeurIPS 2025): a 7B teacher against 3B students.
+   The authors say it relies "on generalization to an unknown student model" and that it doubles "the
+   computation needed to sample outputs". Teacher accuracy also falls.
+ - DistillGuard, Jiang, arXiv:2603.07835 (Mar 2026): even against "a naive attacker", "most output-level defenses
+   are surprisingly ineffective". "Only chain-of-thought removal substantially impairs mathematical reasoning";
+   "current output-level approaches are insufficient to broadly prevent knowledge theft".
+ - Hartman et al., arXiv:2604.23238: earlier perturbations are "statistically distinguishable, allowing
+   adversaries to filter or resample them". Trace rewriting (Ma et al., arXiv:2602.15143) and style steering
+   applied "upon malicious queries" (Ngo and Chattopadhyay, arXiv:2611.17772) are also small-scale, and the
+   second depends on detection. These are abstracts only; I did not read the full texts.
+Standards and RAND:
+ - The SL5 Standard v0.1.3 names outputs as critical assets "(which could be used to distill or reverse
+   engineer)" (L428-430); none of its controls mentions distillation. Its answer is structural: "SL5 Network
+   contains no publicly accessible system components" (L2214). The SL5 Task Force: "Weaker, more trusted models
+   could be distilled and offered publicly" (sl5_novel.txt L808).
+ - RAND Table 5.2 scores distillation 1/1/2/2/3 with "*" ("could change very rapidly", L1540). On independence,
+   RAND's words (L2684-2686) are that distinct vectors "can often act as independent paths" and "The same
+   applies to a vulnerability in a model distillation or extraction attack". "Either path is enough on its own"
+   is the review's paraphrase.
+Bottom line: no source claims a robust defence against a well-resourced state actor, and several say the
+opposite (CSA, 2 Oct 2026: "The economics appear to favor the attacker"). For the poll, the evidence puts
+distillation at "needs research" at best. "No known approach" is also defensible against OC4-OC5.
+
+3. THE BLOCK (block.json)
+SRV-03 is free: it is not in the data, the batch, names.ts or LEGACY_BLOCK_IDS. AI-13 would also be free, and it
+would match the category prefix, if ids should follow categories.
+name "Distillation-Resistant Serving"; names.ts "Distillation|resistance".
+category ai_specific (summary_group ai_channel_defense); defense_type hybrid; research_required true.
+time_to_deploy 36-96 months, research plus deployment, authored: about 2 years of research plus 1 of rollout,
+up to SRV-02's 8-year horizon. RAND L161-164: protecting internet-facing models from the top actors "is
+currently not feasible", and the measures "may take significant time (e.g., five years)".
+cost: upfront $50-300M, ongoing $20-300M a year, authored (red-team student runs; Savani's 2x sampling compute).
+sl_requirement 4/5, authored, the same design tier as SRV-02. completed_by AI-07 (standalone 0.7): if raw
+reasoning or log-probabilities still leave, the student trains on those. No prerequisites.
+counters: V-ML-5 STRONG only. The why says "credited for its mechanism, assuming the research succeeds (D28)"
+and that it rests on the user's statement, not evidence. Not on V-X-7, because it does not change how much
+leaves the API. Values were fixed before the first measurement.
+
+4. DOUBLE COUNTS
+ - V-ML-5 already has AI-07 and AI-08 as partials. AI-08 is a different mechanism (input classifiers). AI-07's
+   wording includes "output perturbation", the same family as SRV-03. Amend AI-07's V-ML-5 why to "traces
+   summarised or withheld, no log-probabilities" (wording only, strength unchanged), so poisoning is credited
+   once. The rest of AI-07 is a ladder rung under SRV-03's strong rung. Measured worth: removing AI-07's V-ML-5
+   link entirely changes the full catalogue by 0.04 or less (4.85/4.80m/3.94 against 4.89/4.83m/3.98).
+ - V-X-7 (AI-07, DET-01), the detection chance q, SRV-01 and SRV-02: untouched. SRV-03 sits only on the
+   capability_copy approach. Acceptable.
+
+5. MEASURED EFFECT (worktree of HEAD ce55db1 plus the review's engine-review.diff, B4+B5 on; worktree removed)
+Check: my copy of data-all reproduces the review's "ACCEPTED" block line for line.
+Full catalogue on the public API, SL [OC3/OC4/OC5]; distillation binds in every cell:
+                          2026                  2030                  2035
+ batch, default           3.00                  2.97                  2.94
+ + SRV-03 landed          4.89 [.11/.14/.24]    4.83m [.12/.18/.26]   3.98 [.13/.21/.28]  (OC4 at the edge)
+ batch, favourable        3.97m                 3.84m                 3.77m
+ + SRV-03 landed          5.00m [OC5 .16]       5.00m [.18]           5.00m [.18]
+SRV-03 not started gives the batch exactly. Not served: no change (4.99/4.95/4.92; favourable 5.00).
+Stories on the public API, first held SL3/SL4/SL5:
+                 batch         +SRV-03 (app)          +SRV-03, research counts only once deployed
+ Proactive       -/-/-         2032.5/2034/-          2033/2034/-   (at $0 cost: 2033/-/-, 3.87 in 2035)
+ Crash           2031/-/-      2029.5/2033/2034.5     2031/2033/2034.5   (the same at $0)
+How to read it:
+ (a) The cap lasts while the research is open. In the stories SRV-03 starts in 2026 and deploys about 2033
+     (81 months at build pace 0.75).
+ (b) Crash's earlier SL3 (2029.5) comes from the app counting research blocks at 0.4 while "implementing",
+     before the research lands. This contradicts "counter it once the research lands". I recommend counting
+     SRV-03 only from deployed. The review deferred that switch; SRV-03 is the first case where it moves a date.
+ (c) Proactive's SL4 in 2034 is a budget artifact. SRV-03 ($137.5M) pushes AI-01 past the budget line in the
+     first pass. plan.ts then drops AI-02 and AI-10 as "prerequisite" and keeps them dropped after AI-01 is
+     funded in the rerun. That frees about $280M for personnel and network controls. The same artifact gives
+     Proactive SL4 2032 and SL5 2034 off the API from 2028, where SRV-03 does nothing. At $0 cost the batch's
+     off-API dates return (SL3 2029, no SL4). The plan rule needs a fix, independent of SRV-03.
+Sensitivity (full catalogue, default world, public API, 2026/2030/2035):
+ - the link on V-X-7 instead: 4.89/4.84m/4.80m (more favourable; rejected on mechanism);
+ - design tier 4 instead of 5: 4.87/4.81m/3.95;
+ - SRV-03 only partial: 3.90m/2.99/2.96.
+Catalogue cost basis: $5,445M against Crash's $5,000M.
+
+6. FOR THE TALK DECK
+Add a gap to engine/overrides.ts: GapId "V-ML-5", GAP_HOSTS["V-ML-5"] = [{ vectorId: "V-ML-5", blockId: "SRV-03" }].
+ closed = strong (as proposed; it bites only once SRV-03 is built): full catalogue 4.89/4.83m/3.98.
+ research = partial (the research lands but only partly works): 3.90m/2.99/2.96.
+ open = link removed: the batch, 3.00/2.97/2.94.
+Poll bins: "solved today" = closed plus leadTimeMonths {"SRV-03": 12}; "known engineering" = closed plus about
+24 months (the talk's assumption); "needs research" = closed as shipped; "no known approach" = open.
+Gap presets change links only, so the first two bins also need the lead-time override.
+
+7. UNCERTAINTY, FOR NITZAN
+ - "Strong" is your assumption. DistillGuard and the open question (does a useful answer have to be useful
+   training data?) point the other way, and grading-based distillation is untouched by output poisoning.
+ - With it landed, public API and the full catalogue go to SL4.8 in the default world and SL5 (marginal) in the
+   favourable world. That meets row 18 ("SL5 with a public API is possible only after research").
+ - Decide: SRV-03 as the research gate; strong or partial; count research only once it lands; fix the plan rule.
+ - Tests expected to change if adopted (not run): names, data-integrity research list, intro block count,
+   calibration public-API pins, scripts' "every research control starts on day one" (AI-02/AI-10 quirk).

@@ -1,0 +1,413 @@
+SL5 EXPLORABLE v2: PROPOSAL "SOFTWARE PORT AND MEDIA CONTROL WITHOUT THE FACILITY" (PHY-08 SPLIT)
+Draft for independent review, 1 Dec 2026. Author: a research subagent. Nothing in the repo was edited.
+
+What it was measured on:
+- A read-only snapshot of the batch worktree .claude/worktrees/agent-a67a441d9ff4fbfcd: HEAD dbcc64f plus its uncommitted diff at 01:00 UTC.
+  The diff's sha256 is 431eff00...; it is in snap/worktree.diff. This is the $1B default and Government-led removed.
+  The branch has since committed that diff as 392ca75. Its data and engine are identical to the snapshot; only two comments differ (scripts.ts, settings.ts).
+- 65 blocks, the slide SL decimal, research blocks counting 0 until deployed, and DEFAULT_SLIDERS from engine/defaults.ts (budget $1,000M).
+
+The owner's OK: "let software port control work without the facility, as RAND's SL3 does".
+Per D29/D30 that is an input to test, not a target. The test is below, and RAND does support it.
+
+======================================================================
+0. SHORT ANSWER
+======================================================================
+
+THE CHANGE (option b, a split). Add one block:
+- END-02 "Removable Media and Port Control (Endpoint)": RAND's SL3 measure, ports and media blocked in software on every managed system that can reach weights.
+- No prerequisite. Partial on V-X-4. First required at SL3. Hybrid. Not deployed at baseline.
+- PHY-08 keeps everything numeric: strong on V-X-4, its cost, and its requires [PHY-01]. Its text now says it is the hardware version, and that the software version is END-02.
+- Two lines are added to names.ts.
+
+WHY THIS IS A SPLIT. It is a split on mechanism, not on result:
+- RAND, NIST and the SL5 Standard treat "ports disabled by configuration or software" and "ports physically removed, plus a device ban" as different controls, at different levels.
+- RAND SL3 asks for the software one, with no facility: "USB ports are disabled for non-approved devices".
+- RAND SL5 says, in so many words, that the software one is not enough: "rather than disabled by configuration or software".
+- NIST SC-41: "Physically disabling or removing ports and/or devices is the stronger action."
+- PHY-08 as written is the hardware one. The software one is not in the catalogue at all.
+
+WHAT IT DOES TO THE NUMBERS. Plainly, almost nothing:
+- The 2026 baseline is unchanged.
+- The full catalogue moves by 0.001 in campaign p.
+- The newcomer at $1B: SL2.76 -> 2.78 in 2026 and 2.71 -> 2.72 in 2030. Still SL2, and V-X-4 is still the binding exit (0.784 -> 0.759).
+- Stories: one date moves. Crash first holds SL3 half a year later (2031 -> 2031.5) with the model never leaving the API. That is a queue side effect: END-02 takes a place in the first wave.
+- The change corrects the catalogue. It does not make SL3 reachable for the newcomer, and it was not chosen to.
+
+WHAT STILL BLOCKS THE NEWCOMER. PHY-08's own hard requirement on the $0.8-2.5B SCIF.
+- RAND does not support that requirement either. At SL4, RAND asks for the device ban and for removed or epoxied ports, and says "this level does not require ... a ... SCIF-like solution".
+- That is a SECOND change about the SL4 control. It is outside the OK'd scope, and it needs its own authored number, so it is set out separately (section 7, variant B) and measured.
+- With it, the $1B newcomer reaches SL3.04 (marginal) in 2026 but slips back to SL2.94 by 2030 as AI lifts the attackers. So even then, SL3 is not held through 2030 at $1B.
+
+Q4 (PHY-04 requires PHY-01): the same kind of problem (a hard gate where the sources support at most a soft one), on a different control.
+- It is not what blocks the newcomer: dropping it moves the newcomer +0.03.
+- Not part of this change; a separate proposal if wanted (section 8).
+
+======================================================================
+1. Q1. WHAT THE SOURCES ASK (quoted; line numbers are research/rand_full.txt unless noted)
+======================================================================
+
+RAND RR-A2849-1 (2024), the benchmark the catalogue's SL tags come from.
+
+SL2 (training only):
+- "never plugging in an untrusted cable or device (e.g., USB) to their work devices" (L4592-4593).
+
+SL3: software enforcement, sweeps, and no direct copy. No facility.
+- Security Tooling: "Enforcement of security policies through code rather than manual compliance. Whenever feasible, all security policies are implemented by code ... (e.g., links in emails from outside the organization are disabled, USB ports are disabled for non-approved devices)." (L4888-4890)
+- Physical: "Premises are meticulously swept for unauthorized devices routinely (e.g., monthly)." (L4689)
+  Also "Data centers are guarded or locked at all times ... at least two locked entryways or manned checkpoints" (L4684-4687).
+- Weight storage: "employees and researchers cannot simply make an additional copy" (L4676).
+- Permitted interface C (an isolated network for free weight access): "has all external connections (USB, Bluetooth, etc.) disabled, and has security to ensure that electronic storage and other devices do not enter or leave the room" (L4740-4742).
+  That is a room, not a SCIF. The same passage: "It relies on the assumption that the inherent throughput of nondigital means (people's memory, paper, etc.) is low." (L4748-4750)
+- Standard compliance: "Implementation of measures described by NIST SP 800-171 or equivalent" (L4814), citing Rev. 2 (L4830). See 800-171 below.
+- Bottom lines: SL3's insider answer is mainly at the REACH stage. "reducing the number of people with authorized access to the weights ... hardening the interfaces to weight access against weight exfiltration" (L2302-2306).
+- OC3 includes "insider threats ... who will have significantly less resources and expertise ... but significant access to sensitive organization resources" (L610-612).
+
+SL4: hardware port removal and a device ban near the protected setup. Explicitly NOT a SCIF.
+- "remove or epoxy USB ports; disable any type of autorun; refuse all external connections" (L5037-5040).
+- "Prohibiting devices near the setup. Digital devices (including laptops, phones, USB sticks, etc.) are not allowed inside or near the protected setup." (L5061-5062)
+- "Banning of unauthorized devices. Phones and other non-authorized devices are not allowed near the network at different levels of strictness" (L5155-5157).
+- "All access routes to the protected setup are guarded at all times with both manned and digital systems" (L5057-5058).
+- "Note that this level does not require full protection from TEMPEST attacks (e.g., a Sensitive Compartmented Information Facility [SCIF]-like solution; see more details and requirements in the description of SL5)." (L5021-5031)
+
+SL5: hardware removal, supervised access, and the SCIF.
+- "Disabling of most communication at the hardware level. Devices in the completely isolated network that are hardened as recommended in SL4 (camera, speakers, Wi-Fi module, antennae, USB ports, etc.) are all physically removed or disabled, rather than disabled by configuration or software." (L5321-5323)
+- Extraction from the isolated network "(including USB devices, hard drives, physical documents) must be stringently reviewed and approved by multiple people ... no more than 50GB ... per month" (L5258-5264).
+- "Supervised access for everyone" (L5316). Weekly device inspections (L5318-5320).
+- "Protection equivalent to that required for TS/SCI ... ICD/ICS 705 ... Accreditation by the government is not necessary." (L5340-5343)
+- RAND's only SCIF mentions are the SL4 "does not require" and this SL5 line. In RAND, the SCIF is SL5.
+
+SL5 Standard v0.1.3 (research/sl5_standard_v0.1.3.txt). An SL5-only document. It never addresses SL3 or SL4.
+- Every SL5 facility is ICD 705 (L454-458).
+- In Red Zones, "all equipment must be hardwired—no wireless devices permitted" (L746-749).
+- SC-15(3): "No wireless devices or collaborative computing devices ... are permitted in Red Zones. All equipment must be hardwired with wireless capabilities physically removed or disabled." (L2510-2512)
+- CM-7 quotes NIST: organisations disable "unused or unnecessary physical and logical ports and protocols to prevent unauthorized connection of components, transfer of information, and tunneling" (L1110-1112). There is no SL5-specific guidance on CM-7 itself.
+- SC-7(21): weight transfers above the enclave's bandwidth limit "must occur via encrypted physical media with appropriate physical safeguards" (L2316-2318).
+- It has no Media Protection (MP) family: its 12 families are AC, CM, IA, IR, PE, PM, PS, RA, SA, SR, SC and SI.
+- So the Standard puts the device ban inside the ICD 705 facility because everything in it is ICD 705. It says nothing about whether an SL3 lab needs one.
+
+NIST SP 800-53 Rev. 5. Not quoted anywhere in the repo before this. Fetched from NIST's OSCAL catalogue (usnistgov/oscal-content); copies are in sources/.
+- MP-7 Media Use: "a. [Selection: restrict; prohibit] the use of [types of system media] on [systems or system components] using [controls]; and b. Prohibit the use of portable storage devices in organizational systems when such devices have no identifiable owner."
+  Discussion: "by using physical cages on workstations to prohibit access to certain external ports or disabling or removing the ability to insert, read, or write to such devices".
+  MP-7 is in the LOW, MODERATE and HIGH baselines (checked against the 800-53B profiles).
+- SC-41 Port and I/O Device Access: "[Selection: physically; logically] disable or remove [connection ports or input/output devices] on [systems]."
+  Discussion: "helps prevent the exfiltration of information ... Physically disabling or removing ports and/or devices is the stronger action." It is in no baseline.
+- CM-7 Least Functionality: ports and protocols, as above. It is in all baselines.
+- NIST itself names the two grades (logical, physical), says which is stronger, and puts media control in its lowest baseline.
+
+NIST SP 800-171 Rev. 2, the version RAND SL3 adopts (fetched PDF; text in sources/sp800171r2.txt L2340-2378):
+- 3.8.7 "Control the use of removable media on system components." Its discussion repeats the "disabling or removing the ability to insert, read, or write" language.
+- 3.8.8 "Prohibit the use of portable storage devices when such devices have no identifiable owner."
+- 3.4.7 "Restrict, disable, or prevent the use of nonessential programs, functions, ports, protocols, and services."
+- Rev. 3 (2024) keeps it as 03.08.07 "Restrict or prohibit the use of [types of system media]".
+
+What labs say they do. budget-research/dl-asl3/asl3.txt: Anthropic, "Activating ASL-3 Protections", May 2025.
+- It names "managed laptop configurations", "device authorization controls", "binary allowlisting" and "preliminary egress bandwidth controls".
+- It says nothing on removable media.
+- ASL-3 scopes out "sophisticated insiders" (scoring-model.md L550).
+- So there is no public evidence either way on whether a frontier lab blocks media on weight-reaching systems.
+
+A real case (secondary sources, moderate strength):
+- The 2010 SIPRNet disclosures were burned to rewritable CDs on workstations inside a tactical SCIF at FOB Hammer, where write capability had been left on for operational reasons (court-martial reporting: PBS Frontline, Courthouse News).
+- The fix was a configuration one: USCYBERCOM CTO 10-133 (27 Nov 2010) disabled write capability on SIPRNet machines by default. DoD told a Senate committee in March 2011 that writing to removable media "has now been disabled" on most SIPRNet terminals (FAS Secrecy News, 14 Mar 2011).
+- The repo already cites the write-disable order in NET-08's parallels.
+- The lesson for the mechanism: the facility did not stop media leaving; media and port control is a separate thing.
+
+The field agenda (arXiv 2607.26069, quote verified in research/v2/round2-2026-11/A-serving-findings.md L44): SL3 "within approximately one year ... through private investment". Its only citation is RAND 2024. It is context, not a target (D30).
+
+======================================================================
+2. WHERE PHY-08's FACILITY REQUIREMENT CAME FROM
+======================================================================
+
+- v1's PHY-05 was "No Wireless Devices in Red Zones": SL4/SL4, hard_stop, requires [PHY-01]. A Red Zone wireless ban inside a SCIF is a fair reading of ICD 705.
+- In Phase 2A (e2e3fe6, D13), proposal P-EXTEND-PHY05 (research/v2/vector-model/coverage.md L173, L198) widened it to "every unapproved device, medium and port". It cited "RAND SL3 sweeps, SL4 device ban, SL5 hardware-disabled communication", and lowered first_recommended to 3.
+- The `requires: [PHY-01]` came along unchanged.
+- No review looked at it since: D14 and D28 reviewed links, not prerequisites.
+- So the gate was inherited from a narrower control. Nobody chose it for the wider one.
+
+======================================================================
+3. Q2. ONE CONTROL OR TWO? THE OPTIONS, ON MECHANISM
+======================================================================
+
+Two mechanisms, with different defeaters:
+
+(i) Software or endpoint control: device-control policy on managed hosts, firmware boot lock, NAC for unmanaged devices.
+- It stops an ordinary user writing weights to a drive or phone.
+- It does NOT stop:
+  - a user with admin rights, who can change the policy (logged);
+  - a copy already on a laptop, which leaves as a laptop;
+  - a drive pulled out of a server;
+  - a phone camera on a screen.
+- Cheap, low friction.
+- RAND SL3; NIST MP-7 / SC-41 "logically"; 800-171 3.8.7.
+
+(ii) Hardware enforcement in the protected space: ports removed or epoxied, no personal devices, screening at the exits.
+- Root access does not help; there is nothing to plug into and nothing to carry.
+- It needs a screened boundary.
+- Highly disruptive (PHY-08 readiness 15).
+- RAND SL4 (no SCIF) and SL5 (hardware removal, then ICD 705); SC-41 "physically".
+
+PHY-08 as written is (ii): "USB and other interfaces disabled in hardware", device ban, exit screening. (i) is in no block.
+- END-01's V-PHYS-2 "why" mentions "device control", but END-01's description and its evidence (patching, EDR, ASL-3 allowlisting) do not include it.
+
+The options:
+
+(a) Drop PHY-01 from PHY-08, and lower PHY-08 on V-X-4 to partial.
+    Rejected. It describes the hardware control at software strength.
+    The hardware version, done as RAND SL4 describes, is the strong carry-out barrier. The D28 review already relied on that ("PHY-08 is the carry-out barrier", link-review-2026-11.md L28).
+    The cost, readiness (15) and lead time stay the device ban's. So a newcomer would buy the disruptive control to get the cheap one.
+
+(b) Split. Software at SL3 with no prerequisite; hardware as PHY-08.  RECOMMENDED.
+    One block per mechanism, each with its own strength, cost, readiness and SL tag, as RAND, NIST SC-41 and 800-171 separate them.
+    The catalogue already does this elsewhere. The D28 lesson is to credit a mechanism where it acts, not to copy credit onto another control.
+
+(c) Keep the requirement but let PHY-08 count partly without PHY-01 (completed_by).
+    It scales EVERY PHY-08 link: V-PHYS-2, V-NET-3, V-SELF-4 and the others.
+    It keeps the device ban's cost and friction on the software route.
+    And it says the facility is what completes the ban. RAND SL4 says the screened, guarded room does that, not the SCIF.
+    A softer gate on PHY-08 is still worth considering, but as its own question (section 7).
+
+(d) Credit END-01 on V-X-4 (its why already says "device control").
+    Rejected. It would credit today's baseline with media control that no source says labs run. The 2026 baseline would rise on an unsourced claim.
+
+======================================================================
+4. THE CHANGE (files: END-02.json, PHY-08.json, names-ts.diff)
+======================================================================
+
+New block END-02, "Removable Media and Port Control (Endpoint)". In blocks-network.json, after END-01; category network, summary_group host_hardening, like END-01 and CFG-01. Each field and its source:
+
+- description: software-enforced media and port control on every managed endpoint and server that can reach weights, with approved encrypted owned devices, logging, firmware boot lock and NAC.
+  Sources: RAND L4888-4890 and L4814; 800-171 3.8.7-3.8.8; 800-53 MP-7, SC-41 (logically). It points to PHY-08 for the hardware version.
+- counters: V-X-4 partial (one link only; see section 5 for why partial).
+- defense_type: hybrid. Code-enforced, but switched off by privilege, like END-01 and CFG-01. Authored, by analogy.
+- sl_requirement: 3 / 3. RAND lists it in the SL3 benchmark; the catalogue tags RAND-SL3 items 3/3, e.g. PHY-03.
+- requires: none. RAND SL3 asks for no facility, and the software control does not depend on one.
+  enabled_by [END-01] (it rides the EDR/MDM agent). enhances [PHY-08]. Both are narrative only.
+- baseline_state: not_started. There is no public evidence that labs do this on weight-reaching systems (section 1).
+  This is an open question in the block; sensitivity S2 below.
+- AUTHORED values (no source gives them): time 3-9 months; upfront $2-8M; running $1-4M a year; technical feasibility 95; vendor dependency 30; scarcity 5; readiness 60; oc_threshold 3 (unused by the vector model).
+  Readiness at 50 or above means no organisational penalty. Its cost is about a quarter of PHY-08's $7-28M.
+- real_world_parallels: 800-171 Rev. 2 3.8.7/3.8.8; the 2010 SIPRNet case (section 1).
+- deployed_by: defense_contractors, government_classified_networks. Existing DEPLOYER_NAMES ids, so no names.ts entry is needed for them.
+
+PHY-08: text only. No numeric or link change.
+- description: now begins "The hardware version of device and media control ..." and ends "Ports disabled by configuration or software, RAND's SL3 measure, are END-02."
+- V-X-4 link: gains a note citing RAND SL4 L5037-5040 / L5061-5062 and SL5 L5321-5323, and saying the software version is END-02's partial.
+- requires [PHY-01], strength, cost, readiness and SL tags are unchanged.
+
+names.ts (code; tests/ui/model.test.ts requires every block to have a name):
+- BLOCK_NAMES "END-02": "Media &|port control"
+- BLOCK_SHORT "END-02": "Media/ports" (11 characters or fewer)
+
+Not changed:
+- END-01, including its "device control" wording on V-PHYS-2. A reviewer may want that wording moved to END-02; that would be a text edit with no number change.
+- No END-02 link on V-PHYS-2 or V-NET-1X. Software device control does bear on planted USB devices (SC-41: "the introduction of malicious code"), but END-01 already holds a partial there that names device control. A second partial would count it twice.
+- Vectors, approaches and the engine.
+
+======================================================================
+5. Q3. HOW STRONG, AT WHICH TIERS (V-X-4: an insider carrying media out)
+======================================================================
+
+V-X-4 is structural (p = 1.0 at every tier) and has no AI shift. So its counters erode with the tier and not with the year.
+
+Weights-scale carry-out needs bulk media.
+- RAND: frontier models are "already 1TB or larger" (L4724); even after RAND's tenfold "effective size" discount, a copy is still tens of gigabytes or more.
+- Memory and paper are low-throughput (RAND L4748-4750), and a photo is not weights-scale.
+- A phone camera reading a screen of densely encoded output is a DEVICE route, closed by the device ban (PHY-08), not by software port control. That is one more reason the software control is partial.
+
+END-02, software: PARTIAL at every tier.
+- At OC3 (a disgruntled insider with access but little expertise, RAND L610-612) it closes the cheapest carry-out: copy to a drive at a workstation.
+- It leaves three routes open:
+  - admin rights to change the policy;
+  - a laptop that already holds a copy;
+  - a drive pulled from a server.
+- At OC4 and OC5, RAND itself moves to hardware (SL4 epoxy; SL5 "rather than ... software"). The engine's erosion handles that decline.
+- "Strong" would be wrong: the engine has no per-tier strength, so a strong link would keep most of its credit at OC5, against RAND's explicit SL5 sentence.
+- Engine reach (deployed 0.85; design tier 3, so 1.5 tiers of relief; hybrid band), if it takes the 0.8 rung:
+    OC3 reach 0.784 -> x0.843 | OC4 0.714 -> x0.857 | OC5 0.644 -> x0.871   (mature: x0.816 / 0.832 / 0.849)
+
+PHY-08, hardware: STRONG, as now.
+- The tier it is built for is SL4 (first_required 4): RAND's SL4 ban and epoxy, and SL5's removal and supervised access.
+- Residual routes: colluding screeners, concealment past screening, misuse of approved transfer media (NET-08's budget covers that).
+- Engine reach (deployed, org_transformation 0.3, organisational penalty 0.82):
+    OC3 0.674 -> x0.528 | OC4 0.629 -> x0.559 | OC5 0.573 -> x0.599
+
+Overlap (disclosed, as AI-07's double credit on V-ML-5 was in round 3):
+- When both are built, END-02's software block is partly redundant on machines whose ports PHY-08 has removed.
+- It still covers weight-reaching hosts outside the protected space.
+- The ladder bounds the overlap (0.8, 0.9 or 0.95 rung).
+- Where it matters is variant B's newcomer: END-02 sits on the 0.8 rung beside PHY-08 and moves OC3 0.201 -> 0.198 in 2026 (variants B vs Bonly).
+
+======================================================================
+6. MEASUREMENTS (probe/measure.ts on the snapshot; out/current.txt vs out/main.txt)
+======================================================================
+
+Catalogue:
+- 65 -> 66 blocks.
+- Upfront cost +$4-8M (mid $6,697M -> $6,702M; conservative end $10,869M -> $10,877M, same $11,000M slider top).
+
+2026 baseline (default world, served): UNCHANGED, byte for byte.
+- SL2.23 marginal in 2026, 1.69 in 2028, 1.59 in 2030, 1.10 in 2035.
+- Limited in 2026 by OC3 insider: V-HUM-1 > V-X-1 > V-X-4 (0.905).
+
+Full catalogue, mature:
+- Default world, served: 2026 4.86 (OC5 .251 -> .250) | 2030 4.28 -> 4.30 (.274 -> .273) | 2035 3.96 (.290 -> .289).
+- Default world, not served: 2026 4.99 -> "5.00" but STILL LEVEL 4 (OC5 .202 -> .201, the bar is .200; the slide decimal rounds) | 2030 4.95 | 2035 4.92 -> 4.93.
+  The easiest OC5 approach becomes physical instead of insider.
+- Favourable world: SL5 everywhere, unchanged.
+
+Newcomer check (greedy-plan rule: the rail's next-defense ranking aimed at the tier above, from the 2026 baseline, in 2026, $1,000M, served):
+- current: 23 moves, $894M  -> 2026 SL2.76 (OC3 .292) | 2028 2.73 | 2030 2.71 (OC3 .318) | 2035 2.38
+- main:    23 moves, $884M  -> 2026 SL2.78 (OC3 .285) | 2028 2.74 | 2030 2.72 (OC3 .311) | 2035 2.41
+- END-02 is the 2nd pick ($5M). The binding path is unchanged: OC3 insider, V-HUM-1 0.499 > V-X-1 0.447 > V-X-4 0.784 -> 0.759.
+- At $2B: 2.83 / 2.79 -> 2.85 / 2.81 (2026 / 2030). Still SL2.
+
+Stories (storySlOutcome, DEFAULT_SLIDERS; held = first half-year held for good; serving trigger never / off the API in 2028):
+                       never: held SL3 / SL4 / SL5          off2028: held SL3 / SL4 / SL5
+  Proactive            2033 / - / -     (unchanged)          2029 / - / -        (unchanged)
+  Crash                2031 -> 2031.5 / 2033.5 / -           2028 / 2028.5 / 2029.5 (unchanged)
+  Reactive             - / - / -        (unchanged)          - / - / -           (unchanged)
+  Budget-Constrained   - / - / -        (unchanged)          - / - / -           (unchanged)
+  Do Nothing           - / - / -        (unchanged)          - / - / -           (unchanged)
+- First-reached dates equal the held dates in every case.
+- Values move by 0.01 at most (e.g. Proactive off2028: 2.68 -> 2.69 in 2028, 3.82 -> 3.81 in 2030).
+
+Why Crash moves later (out/sched-current-vs-main.txt). Adding any cheap tier-3 block does this:
+- END-02 (tier 3, about 7 months) takes a place in the first wave.
+- That pushes PHY-06, AI-06, PER-02, PER-09 and KEY-02 back half a year (PER-02 deployed 2028.38 -> 2028.88).
+- In Proactive it pushes DEC-01, GOV-01, SW-01, SC-08 and AI-07 back half a year.
+- Proactive's $4B cap now also leaves PER-09 out, by budget.
+- Reactive (a hand list) is untouched. Budget-Constrained's own hand list is untouched, but see the tests below.
+
+======================================================================
+7. THE SEPARATE QUESTION: PHY-08's OWN FACILITY GATE (NOT PART OF THIS CHANGE)
+======================================================================
+
+The case:
+- RAND asks for the hardware device ban and epoxied ports at SL4, around a guarded "protected setup", and says SL4 "does not require ... [a] SCIF-like solution" (L5021-5031).
+- The SCIF comes at SL5 (L5340-5343).
+- So `requires: [PHY-01]` ("cannot function without") is stronger than the source.
+- What the ban needs is screening at every way out: vestibules (PHY-03), guarded routes, a continuous shell. That is the catalogue's soft `completed_by` relation, as PHY-06 (Red/Black zones) already has with exactly [PHY-03, PHY-01] at 0.7.
+
+Variant B (file PHY-08.variantB.json): requires [] -> completed_by [PHY-03, PHY-01], standalone_share 0.7.
+- 0.7 is AUTHORED and copied from PHY-06's precedent, not fitted.
+- Measured with END-02 (B) and without it (Bonly):
+  - Newcomer $1B, B:     2026 SL3.04 L3 marginal (OC3 .198) | 2028 2.96 | 2030 2.94 L2 (OC3 .221) | 2035 2.65
+  - Newcomer $1B, Bonly: 2026 SL3.00 L2 (OC3 .201)          | 2030 2.93
+  - Newcomer $2B, B:     2026 3.31 | 2028 3.07 | 2030 3.00, but L2 (OC3 .202)
+  - PHY-08 becomes the 3rd pick ($18M). V-X-4 0.759 -> 0.454.
+  - The full catalogue is unchanged (PHY-01 is there anyway).
+  - Story held and first-reached dates are unchanged.
+  - Proactive off2028 rises in 2028 (2.69 -> 2.84).
+  - Reactive off2028 FALLS slightly in 2032-2035 (2.96 -> 2.92, 2.91 -> 2.87). Reactive builds PHY-01 but never deploys PHY-03, and the new companion gives PHY-08 only 0.85 there, where the hard gate gave it 1.0. Choosing [PHY-01] alone as the companion would avoid this; that is the reviewer's call.
+- Reading:
+  - Even without the facility gate, the $1B newcomer touches SL3 in 2026 and loses it by 2028. At OC3 in 2030 no single approach is near the bar (insider 0.10, served 0.09, physical 0.09, remote 0.06). Between 2026 and 2030, AI raises served (0.08 -> 0.09) and remote (0.05 -> 0.06) and wears down detection, so their union, the campaign, goes from 0.198 to 0.221.
+  - The field agenda's "about one year" is not borne out here, and it should not be tuned toward.
+- Recommendation: review B as its own change, after this one. It is a different control (SL4) and needs its own authored share. It also bears on the D28 statement that PHY-08 is THE carry-out barrier.
+- Its tests: the same 18 pre-existing failures, no new ones (out/vitest-B.json).
+
+Sensitivities (NOT proposed; for the reviewer):
+- S1, END-02 strong on V-X-4:
+  - Newcomer $1B: 3.19 L3 marginal in 2026, 2.97 in 2028, 2.93 in 2030.
+  - The full catalogue, default world, not served, tips to SL5 marginal in 2026 (OC5 .195). The knife edge D29 warned about.
+  - It shows the strength choice matters. Strong is rejected on the RAND SL5 and SC-41 sentences, not because of this.
+- S2, END-02 partially deployed at baseline (if evidence shows labs already do it):
+  - Baseline 2026 2.23 -> 2.24 (OC3 .609 -> .599).
+  - Every story starts +0.01. No held date moves.
+
+======================================================================
+8. Q4. PHY-04 REQUIRES PHY-01: THE SAME ISSUE? (brief)
+======================================================================
+
+The same kind of issue, on a different control. Not in scope here.
+
+- PHY-04 is "Intrusion detection to ICD 705 standards" with a 5/15-minute armed response. It is tagged 3/3 and is partially deployed at baseline, so the data already treats a non-SCIF version as real.
+- RAND asks for alarms and guards with no facility:
+  - SL2: "Security cameras, alarm systems, and security guards are utilized" (L4583);
+  - SL3: "guarded or locked at all times" and "swept for intruders frequently (e.g., hourly)" (L4684-4688).
+- So the hard gate is stronger than RAND, as with PHY-08. The honest fix is probably also a split (generic IDS and response at SL2-3; ICD 705 IDS on a SCIF perimeter) or a completed_by.
+- But it counters intrusion vectors (V-PHYS-6 strong, V-PHYS-1 and V-PHYS-4 partial), not carry-out.
+- Measured (variant P4: requires dropped, nothing else):
+  - Newcomer $1B: 2.76 -> 2.79 (2026), 2.71 -> 2.74 (2030). PHY-04 ($13M) becomes the 9th pick.
+  - Proactive off2028 first holds SL3 LATER (2029 -> 2029.5). PHY-04's requires is what pulls PHY-01 into tier 3 of the story queue (plan.ts: "A prerequisite takes the tier of the earliest control that requires it"); without it the facility queues at tier 4.
+- So changing PHY-04 also changes when the stories build the facility. That needs its own review.
+
+======================================================================
+9. TESTS (the whole suite run on the snapshot, before and after; out/vitest-*.json)
+======================================================================
+
+- 563 tests. 18 already fail on the snapshot: the batch's held numbers, before this change.
+- With the change (data and names.ts), the same 18 fail and NONE newly fails. Data integrity, monotonicity, names, the map layout and the catalogue all pass.
+
+Among the 18, the change moves these expected values (update them when the held numbers are regenerated):
+- scripts.test.ts "Budget-Constrained buys what the next-defense ranking picks":
+  - greedy now gives DEC-01, END-02, PHY-03, PER-01, PER-06, PER-02, PER-09, PHY-10, AI-07, SRV-01, CUS-01, PER-03, NET-06, PHY-12 (14 programmes).
+  - Its list in scripts.ts and its caption ("thirteen programmes, $193M") change with it.
+  - (It already mismatched before: AI-07 for HW-05.)
+- intro/content.test.ts block count: 66. The intro copy says 63 now, also stale.
+- scoring.test.ts coverage scenarios: 1.815 -> 1.803 and 2.095 -> 2.097. The coverage mode's denominators grow by one block.
+- overrides.test.ts gap presets: 4.283 -> 4.296.
+- scripts.test.ts Proactive "never jumps": its pre-existing violation shrinks (0.00139 -> 0.00096).
+
+Likely to move when regenerated:
+- calibration.test.ts full-catalogue cells (the 0.001 shifts above);
+- overrides.test.ts storySlOutcome held dates (Crash SL3 2031 -> 2031.5 with the trigger never);
+- Proactive's left-out list (+PER-09);
+- computed story captions;
+- intro numbers;
+- scoring-model.md tables and its block counts;
+- the decisions log (a D-entry for the split).
+
+======================================================================
+10. FOR THE REVIEWER: CHECK THESE
+======================================================================
+
+1. Is "partial at every tier" right for software port control? The case for it: admin bypass, laptop copies, pulled drives; RAND's SL4/SL5 escalation; SC-41.
+   The case against: RAND's SL3 package is meant to stop OC3 insiders. But RAND puts that weight on REACH (permitted interfaces, fewer people), which other blocks carry, not on media control.
+2. Baseline not_started (no evidence) vs partially deployed (S2).
+3. The overlap with PHY-08 when both are built (section 5), and whether END-01's "device control" wording on V-PHYS-2 should move to END-02.
+4. The authored values in section 4.
+5. Whether the queue side effect (Crash SL3 +0.5 years) is acceptable as the honest cost of one more programme in the first wave. It is not a modelling error: any cheap tier-3 addition does it.
+6. Separately: variant B (PHY-08's own gate) and PHY-04 (section 8).
+
+Sources by strength:
+- Strong (primary, read in full or the passages fetched):
+  - RAND RR-A2849-1 (repo text);
+  - NIST SP 800-53 Rev. 5 MP-7, SC-41 and CM-7, and the 800-53B baselines (NIST OSCAL);
+  - NIST SP 800-171 Rev. 2 3.8.7, 3.8.8 and 3.4.7 (NIST PDF), and Rev. 3 03.08.07;
+  - SL5 Standard v0.1.3 (repo text);
+  - Anthropic ASL-3 report (repo-adjacent download).
+- Moderate (secondary): the 2010 SIPRNet case (PBS Frontline and Courthouse News court reporting; FAS Secrecy News, 14 Mar 2011, reporting DoD testimony).
+  https://www.pbs.org/wgbh/frontline/article/witnesses-testify-about-wikileaks-suspects-computer-skills
+  https://www.courthousenews.com/witness-ties-bradley-manning-to-wikileaks/
+  https://fas.org/blogs/secrecy/2011/03/agencies_boost
+- Context only: the field agenda arXiv 2607.26069.
+
+======================================================================
+11. FILES (all under .../scratchpad/phy08-prop/)
+======================================================================
+
+The proposal:
+- proposal.txt: this file.
+- END-02.json: the new block, as it would go in blocks-network.json after END-01.
+- PHY-08.json: PHY-08 with the proposed text changes (description; note on the V-X-4 link).
+- names-ts.diff: the two names.ts lines.
+
+Not proposed:
+- PHY-08.variantB.json: section 7, for separate review.
+
+Data and probes:
+- data-current, data-main, data-B, data-Bonly, data-S1, data-S2, data-P4: complete data directories.
+- probe/build_variants.py: builds them from the snapshot; JSON round-trips byte-exact.
+- probe/measure.ts and probe/schedules.ts: run with node scripts/run-ts.mjs from snap/app.
+
+Outputs:
+- out/current.txt, out/main.txt, out/B.txt, out/Bonly.txt, out/S1.txt, out/S2.txt, out/P4.txt: the probe outputs.
+- out/sched-current-vs-main.txt: story queue changes.
+- out/diff-physical-main.txt, out/diff-network-main.txt: the data diffs.
+- out/vitest-current.json, out/vitest-main.json, out/vitest-B.json: full test runs.
+
+Snapshots and sources:
+- snap/: the read-only snapshot measured (with HEAD.txt and worktree.diff).
+- snap-main/, snap-B/: the snapshot with each variant applied, for the test runs.
+- sources/: NIST OSCAL catalogue and baselines, 800-171 r2 PDF and text, 800-171 r3 OSCAL.

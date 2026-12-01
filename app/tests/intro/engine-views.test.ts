@@ -1,9 +1,10 @@
 // The introduction's demos ask the engine questions through engine-views.ts.
 // These run those helpers on the shipped data and pin the claims the slides
-// make in prose: every defense stops at SL4 in today's world, and SL5 needs a
-// favourable world (the model kept off the public API), and even then only
-// just; weak counters don't add up to a strong one; the threat front moves
-// with the AI pace; doing nothing is a decline.
+// make in prose: every defense stops at SL4 in today's world, held there on the
+// public API by distillation, and SL5 needs a favourable world (the model kept
+// off the public API); without the research-required defenses today's world
+// drops to SL2; weak counters don't add up to a strong one; the threat front
+// moves with the AI pace; doing nothing is a decline.
 
 import { describe, it, expect } from "vitest";
 import { SL_BAR_PRESETS } from "../../src/engine/threat-sl";
@@ -75,16 +76,20 @@ describe("the security level demo", () => {
     expect(scoreScene(data, { posture: "typical-lab" }).sl.level).toBe(2);
   });
 
-  it("every defense reaches SL4 in today's world and SL5 only in the favourable one, at the standard bar", () => {
+  it("every defense reaches SL4 in today's world, limited by distillation, and SL5 only in the favourable one, at the standard bar", () => {
     expect(scoreScene(data, { posture: "every-defense", world: "as-today" }).sl.level).toBe(4);
+    expect(scoreScene(data, { posture: "every-defense", world: "as-today" }).sl.limitedBy?.approach).toBe("capability_copy");
     expect(scoreScene(data, { posture: "every-defense", world: "favourable" }).sl.level).toBe(5);
     expect(bars.length).toBe(3);
   });
 
-  it("...and without the research-required defenses, below SL5 today and only at the edge of it in the favourable world", () => {
-    expect(scoreScene(data, { posture: "every-defense", world: "as-today", research: false }).sl.level).toBeLessThan(5);
-    // On the bar (B1 gap review, Nov 2026): never asserted either side of SL5.
-    expect(scoreScene(data, { posture: "every-defense", world: "favourable", research: false }).sl.value).toBeGreaterThanOrEqual(4.9);
+  it("...and without the research-required defenses, SL2 today and still SL5 in the favourable world (off the public API)", () => {
+    // Since SRV-03 (Dec 2026): distillation-resistant serving is research, so
+    // without it distillation takes today's world (served) down to SL2. Off
+    // the public API the research barely matters. (Until then: below SL5 today
+    // and on the edge of it in the favourable world, B1 gap review.)
+    expect(scoreScene(data, { posture: "every-defense", world: "as-today", research: false }).sl.level).toBe(2);
+    expect(scoreScene(data, { posture: "every-defense", world: "favourable", research: false }).sl.level).toBe(5);
   });
 
   it("a stricter bar never raises the level", () => {

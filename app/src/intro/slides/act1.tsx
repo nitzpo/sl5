@@ -90,7 +90,8 @@ export function WhyItGetsWorse() {
         caption={
           <>
             AI helps most with code, credentials and the ML stack, and least with people and places. The curve is the
-            simulator's default pace; a setting makes it faster or slower.
+            simulator's default pace; a setting makes it faster or slower. After 2030 it keeps rising at half the pace,
+            unless you set it to level off.
           </>
         }
       >
@@ -217,7 +218,7 @@ export function SecurityLevels() {
           },
           {
             label: "SL5 is out of reach today",
-            body: "RAND: achieving SL5 is currently not possible. The simulator agrees. Built and matured, the whole catalogue reaches SL4 in today's world. SL5 needs full government help and the model kept off the public API, and even then only just. A few attack steps still have no top-tier defense, and some defenses still need research.",
+            body: "RAND: achieving SL5 is currently not possible. The simulator agrees. Built and matured, the whole catalogue reaches SL4 in today's world. SL5 needs full government help. With the model off the public API that is enough. On it, SL5 holds only just, and only with distillation-resistant serving, which still needs research.",
           },
         ]}
       />
@@ -258,7 +259,7 @@ export function OwnModel() {
         items={[
           {
             label: "It gets stronger every year",
-            body: "Its capability is the year's AI capability. By 2030 it is at the top of the scale.",
+            body: "Its capability is the year's AI capability. By 2030 it is at the top of the scale, and AI keeps rising after that, more slowly.",
           },
           {
             label: "What holds it",

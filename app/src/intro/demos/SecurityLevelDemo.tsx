@@ -16,10 +16,11 @@ import { DataPending, Segmented, SlMeter, Switch, TierLadder, type LadderRow } f
 // Slide 11: the verdict the simulator shows, on the real engine. Two postures,
 // the strictness bar, the world outside the lab, and whether the
 // research-required defenses are built: enough to see that every defense
-// stops at SL4 in today's world, and SL5 needs a favourable world (the model
-// kept off the public API), and even then only just. Without the
-// research-required defenses the favourable world sits on the edge of SL5
-// (second review, D28; B1 gap review, Nov 2026).
+// stops at SL4 in today's world, held there on the public API by distillation,
+// and SL5 needs a favourable world (the model kept off the public API).
+// Without the research-required defenses today's world drops to SL2, since
+// distillation-resistant serving is one of them; the favourable world keeps
+// SL5 without them (D32, Dec 2026).
 
 interface DemoScene {
   posture: PostureKind;

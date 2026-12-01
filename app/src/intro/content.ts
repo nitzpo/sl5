@@ -47,7 +47,7 @@ export const GLOSSARY = {
   approach: {
     label: "Approach",
     definition:
-      "A broad way of going about a theft: remote intrusion, a human insider, physical access, the supply chain, the served model, or the lab's own model.",
+      "A broad way of going about a theft: remote intrusion, a human insider, physical access, the supply chain, the served model, distillation through the API, or the lab's own model.",
   },
   attackPath: {
     label: "Attack path",
@@ -102,7 +102,7 @@ export const GLOSSARY = {
   researchRequired: {
     label: "Research required",
     definition:
-      "Defenses the SL5 benchmark needs that cannot yet be built at that grade, such as chip-level tamper protection, a formally verified access-control stack and AI-control protocols. They are in the catalogue and count once built; their long lead times are one reason SL5 is out of reach today.",
+      "Defenses the SL5 benchmark needs that cannot yet be built at that grade, such as chip-level tamper protection, distillation-resistant serving and AI-control protocols. They are in the catalogue and count only once deployed; their long lead times are one reason SL5 is out of reach today.",
   },
   tee: {
     label: "TEE — Trusted Execution Environment",
@@ -286,21 +286,21 @@ export const RECURSIVE_RISK =
  * authored `ai_shift` on RAND's 38 vectors, grouped. `count` is how many
  * vectors carry each value (asserted against the data). */
 export const AI_SHIFT_GROUPS = [
-  { shift: 1, label: "Code, credentials and the ML stack", count: 13 },
+  { shift: 1, label: "Code, credentials and the ML stack", count: 12 },
   { shift: 0.75, label: "Cracking, exposed keys, stray copies", count: 3 },
-  { shift: 0.5, label: "Access systems, side channels, hardware supply", count: 7 },
+  { shift: 0.5, label: "Access systems, side channels, hardware supply, extraction and distillation", count: 8 },
   { shift: 0.25, label: "People and places", count: 13 },
   { shift: 0, label: "Military force; access the lab itself approves", count: 2 },
 ] as const;
 
 /** The catalogue as shipped. `research` counts the research-required blocks. */
 export const CATALOG = {
-  blocks: 63,
+  blocks: 65,
   categories: 6,
-  research: 5,
+  research: 7,
   randVectors: 38,
   ownModelVectors: 8,
-  structuralVectors: 6,
+  structuralVectors: 8,
   scenarios: 7,
 } as const;
 

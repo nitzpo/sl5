@@ -9,6 +9,7 @@
 
 import { getAiCapability } from "../engine/ai-curve";
 import { baselineStates } from "../engine/baseline";
+import { DEFAULT_SLIDERS } from "../engine/defaults";
 import { scorePosture, type PostureScore } from "../engine/posture";
 import { SL_BAR_PRESETS, bandWord, type BandWord } from "../engine/threat-sl";
 import {
@@ -26,19 +27,10 @@ import type { ThreatData } from "./data";
 // Worlds and postures
 // --------------------------------------------------------------------------
 
-/** The simulator's opening world (store/simulation.ts), with the budget lifted
- * so a posture is scored as built rather than as afforded. Demos about the
- * budget set their own. */
-export const SLIDERS_AS_TODAY: Sliders = {
-  ai_timeline: 0.5,
-  gov_cooperation: 0.2,
-  vendor_cooperation: 0.3,
-  budget_millions: 1e6,
-  org_transformation: 0.3,
-  risk_tolerance: 0.5,
-  sl_bar: SL_BAR_PRESETS.standard,
-  ai_propensity: 0.5,
-};
+/** The simulator's opening world (`DEFAULT_SLIDERS`, engine/defaults.ts), with
+ * the budget lifted so a posture is scored as built rather than as afforded.
+ * Demos about the budget set their own. */
+export const SLIDERS_AS_TODAY: Sliders = { ...DEFAULT_SLIDERS, budget_millions: 1e6 };
 
 /** Everything outside the lab goes the defender's way: full government,
  * vendor and organisational cooperation. Paired with the model not served. */

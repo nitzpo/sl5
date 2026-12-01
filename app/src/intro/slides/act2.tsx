@@ -46,7 +46,7 @@ export function Blocks() {
             label: "Research required",
             body: (
               <>
-                {CATALOG.research} defenses, such as chip-level tamper protection and AI-control protocols, still need{" "}
+                {CATALOG.research} defenses, such as chip-level tamper protection and distillation-resistant serving, still need{" "}
                 <Term term="researchRequired">research</Term> to reach the grade SL5 asks for. They carry long lead times.
               </>
             ),
@@ -222,9 +222,9 @@ export function YourLevel() {
         label="The verdict, on the simulator's engine · change the settings"
         caption={
           <>
-            With every defense mature, today's world stops at SL4: a few attack steps still have no top-tier defense.
-            SL5 needs the favourable world, with the model kept off the public API, and even then only just. Without the
-            research-required defenses it sits right on the edge.
+            With every defense mature, today's world stops at SL4, and on the public API distillation is what stops it.
+            The favourable world, with the model kept off the public API, reaches SL5. Without the research-required
+            defenses, today's world drops to SL2: distillation-resistant serving is one of them.
           </>
         }
       >

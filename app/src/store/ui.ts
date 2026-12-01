@@ -67,12 +67,13 @@ interface UiStore {
   mapZoom: number;
   /** Blocks to ring in the catalogue (a hovered or clicked "next defense"). */
   highlightIds: string[];
+  /** The lever hovered in "What would help": the timeline draws its "with
+   * this lever" line from it (`selectGhostLever`; the line's samples are
+   * `useLeverGhost` in store/levers.ts). */
+  ghostLever: GhostLever | null;
   /** Pin one approach's path (a story beat or a click in the rail). */
   focusApproach: string | null;
   lastChange: BlockChange | null;
-  /** The lever hovered in "What would help": the timeline draws its "with
-   * this lever" line from it (`useLeverGhost` in store/levers.ts). */
-  ghostLever: GhostLever | null;
 
   setTab: (tab: MainTab) => void;
   setCatalogueView: (view: CatalogueView) => void;
@@ -85,9 +86,9 @@ interface UiStore {
   setKeyOpen: (open: boolean) => void;
   setMapZoom: (zoom: number) => void;
   setHighlight: (ids: string[]) => void;
+  setGhostLever: (lever: GhostLever | null) => void;
   setFocusApproach: (id: string | null) => void;
   noteChange: (blockId: string, chip: string | null) => void;
-  setGhostLever: (lever: GhostLever | null) => void;
 }
 
 export const useUiStore = create<UiStore>((set) => ({
@@ -100,9 +101,9 @@ export const useUiStore = create<UiStore>((set) => ({
   keyOpen: false,
   mapZoom: MAP_ZOOM_MIN,
   highlightIds: [],
+  ghostLever: null,
   focusApproach: null,
   lastChange: null,
-  ghostLever: null,
 
   setTab: (tab) => set({ tab }),
   setCatalogueView: (catalogueView) => set({ catalogueView, tab: "catalogue" }),
@@ -117,8 +118,12 @@ export const useUiStore = create<UiStore>((set) => ({
   setKeyOpen: (keyOpen) => set({ keyOpen }),
   setMapZoom: (zoom) => set({ mapZoom: Math.max(MAP_ZOOM_MIN, Math.min(MAP_ZOOM_MAX, zoom < MAP_ZOOM_MIN + 0.02 ? MAP_ZOOM_MIN : zoom)) }),
   setHighlight: (highlightIds) => set({ highlightIds }),
+  setGhostLever: (ghostLever) => set({ ghostLever }),
   setFocusApproach: (focusApproach) => set({ focusApproach }),
   noteChange: (blockId, chip) =>
     set((s) => ({ lastChange: { blockId, chip, seq: (s.lastChange?.seq ?? 0) + 1 } })),
-  setGhostLever: (ghostLever) => set({ ghostLever }),
 }));
+
+/** The lever hovered in "What would help", or null: what the timeline reads
+ * to draw its "with this lever" line (`useUiStore(selectGhostLever)`). */
+export const selectGhostLever = (s: { ghostLever: GhostLever | null }): GhostLever | null => s.ghostLever;

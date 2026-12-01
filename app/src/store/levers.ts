@@ -1,6 +1,6 @@
 import { useDeferredValue, useMemo } from "react";
 import { useSimulationStore } from "./simulation";
-import { useUiStore } from "./ui";
+import { selectGhostLever, useUiStore } from "./ui";
 import { usePostureInput } from "./derived";
 import { budgetMaxMillions } from "../model/settings";
 import { leverInput, leverLabel, whatWouldHelp, type LeverContext, type LeverEffect, type LeverId } from "../model/what-would-help";
@@ -50,7 +50,7 @@ export interface LeverGhost {
  * only by the lever.
  */
 export function useLeverGhost(): LeverGhost | null {
-  const id = useUiStore((s) => s.ghostLever);
+  const id = useUiStore(selectGhostLever);
   const input = usePostureInput();
   const ctx = useLeverContext();
   const trigger = useSimulationStore((s) => s.servingTrigger);

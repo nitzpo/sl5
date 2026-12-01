@@ -97,44 +97,6 @@ export const SCRIPTS: TimeLapseScript[] = [
     ],
   },
   {
-    id: "government-led",
-    name: "Government-led programme",
-    description: "A national-security programme from day one: the government's partnership, cleared people and sites first, then the rest of the catalogue.",
-    type: "scripted",
-    startYear: STORY_START,
-    // The story set had no government-led programme (Notion row 46). Designed
-    // from the sources, not toward a result. Authored:
-    // - A full national-security partnership from the start
-    //   (gov_cooperation 1). RAND 2024: "Realizing all SL5 measures will likely
-    //   require assistance from the national security community"
-    //   (rand_full.txt L2630). It makes the government-dependent links strong
-    //   (PER-03, SC-08, PHY-11, PHY-12) and shortens facility, clearance and
-    //   guard builds the most (B2: RR-A4827-1's national-priority schedule,
-    //   "about 14 months" with "staff ... drawn from existing cleared
-    //   personnel").
-    // - Those government-dependent controls go first in the queue
-    //   (`plan.governmentFirst`): a programme the government leads starts with
-    //   what only it can supply. Read from the data (`governmentDependent`).
-    // - The money for all of it (`plan.budget: "everything"`, computed from
-    //   the data). RR-A4827-1's national-priority scenario is limited by
-    //   schedule and scarce expertise ("cannot be substantially accelerated
-    //   through additional funding alone"), not by money; that the government
-    //   funds the whole catalogue is the authored reading of it.
-    // - 24 programmes in build at once, as the Crash Program: programme staff
-    //   come from existing cleared personnel (RR-A4827-1). Authored.
-    // - Vendors building for it (0.8): the national security community vets
-    //   suppliers (RAND 2024: "provides a short list of highly trusted
-    //   providers", L5359), but chip roadmaps stay the vendors'. A lab run
-    //   inside a national-security framework (0.9). Both authored, as the
-    //   Crash Program's.
-    // Same plan rule as the others (`plan.ts`); research on day one.
-    sliderOverrides: { org_transformation: 0.9, vendor_cooperation: 0.8, gov_cooperation: 1, risk_tolerance: 0.65 },
-    plan: { buys: "catalogue", order: "tier", waveCapacity: 24, budget: "everything", governmentFirst: true },
-    annotations: [
-      { atYear: 2026, message: "2026: a national-security programme from day one. What only the government can make whole starts first — vetting through its clearance system, the facility builds on its sites, the protective force and government response, trusted suppliers — with the research beside them, and twenty-four programmes in build at once." },
-    ],
-  },
-  {
     id: "reactive-ciso",
     name: "Reactive CISO",
     description: "Deploy defenses only after threats materialize. Always a step behind.",
@@ -199,7 +161,7 @@ export const SCRIPTS: TimeLapseScript[] = [
   {
     id: "budget-constrained",
     name: "Budget-Constrained",
-    description: "$200M limit. Buy the best value first, by the engine's own ranking.",
+    description: "$200M of new security money in all, about $20M a year: well below a typical lab. Buy the best value first, by the engine's own ranking.",
     type: "scripted",
     startYear: STORY_START,
     // The best value under $200M, by a rule: what the rail's "Next defense to
@@ -207,7 +169,11 @@ export const SCRIPTS: TimeLapseScript[] = [
     // 2026, against the tier it is trying to hold next, until nothing
     // affordable moves a number (`greedy-plan.ts`; 13 programmes, $193M).
     // `scripts.test.ts` checks this list is still what that computes. Started
-    // in waves at Proactive's capacity (12 at once): a normal lab's.
+    // in waves at Proactive's capacity (12 at once): a normal lab's. $200M is
+    // a total, like every budget here: about $20M a year over the story's
+    // 2026–2035 (about $40M a year if spent by 2030), well below the $1B over
+    // five years, about $200M a year, a typical lab has for new programmes
+    // (engine/defaults.ts; the user kept it, Dec 2026).
     sliderOverrides: { budget_millions: 200, org_transformation: 0.4, risk_tolerance: 0.65 },
     plan: {
       buys: ["DEC-01", "PHY-03", "PER-01", "PER-06", "PER-02", "PER-09", "PHY-10", "CUS-01", "SRV-01", "PER-03", "NET-06", "HW-05", "SC-04"],

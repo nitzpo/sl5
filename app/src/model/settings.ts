@@ -1,5 +1,5 @@
-import type { Block, Sliders } from "../engine/types";
-import { blockCostBasis } from "../engine/budget";
+import type { Sliders } from "../engine/types";
+import { BUDGET_RANGE, budgetMaxMillions } from "../engine/defaults";
 import type { ServingTrigger } from "../engine/serving";
 import { formatYear } from "../utils/format";
 import { money, sliderWord } from "./words";
@@ -73,29 +73,29 @@ export const EVERYDAY_SETTINGS: readonly SliderSetting[] = [
     word: (v) => sliderWord(v, "Reluctant", "Committed"),
   },
   {
+    // A five-year total, as the engine spends it (one pot, no years); the
+    // default is $1B (engine/defaults.ts). The panel computes the top from the
+    // catalogue (`budgetSetting`: $11B today); max and high here are only the
+    // round figure, for a caller without the catalogue.
     key: "budget_millions",
-    label: "Budget",
-    hint: "The security budget. Blocks are funded in the order you advanced them; past it they are not built.",
-    low: "$50M",
-    high: "$3B",
-    min: 50,
-    max: 3000,
-    step: 50,
+    label: "New security money, 2026–2030",
+    hint: "Money for new programmes on top of what the lab already runs, over five years.",
+    low: "$0",
+    high: "$10B",
+    min: BUDGET_RANGE.minMillions,
+    max: 10000,
+    step: BUDGET_RANGE.stepMillions,
     word: (v) => money(v),
   },
 ];
 
 /**
- * The budget slider's top: enough to build the whole catalogue at mid-range
- * prices, and never below a story's own budget (a story sets it, and the
- * slider must be able to show it), rounded up to $500M. Computed from the
- * data, so it moves with the catalogue.
+ * The budget slider's top: the whole catalogue at the conservative end of
+ * every cost range, never below a story's own budget or the default, rounded
+ * up to $500M (`budgetMaxMillions` in engine/defaults.ts, with the range in
+ * `BUDGET_RANGE`). Computed from the data, so it moves with the catalogue.
  */
-export function budgetMaxMillions(blocks: Block[], storyBudgets: number[] = []): number {
-  const whole = blocks.reduce((sum, b) => sum + blockCostBasis(b, 0.5), 0);
-  const top = Math.max(3000, whole, ...storyBudgets);
-  return Math.ceil(top / 500) * 500;
-}
+export { budgetMaxMillions };
 
 /** The budget setting with its top worked out for this catalogue. */
 export function budgetSetting(max: number): SliderSetting {

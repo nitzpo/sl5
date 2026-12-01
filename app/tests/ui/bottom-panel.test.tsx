@@ -12,6 +12,8 @@ import { BottomDock } from "../../src/components/dock/BottomDock";
 import { ParametersDrawer } from "../../src/components/params/ParametersDrawer";
 import { EVERYDAY_SETTINGS, budgetMaxMillions } from "../../src/model/settings";
 import { blockCostBasis } from "../../src/engine/budget";
+import { DEFAULT_SLIDERS } from "../../src/engine/defaults";
+import { storySliderOverrides } from "../../src/timelapse/plan";
 import { money } from "../../src/model/words";
 import { usePlaybackStore } from "../../src/timelapse/playback-store";
 import { SCRIPTS } from "../../src/timelapse/scripts";
@@ -72,14 +74,19 @@ describe("the bottom panel", () => {
   it("lets the budget reach the whole catalogue and every story's budget", () => {
     useUiStore.setState({ panel: "parameters" });
     const { getByTestId } = render(<Screen />);
-    const slider = within(getByTestId("parameters-panel")).getByLabelText("Budget") as HTMLInputElement;
+    // New security money over five years, 2026–2030 (Dec 2026): $0 to the
+    // whole catalogue at the conservative end of every cost range.
+    const slider = within(getByTestId("parameters-panel")).getByLabelText("New security money, 2026–2030") as HTMLInputElement;
     const max = Number(slider.max);
-    const wholeAtMid = blocks.reduce((s, b) => s + blockCostBasis(b, 0.5), 0);
-    expect(max).toBeGreaterThanOrEqual(wholeAtMid);
-    for (const s of SCRIPTS) expect(max, s.id).toBeGreaterThanOrEqual(s.sliderOverrides?.budget_millions ?? 0);
+    const wholeConservative = blocks.reduce((s, b) => s + blockCostBasis(b, 0), 0);
+    expect(Number(slider.min)).toBe(0);
+    expect(max).toBeGreaterThanOrEqual(wholeConservative);
+    expect(max - wholeConservative).toBeLessThan(500);
+    for (const s of SCRIPTS)
+      expect(max, s.id).toBeGreaterThanOrEqual((s.type === "scripted" ? storySliderOverrides(s, blocks).budget_millions : undefined) ?? 0);
     expect(max % 500).toBe(0);
     expect(budgetMaxMillions([], [4200])).toBe(4500);
-    expect(budgetMaxMillions([])).toBe(3000);
+    expect(budgetMaxMillions([])).toBe(DEFAULT_SLIDERS.budget_millions);
   });
 
   it("plays every story at 1× to start with, whatever the last one was set to", () => {

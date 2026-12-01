@@ -55,6 +55,7 @@ export {
 } from "./threat-sl";
 export type { BandWord, Icd203Word, SlProgress } from "./threat-sl";
 export { applyBudgetConstraint, blockCostBasis } from "./budget";
+export { BUDGET_RANGE, DEFAULT_BUDGET_MILLIONS, DEFAULT_SLIDERS, budgetMaxMillions } from "./defaults";
 export { applyDependencyConstraint } from "./dependencies";
 export {
   scorePosture,

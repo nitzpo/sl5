@@ -90,7 +90,7 @@ export function slOverYears(
 export interface StoryWorld {
   /** Every slider the story does not set itself. The story's own
    * `sliderOverrides` win over these, as they do in playback. Pass
-   * `DEFAULT_SLIDERS` (store/simulation.ts) for the world a story plays in
+   * `DEFAULT_SLIDERS` (engine/defaults.ts) for the world a story plays in
    * for a reader on the defaults (playback pins the bar, AI pace, AI after
    * 2030 and propensity to those defaults; `timelapse/story-world.ts`). The build pace
    * (`build_pace`) is the world's: stories don't pin it. */

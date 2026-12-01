@@ -1,6 +1,6 @@
 import type { Block, Sliders } from "../engine/types";
 import type { ScoringMode } from "../model/scoring-mode";
-import { DEFAULT_SLIDERS } from "../store/simulation";
+import { DEFAULT_SLIDERS } from "../engine/defaults";
 import type { TimeLapseScript } from "./types";
 import { storySliderOverrides } from "./plan";
 
@@ -36,8 +36,8 @@ const PINNED_STORY_SLIDERS = ["sl_bar", "ai_timeline", "ai_after_2030", "ai_prop
  * slow and never; on others the story's dates move, and its caption says so
  * (`StoryCaption`).
  *
- * (`DEFAULT_SLIDERS` is read at call time, not at module load: the store
- * imports the playback store, which imports this.) A story budgeted at its
+ * (`DEFAULT_SLIDERS` comes from engine/defaults.ts, which the store
+ * re-exports.) A story budgeted at its
  * plan's cost (`plan.budget: "everything"`) needs the catalogue, `blocks`.
  */
 export function storyWorld(

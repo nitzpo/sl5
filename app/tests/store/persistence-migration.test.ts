@@ -87,6 +87,17 @@ describe("saved-state migration of merged block ids", () => {
     expect(kept.sliders.ai_propensity).toBe(0.9);
   });
 
+  it("keeps the budget an old save or link carries, whatever the default", () => {
+    // Dec 2026: the default is $1B of new money over 2026–2030. Old links carry
+    // an explicit budget (every one has since v1) and keep it.
+    expect(DEFAULT_SLIDERS.budget_millions).toBe(1000);
+    expect(migratePersistedState(oldSave({})).sliders.budget_millions).toBe(200);
+    for (const millions of [0, 50, 3000, 10000]) {
+      const kept = migratePersistedState({ ...oldSave({}), sliders: { ...OLD_SLIDERS, budget_millions: millions } });
+      expect(kept.sliders.budget_millions).toBe(millions);
+    }
+  });
+
   it("opens an old save or link at the default build pace and with the model never leaving the API", () => {
     // Both settings arrived on 29 Nov 2026 (Notion rows 11, 21–22). A save from
     // before them reads as the defaults: three-quarters toward slow, never.

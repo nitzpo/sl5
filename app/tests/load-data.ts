@@ -24,13 +24,13 @@ export function loadWorldState() {
   return read("world-state.json");
 }
 
-/** The app's opening sliders (store/simulation.ts DEFAULT_SLIDERS), with an
- * unbinding budget unless one is given. */
+/** The app's opening sliders (engine/defaults.ts DEFAULT_SLIDERS, which the
+ * store re-exports): $1B of new security money since Dec 2026. */
 export const APP_SLIDERS: Sliders = {
   ai_timeline: 0.5,
   gov_cooperation: 0.2,
   vendor_cooperation: 0.3,
-  budget_millions: 200,
+  budget_millions: 1000,
   org_transformation: 0.3,
   risk_tolerance: 0.5,
   sl_bar: 0.2,

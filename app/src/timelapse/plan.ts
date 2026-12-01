@@ -28,9 +28,6 @@ import type { StoryPlan, TimeLapseDeployment, TimeLapseScript } from "./types";
  *    control that requires it, and is queued just before it: a control can't
  *    work until what it requires is in, so a plan that wants it wants that too.
  *    (`order: "listed"` keeps the plan's own order, prerequisites still first.)
- *    A government-led plan (`governmentFirst`) queues the controls only a
- *    government partnership makes whole ahead of the rest, in the same order
- *    (`governmentDependent`).
  * 4. BUDGET. Funded in start order, research first, each programme right
  *    after its in-plan prerequisites (so a research control's prerequisites
  *    are funded at research priority). A programme the rest of the budget
@@ -114,15 +111,6 @@ export interface PlannedSchedule {
 }
 
 const tierOf = (b: Block) => b.sl_requirement?.first_required ?? 5;
-
-/** A control only a government partnership makes whole: a link whose strong
- * form needs the national-security community (`strong_needs_government`:
- * PER-03, SC-08, PHY-11, PHY-12), or a build a partnership shortens
- * (`gov_accelerable`, B2: facilities, clearances, guards). Read from the data,
- * so it follows the catalogue. */
-export function governmentDependent(b: Block): boolean {
-  return !!b.gov_accelerable || (b.counters ?? []).some((c) => c.strong_needs_government && c.strength === "strong");
-}
 
 /** The blocks a plan buys from this catalogue. */
 export function planMembers(plan: StoryPlan, blocks: Block[]): Block[] {
@@ -218,13 +206,7 @@ export function planSchedule(
     for (const p of prereqs) place(p);
     queue.push(b);
   };
-  // A government-led plan queues the government-dependent controls first
-  // (`governmentDependent`), each with its prerequisites, then the rest; both
-  // groups keep the plan's order.
-  const ordered = plan.governmentFirst
-    ? [...deployment.filter(governmentDependent), ...deployment.filter((b) => !governmentDependent(b))]
-    : deployment;
-  for (const b of ordered) place(b);
+  for (const b of deployment) place(b);
 
   // The budget, in funding order: research first, and every programme right
   // after its in-plan prerequisites (recursively, as `place` queues them), so a

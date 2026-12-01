@@ -138,14 +138,14 @@ import fs from "fs";
 import path from "path";
 import { scorePosture } from "./src/engine/posture.ts";
 import { baselineStates } from "./src/engine/baseline.ts";
+import { DEFAULT_SLIDERS } from "./src/engine/defaults.ts"; // the app's opening world, no store needed
 import type { Block } from "./src/engine/types.ts";
 
 const dir = path.join(import.meta.dirname, "public/data");
 const read = (f: string) => JSON.parse(fs.readFileSync(path.join(dir, f), "utf-8"));
 const blocks: Block[] = fs.readdirSync(dir).filter((f) => f.startsWith("blocks-")).flatMap(read);
 const model = { vectors: read("vectors.json"), approaches: read("approaches.json"), scenarios: read("scenarios.json") };
-const sliders = { ai_timeline: 0.5, gov_cooperation: 0.2, vendor_cooperation: 0.3, budget_millions: 200,
-  org_transformation: 0.3, risk_tolerance: 0.5, sl_bar: 0.2, ai_propensity: 0.5 };
+const sliders = { ...DEFAULT_SLIDERS }; // $1B of new security money, 2026–2030; override any field
 const s = scorePosture({ blocks, model, blockStates: baselineStates(blocks), year: 2026, sliders,
   adversaryOc: 4, modelServedExternally: true });
 console.log("SL", s.sl.level, s.tiers.map((t) => t.band)); // SL 2, [usually fails, usually fails, usually succeeds, ...]

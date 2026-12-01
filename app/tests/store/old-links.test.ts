@@ -122,6 +122,19 @@ describe("an old link or save opens new blocks at their baseline", () => {
     expect(app.useSimulationStore.getState().servingTrigger).toEqual({ kind: "never" });
   });
 
+  it("keeps the budget the link carries, under the $1B default", async () => {
+    // The default became $1B of new money over five years in Dec 2026; a link
+    // made before it (v1 shared $200M) still opens at its own budget.
+    expect(V1_LINK.sliders.budget_millions).toBe(200);
+    let app = await freshApp();
+    expect(app.DEFAULT_SLIDERS.budget_millions).toBe(1000);
+    const url = app.stateToShareUrl(V1_LINK);
+    history.replaceState(null, "", url.slice(url.indexOf("/sl5/")));
+    app = await freshApp();
+    app.useSimulationStore.getState().loadData(blocks, model, []);
+    expect(app.useSimulationStore.getState().sliders.budget_millions).toBe(200);
+  });
+
   it("a new link carries the build pace and the serving trigger", async () => {
     let app = await freshApp();
     app.useSimulationStore.getState().loadData(blocks, model, []);

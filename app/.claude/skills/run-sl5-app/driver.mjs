@@ -335,8 +335,8 @@ async function interact() {
   await panel.waitFor({ timeout: 3000 });
   const ptextPanel = await panel.innerText();
   check(
-    "parameters panel: AI pace, government, vendor, organisational change, budget, serving",
-    ["AI pace", "Government cooperation", "Vendor cooperation", "Organisational change", "Budget", "Served on a public API", "Leaves the public API"].every((w) => ptextPanel.includes(w)) &&
+    "parameters panel: AI pace, government, vendor, organisational change, new security money, serving",
+    ["AI pace", "Government cooperation", "Vendor cooperation", "Organisational change", "New security money", "Served on a public API", "Leaves the public API"].every((w) => ptextPanel.includes(w)) &&
       (await panel.getByRole("radio", { name: "Never" }).getAttribute("aria-checked")) === "true",
     ptextPanel.split("\n").slice(0, 3).join(" · ")
   );

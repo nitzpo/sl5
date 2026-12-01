@@ -567,7 +567,7 @@ function CompletenessAndBudget({ score, showCompleteness }: { score: PostureScor
         <div className="mt-1.5 h-[4px] bg-tint">
           <div className="h-full rounded-full bg-ink-2" style={{ width: `${share * 100}%` }} />
         </div>
-        <div className="mt-1 text-[12px] text-ink-2">beyond today's posture</div>
+        <div className="mt-1 text-[12px] text-ink-2">new security money, 2026–2030, on top of today's posture</div>
         {unfunded > 0 && (
           <div className="mt-1 text-[12px] text-ink-2">
             <b className="text-ink">{unfunded}</b> {unfunded === 1 ? "block" : "blocks"} past the budget line, not built

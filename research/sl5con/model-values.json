@@ -1,7 +1,7 @@
 {
   "generatedBy": "app/scripts/model-values.ts (node scripts/run-ts.mjs scripts/model-values.ts, from app/)",
-  "engineCommit": "ffb81129798e3dd809918294978c8248a8eeab5a",
-  "engineCommitSubject": "Skill: a \"For the talk deck\" section",
+  "engineCommit": "bae9acfe375979ed767bb2f9045560e5baecc5f8",
+  "engineCommitSubject": "scoring-model.md: calibration regenerated, method text for D32",
   "engineCommitDate": "2026-12-01",
   "uncommittedEngineChanges": false,
   "defaultWorld": {
@@ -482,8 +482,8 @@
           },
           "peakSl": 2.2616,
           "peakYear": 2026,
-          "sl2030": 1.8991,
-          "sl2035": 1.7687,
+          "sl2030": 1.9207,
+          "sl2035": 1.8017,
           "rogueAi2030": {
             "p": 0.7002,
             "overall": 0.3501
@@ -504,10 +504,10 @@
             "4": null,
             "5": null
           },
-          "peakSl": 2.5346,
+          "peakSl": 2.5268,
           "peakYear": 2029,
-          "sl2030": 2.4863,
-          "sl2035": 1.9729,
+          "sl2030": 2.4778,
+          "sl2035": 1.9713,
           "rogueAi2030": {
             "p": 0.7002,
             "overall": 0.3501

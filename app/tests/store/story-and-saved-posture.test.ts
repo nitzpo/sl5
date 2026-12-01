@@ -273,11 +273,10 @@ describe("a story runs at the reader's build pace and under their serving trigge
   it("steps the transport to the months its planned programmes start", () => {
     playback().startScript(proactive);
     playback().pause();
-    // From its second caption (Oct 2026): Proactive's second wave starts in
-    // 2027, before its next caption (2028), so the stop is the wave, which
-    // only the plan knows.
-    playback().setPlaybackT(0.75);
+    playback().setPlaybackT(0);
     playback().stepForward();
+    // Proactive's second wave starts in 2027, before its first caption after
+    // day one (mid-2027): the stop is the wave, which only the plan knows.
     expect(proactive.startYear! + playback().playbackT).toBe(2027);
   });
 });

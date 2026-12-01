@@ -383,7 +383,7 @@ function NextDefense({ mode }: { mode: ScoringMode }) {
   return (
     <Section
       title="Next defense to fund"
-      aside={stale ? "updating…" : analysis ? (mode === "coverage" ? "most coverage per $M" : `against your OC${adversaryOc}, per $M`) : undefined}
+      aside={stale ? "updating…" : analysis ? (mode === "coverage" ? "most coverage per $M" : `best value against your OC${adversaryOc}`) : undefined}
     >
       {!analysis ? (
         <p className="text-[13px] text-ink-2">Ranking…</p>

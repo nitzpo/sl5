@@ -79,7 +79,8 @@ export function RangeRow({ setting, value, onChange }: { setting: SliderSetting;
   const log = setting.scale === "log";
   return (
     <div className={`grid ${ROW_GRID} items-start gap-x-3`} data-setting={setting.key}>
-      <label htmlFor={id} className="truncate pt-px text-[13px] font-semibold">
+      {/* Wraps rather than cuts: "New security money, 2026–2030" is two lines. */}
+      <label htmlFor={id} className="pt-px text-[13px] leading-snug font-semibold">
         {setting.label}
       </label>
       <div className="min-w-0">

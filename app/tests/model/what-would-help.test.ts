@@ -150,7 +150,7 @@ describe("what's next", () => {
     for (const id of ids) states[id] = "deployed";
     const all = scorePosture({ ...input, blockStates: states, advanceOrder: orderAfterActivating(input, ids) });
     expect(next.together).toEqual({ band: all.tiers[next.tier - 1].band, level: all.sl.level, overBudget: false });
-    expect(togetherWords(next)).toMatch(/^With (it|both|all \d), OC\d would /);
+    expect(togetherWords(next)).toMatch(/^With (it|both|all three), OC\d would /);
   });
 
   it("never offers a block the programme already funds", () => {

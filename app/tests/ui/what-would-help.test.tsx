@@ -71,7 +71,8 @@ describe("the rail's feedback loop", () => {
     expect(note.textContent).toContain(`To stop OC${score.sl.level + 1}:`);
     for (const c of next.picks) expect(note.textContent).toContain(blockName(c.block.id));
     expect(note.textContent).toMatch(/about \$\d+–\d+M together/);
-    fireEvent.click(getByTestId("whats-next-picks"));
+    expect(getByTestId("whats-next-picks").textContent).toMatch(/^Helps most: .+, about \$\d+–\d+M together\. Show on map$/);
+    fireEvent.click(getByTestId("whats-next-show"));
     expect(useUiStore.getState().highlightIds.sort()).toEqual([...new Set(next.picks.flatMap((c) => c.blockIds))].sort());
   });
 

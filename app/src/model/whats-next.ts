@@ -40,7 +40,7 @@ const WOULD: Record<BandWord, string> = {
 export function togetherWords(n: Pick<WhatsNext, "tier" | "band" | "picks" | "together">): string | null {
   const t = n.together;
   if (!t) return null;
-  const all = n.picks.length === 1 ? "With it" : n.picks.length === 2 ? "With both" : `With all ${n.picks.length}`;
+  const all = n.picks.length === 1 ? "With it" : n.picks.length === 2 ? "With both" : n.picks.length === 3 ? "With all three" : `With all ${n.picks.length}`;
   if (t.overBudget) return "Together they cost more than is left in the budget.";
   if (t.band === "usually fails") return `${all}, OC${n.tier} would usually fail: SL${t.level}.`;
   if (t.band === n.band) return `${all}, OC${n.tier} would still ${WOULD[t.band]}: it takes more than these.`;

@@ -169,6 +169,36 @@ EOF
 node scripts/run-ts.mjs probe.ts && rm probe.ts
 ```
 
+## For the talk deck
+
+The SL5Con deck (repo `nitzpo/sl5-talk`) bundles `src/engine` and `src/model/race.ts`
+and reruns v2 in the browser on the room's votes. None of it pulls in the store, zustand
+or React (`tests/engine/defaults.test.ts` walks the imports). Every override is optional
+and defaults to the engine as shipped (`tests/engine/overrides.test.ts`). The ids it
+relies on: stories `reactive-ciso`, `proactive-program`, `crash-program`; gaps `V-NET-1X`,
+`V-PHYS-5`, `V-X-5`, `V-ML-5`, `V-SELF`, `V-SELF-7`. Don't rename them.
+
+| API | one-line example |
+|---|---|
+| the default world, no store | `import { DEFAULT_SLIDERS } from "src/engine/defaults"` (or `src/engine`) |
+| a story's level by half-year | `storySlOutcome({ blocks, model, storyId: "crash-program", world: { sliders: DEFAULT_SLIDERS }, overrides })` → `heldFrom[3\|4\|5]`, `firstReached`, `peakSl`, `peakYear`, `samples[]` |
+| the rogue-AI meter per sample | `out.samples[i].rogueAi` → `{ p, overall, band }` (`p` if misaligned; `overall` = misalignment × p; outside the SL) |
+| the serving trigger | `world: { sliders, servingTrigger: { kind: "year", year: 2028 } }` (or `overrides.servingTrigger`, which wins) |
+| stacking constants | `overrides: { strongMultiplier: 0.2, ladder: [0.7, 0.85, 0.95] }` |
+| detection weights | `overrides: { detectionBlocks: { "DET-01": 0.6 } }` (merged over DET-01 0.4, DEC-01 0.1) |
+| lead times (months to deployed) | `overrides: { leadTimeMonths: { "PHY-01": 30, "SRV-01": 24 } }` (wins over `buildPace`) |
+| capacity, absolute | `overrides: { waveCapacity: 8 }` (every planned story at 8) |
+| capacity, scaled | `overrides: { waveCapacityScale: answer / 12 }` (Proactive 12×, Crash 24×, rounded, ≥ 1; `waveCapacity` wins if both are set) |
+| structural exit p (Q15) | `overrides: { structuralExitP: { "V-X-1": 0.5, "V-X-3": 0.5, "V-X-4": 0.5 } }` (replaces the 1.0 placeholder; counters still apply) |
+| a gap preset | `overrides: { linkOverrides: gapLinkOverrides({ "V-X-5": "open", "V-ML-5": "research" }) }` (`closed` / `research` / `open`) |
+| which reading a gap moves | `GAP_METER["V-ML-5"]` → `"sl"`; `GAP_METER["V-SELF-7"]` → `"rogueAi"` |
+| operator manipulation (poll row 4) | `gapLinkOverrides({ [OPERATOR_MANIPULATION_GAP]: "open" })` (V-SELF-7 on AI-10; read `rogueAi.overall`, never the SL; it binds from AC5, 2030) |
+| a posture's rogue-AI meter | `scorePosture(input).rogueAi` → `{ p, overall, band, acBand, misalignment, path }` |
+| the numbers the deck quotes | `npm run model-values` → `research/sl5con/model-values.json`, labelled with the engine commit; rerun after a recompute |
+
+Timing (Node, `run-ts.mjs`, Dec 2026): the finale's 12 `storySlOutcome` calls (3 stories ×
+4 override sets) take about 0.5–0.6 s in all, 35–90 ms each.
+
 ## Run (human path)
 
 ```bash

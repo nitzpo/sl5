@@ -102,7 +102,7 @@ export function VectorStagesFigure() {
       />
       <div className="mt-5 grid gap-8 md:grid-cols-3 md:gap-6">
         {columns.map((c, i) => (
-          <section key={c.stage} aria-label={STAGE_LABEL[c.stage]} className="border-t-2 border-ink pt-2">
+          <section key={c.stage} aria-label={STAGE_LABEL[c.stage]} className="border-t border-rule-2 pt-2">
             <p className="flex items-baseline gap-2">
               <span className="display text-[28px] text-ink">{i + 1}</span>
               <span className="text-[20px] font-semibold text-ink">{STAGE_LABEL[c.stage]}</span>
@@ -139,7 +139,7 @@ export function VectorStagesFigure() {
         ))}
       </div>
 
-      <div className="mt-6 min-h-[88px] border-t border-ink pt-3" aria-live="polite">
+      <div className="mt-6 min-h-[88px] border-t border-rule pt-3" aria-live="polite">
         {sel && (
           <>
             <p className="cap">

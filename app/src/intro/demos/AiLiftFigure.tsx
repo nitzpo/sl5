@@ -72,7 +72,7 @@ function Ruler({ oc, lifted }: { oc: number; lifted: number }) {
           style={{ left: pos(oc), width: `${((lifted - oc) / 4) * 100}%` }}
         />
       )}
-      <span className="absolute top-[8px] h-[14px] w-[14px] -translate-x-1/2 border-2 border-ink bg-paper" style={{ left: pos(oc) }} />
+      <span className="absolute top-[8px] h-[14px] w-[14px] -translate-x-1/2 rounded-full border-2 border-ink-2 bg-paper" style={{ left: pos(oc) }} />
       {lifted > oc + 0.001 && (
         <span className="absolute top-[8px] h-[14px] w-[14px] -translate-x-1/2 bg-signal" style={{ left: pos(lifted) }} />
       )}
@@ -113,7 +113,7 @@ export function AiLiftFigure() {
             <CapabilityCurve year={year} />
           </div>
           <p className="mt-2 text-[14px] text-ink-2">
-            <span className="hatch-ink mr-2 inline-block h-[10px] w-[18px] border border-ink align-middle" aria-hidden />
+            <span className="hatch-ink mr-2 inline-block h-[10px] w-[18px] border border-ink-3 align-middle" aria-hidden />
             AI capability in {year}: {capWords}.
           </p>
         </div>

@@ -57,7 +57,7 @@ export const GLOSSARY = {
   scenario: {
     label: "Scenario",
     definition:
-      "A specific attack path told as a story, with a one-minute playback in the simulator. Scenarios illustrate; the security level is computed over every approach.",
+      "A specific attack path told as a story, such as an insider path called “The Long Game”. Scenarios illustrate; the security level is computed over every approach.",
   },
   bands: {
     label: "Usually fails · contested · usually succeeds",

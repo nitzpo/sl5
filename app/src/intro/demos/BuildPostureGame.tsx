@@ -91,7 +91,7 @@ function Tile({
       onClick={onToggle}
       aria-pressed={picked}
       className={`relative flex min-h-[64px] items-center gap-3 border px-3 py-2 text-left transition-colors ${
-        over ? "border-signal border-dashed" : picked ? "border-ink bg-tint" : "border-rule-2 hover:border-ink"
+        over ? "border-signal border-dashed" : picked ? "border-ink-2 bg-tint" : "border-rule-2 hover:border-ink-2"
       }`}
     >
       <BlockGlyph type={block.defense_type} state={state} w={10} h={34} />
@@ -103,7 +103,7 @@ function Tile({
       </span>
       {picked && (
         <span
-          className="mono flex h-[22px] min-w-[22px] items-center justify-center bg-ink px-1 text-[12px] font-semibold text-paper"
+          className="flex h-[22px] min-w-[22px] items-center justify-center rounded-full bg-select px-1 text-[12px] font-semibold text-on-select"
           aria-label={`picked ${order}${order === 1 ? "st" : order === 2 ? "nd" : order === 3 ? "rd" : "th"}`}
         >
           {order}
@@ -157,9 +157,9 @@ function Game({ data }: { data: ThreatData }) {
             )}
           </p>
         </div>
-        <div className="relative mt-2 h-[10px] border border-ink" aria-hidden>
+        <div className="relative mt-2 h-[6px] overflow-hidden rounded-full bg-tint" aria-hidden>
           <span
-            className="absolute inset-y-0 left-0 bg-ink transition-[width]"
+            className="absolute inset-y-0 left-0 rounded-full bg-ink-2 transition-[width]"
             style={{ width: `${Math.min(100, (spent / BUDGET_MILLIONS) * 100)}%` }}
           />
         </div>
@@ -176,7 +176,7 @@ function Game({ data }: { data: ThreatData }) {
         </div>
         {/* On a phone the verdict sits below ten tiles; this keeps the headline
             in view while picking. */}
-        <div className="sticky bottom-0 z-10 mt-3 flex items-center gap-3 border-t-2 border-ink bg-paper py-2 lg:hidden" aria-hidden>
+        <div className="sticky bottom-0 z-10 mt-3 flex items-center gap-3 border-t border-rule bg-paper py-2 lg:hidden" aria-hidden>
           <span className="display text-[28px] text-ink">SL{sl.level}</span>
           {sl.level < 5 && <ProgressBar value={sl.progress} width={64} />}
           <span className="text-[14px] font-semibold text-ink">stops {result.stops}</span>
@@ -185,7 +185,7 @@ function Game({ data }: { data: ThreatData }) {
           <button
             type="button"
             onClick={() => apply([])}
-            className="mt-3 min-h-[36px] border border-rule-2 px-3 text-[14px] text-ink hover:border-ink"
+            className="mt-3 min-h-[36px] border border-rule-2 px-3 text-[14px] text-ink hover:border-ink-2"
           >
             Start over
           </button>
@@ -200,7 +200,7 @@ function Game({ data }: { data: ThreatData }) {
         <div className="mt-3">
           <TierLadder rows={rows} label="Each attacker tier against your posture" />
         </div>
-        <div className="mt-4 border-t border-ink pt-3 text-[14px] leading-[1.55] text-ink-2">
+        <div className="mt-4 border-t border-rule pt-3 text-[14px] leading-[1.55] text-ink-2">
           <Coaching data={data} chosen={chosen} result={result} />
           <p className="mt-2">
             By 2030, with nothing more added: <Em>SL{later.score.sl.level}</Em>

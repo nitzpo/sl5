@@ -95,7 +95,7 @@ export function IntroApp() {
 
   return (
     <div className="flex min-h-[100svh] flex-col bg-paper text-ink">
-      <header className="sticky top-0 z-20 border-b-2 border-ink bg-paper">
+      <header className="sticky top-0 z-20 border-b border-rule bg-paper">
         <div className="mx-auto flex h-[52px] max-w-[1240px] items-center gap-3 px-4 sm:px-8 lg:px-12">
           <a href="#start" className="flex items-baseline gap-2 no-underline" aria-label="SL5 Explorable introduction, first slide">
             <span className="display text-[20px] text-ink">SL5</span>
@@ -110,7 +110,7 @@ export function IntroApp() {
               <a
                 href={APP_URL}
                 onClick={markIntroSeen}
-                className="inline-flex min-h-[32px] items-center border border-ink px-3 text-[14px] font-semibold text-ink hover:bg-ink hover:text-paper"
+                className="inline-flex min-h-[32px] items-center rounded-[3px] border border-rule-2 px-3 text-[14px] font-medium text-ink hover:border-ink-2"
               >
                 Open the simulator →
               </a>
@@ -135,12 +135,12 @@ export function IntroApp() {
           <Component />
         </div>
 
-        <nav aria-label="Slides" className="mt-14 flex items-center justify-between gap-3 border-t-2 border-ink pt-4">
+        <nav aria-label="Slides" className="mt-14 flex items-center justify-between gap-3 border-t border-rule pt-4">
           <button
             type="button"
             onClick={() => go(index - 1)}
             disabled={atStart}
-            className="inline-flex min-h-[44px] items-center border border-ink px-4 text-[14px] font-semibold text-ink hover:bg-tint disabled:cursor-default disabled:border-rule disabled:text-ink-3 disabled:hover:bg-transparent"
+            className="inline-flex min-h-[44px] items-center rounded-[3px] border border-rule-2 px-4 text-[14px] font-medium text-ink hover:border-ink-2 disabled:cursor-default disabled:border-rule disabled:text-ink-3 disabled:hover:bg-transparent"
           >
             ← Back
           </button>
@@ -153,7 +153,7 @@ export function IntroApp() {
             <a
               href={APP_URL}
               onClick={markIntroSeen}
-              className="inline-flex min-h-[44px] items-center bg-ink px-4 text-[14px] font-semibold text-paper hover:bg-ink-2"
+              className="inline-flex min-h-[44px] items-center rounded-[3px] bg-select px-4 text-[14px] font-medium text-on-select hover:opacity-90"
             >
               Open the simulator →
             </a>
@@ -163,10 +163,10 @@ export function IntroApp() {
             <button
               type="button"
               onClick={() => go(index + 1)}
-              className="inline-flex min-h-[44px] flex-col items-start justify-center bg-ink px-4 py-1.5 text-left text-[14px] font-semibold text-paper hover:bg-ink-2"
+              className="inline-flex min-h-[44px] flex-col items-start justify-center rounded-[3px] bg-select px-4 py-1.5 text-left text-[14px] font-medium text-on-select hover:opacity-90"
             >
               <span className="sm:hidden">Next →</span>
-              <span aria-hidden className="mono hidden text-[12px] font-medium tracking-[0.06em] uppercase opacity-75 sm:block">
+              <span aria-hidden className="hidden text-[12px] font-normal opacity-75 sm:block">
                 Next
               </span>
               <span className="hidden sm:block">{next.title} →</span>
@@ -202,7 +202,7 @@ function ProgressRail({ index, onPick }: { index: number; onPick: (i: number) =>
                 >
                   <span
                     className={`block w-full transition-colors ${
-                      i === index ? "h-[5px] bg-ink" : i < index ? "h-[2px] bg-ink-2" : "h-[2px] bg-rule-2 group-hover:bg-ink-3"
+                      i === index ? "h-[3px] rounded-full bg-ink-2" : i < index ? "h-[2px] bg-ink-3" : "h-[2px] bg-rule-2 group-hover:bg-ink-3"
                     }`}
                   />
                 </button>

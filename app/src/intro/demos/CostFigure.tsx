@@ -70,9 +70,9 @@ export function CostFigure() {
             <div className="relative h-[28px]">
               {r.rangeFrom !== undefined ? (
                 <>
-                  <span className="absolute inset-y-0 left-0 bg-ink" style={{ width: `${r.rangeFrom}%` }} />
+                  <span className="absolute inset-y-0 left-0 bg-ink-2" style={{ width: `${r.rangeFrom}%` }} />
                   <span
-                    className="hatch-ink absolute inset-y-0 border border-ink"
+                    className="hatch-ink absolute inset-y-0 border border-ink-3"
                     style={{ left: `${r.rangeFrom}%`, width: `${r.to - r.rangeFrom}%` }}
                   />
                 </>
@@ -85,7 +85,7 @@ export function CostFigure() {
       </div>
       <div className="mt-3 grid sm:grid-cols-[13rem_1fr] sm:gap-x-6">
         <span className="hidden sm:block" />
-        <div className="relative h-[20px] border-t border-ink">
+        <div className="relative h-[20px] border-t border-ink-3">
           {TICKS.map((t) => (
             <span
               key={t}

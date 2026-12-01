@@ -105,9 +105,9 @@ function Demo({ data }: { data: ThreatData }) {
                 </div>
               </div>
               <Track front={front}>
-                <span className="absolute top-[7px] h-[12px] bg-ink" style={{ left: x(start), width: `calc(${x(early)} - ${x(start)})` }} />
+                <span className="absolute top-[7px] h-[12px] bg-ink-2" style={{ left: x(start), width: `calc(${x(early)} - ${x(start)})` }} />
                 <span
-                  className="hatch-ink absolute top-[7px] h-[12px] border border-ink"
+                  className="hatch-ink absolute top-[7px] h-[12px] border border-ink-3"
                   style={{ left: x(early), width: `calc(${x(late)} - ${x(early)})` }}
                 />
               </Track>
@@ -122,7 +122,7 @@ function Demo({ data }: { data: ThreatData }) {
           );
         })}
       </div>
-        <div className="grid gap-x-4 border-t border-ink pt-1 sm:grid-cols-[15rem_1fr_11rem]">
+        <div className="grid gap-x-4 border-t border-rule pt-1 sm:grid-cols-[15rem_1fr_11rem]">
           <span className="hidden sm:block" />
           <div className="relative h-[18px]">
             {AXIS.map((yr) => (
@@ -141,7 +141,7 @@ function Demo({ data }: { data: ThreatData }) {
         </div>
       </div>
 
-      <div className="mt-6 border-t border-ink pt-3">
+      <div className="mt-6 border-t border-rule pt-3">
         <p className="cap">Today's typical lab, if nothing is added</p>
         <ol className="mt-2 flex flex-wrap gap-x-5 gap-y-1" aria-label="Security level of today's typical lab by year, if nothing is added">
           {leftAlone.map((r) => (
@@ -162,10 +162,10 @@ function Demo({ data }: { data: ThreatData }) {
 
       <div className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-[14px] text-ink-2">
         <span className="inline-flex items-center gap-2">
-          <span aria-hidden className="inline-block h-[12px] w-[22px] bg-ink" /> fastest build
+          <span aria-hidden className="inline-block h-[12px] w-[22px] bg-ink-2" /> fastest build
         </span>
         <span className="inline-flex items-center gap-2">
-          <span aria-hidden className="hatch-ink inline-block h-[12px] w-[22px] border border-ink" /> could take this long
+          <span aria-hidden className="hatch-ink inline-block h-[12px] w-[22px] border border-ink-3" /> could take this long
         </span>
       </div>
     </div>

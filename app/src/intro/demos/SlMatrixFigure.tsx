@@ -14,7 +14,7 @@ function Cell({ stopped, label }: { stopped: boolean; label: string }) {
   return (
     <span
       title={label}
-      className={`block h-[26px] border sm:h-[30px] ${stopped ? "border-ink bg-ink" : "hatch-signal border-signal"}`}
+      className={`block h-[26px] border sm:h-[30px] ${stopped ? "border-ink-2 bg-ink-2" : "hatch-signal border-signal"}`}
     >
       <span className="sr-only">{stopped ? "stops" : "beyond"}</span>
     </span>
@@ -88,7 +88,7 @@ export function SlMatrixFigure() {
         </table>
         <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-[14px] text-ink-2">
           <span className="inline-flex items-center gap-2">
-            <span aria-hidden className="inline-block h-[14px] w-[22px] border border-ink bg-ink" />
+            <span aria-hidden className="inline-block h-[14px] w-[22px] border border-ink-2 bg-ink-2" />
             usually fails against you
           </span>
           <span className="inline-flex items-center gap-2">
@@ -105,7 +105,7 @@ export function SlMatrixFigure() {
         </div>
       </div>
 
-      <div className="border-t border-ink pt-3" aria-live="polite">
+      <div className="border-t border-rule pt-3" aria-live="polite">
         <p className="cap">
           SL{sl.level} · {sl.name}
         </p>

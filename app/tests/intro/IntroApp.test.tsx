@@ -144,16 +144,16 @@ describe("handing off to the simulator", () => {
     expect(localStorage.getItem("sl5_intro_seen")).toBeNull();
   });
 
-  it("the last slide offers every scripted scenario, and picking one marks the intro seen", () => {
+  it("the last slide offers every scripted story, and picking one marks the intro seen", () => {
     open("ready");
-    fireEvent.click(screen.getByText("▶ Watch a 1-minute scenario"));
+    fireEvent.click(screen.getByText("▶ Watch a 1-minute story"));
     const scripted = SCRIPTS.filter((s) => s.type !== "passthrough");
     expect(scripted.length).toBeGreaterThan(1);
     for (const s of scripted) {
       expect(screen.getByText(`▶ ${s.name}`).closest("a")!.getAttribute("href")).toBe(`${BASE}?story=${s.id}`);
     }
     fireEvent.click(screen.getByText("Cancel"));
-    fireEvent.click(screen.getByText("▶ Watch a 1-minute scenario"));
+    fireEvent.click(screen.getByText("▶ Watch a 1-minute story"));
     fireEvent.click(screen.getByText(`▶ ${scripted[0].name}`));
     expect(localStorage.getItem(INTRO_SEEN_KEY)).toBe("1");
   });

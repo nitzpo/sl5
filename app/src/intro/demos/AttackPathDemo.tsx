@@ -49,7 +49,7 @@ function Demo({ data }: { data: ThreatData }) {
           <button
             type="button"
             onClick={() => setExtra([])}
-            className="min-h-[36px] border border-rule-2 px-3 text-[14px] text-ink hover:border-ink"
+            className="min-h-[36px] border border-rule-2 px-3 text-[14px] text-ink hover:border-ink-2"
           >
             Reset defenses
           </button>
@@ -100,7 +100,7 @@ function Demo({ data }: { data: ThreatData }) {
                             aria-pressed={on}
                             onClick={() => toggle(c.block.id)}
                             className={`flex w-full items-center gap-2.5 border px-2 py-1.5 text-left ${
-                              on ? "border-ink bg-tint" : "border-rule-2 hover:border-ink"
+                              on ? "border-ink-2 bg-tint" : "border-rule-2 hover:border-ink-2"
                             }`}
                           >
                             <BlockGlyph
@@ -127,7 +127,7 @@ function Demo({ data }: { data: ThreatData }) {
         })}
       </ol>
 
-      <div className="mt-6 border-t border-ink pt-3">
+      <div className="mt-6 border-t border-rule pt-3">
         <p className="cap">Every approach, against OC{OC}</p>
         <ul className="mt-2 grid gap-x-6 gap-y-1.5 sm:grid-cols-2">
           {score.approaches

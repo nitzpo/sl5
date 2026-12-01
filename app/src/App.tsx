@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSimulationStore } from "./store/simulation";
 import { loadFromUrlHashLive, clearUrlHash } from "./store/persistence";
-import { introSeen } from "./store/intro-seen";
+import { introSeen, opensPastIntro } from "./store/intro-seen";
 import { useUiStore } from "./store/ui";
 import { parseUrlState } from "./store/url-params";
 import { TIMELINE_END, TIMELINE_START } from "./utils/timeline";
 import { Header } from "./components/layout/Header";
+import { RailSummary } from "./components/layout/RailSummary";
+import { usePresentKeys, usePresentScale } from "./components/layout/use-present-mode";
 import { SharedBanner } from "./components/layout/SharedBanner";
 import { ViewBar } from "./components/layout/ViewBar";
 import { AboutOverlay } from "./components/overlays/AboutOverlay";
@@ -76,15 +78,19 @@ function MainView() {
 function App() {
   const loadData = useSimulationStore((s) => s.loadData);
   const dataLoaded = useSimulationStore((s) => s.dataLoaded);
-  const [showIntro, setShowIntro] = useState(() => !introSeen());
+  const [showIntro, setShowIntro] = useState(() => !introSeen() && !opensPastIntro(window.location));
   const [showAbout, setShowAbout] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
   const tab = useUiStore((s) => s.tab);
   const view = useUiStore((s) => s.catalogueView);
+  const present = useUiStore((s) => s.present);
+  const railOpen = useUiStore((s) => s.railOpen);
+  const scale = usePresentScale();
 
   usePlaybackLoop();
   useStoryHighlights();
+  usePresentKeys();
 
   useEffect(() => {
     async function load() {
@@ -119,6 +125,9 @@ function App() {
       history.replaceState(null, "", window.location.pathname + rest + window.location.hash);
     }
     const ui = useUiStore.getState();
+    // First: presenting resets the view and the panel, which the other
+    // params may then set.
+    if (url.present) ui.setPresent(true);
     if (url.view) ui.setCatalogueView(url.view);
     if (url.more !== undefined) ui.setMoreOpen(url.more);
     const script = url.story ? SCRIPTS.find((s) => s.id === url.story) : undefined;
@@ -132,8 +141,6 @@ function App() {
         playback.setPlaybackT(Math.max(0, Math.min(end - start, url.at - start)));
       }
     }
-    // After the story: starting one opens the timeline, and the URL may ask
-    // for the other tab.
     if (url.panel) useUiStore.getState().setPanel(url.panel);
   }, [dataLoaded]);
 
@@ -178,23 +185,37 @@ function App() {
 
   // Narrow viewports never get here: `Root` renders `DesktopGate` instead.
   const fill = tab === "catalogue" && view === "clusters";
+  // Present mode zooms the whole app (`use-present-mode.ts`); the root is
+  // sized so that, zoomed, it is exactly the window.
+  const zoomed = scale !== 1 ? { zoom: scale, height: `calc(100vh / ${scale})` } : undefined;
+  // Below 1200px the rail folds into the summary bar and the map takes the
+  // width, unless the reader opens it; present mode always shows its level.
+  const railFolded = !present && !railOpen;
   return (
-    <div className="sl5 flex h-screen flex-col bg-paper font-archivo text-ink">
+    <div className="sl5 flex h-screen flex-col bg-paper font-archivo text-ink" style={zoomed} data-present={present ? "" : undefined}>
       <Header onShowHelp={() => setShowAbout(true)} />
       <SharedBanner />
+      {!present && (
+        <div className="min-[1200px]:hidden">
+          <RailSummary />
+        </div>
+      )}
       {showIntro && <IntroOverlay onClose={() => setShowIntro(false)} />}
       {showAbout && <AboutOverlay onClose={() => setShowAbout(false)} />}
       <div className="relative flex min-h-0 flex-1">
         <main className="flex min-w-0 flex-1 flex-col px-4 min-[1200px]:px-6">
-          <ViewBar />
-          <div id="main-view" role="tabpanel" className={`min-h-0 flex-1 ${fill ? "overflow-hidden" : "overflow-auto"}`}>
+          {!present && <ViewBar />}
+          <div id="main-view" role="tabpanel" className={`min-h-0 flex-1 ${fill ? "overflow-hidden" : "overflow-auto"} ${present ? "pt-2" : ""}`}>
             <MainView />
           </div>
-          {/* The race tab has its own lines over time. */}
           <BottomDock />
         </main>
-        <aside className="w-[340px] shrink-0 overflow-y-auto border-l border-rule px-5 min-[1200px]:w-[392px] min-[1200px]:px-6" aria-label="Verdict">
-          <VerdictRail />
+        <aside
+          id="verdict-rail"
+          className={`w-[340px] shrink-0 overflow-y-auto border-l border-rule px-5 min-[1200px]:w-[392px] min-[1200px]:px-6 ${railFolded ? "max-[1199px]:hidden" : ""}`}
+          aria-label="Verdict"
+        >
+          <VerdictRail present={present} />
         </aside>
         <BlockDrawer />
         <ParametersDrawer />

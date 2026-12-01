@@ -94,7 +94,8 @@ describe("the timeline tab", () => {
     expect(chart.textContent).toContain("usually succeeds");
     expect(chart.textContent).toContain(`OC${useSimulationStore.getState().adversaryOc}'s chance`);
     expect(chart.textContent).not.toMatch(/%/);
-    expect(getByTestId("timeline-panel").textContent).toMatch(/Watch a story/);
+    // The panel's line says what the chart is, in full (it used to be cut).
+    expect(getByTestId("timeline-panel").textContent).toMatch(/Your posture, held as it is, while AI lifts the attackers/);
   });
 
   it("heads the chart with the story's caption and marks its beats on the axis", () => {

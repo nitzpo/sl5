@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useSimulationStore } from "../../store/simulation";
 import { loadScenarios, type SavedScenario } from "../../store/persistence";
-import { SCRIPTS } from "../../timelapse/scripts";
-import { usePlaybackStore } from "../../timelapse/playback-store";
+import { StoryList } from "../timelapse/StoryList";
 import { NAV_BTN } from "./header-button";
 
-/** Scenarios: the 1-minute stories to watch, and the postures you saved. */
-export function ScenariosDropdown() {
+/** Stories: the 1-minute stories to watch, the postures you saved, and a way
+ * back to today's posture. (It was "Scenarios", but a scenario is an attack
+ * path told as a story; what this plays are stories.) */
+export function StoriesMenu() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [saved, setSaved] = useState<SavedScenario[]>([]);
@@ -18,7 +19,6 @@ export function ScenariosDropdown() {
   const loadScenario = useSimulationStore((s) => s.loadScenario);
   const deleteScenario = useSimulationStore((s) => s.deleteScenario);
   const resetToBaseline = useSimulationStore((s) => s.resetToBaseline);
-  const startScript = usePlaybackStore((s) => s.startScript);
   // Saving mid-story is ambiguous (the story's frame, or your posture?), so it
   // waits for the story to stop. Loading and resetting are not: they end it.
   const playing = useSimulationStore((s) => s.playbackActive);
@@ -58,29 +58,14 @@ export function ScenariosDropdown() {
   return (
     <div className="relative" ref={ref}>
       <button type="button" className={NAV_BTN} aria-expanded={open} aria-haspopup="true" onClick={toggle}>
-        Scenarios ▾
+        Stories ▾
       </button>
       {open && (
-        <div className="absolute top-full right-0 z-[60] mt-2 w-[340px] whitespace-normal rounded-[6px] border border-rule-2 bg-paper p-4 shadow-[0_8px_24px_rgb(0_0_0/0.10)]" role="menu">
+        <div className="absolute top-full right-0 z-[60] mt-2 max-h-[calc(100vh-72px)] w-[340px] overflow-y-auto whitespace-normal rounded-[6px] border border-rule-2 bg-paper p-4 shadow-[0_8px_24px_rgb(0_0_0/0.10)]" role="menu">
           <h3 className="cap">Watch a 1-minute story</h3>
-          <ul className="mt-2 flex flex-col border-t border-rule">
-            {SCRIPTS.map((s) => (
-              <li key={s.id} className="border-b border-rule">
-                <button
-                  type="button"
-                  role="menuitem"
-                  className="w-full py-2 text-left hover:bg-tint"
-                  onClick={() => {
-                    setOpen(false);
-                    startScript(s);
-                  }}
-                >
-                  <span className="block text-[14px] font-semibold">▶ {s.name}</span>
-                  <span className="block text-[12px] leading-snug text-ink-2">{s.description}</span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-2">
+            <StoryList onPicked={() => setOpen(false)} />
+          </div>
 
           <h3 className="cap mt-4">Your postures</h3>
           <div className="mt-2 flex gap-2">

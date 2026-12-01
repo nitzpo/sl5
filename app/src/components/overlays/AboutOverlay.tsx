@@ -1,11 +1,12 @@
 import { useEffect, useRef } from "react";
 import { versionsHref } from "../layout/versions-link";
+import { GLOSSARY, GLOSSARY_ORDER } from "../../model/glossary";
 
 export const REPO_URL = "https://github.com/nitzpo/sl5";
 
-/** The "?" page: what this is, how to use it, who made it, where the code
- * and the other versions are. The first-run box is for a first visit; this
- * is for coming back to. */
+/** The "?" page: what this is, how to use it, the words it uses, where the
+ * code and the other versions are, and, small at the bottom, who made it.
+ * The first-run box is for a first visit; this is for coming back to. */
 export function AboutOverlay({ onClose }: { onClose: () => void }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const base = import.meta.env.BASE_URL;
@@ -26,7 +27,7 @@ export function AboutOverlay({ onClose }: { onClose: () => void }) {
         aria-modal="true"
         aria-labelledby="about-title"
         tabIndex={-1}
-        className="sl5 mx-4 max-h-[90vh] w-full max-w-[640px] overflow-y-auto rounded-[8px] border border-rule-2 bg-paper p-8 font-archivo text-ink shadow-[0_12px_40px_rgb(0_0_0/0.18)] outline-none"
+        className="sl5 mx-4 max-h-[90vh] w-full max-w-[680px] overflow-y-auto rounded-[8px] border border-rule-2 bg-paper p-8 font-archivo text-ink shadow-[0_12px_40px_rgb(0_0_0/0.18)] outline-none"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
@@ -53,24 +54,32 @@ export function AboutOverlay({ onClose }: { onClose: () => void }) {
 
         <h2 className="mt-6 text-[16px] font-semibold">How to use it</h2>
         <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[15px] leading-relaxed text-ink-2">
-          <li>The map shows every defense, grouped by kind. Click one to fund it a step; right-click steps it back; the ⋯ button that appears on hover opens what it does.</li>
-          <li>The rail on the right says your security level, which attackers get through, and their easiest way in.</li>
-          <li>Parameters, at the bottom, sets the world you plan for: how fast AI improves, government and vendor help, your budget, and whether your top model is on a public API.</li>
-          <li>Scenarios plays a one-minute story from 2026 to 2035; the Timeline tab charts it.</li>
+          <li>The map shows every defense, grouped by kind. You fund a defense a step at a time, and open it to read what it does and what it costs.</li>
+          <li>On the right: your security level, which attackers get through, and their easiest way in. Each “?” there opens what its words mean.</li>
+          <li>Under the map, the timeline shows your level over the years, the stories in your world, and the earliest SL5 if everything started now. Click it for the full chart.</li>
+          <li>Parameters sets the world you plan for: how fast AI improves, government and vendor help, your budget, and whether your top model is on a public API.</li>
+          <li>“Play a story”, or Stories at the top, plays one minute from 2026 to 2035. Present shows the map, your level and the timeline in large type, for a talk.</li>
         </ul>
 
-        <div className="mt-6 flex flex-col gap-2 border-t border-rule pt-4 text-[15px] text-ink-2">
-          <p>
-            Made by Nitzan. The code, the data and the full method, with its sources, are on{" "}
-            <a href={REPO_URL} target="_blank" rel="noreferrer" className={link}>
-              GitHub
-            </a>
-            .
-          </p>
+        <h2 className="mt-6 text-[16px] font-semibold">The words it uses</h2>
+        <dl className="mt-2 flex flex-col border-t border-rule" data-testid="glossary">
+          {GLOSSARY_ORDER.map((id) => (
+            <div key={id} className="grid grid-cols-[150px_1fr] gap-x-4 border-b border-rule py-2 text-[14px] leading-snug">
+              <dt className="font-semibold text-ink">{GLOSSARY[id].label}</dt>
+              <dd className="text-ink-2">{GLOSSARY[id].definition}</dd>
+            </div>
+          ))}
+        </dl>
+
+        <div className="mt-6 flex flex-col gap-2 text-[15px] text-ink-2">
           <p>
             New here? Start with the{" "}
             <a href={`${base}intro/`} className={link}>
               six-minute introduction
+            </a>
+            . The code, the data and the full method, with its sources, are on{" "}
+            <a href={REPO_URL} target="_blank" rel="noreferrer" className={link}>
+              GitHub
             </a>
             . This is version 2;{" "}
             <a href={versionsHref(base)} className={link}>
@@ -79,6 +88,10 @@ export function AboutOverlay({ onClose }: { onClose: () => void }) {
             are listed on the project page.
           </p>
         </div>
+
+        <p className="mt-6 border-t border-rule pt-3 text-[12px] text-ink-2" data-testid="about-credit">
+          Made by Nitzan Pomerantz
+        </p>
       </div>
     </div>
   );

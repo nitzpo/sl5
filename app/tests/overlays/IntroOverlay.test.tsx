@@ -60,28 +60,21 @@ describe("the introduction is the primary call to action", () => {
 });
 
 describe("the secondary exits still work", () => {
-  it("the story button opens the chooser, and picking one plays it", () => {
+  it("the story button plays the Proactive Program at once, with no second list", () => {
     const onClose = vi.fn();
     const startScript = vi.fn();
     usePlaybackStore.setState({ startScript });
     render(<IntroOverlay onClose={onClose} />);
 
     fireEvent.click(screen.getByText("▶ Watch the 1-min story"));
-    const scripted = SCRIPTS.filter((s) => s.type !== "passthrough");
-    for (const s of scripted) expect(screen.getByText(`▶ ${s.name}`)).toBeTruthy();
-
-    fireEvent.click(screen.getByText(`▶ ${scripted[0].name}`));
     // Closing and remembering isn't enough: the whole point of this exit is
-    // that the chosen story is actually playing when the app appears.
-    expect(startScript).toHaveBeenCalledWith(scripted[0]);
+    // that the story is actually playing when the app appears.
+    expect(startScript).toHaveBeenCalledTimes(1);
+    expect(startScript).toHaveBeenCalledWith(SCRIPTS.find((s) => s.id === "proactive-program"));
     expect(onClose).toHaveBeenCalled();
     expect(localStorage.getItem("sl5v2_intro_seen")).toBe("1");
-  });
-
-  it("the intro CTA stays visible while the story chooser is open", () => {
-    render(<IntroOverlay onClose={() => {}} />);
-    fireEvent.click(screen.getByText("▶ Watch the 1-min story"));
-    expect(screen.getByText(INTRO_CTA)).toBeTruthy();
+    // No chooser: the other stories are not listed in the box.
+    expect(screen.queryByText("▶ Crash Program")).toBeNull();
   });
 
   it("Explore freely dismisses and remembers", () => {

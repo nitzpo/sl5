@@ -1,5 +1,7 @@
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import type { PostureScore } from "../../engine/posture";
+import type { TermId } from "../../model/glossary";
+import { TermDefinitions, TermToggle } from "./TermHelp";
 import { useSimulationStore } from "../../store/simulation";
 import { useRecommendations, useScore } from "../../store/derived";
 import { useUiStore } from "../../store/ui";
@@ -32,13 +34,19 @@ import { candidateUpfrontRange } from "../../utils/ciso-recommendations";
 import { shownApproach } from "../../model/catalogue-layout";
 import { bandWord } from "../../engine/threat-sl";
 
-export function Section({ title, aside, children, className = "" }: { title: string; aside?: ReactNode; children: ReactNode; className?: string }) {
+/** A rail section. `terms`: the words its "?" defines in place. */
+export function Section({ title, aside, terms, children, className = "" }: { title: string; aside?: ReactNode; terms?: readonly TermId[]; children: ReactNode; className?: string }) {
+  const [help, setHelp] = useState(false);
   return (
     <section className={`border-t border-rule pt-3 ${className}`}>
       <div className="mb-1.5 flex items-baseline justify-between gap-3">
-        <h2 className="cap">{title}</h2>
+        <h2 className="cap flex items-center gap-1.5">
+          {title}
+          {terms && <TermToggle terms={terms} open={help} onToggle={() => setHelp(!help)} />}
+        </h2>
         {aside && <span className="text-[12px] text-ink-2">{aside}</span>}
       </div>
+      {terms && help && <TermDefinitions terms={terms} />}
       {children}
     </section>
   );
@@ -111,12 +119,18 @@ function OtherMethod({ mode, score, coverage }: { mode: ScoringMode; score: Post
   );
 }
 
+const SL_TERMS: readonly TermId[] = ["sl", "onlyJust"];
+
 function SlBlock({ score, adversaryOc }: { score: PostureScore; adversaryOc: number }) {
   const { sl } = score;
   const lastChange = useUiStore((s) => s.lastChange);
+  const [help, setHelp] = useState(false);
   return (
     <div key={lastChange?.seq ?? 0} className={`-mx-2 px-2 pt-1 pb-1 ${lastChange ? "sl5-pulse" : ""}`} data-testid="sl-block">
-      <h2 className="cap">You are</h2>
+      <h2 className="cap flex items-center gap-1.5">
+        You are <TermToggle terms={SL_TERMS} open={help} onToggle={() => setHelp(!help)} />
+      </h2>
+      {help && <TermDefinitions terms={SL_TERMS} />}
       <div className="mt-1 flex items-end gap-4">
         <div
           className="flex items-baseline gap-0.5 leading-none"
@@ -307,6 +321,7 @@ function TierLadder({ score, adversaryOc }: { score: PostureScore; adversaryOc: 
   return (
     <Section
       title="Who gets through"
+      terms={["oc", "contested", "bar"]}
       aside={
         <span title={`"Stops" means fewer than ${BAR_PRESET_WORDS[preset].ratio} of an attacker's campaigns succeed`}>
           {BAR_PRESET_WORDS[preset].label.toLowerCase()} bar
@@ -391,6 +406,7 @@ function GetsThrough({ score, adversaryOc }: { score: PostureScore; adversaryOc:
   return (
     <Section
       title="What still gets through"
+      terms={["approach", "attackPath", "stage"]}
       aside={
         onStage ? (
           "numbered in By stage"
@@ -678,7 +694,9 @@ function Meters({ score }: { score: PostureScore }) {
   );
 }
 
-export function VerdictRail() {
+/** `present`: present mode keeps the story's box, your level and who gets
+ * through, and drops the rest (More included). */
+export function VerdictRail({ present = false }: { present?: boolean }) {
   const score = useScore();
   const adversaryOc = useSimulationStore((s) => s.adversaryOc);
   const mode = useSimulationStore((s) => s.scoringMode);
@@ -686,6 +704,15 @@ export function VerdictRail() {
   // Always on screen: the story's caption while one plays, your level, who
   // gets through, what still gets through (and an over-budget line when it
   // applies). Everything else folds under "More".
+  if (present) {
+    return (
+      <div className="flex flex-col gap-5 pt-4 pb-8" data-testid="verdict-rail" data-scoring-mode={mode} data-present>
+        <StoryCaption />
+        {mode === "coverage" ? <CoverageSlBlock coverage={coverage} /> : <SlBlock score={score} adversaryOc={adversaryOc} />}
+        {mode === "paths" && <TierLadder score={score} adversaryOc={adversaryOc} />}
+      </div>
+    );
+  }
   return (
     <div className="flex flex-col gap-5 pt-4 pb-8" data-testid="verdict-rail" data-scoring-mode={mode}>
       <StoryCaption />

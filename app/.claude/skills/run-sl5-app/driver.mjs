@@ -332,6 +332,26 @@ async function interact() {
   check("a click that moves nothing says why, from the engine", /^No change( yet)?[: ]/.test(why), why);
   check("…and the chip at the block says so in plain words", (await page.getByText("No change", { exact: true }).count()) > 0);
   await page.locator('[data-block-id="NET-01"]').first().click({ button: "right" });
+  // A click that helps: the line says how the level moved, and the bar grows.
+  const dec = page.locator('[data-block-id="DEC-01"]').first();
+  const fill = () => page.locator('[data-testid="level-bar-fill"]').evaluate((el) => el.getBoundingClientRect().width);
+  const w0 = await fill();
+  for (let i = 0; i < 3; i++) await dec.click();
+  await page.waitForTimeout(900); // the bar slides to its new length
+  const helped = await page.locator('[data-testid="last-change-result"]').innerText();
+  const w1 = await fill();
+  check("a click that helps: the last change says the level moved, and the bar grows", /closer to SL\d|Up from SL\d|now (contested|usually fails)/.test(helped) && w1 > w0 + 1, `${helped} (bar ${Math.round(w0)} → ${Math.round(w1)}px)`);
+  for (let i = 0; i < 3; i++) await dec.click({ button: "right" });
+  // What's next names the blocks to fund against the first tier that gets through, and marks them.
+  const show = page.locator('[data-testid="whats-next-show"]');
+  await show.click();
+  check("what's next marks its blocks on the map", (await show.getAttribute("aria-pressed")) === "true" && (await page.evaluate(() => document.querySelectorAll("[data-block-id]").length)) > 0);
+  await show.click();
+  // A new adversary is a change too.
+  await page.getByRole("radio", { name: /^OC3:/ }).click();
+  const tierWhat = await lastWhat();
+  check("choosing another adversary is reported", /^Adversary: OC4 → OC3\.$/.test(tierWhat), tierWhat);
+  await page.getByRole("radio", { name: /^OC4:/ }).click();
 
   await page.locator('[data-block-id="NET-01"]').first().click({ modifiers: ["Shift"] });
   const drawer = page.locator('[data-testid="block-drawer"]');
@@ -605,6 +625,23 @@ async function fit() {
         check(`${size}, ${s.name}: no two bar controls overlap or leave the bar`, bar.length === 0, bar.slice(0, 3).join("; ") || "clean");
       }
       await page.screenshot({ path: `${OUT}/fit-${s.name.split(/[ ,]+/)[0].toLowerCase()}-${size}.png` });
+      if (s.query === "") {
+        // Act → see: after a click, the level, the money and the last change
+        // are all on screen without scrolling the rail, and the chip at the
+        // block reads at 12px however small the map is drawn.
+        await page.locator('[data-block-id="DEC-01"]').first().click();
+        await page.waitForTimeout(300);
+        const seen = await page.evaluate(() =>
+          ["sl-block", "budget-line", "last-change-what", "last-change-result"].filter((id) => {
+            const r = document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
+            return !r || r.bottom > window.innerHeight || r.top < 0;
+          })
+        );
+        check(`${size}, after a click: the level, the money and the last change are in view`, seen.length === 0, seen.join(", ") || "all in view");
+        const tinyAfter = await tinyText(page);
+        check(`${size}, after a click: the chip and the rail stay at 12px or more`, tinyAfter.length === 0, tinyAfter.slice(0, 4).join(", ") || "clean");
+        await page.locator('[data-block-id="DEC-01"]').first().click({ button: "right" });
+      }
     }
     check(`${size}: no console errors`, page.errors.length === 0, page.errors.join(" | ") || "clean");
     await page.closeAll();

@@ -67,11 +67,11 @@ Flows — pass one, or `all`:
 
 | flow | what it asserts |
 |---|---|
-| `smoke` | app loads past the first-run modal and **opens on the map**; every block of the catalogue renders once (counted from `public/data`: 59 today); the rail states a level and band words; the tier ladder is OC1–OC5 only; the rail shows its three answers with the rest folded under **More**, and opening it shows the rogue-AI meter (the own model, outside the SL) with its band and "overall this year" and the served-publicly note; **no `%` anywhere on screen** (text, titles, aria labels; quoted research prose excepted); **nothing under 12px** (the map's block names: 10px), also at 1440×900; no console errors |
+| `smoke` | app loads past the first-run modal and **opens on the map**; every block of the catalogue renders once (counted from `public/data`: 59 today); the rail states a level and band words; the tier ladder is OC1–OC5 only; the rail shows its three answers with the rest folded under **More**: the level as one bar from SLn to SLn+1 (no squares), "Spent $X of $Y" under it, the Last change line inviting a first click, What's next under the first tier that still gets through (its way in, what helps most, the cost together), and no scoring-method switch; opening More shows the rogue-AI meter (the own model, outside the SL) with its band and "overall this year" and the served-publicly note; **no `%` anywhere on screen** (text, titles, aria labels; quoted research prose excepted); **nothing under 12px** (the map's block names: 10px), also at 1440×900; no console errors |
 | `views` | the Map and By stage each render every block; By stage numbers the easiest path's blocks (1 get in, 2 reach, 3 get out) with no lines, and the rail names the same path for the header's tier; Approaches and Race mount and lay out (lane/bar counts); nothing under 12px on the race; setting "leaves the public API" to a year in the Parameters panel marks the event on both race charts and on the timeline chart; the header has no AI histogram |
-| `interact` | on the map, click advances a block, right-click steps it back; Shift-click opens the block drawer without selecting any text, and the drawer names who deploys the block in words; Escape closes it; the header's Parameters opens the bottom panel with AI pace, government and vendor cooperation, organisational change, budget and serving (trigger: never), the map still on screen; its "Advanced settings…" opens the drawer with the scoring method, strictness, "How likely is your model misaligned?" and the build pace (three-quarters toward slow); switching the scoring method to control coverage and back flips the rail |
+| `interact` | on the map, click advances a block, right-click steps it back, and the rail's Last change line says each in words with the money; a click that moves nothing says why (from the engine's paths) and leaves a "No change" chip; a click that helps says how the level moved and the bar grows; What's next marks its blocks on the map; choosing another adversary is reported; Shift-click opens the block drawer without selecting any text, and the drawer names who deploys the block in words; Escape closes it; the header's Parameters opens the bottom panel with AI pace, government and vendor cooperation, organisational change, new security money and serving (trigger: never), each with its description printed under it, the map still on screen; the What would help tab shows the five levers in words, with nothing under 12px; its "Advanced settings…" opens the drawer with the scoring method, strictness, "How likely is your model misaligned?" and the build pace (three-quarters toward slow), and the other method's level (moved off the rail); switching the scoring method to control coverage and back flips the rail |
 | `story` | Scenarios ▾ → Proactive Program plays with the transport and the story's box in the rail; the Timeline tab opens by itself with the chart, the caption on it and the story's beats on the axis; nothing under 12px with the panel open (the map's names: 10px); stories run 2026 → 2035 and the end shows a takeaway; Proactive ends 2035 at SL4 and, stepped back to 2030, is SL3; the Crash Program ends at SL4 and is SL3 in 2030 (SL4 from mid-2030); stopping restores the reader's year |
-| `fit` | at 1000×750 (a small laptop window), 1280×720 (a projector), 1440×900 and 1920×1080, with the panel closed, a story paused (`?story=proactive-program&at=2030`, Timeline open) and the Parameters tab open: **every hexagon shows its name at 10px or more**; the map either fits its area or scrolls (drag to pan, −/Fit/+ zoom), never hiding a block; no two controls in the bottom bar overlap, leave it or are cut off; nothing else under 12px; zoom in grows the map and Fit returns; the wheel zooms around the cursor (and is left alone when the map cannot zoom out further); dragging the map selects no text |
+| `fit` | at 1000×750 (a small laptop window), 1280×720 (a projector), 1440×900 and 1920×1080, with the panel closed, a story paused (`?story=proactive-program&at=2030`, Timeline open), the Parameters tab open and the What would help tab open (`?panel=help`): **every hexagon shows its name at 10px or more**; the map either fits its area or scrolls (drag to pan, −/Fit/+ zoom), never hiding a block; no two controls in the bottom bar overlap, leave it or are cut off; nothing else under 12px; after a click (panel closed), the level, the money and the last change are in view without scrolling the rail, and the chip at the block reads at 12px; zoom in grows the map and Fit returns; the wheel zooms around the cursor (and is left alone when the map cannot zoom out further); dragging the map selects no text |
 | `dark` | `prefers-color-scheme: dark` paints the dark grey ground |
 | `gate` | below 768px the gate replaces the app (no catalogue mounts), and tracks a live resize both ways |
 | `intro` | `/sl5/intro/` renders, `#the-oc-ladder` deep-links to its slide (title and position read from `src/intro/slides/index.ts`), readable at 390px |
@@ -81,8 +81,8 @@ Flags: `--url=http://localhost:4173` (works against `npm run preview` too),
 `--out=<dir>` (default `/tmp/sl5-shots`), `--headed`.
 
 Screenshots → `<out>/*.png`: `smoke`, `view-{map,stage,approaches,race,race-serving,timeline-serving}`,
-`drawer`, `parameters-panel`, `parameters` (Advanced settings), `story-{playing,end}`,
-`fit-{panel,story,parameters}-{1000×750,1280×720,1440×900,1920×1080}`, `dark-{map,stage}`, `gate`,
+`drawer`, `parameters-panel`, `what-would-help`, `parameters` (Advanced settings), `story-{playing,end}`,
+`fit-{panel,story,parameters,help}-{1000×750,1280×720,1440×900,1920×1080}`, `dark-{map,stage}`, `gate`,
 `intro{,-deeplink,-phone}`. Exit code is nonzero if any
 check fails. **Open the screenshots** — a blank frame passes no check but means the
 launch failed.
@@ -100,7 +100,7 @@ reapply them:
 | param | opens |
 |---|---|
 | `?view=map` / `?view=stage` | the catalogue as the Map (default) or By stage (the stage matrix, with the numbered path) |
-| `?panel=timeline` / `?panel=parameters` | the bottom panel on that tab |
+| `?panel=timeline` / `?panel=parameters` / `?panel=help` | the bottom panel on that tab (`help`: What would help) |
 | `?more=1` | the rail's "More" fold (it is remembered per browser otherwise) |
 | `?story=<id>` | a story, playing (`proactive-program`, `crash-program`, `reactive-ciso`, `budget-constrained`, `do-nothing`) |
 | `?story=<id>&at=<year>` | that story, paused at the year (`2030`, `2029.5`); the Timeline tab opens with it |
@@ -169,8 +169,8 @@ remembers itself under `sl5v2_intro_seen`; saved state lives under `sl5v2-state`
 `sl5v2-scenarios` (v1, frozen at `/sl5/v1/`, keeps the unprefixed keys).
 
 The headline level has a **scoring-mode** setting (`scoringMode`: `paths`, the default
-attack-path analysis, or `coverage`, v1's control coverage), set at the top of Parameters
-or with the rail's "Scored by" switch; it is saved, travels in share links, and stories
+attack-path analysis, or `coverage`, v1's control coverage), set at the top of Advanced
+settings (with the other method's level under it); it is saved, travels in share links, and stories
 pin `paths` while they play.
 
 ## Checks

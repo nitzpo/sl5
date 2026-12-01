@@ -63,6 +63,7 @@ const AT_DEFAULTS: EngineOverrides = {
   leadTimeMonths: {},
   buildPace: DEFAULT_BUILD_PACE,
   servingTrigger: SERVING_NEVER,
+  structuralExitP: { "V-X-1": 1, "V-X-3": 1, "V-X-4": 1 },
 };
 
 /** A pseudo-random mix of states, the same every run. */
@@ -534,6 +535,88 @@ describe("storySlOutcome: a story's level by half-year, for the deck", () => {
     expect(heldFromYear(at([2, 4, 3, 4, 4]), 4)).toBe(2025.5);
     expect(heldFromYear(at([2, 4, 3, 4, 3]), 4)).toBeNull();
     expect(heldFromYear(at([5, 5]), 4)).toBe(2024);
+  });
+});
+
+describe("structuralExitP: a structural placeholder step's base p as a what-if (Q15)", () => {
+  const STRUCTURAL = model.vectors.filter((v) => v.source === "structural");
+  const input = (blockStates: Record<string, BlockState>, year: number, served = true, overrides?: EngineOverrides): PostureInput => ({
+    blocks,
+    model,
+    blockStates,
+    year,
+    sliders: { ...APP_SLIDERS, budget_millions: 1e6 },
+    adversaryOc: 4,
+    modelServedExternally: served,
+    overrides,
+  });
+  const postures: [string, Record<string, BlockState>, number][] = [
+    ["baseline 2026", baselineStates(blocks, 2026), 2026],
+    ["mixed 2030", mixed(), 2030],
+    ["all mature 2030", allAt(blocks, "mature"), 2030],
+  ];
+
+  it("ships every structural step at 1.0, so 1.0 is the engine as shipped", () => {
+    expect(STRUCTURAL.map((v) => v.id).sort()).toEqual(["V-X-1", "V-X-2", "V-X-3", "V-X-4", "V-X-5", "V-X-6", "V-X-7", "V-X-8"]);
+    for (const v of STRUCTURAL) expect(Object.values(v.structural_p!), v.id).toEqual([1, 1, 1, 1, 1]);
+    const allOnes = Object.fromEntries(STRUCTURAL.map((v) => [v.id, 1]));
+    for (const [label, states, year] of postures) {
+      const shipped = scorePosture(input(states, year));
+      expect(scorePosture(input(states, year, true, { structuralExitP: { "V-X-1": 1, "V-X-3": 1, "V-X-4": 1 } })), label).toEqual(shipped);
+      expect(scorePosture(input(states, year, true, { structuralExitP: allOnes })), label).toEqual(shipped);
+      expect(scorePosture(input(states, year, true, { structuralExitP: {} })), label).toEqual(shipped);
+    }
+  });
+
+  it("a lower p lowers campaign success, monotonically, at every tier", () => {
+    const ladder = [1, 0.9, 0.7, 0.5, 0.3, 0.1, 0];
+    const sets: [string, (p: number) => EngineOverrides["structuralExitP"]][] = [
+      ["V-X-1", (p) => ({ "V-X-1": p })],
+      ["V-X-3", (p) => ({ "V-X-3": p })],
+      ["V-X-4", (p) => ({ "V-X-4": p })],
+      ["all three", (p) => ({ "V-X-1": p, "V-X-3": p, "V-X-4": p })],
+    ];
+    for (const [label, states, year] of postures) {
+      for (const [which, ps] of sets) {
+        const runs = ladder.map((p) => scorePosture(input(states, year, false, { structuralExitP: ps(p) })));
+        for (let i = 1; i < runs.length; i++) {
+          for (let t = 0; t < 5; t++) {
+            expect(runs[i].tiers[t].p, `${label} / ${which} / OC${t + 1} at p ${ladder[i]}`).toBeLessThanOrEqual(runs[i - 1].tiers[t].p + 1e-12);
+          }
+        }
+      }
+      // All three at 0 strictly lowers some tier: the insider's ways out are shut.
+      const shipped = scorePosture(input(states, year, false));
+      const shut = scorePosture(input(states, year, false, { structuralExitP: { "V-X-1": 0, "V-X-3": 0, "V-X-4": 0 } }));
+      expect(shut.tiers.some((t, i) => t.p < shipped.tiers[i].p - 1e-9), label).toBe(true);
+    }
+  });
+
+  it("acts through the insider approach, and counters still apply on top", () => {
+    const states = baselineStates(blocks, 2026);
+    const insider = (o?: EngineOverrides) => scorePosture(input(states, 2026, false, o)).approaches.find((a) => a.id === "insider")!;
+    const shipped = insider();
+    const half = insider({ structuralExitP: { "V-X-1": 0.5, "V-X-3": 0.5, "V-X-4": 0.5 } });
+    expect(half.p).toBeLessThan(shipped.p);
+    // A step's p is its new base times the same counter stack as before.
+    for (const step of half.path) {
+      if (!["V-X-1", "V-X-3", "V-X-4"].includes(step.vectorId)) continue;
+      expect(step.baseP).toBe(0.5);
+      const before = shipped.path.find((s) => s.vectorId === step.vectorId);
+      if (before) expect(step.p).toBeCloseTo(0.5 * before.p, 12);
+    }
+  });
+
+  it("never edits the model it is given, and a typo or a non-structural vector throws", () => {
+    const before = JSON.stringify(model.vectors);
+    const states = baselineStates(blocks, 2026);
+    scorePosture(input(states, 2026, true, { structuralExitP: { "V-X-1": 0.4 } }));
+    expect(JSON.stringify(model.vectors)).toBe(before);
+    const bad = (o: Record<string, number>) => () => scorePosture(input(states, 2026, true, { structuralExitP: o as EngineOverrides["structuralExitP"] }));
+    expect(bad({ "V-X-99": 0.5 })).toThrow(/V-X-99/);
+    expect(bad({ "V-HUM-1": 0.5 })).toThrow(/V-HUM-1/);
+    expect(bad({ "V-X-1": 1.5 })).toThrow(/outside/);
+    expect(bad({ "V-X-1": Number.NaN })).toThrow(/outside/);
   });
 });
 

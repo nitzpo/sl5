@@ -88,6 +88,17 @@ export interface EngineOverrides {
    * shipped 0.5 (`{ "V-ML-5": 1 }`; the user, Nov 2026, Q3). Unknown ids
    * throw. */
   vectorAiShift?: Readonly<Record<string, number>>;
+  /** The base p of a structural placeholder step, by vector id, replacing its
+   * `structural_p` (1.0 at every tier: "nothing stops this stage until a
+   * defense does") at every tier. Counters, detection and government relief
+   * still apply on top, as they do to the placeholder. The SL5Con question
+   * (Q15): "Once in reach, how often does an insider get a copy out?" — the
+   * insider's own access (V-X-1), bulk egress (V-X-3) and carrying it out
+   * (V-X-4). Any structural vector (`StructuralVectorId`, `source:
+   * "structural"` in vectors.json) can be set; 0–1. An id that is not a
+   * structural vector, or a p outside 0–1, throws. Omitted, or 1 for every
+   * vector it names: the engine as shipped. */
+  structuralExitP?: Readonly<Partial<Record<StructuralVectorId, number>>>;
   /** How the SL decimal reads, over the world's `sl_progress`: "slide" (the
    * default since Dec 2026: capped by how safely the held tier is held, so it
    * never jumps at a crossing) or "jump" (level + progress toward the next
@@ -190,6 +201,55 @@ export function applyVectorAiShift(
     shiftCache.set(vectors, byShifts);
   }
   byShifts.set(shifts, out);
+  return out;
+}
+
+/**
+ * The structural placeholder steps (`source: "structural"` in vectors.json):
+ * stages RAND treats as given at an SL1-grade victim, scored p = 1.0 at every
+ * tier so the controls on them have something to act on. V-X-1 standing
+ * insider access, V-X-2 reading hardware in hand, V-X-3 bulk network egress,
+ * V-X-4 physical carry-out, V-X-5 weight-scale output through the API, V-X-6
+ * forcible removal, V-X-7 capability-scale output through the API, V-X-8 bulk
+ * output through the public serving boundary.
+ */
+export type StructuralVectorId = "V-X-1" | "V-X-2" | "V-X-3" | "V-X-4" | "V-X-5" | "V-X-6" | "V-X-7" | "V-X-8";
+
+const structuralCache = new WeakMap<AttackVector[], WeakMap<object, AttackVector[]>>();
+
+/**
+ * The vectors with these structural base ps set
+ * (`EngineOverrides.structuralExitP`): each named structural vector's
+ * `structural_p` becomes p at every tier. Returns `vectors` itself when there
+ * is nothing to apply, and the same array for the same (`vectors`, `ps`)
+ * pair. An id that is not a structural vector, or a p outside 0–1, throws.
+ */
+export function applyStructuralP(
+  vectors: AttackVector[],
+  ps: Readonly<Partial<Record<string, number>>> | undefined
+): AttackVector[] {
+  if (!ps) return vectors;
+  const set = Object.entries(ps).filter(([, p]) => p !== undefined) as [string, number][];
+  if (set.length === 0) return vectors;
+  let byPs = structuralCache.get(vectors);
+  const hit = byPs?.get(ps);
+  if (hit) return hit;
+  const byId = new Map(vectors.map((v) => [v.id, v]));
+  for (const [id, p] of set) {
+    const v = byId.get(id);
+    if (!v || v.source !== "structural") throw new Error(`structuralExitP: ${id} is not a structural vector`);
+    if (!(p >= 0 && p <= 1)) throw new Error(`structuralExitP: ${id} p ${p} is outside 0–1`);
+  }
+  const want = new Map(set);
+  const out = vectors.map((v) => {
+    const p = want.get(v.id);
+    return p === undefined ? v : { ...v, structural_p: { oc1: p, oc2: p, oc3: p, oc4: p, oc5: p } };
+  });
+  if (!byPs) {
+    byPs = new WeakMap();
+    structuralCache.set(vectors, byPs);
+  }
+  byPs.set(ps, out);
   return out;
 }
 

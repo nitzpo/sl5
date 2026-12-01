@@ -31,7 +31,7 @@ import {
   type VectorEval,
 } from "./vector-model";
 import { distillationProgress } from "./distillation";
-import { applyLinkOverrides, applyVectorAiShift, type EngineOverrides } from "./overrides";
+import { applyLinkOverrides, applyStructuralP, applyVectorAiShift, type EngineOverrides } from "./overrides";
 import { servedInYear } from "./serving";
 import {
   bandWord,
@@ -348,9 +348,13 @@ function scenarioSuccess(s: Scenario, evalV: (id: string) => VectorEval | undefi
 /** Score a posture. */
 export function scorePosture(input: PostureInput): PostureScore {
   const overrides = input.overrides ?? input.options?.overrides;
-  // Per-vector AI shifts (`overrides.vectorAiShift`) edit the vectors every
-  // evaluation below reads. Without them these are the model's own.
-  const vectors = applyVectorAiShift(input.model.vectors, overrides?.vectorAiShift);
+  // Per-vector AI shifts (`overrides.vectorAiShift`) and structural base ps
+  // (`overrides.structuralExitP`) edit the vectors every evaluation below
+  // reads. Without them these are the model's own.
+  const vectors = applyStructuralP(
+    applyVectorAiShift(input.model.vectors, overrides?.vectorAiShift),
+    overrides?.structuralExitP
+  );
   const model = vectors === input.model.vectors ? input.model : { ...input.model, vectors };
   const vectorsById = new Map(model.vectors.map((v) => [v.id, v]));
   // Link overrides edit the catalogue's vector map; everything below — the

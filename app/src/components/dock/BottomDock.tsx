@@ -4,10 +4,13 @@ import { useUiStore, type BottomPanel } from "../../store/ui";
 import { PlaybackBar } from "../timelapse/PlaybackBar";
 import { ParametersPanel } from "./ParametersPanel";
 import { TimelinePanel } from "./TimelinePanel";
+import { WhatWouldHelpPanel } from "./WhatWouldHelpPanel";
 
-const TABS: { id: BottomPanel; label: string }[] = [
+/** `short` is the label below 1200px, where the story transport needs the room. */
+const TABS: { id: BottomPanel; label: string; short?: string }[] = [
   { id: "timeline", label: "Timeline" },
   { id: "parameters", label: "Parameters" },
+  { id: "help", label: "What would help", short: "What helps" },
 ];
 
 /**
@@ -45,12 +48,20 @@ export function BottomDock() {
                 role="tab"
                 aria-selected={on}
                 aria-controls={on ? "bottom-panel" : undefined}
+                aria-label={t.short ? t.label : undefined}
                 onClick={() => togglePanel(t.id)}
-                className={`rounded-[3px] border px-3 py-1 text-[13px] ${
+                className={`rounded-[3px] border px-3 py-1 text-[13px] whitespace-nowrap max-[1199px]:px-2 ${
                   on ? "border-select bg-select text-on-select" : "border-rule-2 text-ink hover:border-ink-2"
                 }`}
               >
-                {t.label}
+                {t.short ? (
+                  <>
+                    <span className="max-[1199px]:hidden">{t.label}</span>
+                    <span className="min-[1200px]:hidden">{t.short}</span>
+                  </>
+                ) : (
+                  t.label
+                )}
               </button>
             );
           })}
@@ -71,10 +82,10 @@ export function BottomDock() {
         <div
           id="bottom-panel"
           role="tabpanel"
-          aria-label={panel === "timeline" ? "Timeline" : "Parameters"}
+          aria-label={TABS.find((t) => t.id === panel)?.label}
           className="h-[248px] border-t border-rule pt-2.5 pb-2"
         >
-          {panel === "timeline" ? <TimelinePanel /> : <ParametersPanel />}
+          {panel === "timeline" ? <TimelinePanel /> : panel === "parameters" ? <ParametersPanel /> : <WhatWouldHelpPanel />}
         </div>
       )}
     </section>

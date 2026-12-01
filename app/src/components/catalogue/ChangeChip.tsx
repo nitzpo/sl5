@@ -1,24 +1,42 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+
+/** How long the chip stays: long enough to read, then the rail's Last
+ * change line keeps the words. Matches the `sl5-chip` animation. */
+const CHIP_MS = 4000;
 
 /**
- * The feedback a click leaves at the block: a ripple, and — when the click
- * moved a band word or the level — a short chip ("OC3 −1 band"). Gone after
- * a moment; under reduced motion it simply appears and disappears.
+ * The feedback a click leaves at the block: a ripple, and a short chip in
+ * the rail's words ("OC3 now contested", "A little closer to SL3", "No
+ * change"). Gone after a few seconds; under reduced motion it simply appears
+ * and disappears. On the map (SVG) the chip is sized against the map's own
+ * scale, so it reads at 12px however small the map is drawn.
  */
 export function ChangeChip({ text, svg }: { text: string | null; svg?: { x: number; y: number } }) {
   const [visible, setVisible] = useState(true);
+  const ref = useRef<SVGForeignObjectElement>(null);
+  // SVG units per screen pixel: 1 / the map's scale (never below 1).
+  const [k, setK] = useState(1);
   useEffect(() => {
-    const t = setTimeout(() => setVisible(false), 1700);
+    const t = setTimeout(() => setVisible(false), CHIP_MS + 100);
     return () => clearTimeout(t);
+  }, []);
+  useLayoutEffect(() => {
+    const m = ref.current?.ownerSVGElement?.getScreenCTM?.();
+    if (m && m.a > 0) setK(Math.max(1, 1 / m.a));
   }, []);
   if (!visible) return null;
   if (svg) {
+    const w = 240 * k;
+    const h = 24 * k;
     return (
       <g pointerEvents="none">
         {text && (
-          <foreignObject x={svg.x - 70} y={svg.y - 30} width={140} height={22}>
+          <foreignObject ref={ref} x={svg.x - w / 2} y={svg.y - h - 8} width={w} height={h}>
             <div className="sl5-chip flex justify-center">
-              <span className="rounded-[3px] bg-select px-1.5 py-[3px] text-[12px] leading-none whitespace-nowrap text-on-select">
+              <span
+                className="rounded-[3px] bg-select leading-none whitespace-nowrap text-on-select"
+                style={{ fontSize: 12 * k, padding: `${3 * k}px ${6 * k}px` }}
+              >
                 {text}
               </span>
             </div>

@@ -7,14 +7,16 @@ import { RangeRow, ServingChoice } from "../params/controls";
 
 /**
  * The bottom panel's Parameters tab: the world you plan for, as sliders with
- * plain words at their ends, beside the map so you can watch it as you move
- * them. The rest is under "Advanced settings…".
+ * plain words at their ends and what each one does printed under it, beside
+ * the map so you can watch it as you move them. The rest is under "Advanced
+ * settings…".
  */
 export function ParametersPanel() {
   const sliders = useSimulationStore((s) => s.sliders);
   const setSlider = useSimulationStore((s) => s.setSlider);
   const playing = useSimulationStore((s) => s.playbackActive);
   const openAdvanced = useUiStore((s) => s.setParamsOpen);
+  const setPanel = useUiStore((s) => s.setPanel);
   const blocks = useSimulationStore((s) => s.blocks);
   // The budget's top comes from the catalogue's cost and the stories' budgets.
   const budget = useMemo(
@@ -36,14 +38,20 @@ export function ParametersPanel() {
         </div>
       </div>
       <div className="mt-auto flex items-baseline justify-between gap-4 text-[12px] text-ink-2">
-        <span>
-          {playing
-            ? "A story is playing in its own world: changes last until it stops."
-            : "Hover a setting to see what it does."}
-        </span>
+        {playing ? (
+          <span>A story is playing in its own world: changes last until it stops.</span>
+        ) : (
+          <button
+            type="button"
+            className="text-left underline decoration-rule-2 underline-offset-2 hover:text-ink hover:decoration-ink"
+            onClick={() => setPanel("help")}
+          >
+            What would each of these do at its best?
+          </button>
+        )}
         <button
           type="button"
-          className="text-[13px] text-ink underline decoration-rule-2 underline-offset-2 hover:decoration-ink"
+          className="shrink-0 text-[13px] text-ink underline decoration-rule-2 underline-offset-2 hover:decoration-ink"
           onClick={() => openAdvanced(true)}
         >
           Advanced settings…

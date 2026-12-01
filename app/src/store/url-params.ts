@@ -6,7 +6,8 @@ import type { BottomPanel, CatalogueView } from "./ui";
  * `?story=`, so a reload or a Share link built afterwards doesn't reapply it.
  *
  *   ?view=map | stage                the catalogue's layout (default: map)
- *   ?panel=timeline | parameters     the bottom panel open on that tab
+ *   ?panel=timeline | parameters | help   the bottom panel open on that tab
+ *                                    (help: "What would help")
  *   ?more=1                          the rail's "More" fold open
  *   ?story=<id>                      start a story (e.g. proactive-program)
  *   ?story=<id>&at=<year>            ...paused at that year (e.g. 2030, 2029.5)
@@ -30,7 +31,7 @@ export function parseUrlState(search: string): { state: UrlState; rest: string }
   if (view === "map") state.view = "clusters";
   if (view === "stage") state.view = "matrix";
   const panel = params.get("panel");
-  if (panel === "timeline" || panel === "parameters") state.panel = panel;
+  if (panel === "timeline" || panel === "parameters" || panel === "help") state.panel = panel;
   const more = params.get("more");
   if (more !== null) state.more = more === "1" || more === "true";
   const story = params.get("story");

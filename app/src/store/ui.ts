@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import type { LeverId } from "../model/what-would-help";
 
 /** Which screen the main area shows. */
 export type MainTab = "catalogue" | "approaches" | "race";
@@ -15,8 +16,12 @@ export const MAP_ZOOM_MAX = 3;
 /** One press of − or +. */
 export const MAP_ZOOM_STEP = 1.25;
 
-/** The bottom panel's two tabs, under the catalogue (as in v1). */
-export type BottomPanel = "timeline" | "parameters";
+/** The bottom panel's tabs, under the catalogue (as in v1): the timeline,
+ * the settings, and what each setting at its best would do. */
+export type BottomPanel = "timeline" | "parameters" | "help";
+
+/** A lever of "What would help" (`model/what-would-help.ts`). */
+export type GhostLever = LeverId;
 
 /** The rail's "More" fold, remembered per viewer (this browser only). */
 export const RAIL_MORE_KEY = "sl5v2-rail-more";
@@ -65,6 +70,9 @@ interface UiStore {
   /** Pin one approach's path (a story beat or a click in the rail). */
   focusApproach: string | null;
   lastChange: BlockChange | null;
+  /** The lever hovered in "What would help": the timeline draws its "with
+   * this lever" line from it (`useLeverGhost` in store/levers.ts). */
+  ghostLever: GhostLever | null;
 
   setTab: (tab: MainTab) => void;
   setCatalogueView: (view: CatalogueView) => void;
@@ -79,6 +87,7 @@ interface UiStore {
   setHighlight: (ids: string[]) => void;
   setFocusApproach: (id: string | null) => void;
   noteChange: (blockId: string, chip: string | null) => void;
+  setGhostLever: (lever: GhostLever | null) => void;
 }
 
 export const useUiStore = create<UiStore>((set) => ({
@@ -93,6 +102,7 @@ export const useUiStore = create<UiStore>((set) => ({
   highlightIds: [],
   focusApproach: null,
   lastChange: null,
+  ghostLever: null,
 
   setTab: (tab) => set({ tab }),
   setCatalogueView: (catalogueView) => set({ catalogueView, tab: "catalogue" }),
@@ -110,4 +120,5 @@ export const useUiStore = create<UiStore>((set) => ({
   setFocusApproach: (focusApproach) => set({ focusApproach }),
   noteChange: (blockId, chip) =>
     set((s) => ({ lastChange: { blockId, chip, seq: (s.lastChange?.seq ?? 0) + 1 } })),
+  setGhostLever: (ghostLever) => set({ ghostLever }),
 }));

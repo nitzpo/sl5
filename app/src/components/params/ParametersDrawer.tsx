@@ -4,7 +4,9 @@ import type { Sliders } from "../../engine/types";
 import { useSimulationStore } from "../../store/simulation";
 import { useUiStore } from "../../store/ui";
 import { BAR_PRESET_WORDS, misalignmentWord, paceWord, presetFor, sliderWord, type BarPreset } from "../../model/words";
-import { SCORING_MODES, SCORING_MODE_WORDS, type ScoringMode } from "../../model/scoring-mode";
+import { SCORING_MODES, SCORING_MODE_WORDS, coverageLevel, otherMode, type ScoringMode } from "../../model/scoring-mode";
+import { useScore } from "../../store/derived";
+import { approachName } from "../../model/names";
 import { buildPaceOf } from "../../utils/decision-windows";
 import { Group, Range } from "./controls";
 
@@ -14,6 +16,30 @@ const MODE_NOTES: Record<ScoringMode, string> = {
   coverage:
     "The level is 0.3 × your weakest category plus 0.7 × the average, as in v1. It ignores which attackers your controls stop, so a posture with an approach wide open can still score high.",
 };
+
+/** "Other method: SL1 by control coverage · lower". One line under the
+ * choice; it says why the two disagree, which is the point of showing it. */
+function OtherMethod({ mode }: { mode: ScoringMode }) {
+  const score = useScore();
+  const coverage = coverageLevel(score);
+  const other = otherMode(mode);
+  const here = mode === "paths" ? score.sl.level : coverage.level;
+  const there = other === "paths" ? score.sl.level : coverage.level;
+  const relation = there > here ? "higher" : there < here ? "lower" : "the same";
+  const lim = score.sl.limitedBy;
+  const open = lim?.approach ? `OC${lim.tier} still gets in through ${approachName(lim.approach).toLowerCase()}` : "an approach is still open";
+  const why =
+    coverage.level === score.sl.level
+      ? "The two methods agree on this posture."
+      : coverage.level > score.sl.level
+        ? `Control coverage counts how much of the catalogue is built and ignores which attackers it stops; it rates this posture higher because the controls are broad, but ${open}.`
+        : "Control coverage rates this posture lower: it has few controls overall, but the ones it has sit on the paths attackers use.";
+  return (
+    <p className="text-[12px] leading-snug text-ink-2" data-testid="other-method">
+      Other method: <b className="text-ink">SL{there}</b> by {SCORING_MODE_WORDS[other].by} · {relation}. {why}
+    </p>
+  );
+}
 
 /** The scoring method: attack paths (default) or v1-style control coverage.
  * Locked while a story plays, which is always told in attack-path terms. */
@@ -51,6 +77,7 @@ function ScoringModeChoice() {
           ? "Stories are scored by attack paths, so their captions hold. Your choice comes back when the story stops."
           : MODE_NOTES[mode]}
       </p>
+      <OtherMethod mode={mode} />
     </Group>
   );
 }

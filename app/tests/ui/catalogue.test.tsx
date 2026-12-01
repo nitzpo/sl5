@@ -262,16 +262,36 @@ describe("the verdict rail", () => {
     expect(getByTestId("sl-sentence").textContent).toMatch(/^You (usually|don't yet)/);
     expect(getByTestId("tier-ladder")).toBeTruthy();
     expect(getByTestId("verdict-rail").textContent).toContain("What still gets through");
-    // Folded: the method, the ranking, the budget, the meters, the served note.
-    for (const id of ["rail-mode", "other-method", "next-defense", "rogue-ai-meter", "served-note"]) expect(queryByTestId(id), id).toBeNull();
+    // Always too: the money under the level, and the last change.
+    expect(getByTestId("budget-line").textContent).toMatch(/^New security money: \$\d+M? spent of \$\d+(\.\d)?[MB]/);
+    expect(getByTestId("last-change")).toBeTruthy();
+    // Folded: the ranking, completeness, the meters, the served note.
+    for (const id of ["next-defense", "rogue-ai-meter", "served-note"]) expect(queryByTestId(id), id).toBeNull();
     expect(getByTestId("verdict-rail").textContent).not.toContain("Program completeness");
     const more = getByRole("button", { name: /More/ });
     expect(more.getAttribute("aria-expanded")).toBe("false");
     fireEvent.click(more);
     expect(more.getAttribute("aria-expanded")).toBe("true");
-    expect(getByTestId("rail-mode")).toBeTruthy();
     expect(getByTestId("rogue-ai-meter")).toBeTruthy();
+    expect(getByTestId("verdict-rail").textContent).toContain("Outside the SL");
+    // The scoring method lives in Advanced settings, not on the rail.
+    for (const id of ["rail-mode", "other-method"]) expect(queryByTestId(id), id).toBeNull();
     expect(localStorage.getItem(RAIL_MORE_KEY)).toBe("1");
+  });
+
+  it("shows the level as one bar from this level to the next, labelled at both ends", () => {
+    const { getByTestId } = render(<VerdictRail />);
+    const { sl } = deriveScore(useSimulationStore.getState());
+    const bar = getByTestId("level-bar");
+    expect(bar.textContent).toBe(`SL${sl.level}SL${sl.level + 1}`);
+    expect(getByTestId("level-bar-fill").style.width).toBe(`${(sl.value - sl.level) * 100}%`);
+    // The five squares are gone.
+    expect(getByTestId("sl-block").querySelectorAll("rect")).toHaveLength(0);
+  });
+
+  it("drops the scenario sentence no story can play", () => {
+    const { getByTestId } = render(<VerdictRail />);
+    expect(getByTestId("verdict-rail").textContent).not.toContain("Told as a scenario");
   });
 
   it("warns outside the fold when the posture is over budget", () => {
@@ -303,20 +323,31 @@ describe("the verdict rail", () => {
 });
 
 describe("next defense to fund", () => {
-  it("shows a block the programme already funds as already funded, not at its full price", () => {
+  it("never lists a block the programme already funds", () => {
     // A prerequisite-free block the lab doesn't run yet, advanced one step: it
-    // is in the funding queue, so finishing it costs nothing new.
+    // is in the funding queue, so finishing it costs nothing new. The review
+    // found the list recommending such blocks, marked "already funded".
     const { blockStates } = useSimulationStore.getState();
     const before = recommendInvestments(postureInput(useSimulationStore.getState()));
     const id = before.candidates.find(
       (c) => c.prerequisites.length === 0 && (blockStates[c.block.id] ?? "not_started") === "not_started"
     )!.block.id;
     act(() => useSimulationStore.getState().setBlockState(id, "implementing"));
+    // The ranking itself still knows the free finish (the greedy story plan uses it)…
+    const all = recommendInvestments(postureInput(useSimulationStore.getState()));
+    expect(all.candidates.some((c) => c.block.id === id)).toBe(true);
+    // …but new money only drops it, before the limit.
+    const fresh = recommendInvestments(postureInput(useSimulationStore.getState()), { newOnly: true, limit: 3 });
+    expect(fresh.candidates).toHaveLength(3);
+    for (const c of fresh.candidates) expect(c.costs.every((x) => x.alreadyFunded), c.block.id).toBe(false);
     const { getByTestId } = render(<VerdictRail />);
-    const row = Array.from(getByTestId("next-defense").querySelectorAll("li")).find((li) => li.textContent!.includes(id));
-    expect(row, `${id} should be among the next defenses`).toBeDefined();
-    expect(row!.textContent).toContain("already funded");
-    expect(row!.textContent).not.toMatch(/\$/);
+    const rows = Array.from(getByTestId("next-defense").querySelectorAll("li"));
+    expect(rows).toHaveLength(3);
+    for (const row of rows) {
+      expect(row.querySelector(".font-plex")?.textContent).not.toBe(id);
+      expect(row.textContent).not.toContain("already funded");
+      expect(row.textContent).toMatch(/\$/);
+    }
   });
 });
 

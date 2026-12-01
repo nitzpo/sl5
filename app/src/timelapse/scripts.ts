@@ -53,7 +53,9 @@ export const SCRIPTS: TimeLapseScript[] = [
     plan: { buys: "catalogue", order: "tier", waveCapacity: 12 },
     annotations: [
       { atYear: 2026, message: "2026: today's typical lab, SL2, only just. Day one: research starts on the six controls that need it, and the first twelve programmes break ground — the quick wins, the air gap, the facility." },
-      { atYear: 2027.5, message: "AI moves faster than the first wave: SL1 for now, and OC2 is still contested, through the served model. Nothing large has landed yet.", highlight: { type: "block", id: "NET-01" } },
+      // When the level drops, not later: the first caption says SL2 and
+      // stays up until this one, so this one comes the month AI tips it to SL1.
+      { atYear: 2026.75, message: "AI moves faster than the first wave: SL1 for now, and OC2 is still contested, through the served model. Nothing large has landed yet.", highlight: { type: "block", id: "NET-01" } },
       { atYear: 2028, message: "The air gap, the weight enclave and custody land: back to SL2.", highlight: { type: "block", id: "NET-01" } },
       { atYear: 2029.5, message: "The facility is up, with its zones, data diodes and behavioural monitoring: SL3, only just. OC3 now usually fails.", highlight: { type: "block", id: "PHY-01" } },
       { atYear: 2030, message: "2030: SL3, and OC4 is still contested, through the served model. A quarter of the queue is still waiting for a free place.", highlight: { type: "block", id: "SRV-01" } },
@@ -174,7 +176,7 @@ export const SCRIPTS: TimeLapseScript[] = [
     annotations: [
       { atYear: 2026, message: "2026: a $200M cap. It buys what the next-defense ranking picks, best value per dollar first, until nothing affordable moves a number: thirteen programmes, $193M." },
       { atYear: 2027, message: "Deception, mantraps and custody land first: SL2, only just. OC2 now usually fails.", highlight: { type: "block", id: "DEC-01" } },
-      { atYear: 2028.5, message: "AI lifts OC2 past it through remote intrusion: SL1, and OC2 is still contested.", highlight: { type: "chain", id: "zero-day-cascade" } },
+      { atYear: 2027.5, message: "AI lifts OC2 past it through remote intrusion: SL1, and OC2 is still contested.", highlight: { type: "chain", id: "zero-day-cascade" } },
       { atYear: 2029, message: "The hardened serving interface lands, and it is back on the bar against OC2. No air gap, no facility, no hardware encryption: every structural control is out of reach.", highlight: { type: "block", id: "SRV-01" } },
       { atYear: 2031, message: "Everything it bought has matured, and it ends right on the bar against OC2: about one campaign in five gets through, as AI peaks." },
     ],
@@ -189,7 +191,7 @@ export const SCRIPTS: TimeLapseScript[] = [
     deployments: [],
     annotations: [
       { atYear: 2026, message: "2026: today's typical lab, SL2, only just, and no plan to add to it. We just watch." },
-      { atYear: 2027, message: "AI capability strong — today's probabilistic defenses are eroding: SL1, and OC2 is still contested, through remote intrusion.", highlight: { type: "chain", id: "patient-distillation" } },
+      { atYear: 2026.5, message: "AI rises, and today's probabilistic defenses erode: SL1, and OC2 is still contested, through remote intrusion.", highlight: { type: "chain", id: "patient-distillation" } },
       { atYear: 2028.5, message: "AI capability very strong — OC3 attackers get through on several approaches" },
       { atYear: 2030, message: "Full AI capability, nothing added: SL1, and OC2 is still contested. A real decline, not a collapse." },
       { atYear: 2032, message: "After 2030 the model's AI curve is at the top of its scale, so with nothing added the picture stops moving: still SL1, and OC2 is still contested." },

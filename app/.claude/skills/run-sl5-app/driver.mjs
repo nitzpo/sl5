@@ -214,6 +214,15 @@ async function smoke() {
     "the rail shows three answers and folds the rest under More",
     /What still gets through/i.test(await rail.innerText()) && (await more.getAttribute("aria-expanded")) === "false" && (await page.locator('[data-testid="rogue-ai-meter"]').count()) === 0
   );
+  const bar = (await page.locator('[data-testid="level-bar"]').innerText()).replace(/\s+/g, " ").trim();
+  check("the level has one bar to the next level, labelled at both ends (no squares)", /^SL\d SL\d$/.test(bar) && (await page.locator('[data-testid="sl-block"] rect').count()) === 0, bar);
+  const money = await page.locator('[data-testid="budget-line"]').innerText();
+  check("the money is under the level: new security money spent of the budget", /New security money: \$\d+M? spent of \$\d/.test(money), money.split("\n")[0]);
+  const last = await page.locator('[data-testid="last-change"]').innerText();
+  check("the last change line invites a first click", /Last change/i.test(last) && /Click a block/.test(last));
+  const next = await page.locator('[data-testid="whats-next"]').innerText();
+  check("under the first tier that still gets through: its way in, what helps most, and what that costs", /To stop OC\d: its easiest way in is/.test(next) && /Helps most:/.test(next) && /together/.test(next), next.replace(/\s+/g, " ").slice(0, 90));
+  check("the scoring method is not on the rail", (await page.locator('[data-testid="rail-mode"], [data-testid="other-method"]').count()) === 0);
   await more.click();
   const rogue = await page.locator('[data-testid="rogue-ai-meter"]').innerText();
   check("the rogue-AI meter: a band if misaligned, and overall this year", /Rogue AI/.test(rogue) && /usually fails|contested|usually succeeds/.test(rogue) && /Overall this year/.test(rogue), rogue.replace(/\s+/g, " "));
@@ -312,8 +321,17 @@ async function interact() {
   await tile.click();
   const after = await label();
   check("click advances a block", before !== after, `${before?.split(".")[1]?.trim()} → ${after?.split(".")[1]?.trim()}`);
+  const lastWhat = () => page.locator('[data-testid="last-change-what"]').innerText();
+  check("…and the rail's last change says what it did, with the money", /→ investing \(\$\d+M/.test(await lastWhat()), await lastWhat());
   await tile.click({ button: "right" });
   check("right-click steps it back", (await label()) === before);
+  check("…and the last change says that too", /→ not started \(\$\d+M back\)/.test(await lastWhat()), await lastWhat());
+  // A click that moves nothing says why, in words, and leaves a chip.
+  await page.locator('[data-block-id="NET-01"]').first().click();
+  const why = await page.locator('[data-testid="last-change-why"]').innerText().catch(() => "");
+  check("a click that moves nothing says why, from the engine", /^No change( yet)?[: ]/.test(why), why);
+  check("…and the chip at the block says so in plain words", (await page.getByText("No change", { exact: true }).count()) > 0);
+  await page.locator('[data-block-id="NET-01"]').first().click({ button: "right" });
 
   await page.locator('[data-block-id="NET-01"]').first().click({ modifiers: ["Shift"] });
   const drawer = page.locator('[data-testid="block-drawer"]');
@@ -336,12 +354,27 @@ async function interact() {
   const ptextPanel = await panel.innerText();
   check(
     "parameters panel: AI pace, government, vendor, organisational change, budget, serving",
-    ["AI pace", "Government cooperation", "Vendor cooperation", "Organisational change", "Budget", "Served on a public API", "Leaves the public API"].every((w) => ptextPanel.includes(w)) &&
+    ["AI pace", "Government cooperation", "Vendor cooperation", "Organisational change", "New security money", "Served on a public API", "Leaves the public API"].every((w) => ptextPanel.includes(w)) &&
       (await panel.getByRole("radio", { name: "Never" }).getAttribute("aria-checked")) === "true",
     ptextPanel.split("\n").slice(0, 3).join(" · ")
   );
   check("the map stays on screen above it", (await page.locator('svg[aria-label^="Defense catalogue"]').isVisible()) === true);
+  check("each setting's description is printed under it", (await panel.locator('[data-testid="setting-hint"]').count()) >= 7);
   await page.screenshot({ path: `${OUT}/parameters-panel.png` });
+  // What would help: each lever at its best, in words; hovering one is the
+  // timeline's "with this lever" line.
+  await page.getByRole("tab", { name: "What would help" }).click();
+  const help = page.locator('[data-testid="what-would-help"]');
+  await help.waitFor({ timeout: 3000 });
+  const htext = await help.innerText();
+  check(
+    "what would help: government, vendors, organisational change, the money and serving, each in words",
+    (await help.locator("[data-lever]").count()) === 5 && /Government cooperation/.test(htext) && /Serving/.test(htext) && /SL\d/.test(htext) && !/%/.test(htext)
+  );
+  const tinyHelp = await tinyText(page);
+  check("nothing set below 12px in what would help", tinyHelp.length === 0, tinyHelp.slice(0, 4).join(", ") || "all ≥ 12px");
+  await page.screenshot({ path: `${OUT}/what-would-help.png` });
+  await page.getByRole("tab", { name: "Parameters" }).click();
   await panel.getByRole("button", { name: /Advanced settings/ }).click();
   const params = page.locator('[data-testid="parameters-drawer"]');
   await params.waitFor({ timeout: 3000 });
@@ -351,6 +384,7 @@ async function interact() {
     /How to score your security level/i.test(ptext) && /Strict/.test(ptext) && /How likely is your model misaligned/.test(ptext)
   );
   check("advanced settings: the build pace (three-quarters toward slow)", /Build pace/.test(ptext) && /Three-quarters toward slow/.test(ptext));
+  check("advanced settings: the other method's level, moved off the rail", /Other method: SL\d by control coverage/.test(ptext));
   await page.screenshot({ path: `${OUT}/parameters.png` });
   const rail = page.locator('[data-testid="verdict-rail"]');
   await params.getByRole("radio", { name: /Control coverage/ }).click();
@@ -551,6 +585,7 @@ async function fit() {
       { name: "panel closed", query: "" },
       { name: "story, Timeline open", query: "?story=proactive-program&at=2030" },
       { name: "Parameters open", query: "?panel=parameters" },
+      { name: "help open", query: "?panel=help" },
     ];
     for (const s of states) {
       await openAt(page, s.query);

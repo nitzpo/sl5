@@ -26,6 +26,7 @@ export function money(millions: number): string {
     return `$${b >= 10 ? Math.round(b) : b.toFixed(1).replace(/\.0$/, "")}B`;
   }
   if (millions > 0 && millions < 1) return "<$1M";
+  if (millions <= 0) return "$0";
   return `$${Math.round(millions)}M`;
 }
 
@@ -53,6 +54,27 @@ export function levelSentence(level: number, marginal: boolean, adversaryOc: num
   if (level <= 0) return `You don't yet usually stop even OC1 attackers; ${need}.`;
   const upTo = level === 1 ? "OC1 attackers" : `attackers up to OC${level}`;
   return `You usually stop ${upTo}${just}; ${need}.`;
+}
+
+/** How far along the level bar is, in words (hover and screen readers):
+ * "about half way" to the next level. */
+export function wayAlong(progress: number): string {
+  if (progress < 0.1) return "barely started";
+  if (progress < 0.35) return "about a quarter of the way";
+  if (progress < 0.6) return "about half way";
+  if (progress < 0.85) return "about three-quarters of the way";
+  return "nearly there";
+}
+
+/** Where in each block's cost range the plan is priced (the "Planning cost
+ * basis" in Advanced settings: conservative plans for the top). */
+export function costBasisWords(riskTolerance: number): string {
+  const towardTop = 1 - Math.max(0, Math.min(1, riskTolerance));
+  if (towardTop < 0.15) return "the low end";
+  if (towardTop < 0.45) return "the lower half";
+  if (towardTop <= 0.55) return "the middle";
+  if (towardTop <= 0.85) return "the upper half";
+  return "the top";
 }
 
 /** "SL2" etc. The decimal is for tooltips only. */

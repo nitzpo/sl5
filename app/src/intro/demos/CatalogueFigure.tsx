@@ -84,7 +84,7 @@ function TryTile() {
           Step back
         </button>
       </div>
-      <p className="mt-2 text-[14px] text-ink-2">Click to advance; right-click steps back, as in the simulator.</p>
+      <p className="mt-2 text-[14px] text-ink-2">Click to advance; right-click steps back.</p>
     </div>
   );
 }

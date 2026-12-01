@@ -6,7 +6,7 @@
 // block says so.
 
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
-import { render, cleanup, fireEvent, act } from "@testing-library/react";
+import { render, cleanup, fireEvent, act, within } from "@testing-library/react";
 import { useSimulationStore } from "../../src/store/simulation";
 import { RAIL_MORE_KEY, useUiStore } from "../../src/store/ui";
 import { deriveScore, postureInput } from "../../src/store/derived";
@@ -23,7 +23,7 @@ import { BlockDrawer } from "../../src/components/detail/BlockDrawer";
 import { ParametersDrawer } from "../../src/components/params/ParametersDrawer";
 import { BottomDock } from "../../src/components/dock/BottomDock";
 import { Legend } from "../../src/components/catalogue/Legend";
-import { STAGE_STEP, blockColumn, chokeCount, pathAnchors, shownApproach } from "../../src/model/catalogue-layout";
+import { blockColumn, chokeCount, shownApproach, stepMarks } from "../../src/model/catalogue-layout";
 import { STATE_WORDS, approachName } from "../../src/model/names";
 import { BAND_WORDS, levelSentence } from "../../src/model/words";
 import { ownModelVectorIds, rogueAiRole } from "../../src/model/rogue-ai";
@@ -50,7 +50,7 @@ beforeEach(() => {
   useSimulationStore.getState().loadData(blocks, model, loadWorldState().oc_definitions);
   // The meters, the served note and the ranking sit under the rail's "More"
   // fold; most tests read them with it open (the fold has its own test).
-  useUiStore.setState({ detailId: null, paramsOpen: false, focusApproach: null, highlightIds: [], moreOpen: true });
+  useUiStore.setState({ detailId: null, paramsOpen: false, focusApproach: null, highlightIds: [], moreOpen: true, showPath: false, cardId: null, tab: "catalogue", catalogueView: "clusters" });
 });
 afterEach(() => cleanup());
 
@@ -97,27 +97,65 @@ describe("the stage matrix", () => {
     expect(plain.queryByTestId("drawer-rogue-ai")).toBeNull();
   });
 
-  it("clicking a tile advances its block, right-click steps it back", () => {
+  it("clicking a tile opens its card and spends nothing; right-click funds one step", () => {
     const { container } = render(<StageMatrix />);
     const id = "PER-04";
     const before = useSimulationStore.getState().blockStates[id] ?? "not_started";
     const tile = container.querySelector(`[data-block-id="${id}"] button`)!;
     fireEvent.click(tile);
-    expect(useSimulationStore.getState().blockStates[id]).not.toBe(before);
+    expect(useSimulationStore.getState().blockStates[id] ?? "not_started").toBe(before);
+    expect(useUiStore.getState().cardId).toBe(id);
     fireEvent.contextMenu(tile);
-    expect(useSimulationStore.getState().blockStates[id]).toBe(before);
+    expect(useSimulationStore.getState().blockStates[id]).not.toBe(before);
   });
 });
 
-describe("the attack path in By stage", () => {
-  it("numbers the blocks the engine picks for each step, for the header's tier, and the rail names the same path", () => {
+describe("the easiest attack path", () => {
+  const vById = new Map(model.vectors.map((v) => [v.id, v]));
+  const marksFor = (oc: number) => {
+    act(() => useSimulationStore.getState().setAdversaryOc(oc));
+    const score = deriveScore(useSimulationStore.getState());
+    const shown = shownApproach(score, null)!;
+    return { score, shown, marks: stepMarks(shown, score.catalogue, score.effectiveStates, (b) => blockColumn(b, vById)) };
+  };
+
+  it("is off by default, on the map and By stage", () => {
+    const { container } = render(
+      <div>
+        <ClusterMap />
+        <StageMatrix />
+      </div>
+    );
+    expect(container.querySelectorAll("[data-ring], [data-path-role], [data-path-line]")).toHaveLength(0);
+    expect(container.querySelector("[data-path-shown]")).toBeNull();
+  });
+
+  it("marks each step on the map, with no numbers: a ring on the block that would stop it, and a line from outside to the weights and out", () => {
+    for (const oc of [3, 4]) {
+      const { shown, marks } = marksFor(oc);
+      act(() => useUiStore.getState().setShowPath(true));
+      const { container, unmount } = render(<ClusterMap />);
+      expect(container.querySelector("[data-path-shown]")!.getAttribute("data-path-shown")).toBe(shown.id);
+      expect(container.querySelectorAll("[data-path-line] path").length, `OC${oc}`).toBeGreaterThan(2);
+      for (const m of marks.filter((x) => x.markId)) {
+        const ring = container.querySelector(`[data-path-marks] [data-ring]`);
+        expect(ring, `OC${oc}`).not.toBeNull();
+        const label = container.querySelector(`[data-block-id="${m.markId}"]`)!.getAttribute("aria-label")!;
+        expect(label, m.markId!).toMatch(/easiest attack path/);
+      }
+      const kinds = Array.from(container.querySelectorAll("[data-path-marks] [data-ring]")).map((r) => r.getAttribute("data-ring"));
+      for (const m of marks.filter((x) => x.markId)) expect(kinds, `OC${oc}`).toContain(m.kind);
+      // No step numbers anywhere.
+      expect(container.querySelectorAll("[data-path-step]")).toHaveLength(0);
+      unmount();
+      act(() => useUiStore.getState().setShowPath(false));
+    }
+  });
+
+  it("is the same highlight By stage, for the header's tier, and the rail names the same path", () => {
     for (const oc of [2, 3, 4]) {
-      act(() => useSimulationStore.getState().setAdversaryOc(oc));
-      const score = deriveScore(useSimulationStore.getState());
-      const shown = shownApproach(score, null)!;
-      expect(shown, `OC${oc}`).toBeTruthy();
-      const vById = new Map(model.vectors.map((v) => [v.id, v]));
-      const anchors = pathAnchors(shown, score.catalogue, score.effectiveStates, (b) => blockColumn(b, vById));
+      const { score, shown, marks } = marksFor(oc);
+      act(() => useUiStore.getState().setShowPath(true));
       const { container, getByTestId, unmount } = render(
         <div>
           <div data-testid="matrix">
@@ -126,29 +164,101 @@ describe("the attack path in By stage", () => {
           <VerdictRail />
         </div>
       );
-      // Marks, not lines: no path overlay is drawn on the matrix.
-      expect(getByTestId("matrix").querySelectorAll("svg.absolute")).toHaveLength(0);
-      const marked = Array.from(container.querySelectorAll<HTMLElement>("[data-path-step]")).map((el) => ({
-        id: el.closest<HTMLElement>("[data-block-id]")!.dataset.blockId,
-        step: Number(el.dataset.pathStep),
-        kind: el.dataset.pathKind,
-      }));
-      const expected = anchors
-        .filter((a) => a.anchorId)
-        .map((a) => ({ id: a.anchorId!, step: STAGE_STEP[a.stage], kind: a.kind ?? undefined }));
-      expect(marked.length, `OC${oc}`).toBeGreaterThan(0);
-      expect(marked.sort((a, b) => a.step - b.step)).toEqual(expected.sort((a, b) => a.step - b.step));
-      // A gap says so in the tile's label.
-      for (const a of anchors.filter((x) => x.kind === "gap" && x.anchorId)) {
-        const label = container.querySelector(`[data-block-id="${a.anchorId}"] button`)!.getAttribute("aria-label")!;
-        expect(label).toContain(`step ${STAGE_STEP[a.stage]} of the easiest attack path, a gap`);
-      }
-      // The rail describes the same approach, for the same tier.
+      // Marks, not lines, and no numbers.
+      expect(getByTestId("matrix").querySelectorAll("[data-path-line], [data-path-step]")).toHaveLength(0);
+      const roles = new Map(
+        Array.from(container.querySelectorAll<HTMLElement>("[data-path-role]")).map((el) => [el.dataset.blockId!, el.dataset.pathRole!])
+      );
+      for (const m of marks.filter((x) => x.markId)) expect(["held", "open", "weak"], `${m.markId}`).toContain(roles.get(m.markId!));
+      for (const m of marks) for (const id of m.slowing) expect(roles.has(id), id).toBe(true);
+      // Blocks off the path fade.
+      const off = Array.from(container.querySelectorAll<HTMLElement>("[data-block-id]")).filter((el) => !el.dataset.pathRole);
+      expect(off.length).toBeGreaterThan(0);
+      for (const el of off) expect(el.style.opacity).toBe("0.35");
       const rail = getByTestId("gets-through").textContent!;
       expect(rail).toMatch(score.tiers[oc - 1].band === "usually fails" ? `OC${oc} usually fails. Its easiest way in would be` : `OC${oc}'s easiest way in is`);
       expect(rail).toContain(approachName(shown.id, shown.name));
       unmount();
+      act(() => useUiStore.getState().setShowPath(false));
     }
+  });
+
+  it("is toggled from the view bar, which says which path it is", () => {
+    act(() => useSimulationStore.getState().setAdversaryOc(4));
+    const { getByTestId, queryByTestId } = render(<ViewBar />);
+    const toggle = getByTestId("path-toggle");
+    expect(toggle.textContent).toContain("Show the easiest attack path");
+    expect(toggle.getAttribute("aria-pressed")).toBe("false");
+    expect(queryByTestId("path-caption")).toBeNull();
+    fireEvent.click(toggle);
+    expect(useUiStore.getState().showPath).toBe(true);
+    expect(getByTestId("path-caption").textContent).toMatch(/OC4's easiest path: /);
+    fireEvent.click(toggle);
+    expect(useUiStore.getState().showPath).toBe(false);
+  });
+});
+
+describe("a block's card", () => {
+  it("opens on click (spending nothing) with what it is, cost, lead time, state, counters, requires and enhances", () => {
+    const { container, getByTestId } = render(<ClusterMap />);
+    const id = "NET-01";
+    const before = { ...useSimulationStore.getState().blockStates };
+    fireEvent.click(container.querySelector(`[data-block-id="${id}"]`)!);
+    expect(useSimulationStore.getState().blockStates).toEqual(before);
+    const card = getByTestId("block-card");
+    expect(card.textContent).toContain("Air gap");
+    expect(getByTestId("card-what").textContent).toBe("Complete network isolation from external networks.");
+    for (const w of ["Cost", "$50–150M upfront", "Lead time", "12–24 mo", "State", "Counters", "Remote intrusion", "Requires", "Enhances", "Weight enclave"])
+      expect(card.textContent, w).toContain(w);
+    for (const b of ["Fund one step", "Step back", "Full details"]) expect(within(card).getByRole("button", { name: b })).toBeTruthy();
+  });
+
+  it("funds one step and steps back from its buttons; Full details opens the drawer; Escape closes it", () => {
+    const { container, getByTestId, queryByTestId } = render(
+      <div>
+        <ClusterMap />
+        <BlockDrawer />
+      </div>
+    );
+    const id = "PER-04";
+    const before = useSimulationStore.getState().blockStates[id] ?? "not_started";
+    const hex = container.querySelector(`[data-block-id="${id}"]`)!;
+    fireEvent.keyDown(hex, { key: "Enter" });
+    const card = getByTestId("block-card");
+    fireEvent.click(within(card).getByRole("button", { name: "Fund one step" }));
+    expect(useSimulationStore.getState().blockStates[id]).not.toBe(before);
+    fireEvent.click(within(getByTestId("block-card")).getByRole("button", { name: "Step back" }));
+    expect(useSimulationStore.getState().blockStates[id] ?? "not_started").toBe(before);
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(queryByTestId("block-card")).toBeNull();
+    fireEvent.click(hex);
+    fireEvent.click(within(getByTestId("block-card")).getByRole("button", { name: "Full details" }));
+    expect(useUiStore.getState().detailId).toBe(id);
+    expect(queryByTestId("block-card")).toBeNull();
+    // The drawer leads with what the block is.
+    const drawer = getByTestId("block-drawer");
+    expect(drawer.querySelector("section")!.getAttribute("data-testid")).toBe("drawer-what");
+  });
+
+  it("right-click funds one step, as in v1, and there is no ⋯ on any block", () => {
+    const { container } = render(
+      <div>
+        <ClusterMap />
+        <StageMatrix />
+      </div>
+    );
+    expect(container.textContent).not.toContain("⋯");
+    const id = "PHY-03";
+    const before = useSimulationStore.getState().blockStates[id] ?? "not_started";
+    fireEvent.contextMenu(container.querySelector(`svg [data-block-id="${id}"]`)!);
+    expect(useSimulationStore.getState().blockStates[id]).not.toBe(before);
+  });
+
+  it("warns before a step would land past the budget", () => {
+    act(() => useSimulationStore.getState().setSlider("budget_millions", 1));
+    useUiStore.setState({ cardId: "PHY-01" });
+    const { getByTestId } = render(<ClusterMap />);
+    expect(getByTestId("card-past-budget").textContent).toMatch(/Past your budget/);
   });
 });
 
@@ -160,7 +270,7 @@ describe("the clusters", () => {
 });
 
 describe("blocks past the budget line", () => {
-  it("are drawn as built today, dashed, and say why, on the map and By stage", () => {
+  it("are drawn as built today, the rest hatched, and say why, on the map and By stage", () => {
     act(() => {
       for (const b of blocks) useSimulationStore.getState().setBlockState(b.id, "deployed");
       useSimulationStore.getState().setSlider("budget_millions", 50);
@@ -175,16 +285,16 @@ describe("blocks past the budget line", () => {
       // Drawn and named as it actually is, not as set...
       expect(label, id).toContain(STATE_WORDS[score.effectiveStates[id]].toLowerCase());
       expect(label, id).toContain("You set it to deployed, but it is past the budget line, so it is not built beyond today.");
-      expect(hex.querySelector("title")!.textContent, id).toContain("past the budget line");
-      // ...with the dashed "waiting" ring.
-      expect(hex.querySelector('path[stroke-dasharray="3 3"]'), id).not.toBeNull();
+      // ...with the part set but not built hatched, and no native title.
+      expect(hex.querySelector("[data-planned]"), id).not.toBeNull();
+      expect(hex.querySelector("title"), id).toBeNull();
     }
     map.unmount();
     const matrix = render(<StageMatrix />);
     for (const id of unfunded.slice(0, 5)) {
       const button = matrix.container.querySelector(`[data-block-id="${id}"] button`)!;
       expect(button.getAttribute("aria-label"), id).toContain("past the budget line");
-      expect(button.querySelector(".border-dashed"), id).not.toBeNull();
+      expect(button.querySelector("[data-planned]"), id).not.toBeNull();
     }
   });
 });
@@ -199,7 +309,6 @@ describe("choke points", () => {
       const n = chokeCount(score, b.id);
       const button = container.querySelector(`[data-block-id="${b.id}"] button`)!;
       expect(button.getAttribute("aria-label"), b.id).toContain(`Counters an attack on the easiest path of ${n} ways in`);
-      expect(button.getAttribute("title"), b.id).toContain(`Counters an attack on the easiest path of ${n} ways in`);
     }
     // No numbered badge on any tile.
     expect(container.querySelectorAll(".border-signal.text-signal-ink")).toHaveLength(0);
@@ -211,17 +320,58 @@ describe("choke points", () => {
 });
 
 describe("the legend", () => {
-  it("is one short line, with a Key for the rest", () => {
+  it("matches what the map draws on one line, with a Key that defines each mark in a line", () => {
     useUiStore.setState({ keyOpen: false });
-    const { getByRole, getByLabelText, queryByTestId, getByTestId } = render(<Legend paths />);
+    const { getByRole, getByLabelText, queryByTestId, getByTestId } = render(<Legend />);
     const legend = getByLabelText("Legend");
-    expect(legend.textContent).toMatch(/not started → built.*start now/);
+    // Colour is the type; fill is how far built, all five states; the hourglass.
+    expect(getByTestId("legend-types").textContent).toBe("hard stopprobabilistichybrid");
+    expect(getByTestId("legend-states").querySelectorAll("svg")).toHaveLength(5);
+    expect(legend.textContent).toMatch(/not started → mature/);
+    expect(getByTestId("legend-start-now").querySelector("svg path")).not.toBeNull();
+    // Hatching is on the line only while a block is set but not built.
+    expect(queryByTestId("legend-planned")).toBeNull();
     // Choke points are said in words (hover, drawer), not drawn or keyed.
     expect(legend.textContent).not.toMatch(/choke/i);
     expect(queryByTestId("legend-key")).toBeNull();
     fireEvent.click(getByRole("button", { name: "Key" }));
     const key = getByTestId("legend-key");
-    for (const w of ["hard stop", "probabilistic", "hybrid", "not funded", "easiest attack path"]) expect(key.textContent).toContain(w);
+    for (const w of ["Hard stop", "Probabilistic", "Hybrid", "Not started", "Investing", "Implementing", "Deployed", "Mature", "Hatched", "Start now", "Requires", "Enhances", "would stop a step if built"])
+      expect(key.textContent, w).toContain(w);
+  });
+
+  it("shows the hatch once a block is past the budget", () => {
+    act(() => {
+      useSimulationStore.getState().setSlider("budget_millions", 1);
+      useSimulationStore.getState().setBlockState("PHY-01", "deployed");
+    });
+    const { getByTestId } = render(<Legend />);
+    expect(getByTestId("legend-planned").textContent).toBe("set, not built");
+  });
+});
+
+describe("the views", () => {
+  it("read Map | By stage | More views, with Approaches and Race behind More views", () => {
+    const { getByRole, queryByRole } = render(<ViewBar />);
+    expect(getByRole("radio", { name: "Map" }).getAttribute("aria-checked")).toBe("true");
+    expect(getByRole("radio", { name: "By stage" })).toBeTruthy();
+    expect(queryByRole("tab", { name: "Approaches" })).toBeNull();
+    fireEvent.click(getByRole("button", { name: /More views/ }));
+    fireEvent.click(getByRole("menuitem", { name: /Approaches/ }));
+    expect(useUiStore.getState().tab).toBe("approaches");
+    expect(getByRole("button", { name: /More views: Approaches/ })).toBeTruthy();
+    fireEvent.click(getByRole("radio", { name: "Map" }));
+    expect(useUiStore.getState().tab).toBe("catalogue");
+  });
+
+  it("Approaches says which measure each word is: the lane alone, the rail's tier all together", () => {
+    act(() => useSimulationStore.getState().setAdversaryOc(4));
+    const { getByTestId, container } = render(<ApproachLanes />);
+    const score = deriveScore(useSimulationStore.getState());
+    const note = getByTestId("approaches-measure").textContent!;
+    expect(note).toContain("that approach alone");
+    expect(note).toContain(score.tiers[3].band);
+    expect(container.textContent).toContain("This way alone");
   });
 });
 

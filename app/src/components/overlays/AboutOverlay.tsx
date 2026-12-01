@@ -53,7 +53,7 @@ export function AboutOverlay({ onClose }: { onClose: () => void }) {
 
         <h2 className="mt-6 text-[16px] font-semibold">How to use it</h2>
         <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[15px] leading-relaxed text-ink-2">
-          <li>The map shows every defense, grouped by kind. Click one to fund it a step; right-click steps it back; the ⋯ button that appears on hover opens what it does.</li>
+          <li>The map shows every defense, grouped by kind, in rows from the outside in: getting in, reaching the weights, getting them out. Click one to read it and fund it a step; right-click funds a step too.</li>
           <li>The rail on the right says your security level, which attackers get through, and their easiest way in.</li>
           <li>Parameters, at the bottom, sets the world you plan for: how fast AI improves, government and vendor help, your budget, and whether your top model is on a public API.</li>
           <li>Scenarios plays a one-minute story from 2026 to 2035; the Timeline tab charts it.</li>

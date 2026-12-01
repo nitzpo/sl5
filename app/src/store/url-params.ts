@@ -8,6 +8,7 @@ import type { BottomPanel, CatalogueView } from "./ui";
  *   ?view=map | stage                the catalogue's layout (default: map)
  *   ?panel=timeline | parameters     the bottom panel open on that tab
  *   ?more=1                          the rail's "More" fold open
+ *   ?path=1                          the easiest attack path drawn on the map
  *   ?story=<id>                      start a story (e.g. proactive-program)
  *   ?story=<id>&at=<year>            ...paused at that year (e.g. 2030, 2029.5)
  *
@@ -17,11 +18,12 @@ export interface UrlState {
   view?: CatalogueView;
   panel?: BottomPanel;
   more?: boolean;
+  path?: boolean;
   story?: string;
   at?: number;
 }
 
-export const URL_STATE_KEYS = ["view", "panel", "more", "story", "at"] as const;
+export const URL_STATE_KEYS = ["view", "panel", "more", "path", "story", "at"] as const;
 
 export function parseUrlState(search: string): { state: UrlState; rest: string } {
   const params = new URLSearchParams(search);
@@ -33,6 +35,8 @@ export function parseUrlState(search: string): { state: UrlState; rest: string }
   if (panel === "timeline" || panel === "parameters") state.panel = panel;
   const more = params.get("more");
   if (more !== null) state.more = more === "1" || more === "true";
+  const path = params.get("path");
+  if (path !== null) state.path = path === "1" || path === "true";
   const story = params.get("story");
   if (story) state.story = story;
   const at = Number(params.get("at"));

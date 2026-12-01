@@ -8,7 +8,7 @@ const STEPS = [
   {
     n: 2,
     title: "Build your posture",
-    body: "The catalogue opens as a map: each category's defenses around the model weights. Click a defense to advance it; right-click steps back. By stage lays them out by attack stage and numbers the easiest attack path still open: 1 get in, 2 reach the weights, 3 get out.",
+    body: "The catalogue opens as a map: each category's defenses around the model weights. Click a defense to read it and fund it a step; right-click funds a step too. “Show the easiest attack path” draws the way still open and marks the block that would stop each step.",
   },
   {
     n: 3,

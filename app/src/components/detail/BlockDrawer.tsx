@@ -38,7 +38,7 @@ function StateControl({ block, state }: { block: Block; state: BlockState }) {
           aria-checked={i === idx}
           disabled={playing}
           onClick={() => setBlockState(block.id, s)}
-          className={`relative h-9 border text-[12px] leading-tight font-semibold disabled:cursor-default ${
+          className={`relative h-9 border px-0.5 text-[12px] leading-tight font-semibold [font-stretch:88%] disabled:cursor-default ${
             i === idx ? "border-select bg-select text-on-select" : i < idx ? "border-tint bg-tint text-ink-2" : "border-rule-2 text-ink-2 hover:border-ink-2"
           }`}
         >
@@ -131,6 +131,7 @@ export function BlockDrawer() {
   const lead = block.dimensions.time_to_deploy_months;
   const comp = block.dependencies.completed_by;
   const requires = block.dependencies.requires;
+  const enhances = block.dependencies.enhances.filter((id) => byId.has(id));
   const byStage = new Map<Stage, typeof block.counters>();
   for (const c of block.counters) {
     const st = vById.get(c.vector_id)?.stage ?? "entry";
@@ -143,19 +144,21 @@ export function BlockDrawer() {
   const ownSteps = block.counters.filter((c) => ownVectors.has(c.vector_id)).length;
 
   return (
+    // Docked left of the rail (340px, 392px from 1200px: App.tsx), so the
+    // rail's level and ladder stay in view while you change the block.
     <aside
-      className="absolute top-0 right-0 bottom-0 z-40 flex w-[460px] flex-col border-l border-rule-2 bg-paper shadow-[-8px_0_24px_rgb(0_0_0/0.08)]"
+      className="absolute top-0 right-[340px] bottom-0 z-40 flex w-[420px] max-w-[calc(100%-340px)] flex-col border-x border-rule-2 bg-paper shadow-[-8px_0_24px_rgb(0_0_0/0.08)] min-[1200px]:right-[392px] min-[1200px]:max-w-[calc(100%-392px)]"
       aria-label={`Details: ${blockName(block.id, block.name)}`}
       data-testid="block-drawer"
     >
-      <div className="flex items-start gap-3 border-b border-rule px-6 pt-4 pb-3">
+      <div className="flex items-start gap-3 border-b border-rule px-5 pt-4 pb-3">
         <div className="min-w-0 flex-1">
           <div className="cap">
             {CATEGORY_NAMES[block.category]} · {column === "detect" ? "Detect & respond" : STAGE_LABELS[column]}
           </div>
           <div className="mt-1.5 flex items-center gap-2.5">
             <TypeBar type={block.defense_type} width={8} height={32} />
-            <h2 className="text-[24px] leading-[1.1] font-semibold">{blockName(block.id, block.name)}</h2>
+            <h2 className="text-[22px] leading-[1.1] font-semibold">{blockName(block.id, block.name)}</h2>
           </div>
           <div className="mt-1 text-[13px] text-ink-2">
             <span className="font-plex font-semibold text-ink">{block.id}</span> · {block.name}
@@ -190,7 +193,16 @@ export function BlockDrawer() {
         </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto px-6 pt-3 pb-8">
+      <div className="flex-1 overflow-y-auto px-5 pt-3 pb-8">
+        <section className="mb-3" data-prose data-testid="drawer-what">
+          <h3 className="cap">What it is</h3>
+          <p className="mt-1 text-[14px] leading-relaxed">{block.description}</p>
+          {block.reclassified && (
+            <p className="mt-1 text-[12px] text-ink-2">
+              Reclassified from {TYPE_WORDS[block.reclassified.from].toLowerCase()}: {block.reclassified.why}
+            </p>
+          )}
+        </section>
         {block.research_required && (
           <div className="mb-3 rounded-[4px] border border-rule-2 p-2.5 text-[13px] leading-snug">
             <b>Research required.</b> <span data-prose>{block.research_note}</span>
@@ -199,7 +211,7 @@ export function BlockDrawer() {
 
         <div className="mb-1 flex items-baseline justify-between">
           <h3 className="cap">State</h3>
-          <span className="text-[12px] text-ink-2">click a step · or click the block to step on</span>
+          <span className="text-[12px] text-ink-2">click a step · or right-click the block to fund one</span>
         </div>
         <StateControl block={block} state={state} />
         {score.budgetExceededIds.has(block.id) && (
@@ -255,6 +267,18 @@ export function BlockDrawer() {
             <p className="text-[12px] text-ink-2">It cannot be deployed before these are.</p>
             <div className="mt-1">
               {requires.map((id) => (
+                <MiniBlock key={id} id={id} blocks={byId} clicked={blockStates} score={score} onOpen={openDetail} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {enhances.length > 0 && (
+          <section className="mt-4 border-t border-rule pt-3" data-testid="drawer-enhances">
+            <h3 className="cap">Enhances</h3>
+            <p className="text-[12px] text-ink-2">It makes these stronger.</p>
+            <div className="mt-1">
+              {enhances.map((id) => (
                 <MiniBlock key={id} id={id} blocks={byId} clicked={blockStates} score={score} onOpen={openDetail} />
               ))}
             </div>
@@ -343,15 +367,6 @@ export function BlockDrawer() {
           </section>
         )}
 
-        <section className="mt-4 border-t border-rule pt-3" data-prose>
-          <h3 className="cap">What it is</h3>
-          <p className="mt-1 text-[13px] leading-relaxed">{block.description}</p>
-          {block.reclassified && (
-            <p className="mt-1 text-[12px] text-ink-2">
-              Reclassified from {TYPE_WORDS[block.reclassified.from].toLowerCase()}: {block.reclassified.why}
-            </p>
-          )}
-        </section>
       </div>
     </aside>
   );

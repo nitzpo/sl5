@@ -13,6 +13,11 @@ describe("url state", () => {
     expect(parseUrlState("?view=map&panel=parameters&more=0").state).toEqual({ view: "clusters", panel: "parameters", more: false });
   });
 
+  it("reads the attack path toggle", () => {
+    expect(parseUrlState("?path=1").state).toEqual({ path: true });
+    expect(parseUrlState("?path=0&view=stage")).toEqual({ state: { path: false, view: "matrix" }, rest: "" });
+  });
+
   it("ignores values it doesn't know, and keeps unrelated parameters", () => {
     const { state, rest } = parseUrlState("?view=grid&panel=race&at=soon&utm_source=deck");
     expect(state).toEqual({});
@@ -25,9 +30,11 @@ describe("url state", () => {
 });
 
 describe("the default screen", () => {
-  it("is the map, with the panel closed", () => {
+  it("is the map, with the panel closed and no attack path drawn", () => {
     const s = useUiStore.getState();
     expect(s.catalogueView).toBe("clusters");
     expect(s.panel).toBeNull();
+    expect(s.showPath).toBe(false);
+    expect(s.cardId).toBeNull();
   });
 });

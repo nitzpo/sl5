@@ -142,22 +142,6 @@ export function chokeCount(score: PostureScore, blockId: string): number {
 }
 export const CHOKE_MIN = 3;
 
-export interface PathStepAnchor {
-  stage: Stage;
-  vectorId: string;
-  /** p / baseP: the share of this step the defenses let past. */
-  pass: number;
-  /** The block marked for this step, if one counters the vector from this
-   * stage's column. */
-  anchorId: string | null;
-  /** An operational strong counter holds here. */
-  holds: boolean;
-  /** Why this block: it holds the step, it weakens it (a counter in force),
-   * or it is a gap — the strongest control against the step, not in force
-   * (usually not built yet). Null when no block counters the step. */
-  kind: "holds" | "working" | "gap" | null;
-}
-
 /** Whether a block is held back from the state you set: past the budget line
  * or waiting on a block it needs. The catalogue then draws what is actually
  * built (`effectiveStates`) and says why. */
@@ -172,15 +156,12 @@ export function constraintFor(
   return null;
 }
 
-/** 1 get in, 2 reach the weights, 3 get out: the step badges in By stage. */
-export const STAGE_STEP: Readonly<Record<Stage, 1 | 2 | 3>> = { entry: 1, reach: 2, exfil: 3 };
-
 /**
  * The one attack path the screen shows, for the selected adversary tier: the
  * approach a story beat pinned (if it is open at this tier), else the human
  * approach with the highest campaign success. The rail's "what still gets
- * through" and the numbered blocks in By stage both read this, so the screen
- * never shows two different paths.
+ * through" and the path drawn on the Map and By stage both read this, so the
+ * screen never shows two different paths.
  */
 export function shownApproach(score: PostureScore, focus: string | null): ApproachResult | null {
   const active = headlineApproaches(score);
@@ -189,44 +170,129 @@ export function shownApproach(score: PostureScore, focus: string | null): Approa
   return leadingApproaches(score, 1)[0] ?? null;
 }
 
+/** How a step of an attack path is marked on the catalogue, from the
+ * defender's side: what stops it, or what would. */
+export type StepMarkKind =
+  /** A strong counter is built: it holds the step (a solid ink ring). */
+  | "held"
+  /** No strong counter is built; the best one not built yet would hold it
+   * (a dashed red ring: build this to close the step). */
+  | "open"
+  /** No block in the catalogue counters the step strongly; the one in force
+   * doing the most gets a thin ring. */
+  | "weak"
+  /** Nothing counters it at all: no ring. */
+  | "bare";
+
+export interface StepMark {
+  stage: Stage;
+  vectorId: string;
+  /** p / baseP: the share of this step the defenses let past. */
+  pass: number;
+  kind: StepMarkKind;
+  /** The block that carries the step's ring, or null (nothing counters it). */
+  markId: string | null;
+  /** Built strong counters, best first. */
+  held: string[];
+  /** Strong counters not built yet, the one to build first first. */
+  fix: string[];
+  /** Blocks in force against the step (the engine applies them), the one
+   * doing the most first. They get a lighter mark. */
+  slowing: string[];
+}
+
+const STATE_RANK: Record<BlockState, number> = { not_started: 0, investing: 1, implementing: 2, deployed: 3, mature: 4 };
+
 /**
- * Where an approach's easiest path crosses the catalogue: for each step, the
- * block that counters its vector from that stage's own column. In order of
- * preference: an operational strong counter (it holds), the counter in force
- * doing the most, then the strongest counter not in force — the gap the path
- * runs through.
+ * For each step of an approach's easiest path, the block that carries its
+ * mark. The rule points at what a defender can do:
+ *   held — a strong counter is built: it holds the step;
+ *   open — otherwise the strong counter that would hold it if built (the one
+ *          furthest along, then by id);
+ *   weak — no strong counter exists in the catalogue: the block in force
+ *          doing the most;
+ *   bare — nothing counters it.
+ * A counter in the step's own column (By stage) is preferred whenever one
+ * would do, so the mark sits where the map's stage rows say it acts.
  */
-export function pathAnchors(
+export function stepMarks(
   approach: ApproachResult,
   catalogue: Block[],
   effectiveStates: Record<string, BlockState>,
   columnOf: (b: Block) => MatrixColumn
-): PathStepAnchor[] {
+): StepMark[] {
   return approach.path.map((step) => {
-    const inForce = new Map(step.counters.map((c) => [c.blockId, c]));
-    const candidates = catalogue
-      .filter((b) => columnOf(b) === step.stage)
-      .flatMap((b) => {
-        const link = b.counters.find((c) => c.vector_id === step.vectorId);
-        return link ? [{ block: b, strength: link.strength }] : [];
-      });
-    const operationalStrong = candidates
-      .filter((c) => c.strength === "strong" && isOperational(effectiveStates[c.block.id]))
-      .sort((a, b) => (inForce.get(b.block.id)?.effect ?? 0) - (inForce.get(a.block.id)?.effect ?? 0));
-    const working = candidates
-      .filter((c) => inForce.has(c.block.id))
-      .sort((a, b) => inForce.get(b.block.id)!.effect - inForce.get(a.block.id)!.effect);
-    const gaps = candidates.sort(
-      (a, b) => Number(b.strength === "strong") - Number(a.strength === "strong") || compareIds(a.block.id, b.block.id)
-    );
-    const pick = operationalStrong[0] ?? working[0] ?? gaps[0] ?? null;
+    const inForce = new Map(step.counters.map((c) => [c.blockId, c.effect]));
+    const effect = (id: string) => inForce.get(id) ?? 0;
+    const all = catalogue.flatMap((b) => {
+      const link = b.counters.find((c) => c.vector_id === step.vectorId);
+      if (!link) return [];
+      const state = effectiveStates[b.id] ?? "not_started";
+      return [{ id: b.id, strong: link.strength === "strong", state, same: columnOf(b) === step.stage }];
+    });
+    const strong = all.filter((x) => x.strong);
+    const held = strong
+      .filter((x) => isOperational(x.state))
+      .sort((a, b) => Number(b.same) - Number(a.same) || effect(b.id) - effect(a.id) || compareIds(a.id, b.id));
+    const fix = strong
+      .filter((x) => !isOperational(x.state))
+      .sort((a, b) => Number(b.same) - Number(a.same) || STATE_RANK[b.state] - STATE_RANK[a.state] || compareIds(a.id, b.id));
+    const slowing = all
+      .filter((x) => inForce.has(x.id))
+      .sort((a, b) => effect(b.id) - effect(a.id) || compareIds(a.id, b.id));
+    let kind: StepMarkKind = "bare";
+    let markId: string | null = null;
+    if (held.length) {
+      kind = "held";
+      markId = held[0].id;
+    } else if (fix.length) {
+      kind = "open";
+      markId = fix[0].id;
+    } else if (slowing.length) {
+      kind = "weak";
+      markId = [...slowing].sort((a, b) => Number(b.same) - Number(a.same))[0].id;
+    }
     return {
       stage: step.stage,
       vectorId: step.vectorId,
       pass: step.baseP > 0 ? step.p / step.baseP : 1,
-      anchorId: pick?.block.id ?? null,
-      holds: !!operationalStrong[0],
-      kind: operationalStrong[0] ? "holds" : working[0] ? "working" : pick ? "gap" : null,
+      kind,
+      markId,
+      held: held.map((x) => x.id),
+      fix: fix.map((x) => x.id),
+      slowing: slowing.map((x) => x.id),
     };
   });
+}
+
+/** What a block does for one step of a path through it. */
+export type StepRole = "holds it" | "would hold it" | "slows it" | "would slow it";
+
+export interface PathThrough {
+  approach: ApproachResult;
+  roles: { stage: Stage; vectorId: string; role: StepRole }[];
+}
+
+/**
+ * The ways in (active approaches at the adversary tier) whose easiest path
+ * runs through a vector this block counters, and its part in each, the most
+ * successful approach first. The map traces these when a block is hovered.
+ */
+export function pathsThrough(score: PostureScore, block: Block): PathThrough[] {
+  const binding = new Set(score.blockRelevance[block.id]?.binding ?? []);
+  const built = isOperational(score.effectiveStates[block.id]);
+  const out: PathThrough[] = [];
+  for (const a of headlineApproaches(score)) {
+    if (!binding.has(a.id)) continue;
+    const roles: PathThrough["roles"] = [];
+    for (const st of a.path) {
+      const link = block.counters.find((c) => c.vector_id === st.vectorId);
+      if (!link) continue;
+      const inForce = st.counters.some((c) => c.blockId === block.id);
+      const role: StepRole = link.strength === "strong" ? (built ? "holds it" : "would hold it") : inForce ? "slows it" : "would slow it";
+      roles.push({ stage: st.stage, vectorId: st.vectorId, role });
+    }
+    if (roles.length) out.push({ approach: a, roles });
+  }
+  return out.sort((x, y) => y.approach.p - x.approach.p);
 }

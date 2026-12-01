@@ -2,7 +2,7 @@ import { useId, type ReactNode } from "react";
 import type { BandWord } from "../../engine/threat-sl";
 import type { BlockState, DefenseType } from "../../engine/types";
 import { bandIndex } from "../../model/words";
-import { STATE_FILL, hexPath, hexRun, typeBarRects, typeColor, typeFill } from "./geometry";
+import { STATE_FILL, hexPath, typeBarRects, typeColor, typeFill } from "./geometry";
 
 /** The type bar as SVG rects, for use inside a larger SVG. */
 export function TypeBarG({
@@ -51,9 +51,13 @@ export function TypeBar({
 }
 
 /**
- * A hexagon whose edge is the defense type and whose fill rises with the
- * state. `children` render twice — in ink over the paper, and in paper over
+ * A hexagon whose edge colour is the defense type and whose fill rises with
+ * the state. `children` render twice — in ink over the paper, and again over
  * the fill — so a label stays legible wherever the fill line crosses it.
+ *
+ * `planned` is the state the reader set, when the block is built less far
+ * than that (past the budget line, or waiting on a block it needs): the part
+ * between what is built and what was set is hatched, never filled.
  */
 export function HexGlyph({
   cx,
@@ -61,53 +65,40 @@ export function HexGlyph({
   r,
   type,
   state,
+  planned = null,
   stroke = 2,
   children,
-  dashed = false,
 }: {
   cx: number;
   cy: number;
   r: number;
   type: DefenseType;
   state: BlockState | null;
+  /** Set further than it is built: hatched up to here. */
+  planned?: BlockState | null;
   stroke?: number;
   children?: (inverted: boolean) => ReactNode;
-  /** Unfunded or waiting on a prerequisite: a dashed outer ring. */
-  dashed?: boolean;
 }) {
   const clip = useId();
   const fill = state ? STATE_FILL[state] : 0;
+  const want = planned ? STATE_FILL[planned] : 0;
   const inset = Math.max(2.6, r * 0.1);
   const top = cy + r - fill * 2 * r;
-  const n = Math.max(6, Math.round((r * 6) / (stroke * 2.4)));
+  const hatchTop = cy + r - want * 2 * r;
   const edge = typeColor(type);
-  const dot = {
-    stroke: edge,
-    strokeWidth: stroke * 1.2,
-    strokeLinecap: "round" as const,
-    strokeDasharray: `0 ${((r * 6) / n).toFixed(3)}`,
-    fill: "none",
-  };
-  const solid = { stroke: edge, strokeWidth: stroke, fill: "none", strokeLinejoin: "round" as const };
   return (
     <g>
       <path d={hexPath(cx, cy, r)} fill="var(--paper)" data-hex="" />
-      {type === "hard_stop" && <path d={hexPath(cx, cy, r)} {...solid} />}
-      {type === "probabilistic" && <path d={hexPath(cx, cy, r)} {...dot} />}
-      {type === "hybrid" && (
+      <path d={hexPath(cx, cy, r)} stroke={edge} strokeWidth={stroke} fill="none" strokeLinejoin="round" />
+      {want > fill && (
         <>
-          <path d={hexRun(cx, cy, r, 3, 6)} {...solid} strokeLinecap="square" />
-          <path d={hexRun(cx, cy, r, 0, 3)} {...dot} />
+          <clipPath id={`${clip}h`}>
+            <rect x={cx - r} y={hatchTop} width={2 * r} height={top - hatchTop} />
+          </clipPath>
+          <g clipPath={`url(#${clip}h)`} data-planned="">
+            <Hatch cx={cx} cy={cy} r={r - inset} />
+          </g>
         </>
-      )}
-      {dashed && (
-        <path
-          d={hexPath(cx, cy, r + 4)}
-          fill="none"
-          stroke="var(--ink-2)"
-          strokeWidth={1}
-          strokeDasharray="3 3"
-        />
       )}
       {children?.(false)}
       {fill > 0 && (
@@ -130,6 +121,21 @@ export function HexGlyph({
         </>
       )}
     </g>
+  );
+}
+
+/** Diagonal hatching inside a hexagon: "set, but not built". */
+export function Hatch({ cx, cy, r, gap = 6 }: { cx: number; cy: number; r: number; gap?: number }) {
+  const clip = useId();
+  const lines: string[] = [];
+  for (let d = -2 * r; d <= 2 * r; d += gap) lines.push(`M${(cx + d - r).toFixed(1)} ${(cy + r).toFixed(1)} L${(cx + d + r).toFixed(1)} ${(cy - r).toFixed(1)}`);
+  return (
+    <>
+      <clipPath id={clip}>
+        <path d={hexPath(cx, cy, r)} />
+      </clipPath>
+      <path d={lines.join(" ")} stroke="var(--ink-3)" strokeWidth={1.2} fill="none" clipPath={`url(#${clip})`} />
+    </>
   );
 }
 
@@ -178,7 +184,7 @@ export function ProgressTicks({ progress, size = 10, count = 5 }: { progress: nu
   );
 }
 
-/** "Start now" corner mark: an hourglass. */
+/** "Start now" mark: an hourglass, the same on the map, By stage and the legend. */
 export function Hourglass({ x, y, size = 10 }: { x: number; y: number; size?: number }) {
   const h = size;
   const w = size * 0.75;
@@ -187,5 +193,14 @@ export function Hourglass({ x, y, size = 10 }: { x: number; y: number; size?: nu
       d={`M${x - w / 2} ${y - h / 2} h${w} l${-w * 0.4} ${h / 2} l${w * 0.4} ${h / 2} h${-w} l${w * 0.4} ${-h / 2} z`}
       fill="var(--ink-2)"
     />
+  );
+}
+
+/** The hourglass as a small inline icon (legend, By stage tiles). */
+export function HourglassIcon({ size = 12, className }: { size?: number; className?: string }) {
+  return (
+    <svg width={size * 0.8} height={size} viewBox={`${-size * 0.4} ${-size / 2} ${size * 0.8} ${size}`} aria-hidden="true" focusable="false" className={className}>
+      <Hourglass x={0} y={0} size={size} />
+    </svg>
   );
 }

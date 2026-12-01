@@ -150,6 +150,12 @@ async function openApp(page) {
   await page.waitForTimeout(250);
 }
 
+/** Rest the pointer on the middle of an element (a hexagon's outline). */
+async function hoverAt(page, selector) {
+  const b = await page.locator(selector).first().boundingBox();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 2 });
+}
+
 const shownIds = (page) =>
   page.evaluate(() => [...document.querySelectorAll("[data-block-id]")].map((el) => el.dataset.blockId).sort());
 const same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
@@ -250,26 +256,43 @@ async function views() {
   check("the map renders every block as a hexagon", same(hexes, CATALOGUE.today), `${hexes.length} hexes, ${fit.w}×${fit.h}px`);
   await page.screenshot({ path: `${OUT}/view-map.png` });
 
+  check("the map draws no attack path until asked", (await page.locator("[data-ring], [data-path-line]").count()) === 0);
+  check(
+    "the map's rows read by stage: get in, reach, get out, named in its margin",
+    (await page.locator("[data-stage-word]").count()) === 6
+  );
+
   await page.getByRole("radio", { name: "By stage", exact: true }).click();
   await page.locator("[data-matrix-body]").waitFor();
   await page.waitForTimeout(250);
   check("by stage renders every block as a tile", same(await shownIds(page), CATALOGUE.today));
-  const steps = await page.locator("[data-path-step]").count();
-  const lines = await page.locator("[data-matrix-body] ~ svg, [data-matrix-body] svg.absolute").count();
-  check("by stage numbers the easiest path's blocks (1 get in, 2 reach, 3 get out), with no lines", steps >= 2 && lines === 0, `${steps} steps`);
+  check("by stage shows no path until asked", (await page.locator("[data-path-role]").count()) === 0);
+  await page.getByTestId("path-toggle").click();
+  await page.waitForTimeout(250);
+  const marked = await page.locator("[data-path-role]").count();
+  const numbers = await page.locator("[data-path-step]").count();
+  const lines = await page.locator("[data-matrix-body] [data-path-line]").count();
+  check("by stage highlights the easiest path's blocks, with no numbers and no lines", marked >= 2 && numbers === 0 && lines === 0, `${marked} blocks marked`);
   const rail = await page.locator('[data-testid="gets-through"]').innerText();
-  const caption = await page.locator('[data-testid="path-caption"]').innerText();
-  const name = (caption.match(/easiest path: (.+?) ·/) ?? [])[1] ?? "?";
+  const name = (await page.locator('[data-testid="path-caption"] b').first().innerText()).trim();
   check("the rail names the same path, for the header's tier", rail.includes(name) && /OC4('s| usually fails\. Its) easiest way in/.test(rail), `${name}`);
   await page.screenshot({ path: `${OUT}/view-stage.png` });
+  await page.getByTestId("path-toggle").click();
 
-  await page.getByRole("tab", { name: "Approaches", exact: true }).click();
+  // Approaches and Race sit behind "More views".
+  const moreViews = page.getByRole("button", { name: /^More views/ });
+  check("the views read Map | By stage | More views", (await page.getByRole("radiogroup", { name: "Views" }).innerText()).replace(/\s+/g, " ").trim() === "Map By stage" && (await moreViews.count()) === 1);
+  await moreViews.click();
+  await page.getByRole("menuitem", { name: /Approaches/ }).click();
   await page.locator('[data-testid="approaches-view"]').waitFor();
   const lanes = await page.locator("[data-approach]").count();
   check("approaches: one lane per approach", lanes >= 5, `${lanes} lanes`);
+  const measure = await page.locator('[data-testid="approaches-measure"]').innerText();
+  check("approaches says which measure each word is (this way alone; the tier, all ways together)", /that approach alone/.test(measure) && /counts them\s+together/.test(measure), measure.slice(0, 80));
   await page.screenshot({ path: `${OUT}/view-approaches.png` });
 
-  await page.getByRole("tab", { name: "Race", exact: true }).click();
+  await page.getByRole("button", { name: /^More views/ }).click();
+  await page.getByRole("menuitem", { name: /Race/ }).click();
   await page.locator('[data-testid="race-view"]').waitFor();
   await page.waitForTimeout(400); // the strip is computed from a deferred value
   const bars = await page.locator('[data-testid="race-view"] svg g title').count();
@@ -305,22 +328,81 @@ async function interact() {
   console.log("\n[interact] blocks, drawers, toggles");
   const page = await newPage();
   await openApp(page);
-  // On the map, the hexagon itself is the button.
+  // On the map, the hexagon itself is the button. A click opens its card and
+  // spends nothing; the card's buttons fund a step and step back.
   const tile = page.locator('[data-block-id="PER-04"]').first();
   const label = () => tile.getAttribute("aria-label");
   const before = await label();
+  check("no native title on the blocks (the hover tip replaces it), and no ⋯", (await page.locator("svg [data-block-id] > title").count()) === 0 && !(await page.locator("main").innerText()).includes("⋯"));
+  await hoverAt(page, '[data-block-id="PER-04"] [data-hex]');
+  await page.waitForTimeout(250);
+  const tip = await page.locator('[data-testid="hover-tip"]').innerText().catch(() => "");
+  check("hovering shows the quick tip: name, what it is, cost and state", /Deep vetting/.test(tip) && /\$/.test(tip) && /Not started|Investing|Implementing|Deployed|Mature/.test(tip), tip.split("\n")[0]);
   await tile.click();
-  const after = await label();
-  check("click advances a block", before !== after, `${before?.split(".")[1]?.trim()} → ${after?.split(".")[1]?.trim()}`);
+  const card = page.locator('[data-testid="block-card"]');
+  await card.waitFor({ timeout: 3000 });
+  const ctext = await card.innerText();
+  check("click opens the block's card, and spends nothing", (await label()) === before && ["Deep vetting", "Cost", "Lead time", "State", "Counters", "Requires", "Enhances"].every((w) => ctext.includes(w)), ctext.split("\n").slice(1, 3).join(" · "));
+  check("…anchored beside the block, inside the map", await page.evaluate(() => {
+    const c = document.querySelector('[data-testid="block-card"]').getBoundingClientRect();
+    const m = document.getElementById("main-view").getBoundingClientRect();
+    return c.left >= m.left - 1 && c.right <= m.right + 1 && c.top >= m.top - 1 && c.bottom <= m.bottom + 1;
+  }));
+  check("…with relation lines to what it requires and enhances", (await page.locator("[data-relation]").count()) > 0, `${await page.locator("[data-relation]").count()} lines`);
+  await card.getByRole("button", { name: "Fund one step" }).click();
+  const funded = await label();
+  check("Fund one step advances it", funded !== before, `${before?.split(".")[1]?.trim()} → ${funded?.split(".")[1]?.trim()}`);
+  await card.getByRole("button", { name: "Step back" }).click();
+  check("Step back steps it back", (await label()) === before);
+  await page.keyboard.press("Escape");
+  await card.waitFor({ state: "detached", timeout: 3000 });
+  check("Escape closes the card", true);
   await tile.click({ button: "right" });
-  check("right-click steps it back", (await label()) === before);
+  check("right-click funds one step, as in v1", (await label()) !== before);
+  await tile.click();
+  await card.getByRole("button", { name: "Step back" }).click();
+  check("…and the card steps it back again", (await label()) === before);
+  await page.keyboard.press("Escape");
+  await tile.focus();
+  await page.keyboard.press("Enter");
+  await card.waitFor({ timeout: 3000 });
+  check("Enter on a block opens its card", true);
+  await page.keyboard.press("Escape");
+
+  // Hovering a block for a beat traces the ways in whose easiest paths run
+  // through it (only while no path is shown).
+  await page.mouse.move(5, 5);
+  await hoverAt(page, '[data-block-id="PER-03"] [data-hex]');
+  await page.waitForTimeout(450);
+  const traced = await page.locator("[data-path-line]").count();
+  check("resting on a block traces the paths through it", traced > 0, `${traced} lines`);
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(100);
+
+  // The path toggle: off by default; on, a ring on each step's block and a
+  // line from outside to the weights and out; no numbers.
+  await page.getByTestId("path-toggle").click();
+  await page.waitForTimeout(250);
+  const rings = await page.locator("[data-path-marks] [data-ring]").count();
+  const pathLines = await page.locator("[data-path-line]").count();
+  const numbered = await page.locator("[data-path-step]").count();
+  check("the path toggle draws the easiest path: rings on its steps' blocks and one line, no numbers", rings >= 2 && pathLines === 1 && numbered === 0, `${rings} rings`);
+  await page.screenshot({ path: `${OUT}/path.png` });
+  await page.getByTestId("path-toggle").click();
 
   await page.locator('[data-block-id="NET-01"]').first().click({ modifiers: ["Shift"] });
   const drawer = page.locator('[data-testid="block-drawer"]');
   await drawer.waitFor({ timeout: 5000 });
   const dtext = await drawer.innerText();
   check("Shift-click opens the block drawer", /Air gap/.test(dtext) && /Counters/i.test(dtext));
+  check("…which leads with what the block is", /^What it is/.test((await drawer.locator("section").first().innerText()).trim()));
   check("…and selects no text on the map", (await page.evaluate(() => window.getSelection()?.toString() ?? "")) === "");
+  const clear = await page.evaluate(() => {
+    const d = document.querySelector('[data-testid="block-drawer"]').getBoundingClientRect();
+    const l = document.querySelector('[data-testid="sl-level"]').getBoundingClientRect();
+    return d.right <= l.left + 1 || d.left >= l.right - 1;
+  });
+  check("…and leaves the rail's level in view", clear);
   const deployedBy = await page.locator('[data-testid="drawer-deployed-by"]').innerText().catch(() => "");
   check("the drawer says who deploys it in words, not ids", /Government SCIFs/.test(deployedBy) && !/_/.test(deployedBy), deployedBy);
   await page.screenshot({ path: `${OUT}/drawer.png` });
@@ -549,6 +631,7 @@ async function fit() {
     const page = await newPage(viewport);
     const states = [
       { name: "panel closed", query: "" },
+      { name: "path shown", query: "?path=1" },
       { name: "story, Timeline open", query: "?story=proactive-program&at=2030" },
       { name: "Parameters open", query: "?panel=parameters" },
     ];
@@ -565,6 +648,10 @@ async function fit() {
       );
       const tiny = await tinyText(page);
       check(`${size}, ${s.name}: nothing else under 12px`, tiny.length === 0, tiny.slice(0, 4).join(", ") || "clean");
+      if (s.query.includes("path")) {
+        const rings = await page.locator("[data-path-marks] [data-ring]").count();
+        check(`${size}, ${s.name}: the path's rings and line are drawn`, rings >= 2 && (await page.locator("[data-path-line]").count()) === 1, `${rings} rings`);
+      }
       if (s.query.includes("story")) {
         const bar = await barOverlaps(page);
         check(`${size}, ${s.name}: no two bar controls overlap or leave the bar`, bar.length === 0, bar.slice(0, 3).join("; ") || "clean");
@@ -627,6 +714,9 @@ async function dark() {
   const lum = (bg.match(/\d+/g) ?? []).slice(0, 3).map(Number).reduce((a, b) => a + b, 0) / 3;
   check("the app paints a dark paper", lum < 60, bg);
   await page.screenshot({ path: `${OUT}/dark-map.png` });
+  await page.getByTestId("path-toggle").click();
+  await page.waitForTimeout(250);
+  await page.screenshot({ path: `${OUT}/dark-path.png` });
   await page.getByRole("radio", { name: "By stage", exact: true }).click();
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${OUT}/dark-stage.png` });

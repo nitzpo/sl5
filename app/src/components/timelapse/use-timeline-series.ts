@@ -1,7 +1,8 @@
 import { useDeferredValue, useMemo } from "react";
 import { useSimulationStore } from "../../store/simulation";
 import { usePostureInput } from "../../store/derived";
-import { SCRIPTS } from "../../timelapse/scripts";
+import { SCRIPTS, STORY_START } from "../../timelapse/scripts";
+import { TIMELINE_END } from "../../utils/timeline";
 import { slOverYears, storySlSeries, RACE_YEARS, type SlSample } from "../../model/race";
 import { SL5_POSSIBLE_STORY, sl5PossibleFrom, type Sl5Possible } from "../../model/sl5-possible";
 import type { ServingTrigger } from "../../engine/serving";
@@ -90,6 +91,10 @@ export interface WorldLines {
   sl5: Sl5Possible;
 }
 
+/** The faint story lines are context, so a sample a year is enough (half the
+ * runs); the SL5 year itself is read from half-years. */
+const STORY_LINE_YEARS: number[] = Array.from({ length: TIMELINE_END - STORY_START + 1 }, (_, i) => STORY_START + i);
+
 function worldLines(blocks: Block[], model: ThreatModel, sliders: Sliders, servesIt: boolean, trigger: ServingTrigger | undefined): WorldLines {
   const world = { sliders, modelServedExternally: servesIt, servingTrigger: trigger };
   const sl5 = sl5PossibleFrom({ blocks, model, world });
@@ -97,7 +102,7 @@ function worldLines(blocks: Block[], model: ThreatModel, sliders: Sliders, serve
     id: script.id,
     name: script.name,
     // The Crash Program's line is the SL5 run itself.
-    samples: script.id === SL5_POSSIBLE_STORY ? sl5.samples : storySlSeries(script, { blocks, model, world }),
+    samples: script.id === SL5_POSSIBLE_STORY ? sl5.samples : storySlSeries(script, { blocks, model, world, years: STORY_LINE_YEARS }),
   }));
   return { stories, sl5 };
 }
@@ -105,7 +110,7 @@ function worldLines(blocks: Block[], model: ThreatModel, sliders: Sliders, serve
 /**
  * The stories as faint lines and the "SL5 possible from" marker, both in your
  * world (your AI pace, bar, build pace and serving; each story keeps its own
- * budget and cooperation). About a hundred `scorePosture` runs, so they read a
+ * budget and cooperation). About sixty `scorePosture` runs, so they read a
  * deferred copy of the world and are skipped while a story plays (the strip
  * then shows only that story). They don't read your blocks: a click never
  * recomputes them.

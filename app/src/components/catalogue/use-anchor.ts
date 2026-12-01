@@ -1,4 +1,5 @@
 import { useCallback, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { cssZoom } from "../../utils/css-zoom";
 
 /** An element's rendered size, kept current: a callback ref and the size. */
 export function useBoxSize(): [(el: HTMLElement | null) => void, { w: number; h: number } | null] {
@@ -49,9 +50,12 @@ export function useAnchorRect(container: RefObject<HTMLElement | null>, id: stri
         setRect(null);
         return;
       }
+      // In the container's CSS pixels (the card is placed with CSS left and
+      // top), which differ from the boxes' rendered pixels under a zoom.
+      const k = cssZoom(c);
       const r = el.getBoundingClientRect();
       const box = c.getBoundingClientRect();
-      setRect({ left: r.left - box.left, top: r.top - box.top, width: r.width, height: r.height, cw: box.width, ch: box.height });
+      setRect({ left: (r.left - box.left) / k, top: (r.top - box.top) / k, width: r.width / k, height: r.height / k, cw: box.width / k, ch: box.height / k });
     };
     measure();
     if (!id) return;

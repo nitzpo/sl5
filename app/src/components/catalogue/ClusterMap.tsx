@@ -30,6 +30,7 @@ import {
 import { constraintFor, pathsThrough, stepMarks, type StepMark } from "../../model/catalogue-layout";
 import { HEX_LAYOUT_R, HEX_R, MARGIN_L, clusterLayout, type ClusterLayout } from "../../model/cluster-layout";
 import { useSimulationStore } from "../../store/simulation";
+import { cssZoom } from "../../utils/css-zoom";
 import { MAP_ZOOM_MAX, MAP_ZOOM_MIN, MAP_ZOOM_STEP, useUiStore } from "../../store/ui";
 import { HexGlyph, Hourglass } from "../marks/Marks";
 import { hexPath } from "../marks/geometry";
@@ -96,16 +97,18 @@ function useFitScale(ref: RefObject<HTMLDivElement | null>, viewW: number, viewH
 /**
  * Drag to pan a scrolling container. A press that moves less than a few
  * pixels is still a click (on a hexagon); one that moves more pans and
- * swallows the click that follows.
+ * swallows the click that follows. The map moves with the pointer under a
+ * CSS zoom too (present mode): the pointer's travel is in rendered pixels,
+ * the scroll in CSS pixels, so it is divided by the zoom.
  */
 function useDragPan(ref: RefObject<HTMLDivElement | null>) {
-  const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null);
+  const drag = useRef<{ x: number; y: number; left: number; top: number; k: number; moved: boolean } | null>(null);
   const onPointerDown = useCallback(
     (e: ReactPointerEvent<HTMLDivElement>) => {
       const el = ref.current;
       if (!el || e.button !== 0) return;
       if (el.scrollWidth <= el.clientWidth + 1 && el.scrollHeight <= el.clientHeight + 1) return;
-      drag.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop, moved: false };
+      drag.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop, k: cssZoom(el), moved: false };
     },
     [ref]
   );
@@ -118,8 +121,8 @@ function useDragPan(ref: RefObject<HTMLDivElement | null>) {
       const dy = e.clientY - d.y;
       if (!d.moved && Math.hypot(dx, dy) < 5) return;
       d.moved = true;
-      el.scrollLeft = d.left - dx;
-      el.scrollTop = d.top - dy;
+      el.scrollLeft = d.left - dx / d.k;
+      el.scrollTop = d.top - dy / d.k;
     },
     [ref]
   );
@@ -534,9 +537,10 @@ export function ClusterMap() {
   }, []);
 
   // When the zoom changes, the point under the cursor (wheel) or the middle
-  // of the view (buttons) stays where it was.
+  // of the view (buttons) stays where it was. The anchor is in the area's
+  // CSS pixels (ax, ay) and the old map's (u, v), whatever the app's zoom.
   const lastZoom = useRef({ zoom, base });
-  const anchor = useRef<{ x: number; y: number; u: number; v: number } | null>(null);
+  const anchor = useRef<{ ax: number; ay: number; u: number; v: number } | null>(null);
   useLayoutEffect(() => {
     const el = ref.current;
     const prev = lastZoom.current;
@@ -545,14 +549,13 @@ export function ClusterMap() {
     anchor.current = null;
     if (!el || prev.zoom === zoom) return;
     const ratio = (zoom * base) / (prev.zoom * prev.base);
-    const box = el.getBoundingClientRect();
     // The map is centred in its area while it is smaller than it.
     const offset = (sc: number, client: number, view: number) => Math.max(0, (client - view * sc) / 2);
     const oldX = offset(prev.zoom * prev.base, el.clientWidth, VIEW_W);
     const oldY = offset(prev.zoom * prev.base, el.clientHeight, VIEW_H);
     // The anchor in the area (ax, ay) and in the old map's pixels (u, v).
-    const ax = a ? a.x - box.left : el.clientWidth / 2;
-    const ay = a ? a.y - box.top : el.clientHeight / 2;
+    const ax = a ? a.ax : el.clientWidth / 2;
+    const ay = a ? a.ay : el.clientHeight / 2;
     const u = a ? a.u : el.scrollLeft + ax - oldX;
     const v = a ? a.v : el.scrollTop + ay - oldY;
     el.scrollLeft = u * ratio + offset(scale, el.clientWidth, VIEW_W) - ax;
@@ -573,8 +576,12 @@ export function ClusterMap() {
       e.preventDefault();
       const svg = el.querySelector("svg");
       if (!svg) return;
+      // The pointer and the boxes are in rendered pixels; the scroll the
+      // anchor feeds is in CSS pixels (they differ under present mode's zoom).
+      const k = cssZoom(el);
       const r = svg.getBoundingClientRect();
-      anchor.current = { x: e.clientX, y: e.clientY, u: e.clientX - r.left, v: e.clientY - r.top };
+      const box = el.getBoundingClientRect();
+      anchor.current = { ax: (e.clientX - box.left) / k, ay: (e.clientY - box.top) / k, u: (e.clientX - r.left) / k, v: (e.clientY - r.top) / k };
       useUiStore.getState().setMapZoom(next);
     };
     el.addEventListener("wheel", onWheel, { passive: false });
@@ -593,9 +600,10 @@ export function ClusterMap() {
     const box = el.getBoundingClientRect();
     if (r.top >= box.top && r.bottom <= box.bottom && r.left >= box.left && r.right <= box.right) return;
     const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const z = cssZoom(el);
     el.scrollTo({
-      left: el.scrollLeft + (r.left + r.width / 2) - (box.left + box.width / 2),
-      top: el.scrollTop + (r.top + r.height / 2) - (box.top + box.height / 2),
+      left: el.scrollLeft + (r.left + r.width / 2 - (box.left + box.width / 2)) / z,
+      top: el.scrollTop + (r.top + r.height / 2 - (box.top + box.height / 2)) / z,
       behavior: reduce ? "auto" : "smooth",
     });
   }, [focusId, overflows]);

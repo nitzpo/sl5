@@ -355,7 +355,7 @@ function TierLadder({ score, adversaryOc }: { score: PostureScore; adversaryOc: 
 
 /**
  * What still gets through: the selected tier's easiest approach and its path,
- * step by step — the same path By stage numbers on the catalogue
+ * step by step — the same path the Map and By stage draw when the path is on
  * (`shownApproach`), so the screen never shows two different paths. A story
  * beat can pin one of its scenarios' approaches instead.
  */
@@ -367,7 +367,7 @@ function GetsThrough({ score, adversaryOc }: { score: PostureScore; adversaryOc:
   const playing = useSimulationStore((s) => s.playbackActive);
   const view = useUiStore((s) => s.catalogueView);
   const tab = useUiStore((s) => s.tab);
-  const setView = useUiStore((s) => s.setCatalogueView);
+  const pathOn = useUiStore((s) => s.showPath || s.focusApproach !== null);
   const shown = shownApproach(score, focus);
   if (!shown) {
     return (
@@ -382,7 +382,7 @@ function GetsThrough({ score, adversaryOc }: { score: PostureScore; adversaryOc:
   const tierBand = score.tiers[adversaryOc - 1]?.band;
   const story = scenarios.find((s) => s.approach === shown.id);
   const vById = new Map(vectors.map((v) => [v.id, v]));
-  const onStage = tab === "catalogue" && view === "matrix";
+  const drawn = tab === "catalogue" && pathOn;
   const name = (
     <b className={tierBand === "usually fails" ? "text-ink" : "text-signal-ink"} title={`This approach alone: ${alone}`}>
       {approachName(shown.id, shown.name)}
@@ -392,16 +392,20 @@ function GetsThrough({ score, adversaryOc }: { score: PostureScore; adversaryOc:
     <Section
       title="What still gets through"
       aside={
-        onStage ? (
-          "numbered in By stage"
+        drawn ? (
+          view === "clusters" ? "drawn on the map" : "drawn By stage"
         ) : (
           <button
             type="button"
             className="underline decoration-rule-2 underline-offset-2 hover:decoration-ink"
-            onClick={() => setView("matrix")}
-            title="Show where this path crosses the catalogue: By stage numbers the blocks for each step"
+            onClick={() => {
+              useUiStore.getState().setShowPath(true);
+              useUiStore.getState().setCatalogueView("clusters");
+            }}
+            title="Draw this path on the map: each step marked on the block a defender would act on"
+            data-testid="show-path-on-map"
           >
-            show it By stage
+            show it on the map
           </button>
         )
       }

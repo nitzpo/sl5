@@ -196,6 +196,24 @@ describe("the easiest attack path", () => {
     fireEvent.click(toggle);
     expect(useUiStore.getState().showPath).toBe(false);
   });
+
+  it("is shown on the map from the rail's link, which then says where it is drawn", () => {
+    act(() => {
+      useSimulationStore.getState().setAdversaryOc(4);
+      useUiStore.getState().setCatalogueView("matrix");
+    });
+    const { getByTestId, queryByTestId, getByText } = render(<VerdictRail />);
+    const link = getByTestId("show-path-on-map");
+    expect(link.textContent).toBe("show it on the map");
+    fireEvent.click(link);
+    const ui = useUiStore.getState();
+    expect(ui.showPath).toBe(true);
+    expect(ui.tab).toBe("catalogue");
+    expect(ui.catalogueView).toBe("clusters");
+    expect(queryByTestId("show-path-on-map")).toBeNull();
+    expect(getByText("drawn on the map")).toBeTruthy();
+    act(() => useUiStore.getState().setShowPath(false));
+  });
 });
 
 describe("a block's card", () => {

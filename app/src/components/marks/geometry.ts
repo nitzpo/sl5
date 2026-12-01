@@ -3,8 +3,8 @@ import type { BlockState, DefenseType } from "../../engine/types";
 const TYPE_KEY: Readonly<Record<DefenseType, string>> = { hard_stop: "hard", probabilistic: "prob", hybrid: "hyb" };
 
 /** A defense type's colour (edges, glyphs) and its built fill, as CSS
- * variables (index.css). The colour is a second channel: the shape below is
- * the first, so colour-blind readers lose nothing. */
+ * variables (index.css). The three colours are validated as a set for colour
+ * vision deficiency; the type is also said in words on hover and in labels. */
 export function typeColor(type: DefenseType): string {
   return `var(--type-${TYPE_KEY[type]})`;
 }
@@ -13,14 +13,14 @@ export function typeFill(type: DefenseType): string {
 }
 
 /**
- * Defense type is shown by SHAPE, and since the calm pass also by a quiet
- * colour (v1's: blue hard stop, orange probabilistic, teal hybrid):
- *   hard stop     → a solid bar / solid hexagon edge
- *   probabilistic → a perforated bar / dotted edge
- *   hybrid        → split: solid top, perforated bottom / half and half
- * State is shown by FILL: not started (empty outline), investing (a tip),
- * implementing (the lower third), deployed (full), mature (full + an inner
- * hairline).
+ * One encoding per thing (Dec 2026, after the owner's "too much"):
+ *   colour → the defense type (v1's: blue hard stop, orange probabilistic,
+ *            teal hybrid), on a solid edge or bar. No dotted edges.
+ *   fill   → how far built: not started (empty outline), investing (a tip),
+ *            implementing (the lower third), deployed (full), mature (full +
+ *            an inner hairline).
+ *   hatch  → set further than it is built (past the budget line, or waiting
+ *            on a block it needs).
  */
 
 export interface Rect {
@@ -30,23 +30,10 @@ export interface Rect {
   height: number;
 }
 
-/** The rects of a vertical type bar of size w × h at (x, y). */
-export function typeBarRects(type: DefenseType, x: number, y: number, w: number, h: number): Rect[] {
-  if (type === "hard_stop") return [{ x, y, width: w, height: h }];
-  const gap = Math.max(2, h * 0.09);
-  if (type === "probabilistic") {
-    const n = h >= 22 ? 4 : 3;
-    const cell = (h - gap * (n - 1)) / n;
-    return Array.from({ length: n }, (_, k) => ({ x, y: y + k * (cell + gap), width: w, height: cell }));
-  }
-  // hybrid: solid top half, two perforations below
-  const top = h * 0.5;
-  const cell = (h - top - gap * 2) / 2;
-  return [
-    { x, y, width: w, height: top },
-    { x, y: y + top + gap, width: w, height: cell },
-    { x, y: y + top + gap * 2 + cell, width: w, height: cell },
-  ];
+/** The rects of a vertical type bar of size w × h at (x, y): one solid bar;
+ * the type is its colour. */
+export function typeBarRects(_type: DefenseType, x: number, y: number, w: number, h: number): Rect[] {
+  return [{ x, y, width: w, height: h }];
 }
 
 /** Share of a hexagon's height (from the bottom) the state fills. */

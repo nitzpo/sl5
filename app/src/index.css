@@ -17,11 +17,13 @@
  *                              lightness, chroma, CVD and contrast all pass)
  *   type-*-fill                a built block: the type at 40% over paper; text
  *                              on it stays ink (≥ 6:1 in both themes)
+ *   relation                   the map's requires / enhances lines
  *
  * Signal is not a fourth type colour: it never fills a block and always comes
- * with a number, an outline or a word (choke badges, path steps, band words).
- * Under deutan it sits close to the probabilistic orange, which is why a
- * block's type is always also its glyph (solid, dotted or split edge).
+ * with a ring shape, a line or a word (path marks, band words). Under deutan
+ * it sits close to the probabilistic orange, so on the map it is only ever a
+ * ring outside a block or a line between blocks, never an edge or a fill; a
+ * block's type is its edge colour, and is said in words on hover.
  *
  * The introduction has its own stylesheet (intro/intro.css).
  */
@@ -50,6 +52,7 @@
   --type-hard-fill: #a6bad7;
   --type-prob-fill: #ddbb95;
   --type-hyb-fill: #94cac3;
+  --relation: #6a55c2;
   --on-fill: var(--ink);
   --on-fill-2: var(--ink-2);
   color-scheme: light;
@@ -80,6 +83,7 @@
     --type-hard-fill: #3a4f70;
     --type-prob-fill: #67472c;
     --type-hyb-fill: #205953;
+    --relation: #a594f0;
     color-scheme: dark;
   }
 }
@@ -103,6 +107,7 @@
   --color-on-fill: var(--on-fill);
   --color-weights: var(--weights);
   --color-on-weights: var(--on-weights);
+  --color-relation: var(--relation);
   --font-archivo: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
   --font-plex: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
@@ -252,15 +257,15 @@ body {
   }
 }
 
-/* Clusters: a focus ring on the hexagon, and the details affordance on hover. */
-.sl5-hex .sl5-more {
-  opacity: 0;
-  transition: opacity 120ms;
-}
-.sl5-hex:hover .sl5-more,
-.sl5-hex:focus-visible .sl5-more {
-  opacity: 1;
+/* The map: a focus ring on the hexagon, a hover ring, and the fade when a
+   path or a trace is drawn (opacity eases, nothing moves). */
+.sl5-hex:focus-visible .sl5-focus,
+.sl5-hex:hover .sl5-focus {
+  stroke: var(--ink-2);
 }
 .sl5-hex:focus-visible .sl5-focus {
   stroke: var(--ink);
+}
+.sl5-hex {
+  transition: opacity 160ms ease-out;
 }

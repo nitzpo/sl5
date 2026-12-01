@@ -108,7 +108,7 @@ function App() {
 
   // State in the query string (`store/url-params.ts`): `?story=<id>` is the
   // introduction's "Watch the 1-min story" hand-off; `view`, `panel`, `more`
-  // and `at` open a given screen, for links and the talk deck's screenshots.
+  // `path` and `at` open a given screen, for links and the talk deck's screenshots.
   // Waits for dataLoaded because startScript writes block states, then strips
   // the params so a reload (or a Share link built afterwards) doesn't reapply
   // them.
@@ -121,6 +121,7 @@ function App() {
     const ui = useUiStore.getState();
     if (url.view) ui.setCatalogueView(url.view);
     if (url.more !== undefined) ui.setMoreOpen(url.more);
+    if (url.path !== undefined) ui.setShowPath(url.path);
     const script = url.story ? SCRIPTS.find((s) => s.id === url.story) : undefined;
     if (script) {
       const playback = usePlaybackStore.getState();

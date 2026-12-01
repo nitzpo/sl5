@@ -1,12 +1,14 @@
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Category } from "../../engine/types";
-import { CATEGORY_NAMES, CATEGORY_ORDER, STAGE_LABELS, approachName, isOperational, vectorName } from "../../model/names";
+import { CATEGORY_NAMES, CATEGORY_ORDER, STAGE_LABELS, isOperational } from "../../model/names";
 import { MATRIX_COLUMNS, constraintFor, type MatrixColumn } from "../../model/catalogue-layout";
 import { coverageLevel, coverageShareText, type CategoryCoverage } from "../../model/scoring-mode";
 import { useSimulationStore } from "../../store/simulation";
 import { useUiStore } from "../../store/ui";
 import { BlockTile, type TileFlags } from "./BlockTile";
+import { BlockCard, HoverTip, TIP_DELAY_MS } from "./BlockCard";
 import { useBlockActions } from "./block-actions";
-import { useCatalogueModel, type CatalogueModel, type PathMark } from "./use-catalogue";
+import { pathRoleWords, useCatalogueModel, type CatalogueModel } from "./use-catalogue";
 
 const COLUMN_TITLES: Record<MatrixColumn, string> = {
   entry: STAGE_LABELS.entry,
@@ -25,12 +27,11 @@ function StageHeader({ model }: { model: CatalogueModel }) {
         <span className="cap">Stage →</span>
         <span className="cap">Category ↓</span>
       </div>
-      {MATRIX_COLUMNS.map((col, i) => {
+      {MATRIX_COLUMNS.map((col) => {
         const c = model.coverage.find((s) => s.stage === col)!;
         return (
           <div key={col} data-col={col} className="min-w-0">
             <div className="flex items-baseline gap-1.5">
-              <span className="text-[15px] leading-none text-ink-3">{i + 1}</span>
               <span className="text-[15px] leading-tight font-semibold">{COLUMN_TITLES[col]}</span>
             </div>
             <div className="mt-1 flex items-center gap-1.5 text-[13px] leading-tight" title={coverageTitle(col, c.cut)}>
@@ -59,33 +60,39 @@ export function StageMatrix() {
   const model = useCatalogueModel();
   const actions = useBlockActions();
   const detailId = useUiStore((s) => s.detailId);
+  const cardId = useUiStore((s) => s.cardId);
+  const openCard = useUiStore((s) => s.openCard);
   const highlightIds = useUiStore((s) => s.highlightIds);
   const lastChange = useUiStore((s) => s.lastChange);
   const blockStates = useSimulationStore((s) => s.blockStates);
   const coverageMode = useSimulationStore((s) => s.scoringMode === "coverage");
   const shares = coverageMode ? coverageLevel(model.score).categories : null;
-  const vectors = useSimulationStore((s) => s.threatModel.vectors);
-  const vectorNames = new Map(vectors.map((v) => [v.id, vectorName(v.id, v.name)]));
-  const oc = useSimulationStore((s) => s.adversaryOc);
+  const root = useRef<HTMLDivElement>(null);
+  const [tipId, setTipId] = useState<string | null>(null);
+  const timer = useRef<number | undefined>(undefined);
+  const onHover = useCallback((id: string | null) => {
+    window.clearTimeout(timer.current);
+    if (!id) setTipId(null);
+    else timer.current = window.setTimeout(() => setTipId(id), TIP_DELAY_MS);
+  }, []);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
 
   const flagsFor = (id: string): TileFlags => {
     // Drawn as built (the effective state): past the budget line or waiting
-    // on a prerequisite, a block shows what is actually in place.
+    // on a prerequisite, a block shows what is actually in place, and the
+    // rest of what you set is hatched.
     const state = model.score.effectiveStates[id] ?? blockStates[id] ?? "not_started";
-    const marks = model.onPath.get(id);
+    const constraint = constraintFor(model.score, blockStates, id);
+    const mark = model.onPath.get(id);
     return {
       state,
-      path: marks
-        ? marks.map((m) => ({
-            step: m.step,
-            kind: m.anchor.kind,
-            title: stepTitle(m, oc, vectorNames.get(m.anchor.vectorId) ?? m.anchor.vectorId, isOperational(model.score.effectiveStates[id])),
-          }))
-        : null,
+      planned: constraint ? (blockStates[id] ?? "not_started") : null,
+      path: mark ? { role: mark.role, words: pathRoleWords(mark.role, mark.steps) } : null,
+      dim: !!model.path && !mark && cardId !== id,
       choke: model.choke.get(id) ?? 0,
       startNow: model.startNow.has(id),
-      constraint: constraintFor(model.score, blockStates, id),
-      selected: detailId === id,
+      constraint,
+      selected: detailId === id || cardId === id,
       highlighted: highlightIds.includes(id),
       chip: lastChange?.blockId === id ? { seq: lastChange.seq, text: lastChange.chip } : null,
       rogueAi: model.rogueAi.get(id) ?? null,
@@ -93,7 +100,14 @@ export function StageMatrix() {
   };
 
   return (
-    <div className="relative min-w-[880px] pt-3 pb-4">
+    <div
+      ref={root}
+      className="relative min-w-[880px] pt-3 pb-4"
+      data-path-shown={model.path ? model.path.approach.id : undefined}
+      onClick={(e) => {
+        if (!(e.target as Element).closest?.("[data-block-id], [data-testid='block-card']")) openCard(null);
+      }}
+    >
       <StageHeader model={model} />
       <div className="relative" data-matrix-body>
         {CATEGORY_ORDER.map((cat) => (
@@ -103,6 +117,7 @@ export function StageMatrix() {
             model={model}
             flagsFor={flagsFor}
             actions={actions}
+            onHover={onHover}
             coverage={shares?.find((c) => c.category === cat) ?? null}
           />
         ))}
@@ -117,23 +132,14 @@ export function StageMatrix() {
       <p className="mt-3 max-w-[900px] text-[12px] leading-snug text-ink-3">
         A block's column is the stage of the attack vectors it counters strongly (the stage with the most strong
         counters; partial counters break ties, then the later stage). Order inside a cell is fixed, so tiles never
-        move. The numbered blocks are where OC{oc}'s easiest attack path, the one in the rail, crosses the catalogue: 1
-        get in, 2 reach the weights, 3 get out. Each is the block the engine counts against that step: one that holds
-        it, else the one doing the most, else (dashed) the strongest control not yet in force.
+        move. With the easiest attack path shown, each step is marked on the block a defender would act on: the one
+        that stops it (solid), else the one that would stop it if built (dashed red), else, when nothing stops it
+        outright, the one doing the most (thin red). Blocks already slowing a step get a light grey mark.
       </p>
+      <HoverTip id={tipId} container={root} />
+      <BlockCard container={root} />
     </div>
   );
-}
-
-/** What a step badge means, in words, for the tile's hover. */
-function stepTitle(mark: PathMark, oc: number, vector: string, built: boolean): string {
-  const stage = STAGE_LABELS[mark.anchor.stage].toLowerCase();
-  const head = `Step ${mark.step} (${stage}) of OC${oc}'s easiest attack path, through ${approachName(mark.approach.id, mark.approach.name).toLowerCase()}: ${vector}.`;
-  if (mark.anchor.kind === "holds") return `${head} This block holds that step.`;
-  if (mark.anchor.kind === "working") return `${head} This block weakens that step but does not stop it.`;
-  return built
-    ? `${head} This block counters that step but is not in force against this attacker: a gap.`
-    : `${head} Nothing built stops that step yet. This is the strongest control against it, not built: a gap.`;
 }
 
 function CategoryRow({
@@ -141,12 +147,14 @@ function CategoryRow({
   model,
   flagsFor,
   actions,
+  onHover,
   coverage,
 }: {
   cat: Category;
   model: CatalogueModel;
   flagsFor: (id: string) => TileFlags;
   actions: ReturnType<typeof useBlockActions>;
+  onHover: (id: string | null) => void;
   /** The category's coverage share, shown only in coverage scoring mode. */
   coverage: CategoryCoverage | null;
 }) {
@@ -183,7 +191,7 @@ function CategoryRow({
           className={`relative z-10 grid content-start gap-x-2 gap-y-[6px] ${SUBCOLS[col] === 2 ? "grid-cols-2" : "grid-cols-1"}`}
         >
           {cells[col].map((b) => (
-            <BlockTile key={b.id} block={b} flags={flagsFor(b.id)} actions={actions} />
+            <BlockTile key={b.id} block={b} flags={flagsFor(b.id)} actions={actions} onHover={onHover} />
           ))}
         </div>
       ))}

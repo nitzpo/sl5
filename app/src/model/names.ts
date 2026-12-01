@@ -410,3 +410,35 @@ export const TYPE_NOTES: Readonly<Record<DefenseType, string>> = {
 export function isOperational(state: BlockState | undefined): boolean {
   return state === "deployed" || state === "mature";
 }
+
+/**
+ * A block's "what it is" in one line: the first sentence of its description,
+ * cut at its first colon or semicolon when it runs long, and at a comma
+ * (with an ellipsis) when it still does. The whole description is in the
+ * block's full details.
+ */
+export function firstSentence(text: string, max = 150): string {
+  const t = text.trim();
+  const end = /(?<![A-Z]|\be\.g|\bi\.e|\betc|\bvs)\.\s+(?=[A-Z0-9(])/.exec(t);
+  let s = end ? t.slice(0, end.index + 1) : t;
+  if (s.length > max) {
+    const cut = /[:;]\s|\s[—–]\s/.exec(s.slice(40));
+    if (cut && cut.index + 40 <= max) s = s.slice(0, cut.index + 40).trimEnd() + ".";
+  }
+  if (s.length > max) {
+    // The last comma, else the last space, before the limit and outside any
+    // brackets, so a cut never leaves one open.
+    let depth = 0;
+    let comma = -1;
+    let space = -1;
+    for (let i = 0; i < max - 1; i++) {
+      const c = s[i];
+      if (c === "(") depth++;
+      else if (c === ")") depth = Math.max(0, depth - 1);
+      else if (depth === 0 && c === "," && s[i + 1] === " ") comma = i;
+      else if (depth === 0 && c === " ") space = i;
+    }
+    s = (comma > 40 ? s.slice(0, comma) : s.slice(0, space)).replace(/[,;:]$/, "") + "…";
+  }
+  return s;
+}

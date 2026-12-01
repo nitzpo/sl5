@@ -1,59 +1,26 @@
+import { useEffect, useRef, useState } from "react";
 import { useSimulationStore } from "../../store/simulation";
-import { useUiStore, VIEW_LABELS, type MainTab } from "../../store/ui";
+import { useUiStore, type MainTab } from "../../store/ui";
 import { approachName } from "../../model/names";
 import { shownApproach } from "../../model/catalogue-layout";
-import { bandWord } from "../../engine/threat-sl";
 import { useScore } from "../../store/derived";
-import { Legend } from "../catalogue/Legend";
+import { Legend, PathMarkKey } from "../catalogue/Legend";
 import { MapZoom } from "../catalogue/ClusterMap";
 
-/** Which path the numbered blocks show, in words: the same one as the rail. */
-function PathCaption() {
-  const score = useScore();
-  const focus = useUiStore((s) => s.focusApproach);
-  const setFocus = useUiStore((s) => s.setFocusApproach);
-  const oc = useSimulationStore((s) => s.adversaryOc);
-  const shown = shownApproach(score, focus);
-  if (!shown) return null;
-  const focused = shown.id === focus;
-  // This approach alone; the tier's own band (the rail's ladder) counts every
-  // approach, so it is only on hover here.
-  const alone = bandWord(shown.p, score.sl.bar);
-  return (
-    <div className="flex min-w-0 items-center gap-2 text-[13px]" data-testid="path-caption">
-      <span className="flex shrink-0 gap-[2px]" aria-hidden="true">
-        {[1, 2, 3].map((n) => (
-          <span key={n} className="h-[8px] w-[8px] rounded-full bg-signal-ink" />
-        ))}
-      </span>
-      <span className="min-w-0 truncate" title={`This approach alone: ${alone}`}>
-        {shown.adversary === "ai" ? "Your own model's" : `OC${oc}'s`} easiest path: <b>{approachName(shown.id, shown.name)}</b>
-        <span className="text-ink-2"> · numbered 1 get in, 2 reach, 3 get out{focused ? " · from the story" : ""}</span>
-      </span>
-      {focused && (
-        <button type="button" onClick={() => setFocus(null)} className="shrink-0 underline underline-offset-2" aria-label="Back to the easiest approach">
-          clear
-        </button>
-      )}
-    </div>
-  );
-}
-
-const TABS: { id: MainTab; label: string }[] = [
-  { id: "catalogue", label: "Catalogue" },
-  { id: "approaches", label: "Approaches" },
-  { id: "race", label: "Race" },
+/** The other views, behind "More views": each in a line of plain words. */
+const MORE: { id: Exclude<MainTab, "catalogue">; label: string; note: string }[] = [
+  { id: "approaches", label: "Approaches", note: "each way in on its own, step by step" },
+  { id: "race", label: "Race", note: "long builds against the year attackers get stronger" },
 ];
 
-function Tab({ active, onClick, children, controls }: { active: boolean; onClick: () => void; children: string; controls?: string }) {
+function ViewButton({ active, onClick, children }: { active: boolean; onClick: () => void; children: string }) {
   return (
     <button
       type="button"
-      role="tab"
-      aria-selected={active}
-      aria-controls={controls}
+      role="radio"
+      aria-checked={active}
       onClick={onClick}
-      className={`relative pt-2 pb-2 text-[15px] ${active ? "font-semibold text-ink" : "text-ink-2 hover:text-ink"}`}
+      className={`relative pt-2 pb-2 text-[15px] whitespace-nowrap ${active ? "font-semibold text-ink" : "text-ink-2 hover:text-ink"}`}
     >
       {children}
       {active && <span className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-ink-2" />}
@@ -61,51 +28,156 @@ function Tab({ active, onClick, children, controls }: { active: boolean; onClick
   );
 }
 
-/** Screen tabs, the catalogue's two layouts, the path caption and the legend. */
-export function ViewBar() {
+/** "More views ▾": Approaches and Race, out of the main row. */
+function MoreViews() {
   const tab = useUiStore((s) => s.tab);
   const setTab = useUiStore((s) => s.setTab);
-  const view = useUiStore((s) => s.catalogueView);
-  const setView = useUiStore((s) => s.setCatalogueView);
+  const [open, setOpen] = useState(false);
+  const ref = useRef<HTMLDivElement>(null);
+  const current = MORE.find((m) => m.id === tab);
+  useEffect(() => {
+    if (!open) return;
+    const onDown = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) setOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    window.addEventListener("pointerdown", onDown);
+    window.addEventListener("keydown", onKey);
+    return () => {
+      window.removeEventListener("pointerdown", onDown);
+      window.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
   return (
-    <div className="flex flex-col gap-1.5 pb-2">
-      <div className="flex items-center gap-6">
-        <div className="flex shrink-0 items-center gap-6" role="tablist" aria-label="Screens">
-          {TABS.map((t) => (
-            <Tab key={t.id} active={tab === t.id} onClick={() => setTab(t.id)} controls="main-view">
-              {t.label}
-            </Tab>
+    <div ref={ref} className="relative">
+      <button
+        type="button"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        onClick={() => setOpen(!open)}
+        className={`relative pt-2 pb-2 text-[15px] whitespace-nowrap ${current ? "font-semibold text-ink" : "text-ink-2 hover:text-ink"}`}
+      >
+        {current ? `More views: ${current.label}` : "More views"} <span aria-hidden="true">▾</span>
+        {current && <span className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-ink-2" />}
+      </button>
+      {open && (
+        <div role="menu" aria-label="More views" className="absolute top-full left-0 z-40 mt-1 w-[300px] rounded-[4px] border border-rule-2 bg-paper py-1 shadow-[0_6px_20px_rgb(0_0_0/0.12)]">
+          {MORE.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setTab(m.id);
+                setOpen(false);
+              }}
+              className={`block w-full px-3 py-1.5 text-left hover:bg-tint ${tab === m.id ? "font-semibold" : ""}`}
+            >
+              <span className="block text-[14px]">{m.label}</span>
+              <span className="block text-[12px] text-ink-2">{m.note}</span>
+            </button>
           ))}
         </div>
-        {tab === "catalogue" && (
-          <div className="flex gap-1" role="radiogroup" aria-label="Catalogue layout">
-            {(["clusters", "matrix"] as const).map((v) => (
-              <button
-                key={v}
-                type="button"
-                role="radio"
-                aria-checked={view === v}
-                onClick={() => setView(v)}
-                className={`rounded-[3px] border px-2.5 py-[3px] text-[13px] whitespace-nowrap ${
-                  view === v ? "border-select bg-select text-on-select" : "border-rule-2 text-ink hover:border-ink-2"
-                }`}
-              >
-                {VIEW_LABELS[v]}
-              </button>
-            ))}
+      )}
+    </div>
+  );
+}
+
+/** The path toggle: off by default; it draws the easiest attack path for the
+ * header's tier on the Map and By stage. */
+function PathToggle() {
+  const on = useUiStore((s) => s.showPath || s.focusApproach !== null);
+  const setShowPath = useUiStore((s) => s.setShowPath);
+  const setFocus = useUiStore((s) => s.setFocusApproach);
+  const playing = useSimulationStore((s) => s.playbackActive);
+  return (
+    <button
+      type="button"
+      aria-pressed={on}
+      onClick={() => {
+        if (on) {
+          setShowPath(false);
+          // A path a story pinned stays while the story plays.
+          if (!playing) setFocus(null);
+        } else setShowPath(true);
+      }}
+      className={`flex h-7 shrink-0 items-center gap-2 rounded-[3px] border px-2.5 text-[13px] whitespace-nowrap ${
+        on ? "border-select bg-select text-on-select" : "border-rule-2 text-ink hover:border-ink-2"
+      }`}
+      data-testid="path-toggle"
+    >
+      <svg width="18" height="8" viewBox="0 0 18 8" aria-hidden="true">
+        <path d="M1 4 H15" stroke={on ? "currentColor" : "var(--signal)"} strokeWidth="2" strokeLinecap="round" />
+        <path d="M12 1 L16 4 L12 7" fill="none" stroke={on ? "currentColor" : "var(--signal)"} strokeWidth="1.6" />
+      </svg>
+      Show the easiest attack path
+    </button>
+  );
+}
+
+/** Which path is drawn, in words, and what its marks mean. */
+function PathCaption() {
+  const score = useScore();
+  const focus = useUiStore((s) => s.focusApproach);
+  const setFocus = useUiStore((s) => s.setFocusApproach);
+  const playing = useSimulationStore((s) => s.playbackActive);
+  const oc = useSimulationStore((s) => s.adversaryOc);
+  const shown = shownApproach(score, focus);
+  if (!shown) return <p className="text-[12px] text-ink-2">No approach is open to OC{oc}.</p>;
+  const focused = shown.id === focus;
+  return (
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-ink-2" data-testid="path-caption">
+      <span className="text-[13px] text-ink">
+        {shown.adversary === "ai" ? "Your own model's" : `OC${oc}'s`} easiest path: <b>{approachName(shown.id, shown.name)}</b>
+        {focused && (
+          <span className="text-ink-2">
+            {" "}
+            · {playing ? "from the story" : "picked in Approaches"}
+            {!playing && (
+              <>
+                {" "}
+                <button type="button" onClick={() => setFocus(null)} className="underline underline-offset-2" aria-label="Back to the easiest approach">
+                  clear
+                </button>
+              </>
+            )}
+          </span>
+        )}
+      </span>
+      <PathMarkKey />
+    </div>
+  );
+}
+
+/** The views (Map | By stage | More views ▾), the path toggle, the zoom and
+ * the legend. */
+export function ViewBar() {
+  const tab = useUiStore((s) => s.tab);
+  const view = useUiStore((s) => s.catalogueView);
+  const setView = useUiStore((s) => s.setCatalogueView);
+  const pathOn = useUiStore((s) => s.showPath || s.focusApproach !== null);
+  const catalogue = tab === "catalogue";
+  return (
+    <div className="flex flex-col gap-1.5 pb-2">
+      <div className="flex items-center gap-5">
+        <div className="flex shrink-0 items-center gap-5" role="radiogroup" aria-label="Views">
+          <ViewButton active={catalogue && view === "clusters"} onClick={() => setView("clusters")}>
+            Map
+          </ViewButton>
+          <ViewButton active={catalogue && view === "matrix"} onClick={() => setView("matrix")}>
+            By stage
+          </ViewButton>
+        </div>
+        <MoreViews />
+        {catalogue && (
+          <div className="ml-auto flex min-w-0 items-center gap-3">
+            <PathToggle />
+            {view === "clusters" && <MapZoom />}
           </div>
         )}
-        {/* The map draws no attack path; "By stage" numbers the rail's. */}
-        {tab === "catalogue" && view === "matrix" && <PathCaption />}
       </div>
-      {tab === "catalogue" && (
-        <div className="flex items-start gap-4">
-          <div className="min-w-0 flex-1">
-            <Legend paths={view !== "clusters"} />
-          </div>
-          {view === "clusters" && <MapZoom />}
-        </div>
-      )}
+      {catalogue && <Legend />}
+      {catalogue && pathOn && <PathCaption />}
     </div>
   );
 }

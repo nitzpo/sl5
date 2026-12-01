@@ -64,6 +64,12 @@ interface UiStore {
   highlightIds: string[];
   /** Pin one approach's path (a story beat or a click in the rail). */
   focusApproach: string | null;
+  /** The easiest attack path, drawn on the Map and By stage for the header's
+   * tier. Off by default; `?path=1` turns it on. A pinned approach
+   * (`focusApproach`) shows too. */
+  showPath: boolean;
+  /** The block whose card is open on the catalogue (a click, or Enter). */
+  cardId: string | null;
   lastChange: BlockChange | null;
 
   setTab: (tab: MainTab) => void;
@@ -78,6 +84,8 @@ interface UiStore {
   setMapZoom: (zoom: number) => void;
   setHighlight: (ids: string[]) => void;
   setFocusApproach: (id: string | null) => void;
+  setShowPath: (on: boolean) => void;
+  openCard: (id: string | null) => void;
   noteChange: (blockId: string, chip: string | null) => void;
 }
 
@@ -92,11 +100,14 @@ export const useUiStore = create<UiStore>((set) => ({
   mapZoom: MAP_ZOOM_MIN,
   highlightIds: [],
   focusApproach: null,
+  showPath: false,
+  cardId: null,
   lastChange: null,
 
   setTab: (tab) => set({ tab }),
   setCatalogueView: (catalogueView) => set({ catalogueView, tab: "catalogue" }),
-  openDetail: (detailId) => set(detailId ? { detailId, paramsOpen: false } : { detailId }),
+  // The full details replace the block's card.
+  openDetail: (detailId) => set(detailId ? { detailId, paramsOpen: false, cardId: null } : { detailId }),
   setParamsOpen: (paramsOpen) => set(paramsOpen ? { paramsOpen, detailId: null } : { paramsOpen }),
   setPanel: (panel) => set({ panel }),
   togglePanel: (panel) => set((s) => ({ panel: s.panel === panel ? null : panel })),
@@ -108,6 +119,8 @@ export const useUiStore = create<UiStore>((set) => ({
   setMapZoom: (zoom) => set({ mapZoom: Math.max(MAP_ZOOM_MIN, Math.min(MAP_ZOOM_MAX, zoom < MAP_ZOOM_MIN + 0.02 ? MAP_ZOOM_MIN : zoom)) }),
   setHighlight: (highlightIds) => set({ highlightIds }),
   setFocusApproach: (focusApproach) => set({ focusApproach }),
+  setShowPath: (showPath) => set({ showPath }),
+  openCard: (cardId) => set({ cardId }),
   noteChange: (blockId, chip) =>
     set((s) => ({ lastChange: { blockId, chip, seq: (s.lastChange?.seq ?? 0) + 1 } })),
 }));

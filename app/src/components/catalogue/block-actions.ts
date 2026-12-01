@@ -24,11 +24,19 @@ export function changeChip(before: PostureScore, after: PostureScore): string | 
   return null;
 }
 
-/** Click advances a block, right-click steps it back, a modifier-click or
- * the detail button opens its drawer. One implementation for both views. */
+/**
+ * What a block does when you use it, in both views:
+ *   click (or Enter)   opens its card: what it is, what it costs, and Fund
+ *                      one step / Step back / Full details;
+ *   right-click        funds it one step, as in v1;
+ *   Backspace          steps it back;
+ *   Shift-click, or I  opens the full details.
+ * A click never spends money by itself.
+ */
 export function useBlockActions() {
   const stepBlockState = useSimulationStore((s) => s.stepBlockState);
   const openDetail = useUiStore((s) => s.openDetail);
+  const openCard = useUiStore((s) => s.openCard);
   const noteChange = useUiStore((s) => s.noteChange);
   return useMemo(
     () => ({
@@ -44,8 +52,11 @@ export function useBlockActions() {
       open(blockId: string) {
         openDetail(blockId);
       },
+      card(blockId: string | null) {
+        openCard(blockId);
+      },
     }),
-    [stepBlockState, openDetail, noteChange]
+    [stepBlockState, openDetail, openCard, noteChange]
   );
 }
 
@@ -67,17 +78,17 @@ export function blockHandlers(
     },
     onClick: (e) => {
       if (e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) actions.open(id);
-      else actions.step(id, 1);
+      else actions.card(id);
     },
     onContextMenu: (e) => {
       e.preventDefault();
-      actions.step(id, -1);
+      actions.step(id, 1);
     },
     onKeyDown: (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
         if (e.shiftKey || e.altKey) actions.open(id);
-        else actions.step(id, 1);
+        else actions.card(id);
       } else if (e.key === "Backspace" || e.key === "Delete") {
         e.preventDefault();
         actions.step(id, -1);
@@ -88,3 +99,6 @@ export function blockHandlers(
     },
   };
 }
+
+/** What the keyboard does on a block, for its label. */
+export const BLOCK_KEYS = "Enter opens its card, Backspace steps it back, I opens the full details.";

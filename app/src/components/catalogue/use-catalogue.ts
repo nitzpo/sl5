@@ -6,31 +6,36 @@ import { useScore } from "../../store/derived";
 import { useUiStore } from "../../store/ui";
 import {
   CHOKE_MIN,
-  STAGE_STEP,
   blockColumn,
   chokeCount,
   matrixCells,
-  pathAnchors,
   shownApproach,
   stageCoverage,
+  stepMarks,
   type MatrixColumn,
-  type PathStepAnchor,
+  type StepMark,
 } from "../../model/catalogue-layout";
 import { buildPaceOf, computeDecisionWindows } from "../../utils/decision-windows";
+import { STAGE_LABELS } from "../../model/names";
 import { ownModelVectorIds, rogueAiRole, type RogueAiRole } from "../../model/rogue-ai";
 
+/** The one path on screen: the rail's, for the header's tier. */
 export interface DrawnPath {
   approach: ApproachResult;
-  anchors: PathStepAnchor[];
-  /** The path the rail describes (always true: one path is shown). */
-  lead: boolean;
+  marks: StepMark[];
 }
 
-/** One step of the shown path, marked on the block it crosses. */
+/**
+ * How a block is marked on the shown path. One mark per step, on the block a
+ * defender would act on (`stepMarks`): it holds the step (held), it would
+ * hold it if built (open), or nothing holds the step outright and it does the
+ * most (weak). Blocks already slowing a step get a lighter mark (slowing).
+ */
+export type PathRole = "held" | "open" | "weak" | "slowing";
 export interface PathMark {
-  step: 1 | 2 | 3;
-  anchor: PathStepAnchor;
-  approach: ApproachResult;
+  role: PathRole;
+  /** The steps this block is marked for (its role's steps). */
+  steps: StepMark[];
 }
 
 export interface CatalogueModel {
@@ -40,10 +45,11 @@ export interface CatalogueModel {
   cells: ReturnType<typeof matrixCells>;
   columnOf: (b: Block) => MatrixColumn;
   coverage: ReturnType<typeof stageCoverage>;
-  /** The one path on screen (the rail's), or none. */
-  paths: DrawnPath[];
-  /** Block id → the steps of that path it is marked for. */
-  onPath: Map<string, PathMark[]>;
+  /** The path on screen (the rail's), when it is shown: the toggle is on or
+   * an approach is pinned. */
+  path: DrawnPath | null;
+  /** Block id → how the shown path marks it. */
+  onPath: Map<string, PathMark>;
   /** Block id → choke count (only ≥ CHOKE_MIN). */
   choke: Map<string, number>;
   startNow: Set<string>;
@@ -60,6 +66,7 @@ export function useCatalogueModel(): CatalogueModel {
   const year = useSimulationStore((s) => s.year);
   const buildPace = useSimulationStore((s) => buildPaceOf(s.sliders));
   const focus = useUiStore((s) => s.focusApproach);
+  const showPath = useUiStore((s) => s.showPath || s.focusApproach !== null);
 
   const layout = useMemo(() => {
     const vectorsById = new Map(vectors.map((v) => [v.id, v]));
@@ -78,16 +85,24 @@ export function useCatalogueModel(): CatalogueModel {
   const derived = useMemo(() => {
     const { cells, columnOf } = layout;
     const coverage = stageCoverage(score, cells, score.effectiveStates);
-    // One path: the one the rail describes, at the selected tier.
-    const shown = shownApproach(score, focus);
-    const paths: DrawnPath[] = shown
-      ? [{ approach: shown, anchors: pathAnchors(shown, score.catalogue, score.effectiveStates, columnOf), lead: true }]
-      : [];
-    const onPath = new Map<string, PathMark[]>();
-    for (const p of paths) {
-      for (const a of p.anchors) {
-        if (!a.anchorId) continue;
-        onPath.set(a.anchorId, [...(onPath.get(a.anchorId) ?? []), { step: STAGE_STEP[a.stage], anchor: a, approach: p.approach }]);
+    // One path: the one the rail describes, at the selected tier, on request.
+    const shown = showPath ? shownApproach(score, focus) : null;
+    const path: DrawnPath | null = shown ? { approach: shown, marks: stepMarks(shown, score.catalogue, score.effectiveStates, columnOf) } : null;
+    const onPath = new Map<string, PathMark>();
+    if (path) {
+      for (const m of path.marks) {
+        if (!m.markId) continue;
+        const prev = onPath.get(m.markId);
+        // A block marked for two steps keeps the stronger reading: held, then open.
+        const role = prev && prev.role !== "slowing" && rank(prev.role) <= rank(m.kind as PathRole) ? prev.role : (m.kind as PathRole);
+        onPath.set(m.markId, { role, steps: [...(prev?.steps ?? []), m] });
+      }
+      for (const m of path.marks) {
+        for (const id of m.slowing) {
+          const prev = onPath.get(id);
+          if (prev && prev.role !== "slowing") continue;
+          onPath.set(id, { role: "slowing", steps: [...(prev?.steps ?? []), m] });
+        }
       }
     }
     const choke = new Map<string, number>();
@@ -95,8 +110,8 @@ export function useCatalogueModel(): CatalogueModel {
       const n = chokeCount(score, b.id);
       if (n >= CHOKE_MIN) choke.set(b.id, n);
     }
-    return { coverage, paths, onPath, choke };
-  }, [score, layout, focus]);
+    return { coverage, path, onPath, choke };
+  }, [score, layout, focus, showPath]);
 
   const startNow = useMemo(() => {
     const windows = computeDecisionWindows(layout.blocks, blockStates, year, { buildPace });
@@ -104,4 +119,19 @@ export function useCatalogueModel(): CatalogueModel {
   }, [layout.blocks, blockStates, year, buildPace]);
 
   return { score, ...layout, ...derived, startNow };
+}
+
+const ROLE_RANK: Record<PathRole, number> = { held: 0, open: 1, weak: 2, slowing: 3 };
+function rank(role: PathRole): number {
+  return ROLE_RANK[role];
+}
+
+/** A path mark on a block, in words, for its label. */
+export function pathRoleWords(role: PathRole, steps: StepMark[]): string {
+  const stages = [...new Set(steps.map((s) => STAGE_LABELS[s.stage].toLowerCase()))].join(" and ");
+  const what = `the ${stages} step${steps.length > 1 ? "s" : ""} of the easiest attack path`;
+  if (role === "held") return `It stops ${what}`;
+  if (role === "open") return `Built, it would stop ${what}`;
+  if (role === "weak") return `Nothing stops ${what} outright; this does the most against it`;
+  return `It slows ${what}`;
 }

@@ -9,7 +9,7 @@ import { useUiStore } from "../../store/ui";
 import { STAGE_LABELS, approachName, blockName, vectorName } from "../../model/names";
 import { bandTitle } from "../../model/words";
 import { BandCells } from "../marks/Marks";
-import { STATE_FILL, typeBarRects } from "../marks/geometry";
+import { STATE_FILL, typeBarRects, typeColor } from "../marks/geometry";
 
 const STAGE_ORDER: Stage[] = ["entry", "reach", "exfil"];
 const LANE_H = 96;
@@ -17,8 +17,8 @@ const BAND_H = 40;
 const BAND_Y = 30;
 const MARK_STEP = 46;
 
-/** A counter as a mark: its type's shape in outline, filled from the bottom
- * as far as its state. */
+/** A counter as a mark: a bar in its type's colour, outlined, filled from the
+ * bottom as far as its state. */
 function CounterMark({ x, y, type, state, note, id, gap }: { x: number; y: number; type: DefenseType; state: BlockState; note?: string; id: string; gap?: boolean }) {
   const clip = useId();
   const h = BAND_H + 8;
@@ -28,7 +28,7 @@ function CounterMark({ x, y, type, state, note, id, gap }: { x: number; y: numbe
     <g>
       <title>{`${blockName(id)} (${id}) — ${state.replace("_", " ")}${note ? ` (${note})` : ""}${gap ? ": not built, would counter this step" : ""}`}</title>
       {rects.map((r, i) => (
-        <rect key={i} x={r.x + 0.5} y={r.y + 0.5} width={r.width - 1} height={r.height - 1} fill="var(--paper)" stroke="var(--ink)" strokeDasharray={gap ? "2 2" : undefined} />
+        <rect key={i} x={r.x + 0.5} y={r.y + 0.5} width={r.width - 1} height={r.height - 1} fill="var(--paper)" stroke={typeColor(type)} strokeDasharray={gap ? "2 2" : undefined} />
       ))}
       {fill > 0 && (
         <>
@@ -37,7 +37,7 @@ function CounterMark({ x, y, type, state, note, id, gap }: { x: number; y: numbe
           </clipPath>
           <g clipPath={`url(#${clip})`}>
             {rects.map((r, i) => (
-              <rect key={i} {...r} fill="var(--ink)" />
+              <rect key={i} {...r} fill={typeColor(type)} />
             ))}
           </g>
         </>
@@ -150,7 +150,7 @@ function Lane({
         {shapes}
         <rect x={SEG_W * 3 + 4} y={BAND_Y - 10} width={14} height={BAND_H + 20} fill="var(--ink)" />
       </svg>
-      <div className="text-right" title={a.active ? bandTitle(bandWord(a.p, bar), icd203Word(a.p), "Success of this approach") : undefined}>
+      <div className="text-right" title={a.active ? bandTitle(bandWord(a.p, bar), icd203Word(a.p), "This approach alone") : undefined}>
         {band ? (
           <>
             <div className={`text-[16px] leading-tight font-semibold ${band === "usually succeeds" ? "text-signal-ink" : ""}`}>{band}</div>
@@ -175,11 +175,18 @@ export function ApproachLanes() {
   const oc = useSimulationStore((s) => s.adversaryOc);
   const year = useSimulationStore((s) => s.year);
   const setFocus = useUiStore((s) => s.setFocusApproach);
-  const showByStage = useUiStore((s) => s.setCatalogueView);
+  const setView = useUiStore((s) => s.setCatalogueView);
+  const setShowPath = useUiStore((s) => s.setShowPath);
+  const showOnMap = (id: string) => {
+    setFocus(id);
+    setShowPath(true);
+    setView("clusters");
+  };
   const byId = new Map(blocks.map((b) => [b.id, b]));
   const gov = new Set(vectors.filter((v) => v.needs_government).map((v) => v.id));
   const lanes = [...score.approaches].sort((x, y) => Number(y.active) - Number(x.active) || y.p - x.p);
   const open = lanes.filter((a) => a.active && a.p >= score.sl.bar).length;
+  const tierBand = score.tiers[oc - 1]?.band;
   const laneRef = useRef<HTMLDivElement>(null);
   const laneW = useElementWidth(laneRef, 720);
   return (
@@ -193,10 +200,17 @@ export function ApproachLanes() {
         </span>
       </div>
       <p className="mt-1 max-w-[760px] text-[13px] leading-snug text-ink-2">
-        Each lane is one broad way in, along the attacker's easiest path. The band's height is the share of attempts
-        still alive; the marks are your defenses at each stage (shape = type, fill = state), and the dashed wash is what
-        they take off.
+        Each lane is one broad way in, on its own, along the attacker's easiest path. The band's height is the share of
+        attempts still alive; the marks are your defenses at each stage (colour = type, fill = how far built), and the
+        dashed wash is what they take off.
       </p>
+      {tierBand && (
+        <p className="mt-1.5 max-w-[760px] text-[13px] leading-snug" data-testid="approaches-measure">
+          <b>Two measures.</b> The word at the end of each lane is that approach alone. The rail's word for OC{oc},{" "}
+          <b className={tierBand === "usually succeeds" ? "text-signal-ink" : undefined}>{tierBand}</b>, counts them
+          together: an OC{oc} attacker can try every way in, so the tier can do worse than any one lane.
+        </p>
+      )}
       <div className="mt-3 grid grid-cols-[220px_minmax(0,1fr)_150px] gap-5 border-b border-rule-2 pb-1.5">
         <span className="cap">Approach</span>
         <div ref={laneRef} className="grid min-w-0 grid-cols-3" style={{ paddingRight: 18 }}>
@@ -206,7 +220,7 @@ export function ApproachLanes() {
             </span>
           ))}
         </div>
-        <span className="cap text-right">Gets through?</span>
+        <span className="cap text-right">This way alone</span>
       </div>
       {lanes.map((a) => (
         <div
@@ -214,17 +228,13 @@ export function ApproachLanes() {
           role="button"
           tabIndex={0}
           className="block w-full cursor-pointer text-left hover:bg-tint/50"
-          title="Show this approach's path By stage, and in the rail"
-          aria-label={`${approachName(a.id, a.name)}: show its path By stage`}
-          onClick={() => {
-            setFocus(a.id);
-            showByStage("matrix");
-          }}
+          title="Show this approach's path on the map, and in the rail"
+          aria-label={`${approachName(a.id, a.name)}: show its path on the map`}
+          onClick={() => showOnMap(a.id)}
           onKeyDown={(e) => {
             if (e.key === "Enter" || e.key === " ") {
               e.preventDefault();
-              setFocus(a.id);
-              showByStage("matrix");
+              showOnMap(a.id);
             }
           }}
         >

@@ -27,7 +27,9 @@ const BELOW_AXIS = 22;
 /** Text over the lines stays readable: a paper halo behind it. */
 const HALO = { paintOrder: "stroke" as const, stroke: "var(--paper)", strokeWidth: 3, strokeLinejoin: "round" as const };
 
-function useClientWidth(): [RefObject<HTMLDivElement | null>, number] {
+/** `remount`: measure again when the measured element comes back (the strip
+ * unfolding on a taller window). */
+function useClientWidth(remount: unknown): [RefObject<HTMLDivElement | null>, number] {
   const ref = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(800);
   useLayoutEffect(() => {
@@ -41,12 +43,13 @@ function useClientWidth(): [RefObject<HTMLDivElement | null>, number] {
     const ro = new ResizeObserver(measure);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [remount]);
   return [ref, w];
 }
 
 /**
- * The timeline, always on screen under the map (v1's bottom panel, short):
+ * The timeline, always on screen under the map (v1's bottom panel, short;
+ * one line on a short window, `folded`):
  * your posture's level from now to 2035 as AI lifts the attackers, the stories
  * as faint lines in your world, the threat front, when the top model leaves
  * the public API, and the earliest SL5 if everything started now. While a
@@ -55,7 +58,7 @@ function useClientWidth(): [RefObject<HTMLDivElement | null>, number] {
  *
  * New lines (a "with this change" ghost, say) are one more `levelLine` call.
  */
-export function TimelineStrip() {
+export function TimelineStrip({ folded = false }: { folded?: boolean }) {
   const active = usePlaybackStore((s) => s.activeScript);
   const year = useSimulationStore((s) => s.year);
   const sliders = useSimulationStore((s) => s.sliders);
@@ -69,7 +72,7 @@ export function TimelineStrip() {
   const script = active?.type === "scripted" ? (SCRIPTS.find((s) => s.id === active.id) ?? null) : null;
   const { samples, stale } = useTimelineSeries(script);
   const { lines } = useWorldLines(!active);
-  const [ref, width] = useClientWidth();
+  const [ref, width] = useClientWidth(folded);
 
   const front = useMemo(() => threatFrontYear(sliders.ai_timeline, maxAiShift(vectors)), [sliders.ai_timeline, vectors]);
   const events = useMemo(() => (active ? storyEvents(active).filter((e) => e.message) : []), [active]);
@@ -96,6 +99,36 @@ export function TimelineStrip() {
   const summary = active
     ? `${active.name}: its level from ${y0} to ${y1}; now ${formatYear(now)}, SL${Math.floor(at.value + 1e-9)}. Open the full timeline.`
     : `Your level, held as it is, from ${y0} to ${y1}, with the stories in your world${sl5 !== undefined ? `; ${sl5PossibleWords(sl5)}` : ""}. Open the full timeline.`;
+
+  if (folded) {
+    // A short window (`use-short-window.ts`): one line, so the map keeps every
+    // row of hexagons. The story's words while one plays, else your level in
+    // words; a click opens the Timeline tab with the full chart.
+    const lv = (yr: number) => `SL${Math.floor(sampleAt(samples, yr).value + 1e-9)}`;
+    return (
+      <div className="flex min-h-[34px] items-center gap-4 py-1" data-testid="timeline-strip" data-folded="">
+        {active ? (
+          <div className="flex min-w-0 flex-1 items-center" data-testid="strip-words">
+            <StoryWords />
+          </div>
+        ) : (
+          <p className={`min-w-0 flex-1 truncate text-[13px] leading-snug ${stale ? "opacity-70" : ""}`} title={summary}>
+            <b className="font-semibold">Your level</b> <span className="text-ink-2">held as it is:</span> {lv(now)} now, {lv(2030)} in 2030,{" "}
+            {lv(y1)} in {y1}
+            {sl5 !== undefined && <span className="text-ink-2"> · {sl5PossibleWords(sl5)}</span>}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={() => setPanel("timeline")}
+          className="shrink-0 text-[13px] whitespace-nowrap text-ink-2 underline decoration-rule-2 underline-offset-2 hover:text-ink hover:decoration-ink"
+          title="The full timeline: your level, the stories, the threat front"
+        >
+          Show the timeline ▴
+        </button>
+      </div>
+    );
+  }
 
   return (
     <div className={`flex flex-col gap-1 pt-1.5 ${present ? "pb-1" : ""}`} data-testid="timeline-strip">

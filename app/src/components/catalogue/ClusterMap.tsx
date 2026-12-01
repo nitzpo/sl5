@@ -484,6 +484,9 @@ export function ClusterMap() {
   const openCard = useUiStore((s) => s.openCard);
   const highlightIds = useUiStore((s) => s.highlightIds);
   const lastChange = useUiStore((s) => s.lastChange);
+  // Present mode hides the view bar, and its zoom with it: the map carries
+  // its own −, Fit, + in a corner instead.
+  const present = useUiStore((s) => s.present);
   const blockStates = useSimulationStore((s) => s.blockStates);
   const layout = useMemo(() => clusterLayout(model.blocks, model.columnOf), [model.blocks, model.columnOf]);
   const { w: VIEW_W, h: VIEW_H } = layout.view;
@@ -749,6 +752,11 @@ export function ClusterMap() {
           </svg>
         </div>
       </div>
+      {present && (
+        <div className="absolute top-1 right-1 z-20 rounded-[3px] bg-paper" data-testid="present-zoom">
+          <MapZoom />
+        </div>
+      )}
       <HoverTip id={tipId} container={outer} version={scale} />
       <BlockCard container={outer} version={scale} />
     </div>
@@ -794,8 +802,9 @@ const ZOOM_BTN =
   "flex h-6 min-w-6 items-center justify-center px-1.5 text-[13px] text-ink hover:bg-tint disabled:cursor-default disabled:text-ink-3 disabled:hover:bg-transparent";
 
 /** −, Fit, +: the map's zoom, as v1 had it, in the view bar so it never
- * sits on a hexagon. Zoom in to read more (or use the wheel over the map);
- * drag to pan when it overflows. */
+ * sits on a hexagon (in present mode, which hides the view bar, in the map's
+ * top-right corner, beside the clusters). Zoom in to read more (or use the
+ * wheel over the map); drag to pan when it overflows. */
 export function MapZoom() {
   const zoom = useUiStore((s) => s.mapZoom);
   const setZoom = useUiStore((s) => s.setMapZoom);

@@ -868,21 +868,30 @@ async function fit() {
       }
       await page.screenshot({ path: `${OUT}/fit-${s.name.split(/[ ,]+/)[0].toLowerCase()}-${size}.png` });
       if (s.query === "") {
-        // Act → see: after a click, the level, the money and the last change
-        // are all on screen without scrolling the rail, and the chip at the
-        // block reads at 12px however small the map is drawn.
-        await page.locator('[data-block-id="DEC-01"]').first().click();
-        await page.waitForTimeout(300);
-        const seen = await page.evaluate(() =>
-          ["sl-block", "budget-line", "last-change-what", "last-change-result"].filter((id) => {
-            const r = document.querySelector(`[data-testid="${id}"]`)?.getBoundingClientRect();
-            return !r || r.bottom > window.innerHeight || r.top < 0;
-          })
-        );
-        check(`${size}, after a click: the level, the money and the last change are in view`, seen.length === 0, seen.join(", ") || "all in view");
-        const tinyAfter = await tinyText(page);
-        check(`${size}, after a click: the chip and the rail stay at 12px or more`, tinyAfter.length === 0, tinyAfter.slice(0, 4).join(", ") || "clean");
+        // With no panel open, every hexagon is on screen without scrolling:
+        // on a short window the strip folds to one line to make the room.
+        check(`${size}, panel closed: every hexagon is on screen, no scrolling`, outside.out.length === 0 && !scrolls, outside.out.length ? `${outside.out.length} below the fold` : `fits ${outside.area}`);
+        const folded = (await page.locator('[data-testid="timeline-strip"][data-folded]').count()) === 1;
+        check(`${size}: the strip ${viewport.height <= 820 ? "folds to one line on a short window" : "is drawn in full"}`, folded === viewport.height <= 820);
+        // Act → see: after a fund (right-click), the level, the money and the
+        // last change are all on screen without scrolling the rail (or, with
+        // the rail folded below 1200px, in the summary bar), and the chip at
+        // the block reads at 12px however small the map is drawn.
         await page.locator('[data-block-id="DEC-01"]').first().click({ button: "right" });
+        await page.waitForTimeout(300);
+        const ids = viewport.width < 1200 ? ["summary-level", "summary-budget", "summary-change-what", "summary-change-result"] : ["sl-block", "budget-line", "last-change-what", "last-change-result"];
+        const seen = await page.evaluate((list) =>
+          list.filter((id) => {
+            const el = document.querySelector(`[data-testid="${id}"]`);
+            const r = el?.getBoundingClientRect();
+            return !r || !r.width || r.bottom > window.innerHeight || r.top < 0;
+          }), ids
+        );
+        check(`${size}, after a fund: the level, the money and the last change are in view${viewport.width < 1200 ? " in the summary bar" : ""}`, seen.length === 0, seen.join(", ") || "all in view");
+        const tinyAfter = await tinyText(page);
+        check(`${size}, after a fund: the chip and the rail stay at 12px or more`, tinyAfter.length === 0, tinyAfter.slice(0, 4).join(", ") || "clean");
+        await page.locator('[data-block-id="DEC-01"]').first().focus();
+        await page.keyboard.press("Backspace");
       }
     }
     check(`${size}: no console errors`, page.errors.length === 0, page.errors.join(" | ") || "clean");
@@ -966,6 +975,29 @@ async function present() {
     shown.tabs === 0 && shown.more === 0 && shown.level === 1 && shown.ladder === 1 && shown.strip === 1 && shown.map === 1,
     JSON.stringify(shown)
   );
+  // The view bar (and its zoom) is hidden, so the map carries −, Fit, + in a
+  // corner, clear of every hexagon.
+  const pz = await page.evaluate(() => {
+    const z = document.querySelector('[data-testid="present-zoom"]');
+    if (!z) return null;
+    const r = z.getBoundingClientRect();
+    const hit = [...document.querySelectorAll("[data-block-id] [data-hex]")].some((h) => {
+      const b = h.getBoundingClientRect();
+      return Math.min(r.right, b.right) - Math.max(r.left, b.left) > 0 && Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) > 0;
+    });
+    const m = document.getElementById("main-view").getBoundingClientRect();
+    return { hit, inside: r.left >= m.left && r.right <= m.right + 1 && r.top >= m.top - 1 };
+  });
+  check("present: the map has its own −, Fit, + in a corner, on no hexagon", !!pz && !pz.hit && pz.inside, JSON.stringify(pz));
+  const mapW = () => page.evaluate(() => document.querySelector('svg[aria-label^="Defense catalogue"]').getBoundingClientRect().width);
+  const w0 = await mapW();
+  await page.locator('[data-testid="present-zoom"]').getByRole("button", { name: "Zoom in" }).click();
+  await page.waitForTimeout(200);
+  const w1 = await mapW();
+  await page.locator('[data-testid="present-zoom"]').getByRole("button", { name: "Fit the map" }).click();
+  await page.waitForTimeout(200);
+  const w2 = await mapW();
+  check("present: + grows the map and Fit returns it", w1 > w0 * 1.1 && Math.abs(w2 - w0) < 2, `${Math.round(w0)} → ${Math.round(w1)} → ${Math.round(w2)}px`);
   const named = await unnamedHexes(page);
   check("every hexagon names itself (≥10px before the zoom)", named.count > 0 && named.missing.length === 0, `${named.count} hexes, ${named.mode} labels`);
   const tiny = await tinyText(page);

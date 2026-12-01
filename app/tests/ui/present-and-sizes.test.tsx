@@ -17,6 +17,7 @@ import { handlePresentKey } from "../../src/components/layout/use-present-mode";
 import { GLOSSARY, GLOSSARY_ORDER } from "../../src/model/glossary";
 import { sl5PossibleFrom, sl5PossibleWords } from "../../src/model/sl5-possible";
 import { usePlaybackStore } from "../../src/timelapse/playback-store";
+import { stopChangeTracking } from "../../src/store/last-change";
 import { SCRIPTS } from "../../src/timelapse/scripts";
 import { loadBlocks, loadModel, loadWorldState } from "../load-data";
 
@@ -85,6 +86,17 @@ describe("the summary bar (below 1200px)", () => {
     expect(screen.getByTestId("rail-summary").textContent).not.toMatch(/%/);
   });
 
+  it("says the last change in one line under them, with the money as the rail says it", () => {
+    stopChangeTracking();
+    render(<RailSummary />);
+    expect(screen.getByTestId("summary-budget").textContent).toMatch(/^Spent \$0 of \$1B/);
+    expect(screen.getByTestId("summary-change").textContent).toBe("Last change: none yet. Fund a block on the map, or move a setting.");
+    act(() => useSimulationStore.getState().stepBlockState("DEC-01", 1));
+    expect(screen.getByTestId("summary-change-what").textContent).toMatch(/^Deception & decoys → investing \(\$\d+M\)\.$/);
+    expect(screen.getByTestId("summary-change-result").textContent).toMatch(/SL\d/);
+    stopChangeTracking();
+  });
+
   it("opens and folds the full rail", () => {
     render(<RailSummary />);
     fireEvent.click(screen.getByRole("button", { name: /Show the rail/ }));
@@ -133,6 +145,26 @@ describe("the timeline strip", () => {
     // The stories as faint lines, one each.
     expect(screen.getAllByTestId("strip-story-line")).toHaveLength(SCRIPTS.filter((x) => x.type === "scripted").length);
     expect(screen.getByTestId("timeline-strip").textContent).not.toMatch(/%/);
+  });
+
+  it("folds to one line on a short window: your level in words, or the story's words, and a way to the full chart", async () => {
+    const { unmount } = render(<TimelineStrip folded />);
+    await act(async () => {
+      await new Promise((r) => setTimeout(r, 0));
+    });
+    const strip = screen.getByTestId("timeline-strip");
+    expect(strip.hasAttribute("data-folded")).toBe(true);
+    expect(strip.textContent).toMatch(/^Your level held as it is: SL\d now, SL\d in 2030, SL\d in 2035/);
+    expect(strip.querySelector("svg")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /Show the timeline/ }));
+    expect(useUiStore.getState().panel).toBe("timeline");
+    unmount();
+    const script = SCRIPTS.find((x) => x.id === "proactive-program")!;
+    act(() => usePlaybackStore.getState().startScript(script));
+    act(() => usePlaybackStore.getState().pause());
+    act(() => usePlaybackStore.getState().setPlaybackT(2029.5 - 2026));
+    render(<TimelineStrip folded />);
+    expect(screen.getByTestId("strip-words").textContent).toBe(usePlaybackStore.getState().currentAnnotation);
   });
 
   it("shows only the playing story, with its words on top", () => {

@@ -45,7 +45,7 @@ export function LastChangeLine() {
         </div>
       ) : (
         <p className="text-[13px] leading-snug text-ink-2" data-testid="last-change-empty">
-          Click a block on the map to fund it one step, or move a setting. This line says what changed.
+          Fund a block on the map, or move a setting: this line says what changed.
         </p>
       )}
     </section>

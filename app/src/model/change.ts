@@ -177,7 +177,7 @@ export function whyBlockNoChange(
   }
   const waits = after.dependencyUnmetIds.has(block.id) ? (after.dependencyUnmetRequires.get(block.id) ?? []) : [];
   if (direction > 0 && waits.length > 0) {
-    return `No change yet: ${name} waits on ${waits.map((id) => blockName(id)).join(" and ")}, which isn't far enough along.`;
+    return `No change yet: ${name} waits on ${waits.map((id) => blockName(id)).join(" and ")}, which ${waits.length > 1 ? "aren't" : "isn't"} far enough along.`;
   }
   const lim = blocking(before) ?? blocking(after);
   if (!lim) return `No change: you are at SL5, and every tier usually fails.`;
@@ -191,16 +191,16 @@ export function whyBlockNoChange(
     const human = new Set(after.approaches.filter((a) => a.adversary === "human").map((a) => a.id));
     const others = touched.filter((id) => human.has(id) && id !== lim.approach);
     if (others.length > 2) return `${base} It only narrows its other ways in.`;
-    if (others.length > 0) return `${base} It only narrows its ${others.map((id) => approachName(id).toLowerCase()).join(" and ")} way in.`;
+    if (others.length > 0) return `${base} It only narrows its ${others.map((id) => approachName(id).toLowerCase()).join(" and ")} ${others.length > 1 ? "ways" : "way"} in.`;
     if (touched.length > 0 && touched.every((id) => !human.has(id))) return `${base} It works against your own model (the rogue-AI meter), not human attackers.`;
     return base;
   }
   const switched = after.tiers[lim.tier - 1].easiestApproach;
   if (direction > 0 && switched && lim.approach && switched !== lim.approach) {
-    return `${name} narrows ${oc}'s way in through ${way.toLowerCase()}, but ${oc} has ${approachName(switched).toLowerCase()}, about as easy.`;
+    return `${name} narrows ${oc}'s ${way.toLowerCase()} way in, but ${oc} can switch to ${approachName(switched).toLowerCase()}, about as easy.`;
   }
   if (direction > 0 && !isOperational(to)) {
-    return `No change yet: ${name} is on ${oc}'s way in (${way}), and counts more as it is built. Click it again.`;
+    return `No change yet: ${name} is on ${oc}'s way in (${way}), and counts for more once it is built further.`;
   }
   return `No change you can see: ${name} is on ${oc}'s way in (${way}), but other controls already cover that step.`;
 }

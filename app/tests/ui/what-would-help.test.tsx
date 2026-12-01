@@ -47,7 +47,7 @@ afterEach(() => {
 describe("the rail's feedback loop", () => {
   it("invites a first click, then says what it did", () => {
     const { getByTestId } = render(<VerdictRail />);
-    expect(getByTestId("last-change-empty").textContent).toContain("Click a block on the map to fund it");
+    expect(getByTestId("last-change-empty").textContent).toBe("Fund a block on the map, or move a setting: this line says what changed.");
     act(() => useSimulationStore.getState().setBlockState("DEC-01", "deployed"));
     expect(getByTestId("last-change-what").textContent).toMatch(/^Deception & decoys → deployed \(\$\d+M\)\.$/);
     expect(getByTestId("last-change-result").textContent).toMatch(/closer to SL3|Up from SL2/);

@@ -219,7 +219,7 @@ async function smoke() {
   const money = (await page.locator('[data-testid="budget-line"]').innerText()).replace(/\s+/g, " ");
   check("the money is under the level: spent of the budget, new security money 2026–2030", /^Spent \$\d+M? of \$\d/.test(money) && /New security money, 2026–2030, on top of today's posture/.test(money), money.slice(0, 40));
   const last = await page.locator('[data-testid="last-change"]').innerText();
-  check("the last change line invites a first click", /Last change/i.test(last) && /Click a block/.test(last));
+  check("the last change line invites a first click", /Last change/i.test(last) && /Fund a block on the map/.test(last));
   const next = await page.locator('[data-testid="whats-next"]').innerText();
   check("under the first tier that still gets through: its way in, what helps most, and what that costs", /To stop OC\d: its easiest way in is/.test(next) && /Helps most:/.test(next) && /together/.test(next), next.replace(/\s+/g, " ").slice(0, 90));
   check("the scoring method is not on the rail", (await page.locator('[data-testid="rail-mode"], [data-testid="other-method"]').count()) === 0);

@@ -130,7 +130,7 @@ describe("the last change line", () => {
     const after = deriveScore(sim());
     expect(after.dependencyUnmetIds.has(b.id)).toBe(true);
     const why = whyBlockNoChange(byId.get(b.id), "deployed", 1, before, after);
-    expect(why).toMatch(/^No change yet: .+ waits on .+, which isn't far enough along\.$/);
+    expect(why).toMatch(/^No change yet: .+ waits on .+, which (isn't|aren't) far enough along\.$/);
   });
 
   it("a setting that moves nothing: says so, from the engine", () => {

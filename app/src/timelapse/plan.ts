@@ -51,8 +51,12 @@ export interface ScheduleOptions {
   leadTimeMonths?: LeadTimeMonths;
   /** 0 (fast end) to 1 (slow end). Default `DEFAULT_BUILD_PACE`. */
   buildPace?: number;
-  /** Over the plan's own `waveCapacity` (`EngineOverrides.waveCapacity`). */
+  /** Over the plan's own `waveCapacity` (`EngineOverrides.waveCapacity`).
+   * Wins over `waveCapacityScale`. */
   waveCapacity?: number;
+  /** The plan's own `waveCapacity` times this, rounded, at least 1
+   * (`EngineOverrides.waveCapacityScale`). Ignored when `waveCapacity` is set. */
+  waveCapacityScale?: number;
   /** The budget and cost basis the plan is capped by. Default: the story's own
    * `sliderOverrides`. */
   budgetMillions?: number;
@@ -68,12 +72,13 @@ export interface ScheduleOptions {
  * `buildPace` over `sliders.build_pace`. */
 export function scheduleOptionsFor(
   sliders: Partial<Sliders> | undefined,
-  overrides?: Pick<EngineOverrides, "leadTimeMonths" | "buildPace" | "waveCapacity">
+  overrides?: Pick<EngineOverrides, "leadTimeMonths" | "buildPace" | "waveCapacity" | "waveCapacityScale">
 ): ScheduleOptions {
   return {
     leadTimeMonths: overrides?.leadTimeMonths,
     buildPace: overrides?.buildPace ?? buildPaceOf(sliders),
     waveCapacity: overrides?.waveCapacity,
+    waveCapacityScale: overrides?.waveCapacityScale,
     budgetMillions: sliders?.budget_millions,
     riskTolerance: sliders?.risk_tolerance,
     govCooperation: sliders?.gov_cooperation,
@@ -111,6 +116,18 @@ export interface PlannedSchedule {
 }
 
 const tierOf = (b: Block) => b.sl_requirement?.first_required ?? 5;
+
+/** Programmes in build at once on a plan's deployment track in a schedule with
+ * these options: an absolute `waveCapacity` if one is given (floored), else
+ * the plan's own times `waveCapacityScale` (rounded); at least 1 either way.
+ * With neither it is the plan's own. */
+export function planCapacity(plan: Pick<StoryPlan, "waveCapacity">, opts: Pick<ScheduleOptions, "waveCapacity" | "waveCapacityScale"> = {}): number {
+  if (opts.waveCapacity !== undefined) return Math.max(1, Math.floor(opts.waveCapacity));
+  const scale = opts.waveCapacityScale;
+  if (scale === undefined) return Math.max(1, Math.floor(plan.waveCapacity));
+  if (!(scale >= 0) || !Number.isFinite(scale)) throw new Error(`waveCapacityScale: ${scale} is not a non-negative number`);
+  return Math.max(1, Math.round(plan.waveCapacity * scale));
+}
 
 /** The blocks a plan buys from this catalogue. */
 export function planMembers(plan: StoryPlan, blocks: Block[]): Block[] {
@@ -254,7 +271,7 @@ export function planSchedule(
   const deployments: TimeLapseDeployment[] = research
     .filter((b) => fundedIds.has(b.id))
     .map((b) => ({ blockId: b.id, startYear }));
-  const capacity = Math.max(1, Math.floor(opts.waveCapacity ?? plan.waveCapacity));
+  const capacity = planCapacity(plan, opts);
   const waiting = queue.filter((b) => fundedIds.has(b.id));
   let inBuild: number[] = [];
   for (let wave = 0, i = 0; i < waiting.length && wave < 400; wave++) {
@@ -292,6 +309,7 @@ export function storySchedule(script: TimeLapseScript, blocks: Block[], opts: Sc
     startYear,
     opts.buildPace ?? DEFAULT_BUILD_PACE,
     opts.waveCapacity ?? null,
+    opts.waveCapacityScale ?? null,
     budgetMillions === Infinity ? "inf" : budgetMillions,
     riskTolerance,
     opts.leadTimeMonths ?? null,

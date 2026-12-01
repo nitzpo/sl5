@@ -80,8 +80,8 @@ export interface PostureInput {
   options?: ModelOptions;
   /** What-ifs on the authored constants and the vector map (the talk deck's
    * reruns; `engine/overrides.ts`). Omitted: the engine as shipped. Its
-   * `leadTimeMonths`, `buildPace` and `waveCapacity` are not read here — they
-   * shape the schedules that produce `blockStates` (`computeScriptBlockStates`).
+   * `leadTimeMonths`, `buildPace`, `waveCapacity` and `waveCapacityScale` are
+   * not read here — they shape the schedules that produce `blockStates` (`computeScriptBlockStates`).
    * Its `servingTrigger` is. The bar is `sliders.sl_bar`. */
   overrides?: EngineOverrides;
 }

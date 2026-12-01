@@ -26,8 +26,8 @@ export function scriptAdvanceOrder(script: TimeLapseScript, blocks?: Block[], op
  * the slow end) and government partnership (`opts.govCooperation`, which
  * shortens construction-type builds; `scheduleMonths`); `opts.leadTimeMonths` replaces a
  * block's months to deployed — a what-if for the talk deck
- * (`EngineOverrides.leadTimeMonths`, `.buildPace` and `.waveCapacity` all fit
- * here). A planned story's start years come from its plan in that world.
+ * (`EngineOverrides.leadTimeMonths`, `.buildPace`, `.waveCapacity` and
+ * `.waveCapacityScale` all fit here). A planned story's start years come from its plan in that world.
  */
 export function computeScriptBlockStates(
   script: TimeLapseScript,

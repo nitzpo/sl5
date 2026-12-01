@@ -64,8 +64,18 @@ export interface EngineOverrides {
    * build at once (`StoryPlan.waveCapacity`; Proactive 12, Crash 24,
    * Budget-Constrained 12). Replaces every planned story's own. Its research
    * track is not counted. Schedules only. The SL5Con question: "How many major
-   * security programmes can a lab run at once?" */
+   * security programmes can a lab run at once?" Wins over
+   * `waveCapacityScale` when both are given. */
   waveCapacity?: number;
+  /** Management capacity as a multiple of each planned story's own: Proactive
+   * 12 × scale, Crash 24 × scale, Budget-Constrained 12 × scale, each rounded
+   * and at least 1 (`planCapacity` in timelapse/plan.ts). The deck passes the
+   * room's answer divided by 12 (the Proactive Program's capacity, a normal
+   * lab's), so the Crash Program keeps twice it. `waveCapacity`, one absolute
+   * number for every story, wins when both are given. Schedules only. A
+   * negative or non-finite scale throws. Omitted, or 1: the engine as
+   * shipped. */
+  waveCapacityScale?: number;
   /** When the top model leaves the public API (`engine/serving.ts`), over the
    * world's. `scorePosture` applies it at its year: a served model is scored
    * as internal once the trigger has fired. */

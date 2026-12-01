@@ -25,7 +25,7 @@ import {
 import { baselineStates } from "../../src/engine/baseline";
 import { SCRIPTS } from "../../src/timelapse/scripts";
 import { computeScriptBlockStates, scriptAdvanceOrder } from "../../src/timelapse/compute-script-state";
-import { scheduleOptionsFor, storyDeployments, storySliderOverrides } from "../../src/timelapse/plan";
+import { planCapacity, scheduleOptionsFor, storyDeployments, storySchedule, storySliderOverrides } from "../../src/timelapse/plan";
 import { SERVING_NEVER, servedInYear, servingTriggerYear } from "../../src/engine/serving";
 import {
   DECISION_DEADLINE_YEAR,
@@ -64,6 +64,7 @@ const AT_DEFAULTS: EngineOverrides = {
   buildPace: DEFAULT_BUILD_PACE,
   servingTrigger: SERVING_NEVER,
   structuralExitP: { "V-X-1": 1, "V-X-3": 1, "V-X-4": 1 },
+  waveCapacityScale: 1,
 };
 
 /** A pseudo-random mix of states, the same every run. */
@@ -372,6 +373,70 @@ describe("lead-time overrides shape the schedules", () => {
       modelServedExternally: true,
     };
     expect(scorePosture({ ...input, overrides: { leadTimeMonths: { "PHY-01": 1 }, buildPace: 0, waveCapacity: 99 } })).toEqual(scorePosture(input));
+  });
+});
+
+describe("waveCapacityScale: management capacity as a multiple of each story's own", () => {
+  const planned = SCRIPTS.filter((s) => s.plan);
+  const world = { sliders: APP_SLIDERS };
+  const capacityOf = (id: string, o: Parameters<typeof scheduleOptionsFor>[1]) => {
+    const s = script(id);
+    return storySchedule(s, blocks, scheduleOptionsFor({ ...APP_SLIDERS, ...storySliderOverrides(s, blocks) }, o))!.capacity;
+  };
+
+  it("ships Proactive at 12, Crash at 24 and Budget-Constrained at 12", () => {
+    expect(Object.fromEntries(planned.map((s) => [s.id, s.plan!.waveCapacity]))).toEqual({
+      "proactive-program": 12,
+      "crash-program": 24,
+      "budget-constrained": 12,
+    });
+  });
+
+  it("multiplies each story's own capacity, rounded, at least 1", () => {
+    expect(capacityOf("proactive-program", { waveCapacityScale: 0.5 })).toBe(6);
+    expect(capacityOf("crash-program", { waveCapacityScale: 0.5 })).toBe(12);
+    expect(capacityOf("proactive-program", { waveCapacityScale: 20 / 12 })).toBe(20);
+    expect(capacityOf("crash-program", { waveCapacityScale: 20 / 12 })).toBe(40);
+    expect(capacityOf("proactive-program", { waveCapacityScale: 0.7 })).toBe(8); // 8.4
+    expect(capacityOf("crash-program", { waveCapacityScale: 0.7 })).toBe(17); // 16.8
+    expect(capacityOf("proactive-program", { waveCapacityScale: 0.01 })).toBe(1);
+    expect(capacityOf("crash-program", { waveCapacityScale: 0 })).toBe(1);
+    expect(planCapacity({ waveCapacity: 12 })).toBe(12);
+    expect(() => planCapacity({ waveCapacity: 12 }, { waveCapacityScale: -1 })).toThrow(/waveCapacityScale/);
+  });
+
+  it("loses to an absolute waveCapacity when both are given", () => {
+    expect(capacityOf("crash-program", { waveCapacity: 8, waveCapacityScale: 2 })).toBe(8);
+    expect(capacityOf("proactive-program", { waveCapacity: 8, waveCapacityScale: 2 })).toBe(8);
+  });
+
+  it("at 1 changes nothing, and at 2 is Proactive at 24", () => {
+    for (const s of planned) {
+      const shipped = storySlOutcome({ blocks, model, storyId: s.id, world });
+      expect(storySlOutcome({ blocks, model, storyId: s.id, world, overrides: { waveCapacityScale: 1 } }), s.id).toEqual(shipped);
+    }
+    const doubled = storySlOutcome({ blocks, model, storyId: "proactive-program", world, overrides: { waveCapacityScale: 2 } });
+    const at24 = storySlOutcome({ blocks, model, storyId: "proactive-program", world, overrides: { waveCapacity: 24 } });
+    expect(doubled).toEqual(at24);
+    // The Crash Program at half its capacity schedules as at 12.
+    const halved = storySlOutcome({ blocks, model, storyId: "crash-program", world, overrides: { waveCapacityScale: 0.5 } });
+    expect(halved).toEqual(storySlOutcome({ blocks, model, storyId: "crash-program", world, overrides: { waveCapacity: 12 } }));
+    // A hand-set story has no capacity to scale.
+    const reactive = storySlOutcome({ blocks, model, storyId: "reactive-ciso", world });
+    expect(storySlOutcome({ blocks, model, storyId: "reactive-ciso", world, overrides: { waveCapacityScale: 3 } })).toEqual(reactive);
+  });
+
+  it("is not read by scorePosture", () => {
+    const input: PostureInput = {
+      blocks,
+      model,
+      blockStates: allAt(blocks, "deployed"),
+      year: 2029,
+      sliders: APP_SLIDERS,
+      adversaryOc: 4,
+      modelServedExternally: true,
+    };
+    expect(scorePosture({ ...input, overrides: { waveCapacityScale: 3 } })).toEqual(scorePosture(input));
   });
 });
 

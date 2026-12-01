@@ -34,6 +34,18 @@ are in [Calibration targets and evidence](#calibration-targets-and-evidence); th
 future-capability blocks and their toggle were retired for research-required
 controls (Part 7).
 
+**Changed again, 29 Nov – 1 Dec 2026 (D32 in `research/v2/decisions.md`).** The batch the
+user approved ("1. ok") and the decisions after it. Each is described where it acts:
+distillation is an approach inside the SL (B1, Part 4); hardened public serving and
+distillation-resistant serving are research controls (SRV-02, SRV-03, Part 7), with the
+public serving exit V-X-8 (A6-b) and the served path counting V-ML-1 once; the physical
+approach pairs its later stages with its entry (C1, Part 4); a government partnership
+shortens construction-type builds (B2, Part 9); OC5 gets a quarter of the lift as speed
+(B4) and AI keeps rising after 2030 (B5, Part 2); research controls count nothing until
+deployed (Part 7); the plan funds a research control's prerequisites at research priority
+(Part 9); the level's decimal slides (Part 6); the default budget is $1B over 2026–2030
+(Part 9). The tables in Part 11 are regenerated.
+
 **Everything here is a model.** Every constant below is a judgement call made to
 get the relationships right, and the ones that are authored rather than taken
 from RAND are labelled **(authored)**. The full list is in
@@ -45,7 +57,7 @@ from RAND are labelled **(authored)**. The full list is in
 | **Campaign success**, per tier OC1–OC5 | Would an OC-n actor get the weights in one campaign, this year? | `vector-model.ts` |
 | **Approaches** | Which broad way in is easiest, and along which path? | `vector-model.ts` |
 | **Rogue-AI meter** | If the lab's own model is misaligned, does it get its weights out or run its own jobs? Outside SL | `posture.ts` |
-| **Capability leakage**, **integrity** | Distillation through the API; sabotage by the lab's own model. Outside SL | `posture.ts` |
+| **Integrity**; capability leakage as context | Sabotage by the lab's own model, outside SL; distillation's cumulative extraction (distillation itself is an approach inside the SL since D32) | `posture.ts` |
 | **Programme completeness** (1–5) | How much of the catalogue is in place? The old coverage SL, kept as secondary | `scoring.ts` |
 
 ---
@@ -131,14 +143,20 @@ tier_v = min(5, OC + ai_shift_v × aiCapability(year))
 ```
 
 `aiCapability` is the curve in `ai-curve.ts` (0 in 2024, 0.35 in 2026, 0.82 in 2028,
-1.0 in 2030 on the default timeline slider). `ai_shift` is authored per RAND vector,
-with a one-line basis in `vectors.json`:
+1.0 in 2030 on the default timeline slider). **After 2030 it keeps rising** (B5, Nov
+2026; `ai_after_2030: "rising"`, the default) at 1/12 a year, half the 2024–30 average
+rise: 1.08 in 2031, about 1.42 in 2035. Compute growth of about 4× a year is feasible to
+about 2030 and power-bound after it, and that reading gives 0.4–0.7 of the earlier rate;
+the rate was fixed before any result was measured. `"flat"` keeps it at 1.0 (the model
+before Dec 2026). Above 1 is "more than the scale's top", not a new tier: the effective
+tier stays capped at 5. `ai_shift` is authored per RAND vector, with a one-line basis in
+`vectors.json`:
 
 | ai_shift | Vectors | Why |
 |---|---|---|
-| **1.0** (the cap: one full tier at full AI) | V-CODE-1…4, V-CRED-1, V-CRED-4, V-ACS-3, V-BYP-1, V-ML-1, V-ML-2, V-ML-3, V-ML-5, V-SUP-2 | Code, credentials and ML-stack work is what AI automates (Big Sleep 2024, AIxCC 2025); RAND flags the credential and AI-specific vectors as "could change very rapidly" |
+| **1.0** (the cap: one full tier at full AI) | V-CODE-1…4, V-CRED-1, V-CRED-4, V-ACS-3, V-BYP-1, V-ML-1, V-ML-2, V-ML-3, V-SUP-2 | Code, credentials and ML-stack work is what AI automates (Big Sleep 2024, AIxCC 2025); RAND flags the credential and AI-specific vectors as "could change very rapidly" |
 | **0.75** | V-CRED-2, V-CRED-3, V-BYP-2 | Helped, but compute-bound or enumeration-bound |
-| **0.5** | V-ACS-1, V-ACS-4, V-BYP-3, V-ML-4, V-NET-1, V-NET-2, V-SUP-1 | AI helps, but something physical or structural bounds the step (model extraction is bounded by what each response leaks) |
+| **0.5** | V-ACS-1, V-ACS-4, V-BYP-3, V-ML-4, V-ML-5, V-NET-1, V-NET-2, V-SUP-1 | AI helps, but something physical or structural bounds the step (model extraction is bounded by what each response leaks; distillation, under its success definition, by money, compute and the attacker's own base model: 1.0 until B1, Nov 2026; `EngineOverrides.vectorAiShift` reruns it at another value) |
 | **0.25** | V-ACS-2, V-PHYS-1…6, V-SUP-3, V-HUM-1…4, V-NET-3 | People and places |
 | **0** | V-PHYS-7, V-HUM-5 | Military force; a sanctioned decision |
 
@@ -148,8 +166,15 @@ OC-(n+1) actor does today on the most AI-sensitive steps, which is the tool's
 draft used 1.5 for zero-days and ML vectors; it moved OC3 to OC4.5 on those steps
 by 2030 and made SL3 unreachable for any catalogue.
 
+**OC5's speed share (B4, Nov 2026).** RAND's scale stops at OC5, so AI gives the top
+tier no new capability. The part of the lift that would land above 5
+(`OC + ai_shift × aiCapability − 5`, where positive) counts at a quarter
+(`ABOVE_TOP_SPEED_SHARE` 0.25, the user's judgement, not RAND's) as speed only: it is
+added to the tier counters erode at, never to feasibility. It moves OC5 by about
++0.002–0.003; OC5 already gains from AI through detection q (Part 4).
+
 The lab's own model is scored on its **AC band**, `AC = 1 + 4 × aiCapability`
-(2026 ≈ AC2.4, 2030 = AC5), with no `ai_shift`: its capability *is* the band.
+(2026 ≈ AC2.4, 2030 = AC5, capped there), with no `ai_shift`: its capability *is* the band.
 
 ### AI is counted once
 
@@ -305,6 +330,33 @@ Each human approach is evaluated at OC1…OC5. The **served** approach exists on
 when the model is served externally (world toggle). Every attacker tries **every**
 approach; there is no breadth limit.
 
+Changed by the 29 Nov batch (D32):
+
+- **Distillation is an approach inside the SL** (`capability_copy`, B1; the user, Q1:
+  RAND 2024 lists distillation among its 38 vectors). Like the served approach it exists
+  only when the model is served. Entry is the query campaign and the student's training
+  (V-ML-5); nothing inside the lab is reached; the corpus leaves through the API (V-X-7,
+  a structural exit). A success is a copy, made while the target is still ahead, that
+  crosses the capability thresholds the lab protects the weights for (the amended
+  definition, V-ML-5 `success_definition`). Counters: SRV-03 strong on V-ML-5 (research,
+  Part 7); AI-07 partial at both stages and AI-08 partial on V-ML-5; DET-01 partial on
+  V-X-7. With the rest of the catalogue built, it is the easiest way in for OC2–OC5 on
+  the public API (Part 11).
+- **The served approach** leaves a serving-stack foothold through the public serving
+  boundary (V-X-8, A6-b), where neither the air gap nor the byte cap can sit (RAND
+  exempts production serving), besides network egress; SRV-02 is strong on V-X-5 and
+  V-X-8 (research, Part 7). A serving-stack bug used as the way in (V-ML-1 entry)
+  reaches the weights by another step (`reach_by_entry`), so V-ML-1's probability is no
+  longer squared and SRV-01 not credited twice on one path.
+- **The physical approach pairs its later stages with its entry** (C1,
+  `reach_by_entry`). Covert entries (V-PHYS-1, V-PHYS-4) work in place and leave past
+  exit controls. The armed break-in (V-PHYS-6) and the military takeover (V-PHYS-7) seize
+  hardware and read it after the alarm (V-X-2, V-PHYS-5S); the break-in also has to get
+  it off site and out of the country (V-X-6). New counters: PHY-11's protective force on
+  V-PHYS-6 and PHY-12's pursuit on V-X-6, both strong only with a government
+  partnership; KEY-02 (fail-secure key custody) strong on V-PHYS-5S. KEY-01 and HW-04
+  are off V-PHYS-7 (the D29 double count, removed there too).
+
 ### Campaign, with detection
 
 ```
@@ -371,11 +423,11 @@ block counters rogue AI when it has a link on one of the own model's vectors (th
 an approach whose adversary is the model, i.e. V-SELF-*; `model/rogue-ai.ts`). The
 tile's label and hover say "also counters rogue AI" or, when every link is on the own
 model, "counters rogue AI only"; the drawer says the same, and the meter can mark them
-all in the catalogue. Rogue-AI-only today: AI-02, AI-05, AI-06, AI-11. AI-10 is not:
-it also has a partial link on prompt-triggered code execution (V-ML-3), a step of the
-served approach. A rogue-AI-only control built on its own moves no human tier
+all in the catalogue. Rogue-AI-only today: AI-02, AI-05, AI-06, AI-10, AI-11 (AI-10
+since B3 dropped its partial link on prompt-triggered code execution, V-ML-3, the
+user's Notion row 41). A rogue-AI-only control built on its own moves no human tier
 (`tests/engine/rogue-ai.test.ts`); through a `completed_by` companion it can (AI-06
-completes AI-04, AI-02 completes AI-10, and both of those touch V-ML-3).
+completes AI-04, which touches V-ML-3).
 
 **Candidates for future rogue-AI controls** (rows 48 and 58; not in the catalogue):
 early detection of a rogue internal deployment, and compute and workload accounting
@@ -388,13 +440,14 @@ band, times misalignment (`ai_propensity`), so it reads as "overall this year". 
 reviewed approach list had V-SELF-5 among the AI insider's reach vectors; it never
 bound there.)
 
-**Capability leakage** (`capabilityLeakage`): API distillation (V-ML-5) copies
-capability, not weights, so it is outside SL and the campaign. Two numbers: the
-per-campaign success at the adversary tier, and the cumulative extraction since 2026
-from the existing accumulator (`distillation.ts`), with its rate cut by the counters
-on V-ML-5 (today only AI-07, a partial). Both are 0 when the model is not served.
-The accumulator's old NET-04 rate cut is no longer applied: the vector review found
-bandwidth caps do not bound distillation (gigabytes, not terabytes).
+**Capability leakage** (`capabilityLeakage`) is context, not a meter. Until D32 API
+distillation (V-ML-5) was scored here, outside SL and the campaign; since B1 it is an
+approach inside the SL (Part 4), so this readout's per-campaign `p` repeats that
+approach at the adversary tier and must not be read as a second count. What it adds is
+the cumulative extraction since 2026 from the accumulator (`distillation.ts`), with its
+rate cut by every counter on the distillation path. Both are 0 when the model is not
+served. The accumulator's old NET-04 rate cut is no longer applied: the vector review
+found bandwidth caps do not bound distillation (gigabytes, not terabytes).
 
 ---
 
@@ -410,18 +463,24 @@ SL             =  the highest n such that every tier ≤ n holds   (human tiers 
 ("stops OC-n" = fewer than about one in five campaigns succeed). A stricter bar never
 raises the level.
 
-**Progress** toward the next level:
+**Progress** toward the next level slides (Notion row 53, the user's "OK", Dec 2026):
 
 ```
-progress = clamp( log(p_next) / log(τ), 0, 1 )        p_next = campaign of the first tier that fails
+toward   = clamp( log(p_next) / log(τ), 0, 1 )          p_next = campaign of the first tier that fails
+margin   = clamp( (log p_L / log τ − 1) / (log 0.75 / log τ), 0, 1 )   p_L = campaign of the highest held tier
+progress = min(toward, margin)                          (no held tier, SL0: toward)
 ```
 
-On a log scale, how far that tier has come from certain success (p = 1 → 0) to the
-bar (p = τ → 1). Log because defenses multiply probabilities. It depends only on
-`p_next` and τ, so it never falls when a block is advanced and never rises when the
-clock moves forward, and it reaches exactly 1 as the tier starts to hold, so
-`level + progress` (the continuous readout, `sl.value`) is monotone in the posture.
-At SL5 progress is 1.
+`toward` is, on a log scale, how far the failing tier has come from certain success
+(p = 1 → 0) to the bar (p = τ → 1); log because defenses multiply probabilities.
+`margin` caps it by how safely the highest held tier is held: 0 on the bar, 1 once it is
+a quarter inside it (p_L ≤ 0.75τ, where "only just" clears), log-linear between. So a
+level just gained starts near x.00 and the value never jumps at a crossing (it used to:
+x.99 → x+1.6). Both terms rise as any campaign falls, so `level + progress` (the
+continuous readout, `sl.value`) is still monotone in the posture; the level and the
+marginal flag are unchanged. At SL5 progress is 1. No new constant
+(`research/v2/round2-2026-11/B-ownmodel-findings.md` B-6.3). The old readout stays as
+`EngineOverrides.slProgress: "jump"` for comparison.
 
 **Marginal**: the highest held tier is within 25% of τ (p ≥ 0.75τ).
 
@@ -431,7 +490,9 @@ At SL5 progress is 1.
 outcome is still scored. While the served approach is active the rail adds a note:
 "Served on a public API: SL5 here needs research on serving at public scale (see
 Parameters)". The byte cap that makes the hardened serving interface secure is also
-what stops it serving many users.
+what stops it serving many users. Since D32 the scores say the same: on the public API
+the full catalogue reaches SL5 only in the favourable world and only with SRV-03 built,
+only just (Part 11).
 
 **Words, not percentages.** Each tier and meter carries a band — `usually fails`
 (p < τ), `contested` (τ…0.55), `usually succeeds` (> 0.55) — and the ICD 203 word
@@ -451,27 +512,40 @@ the mature catalogue reaches SL5 (Part 11), and the controls in today's catalogu
 need research to reach the grade the SL5 benchmark asks for carry
 `research_required: true` and a one-line `research_note`:
 
-| Block | Feasibility | Lead time (months) | What the research is |
-|---|---|---|---|
-| HW-04 Tamper Protection (Chip-Level) | 55 | 48–72 | tamper response at accelerator scale; no module validated at FIPS 140-3 Level 4 |
-| HW-06 Execution Integrity Verification (incl. the former HW-10 composition work) | 78 | 36–60 → **48–72** | verifying every workload and operator on accelerators |
-| ~~SRV-01 Hardened Weight-Access & Serving Interface~~ | 55 | 18–36 → 36–60 | *No longer research-required since D31:* RAND RR-A4827-1 (Aug 2026) builds the hardened inference interface with "no fundamental research breakthroughs"; now 18–36 months. The ML-specific HSM (RAND 2024) stays a research item outside the catalogue |
-| ACA-01 Access-Control Assurance & Formal Verification | 50 | 24–48 → **36–72** | verifying a whole weight-access stack, not a kernel |
-| AI-02 Multi-Model Decorrelated Review | 40 | 24–60 → **36–72** | can a decorrelated model catch a more capable one's deception? |
-| AI-10 AI-Control Protocols | 55 | 12–24 → **36–60** | control protocols over all agent activity at frontier capability |
-| SC-03 Adversarial Content Screening | 18 | 24–999 (research-gated) | poisoning detection against a sophisticated adversary |
+| Block | Lead time (months) | What the research is |
+|---|---|---|
+| HW-04 Tamper Protection (Chip-Level) | 48–72 | tamper response at accelerator scale; no module validated at FIPS 140-3 Level 4 |
+| HW-11 Composition-Attack Prevention on Accelerators (B3: split from HW-06) | 48–72 | stopping individually signed operations from being sequenced into a leak |
+| AI-02 Multi-Model Decorrelated Review | 36–72 | can a decorrelated model catch a more capable one's deception? |
+| AI-10 AI-Control Protocols | 36–60 | control protocols over all agent activity at frontier capability |
+| SC-03 Adversarial Content Screening | 24–999 (research-gated) | poisoning detection against a sophisticated adversary |
+| SRV-02 Hardened Serving at Public Scale (A6, Nov 2026) | 60–96 | serving a covered model to the public without a byte cap: bounding what outputs reveal about the weights, at production throughput |
+| SRV-03 Distillation-Resistant Serving (Dec 2026) | 36–96 | outputs that stay useful to the user but teach a student little, against an adaptive distiller |
 
-They are ordinary blocks: they cost money, count once built, and the stories and the
-Race view schedule them by their lead times. Lead times were lengthened where the data
-called the work research-grade, so a programme that starts them in 2026 lands them in
-2029–2032 (the Race view shows them landing after the threat front). The recalibration
-gave them the strong counters the SL5 benchmark expects of them (Part 12). **The second
-review (D28) reverted most of those upgrades**: judged on mechanism, today's catalogue —
-research controls included — reaches SL4 in today's world and SL5 only in the most
-favourable one (full cooperation, model not served). Four attack steps have no
-top-tier counter yet (see "Second review" under Calibration). The research controls still
-matter: without them no world gets near SL5, and served, the mature catalogue is SL3.6–3.8
-instead of SL3.9–4.8.
+Left the list: SRV-01 (D31: RAND RR-A4827-1 builds the hardened inference interface as
+engineering), HW-06 (its research half became HW-11) and ACA-01 (rescoped to verified
+access gates), both with B3.
+
+They are ordinary blocks: they cost money, and the stories and the Race view schedule
+them by their lead times. **Since Dec 2026 a research control counts for nothing until it
+is deployed** (`researchEffectiveness` in `scoring.ts`: 0, 0, 0, 0.85, 1 from not started
+to mature): while it is investing or implementing, its mechanism does not exist yet, so the
+partial credit other builds earn would credit research that has not succeeded (the
+independent review of SRV-03, applied to every research control). The plans start them on
+day one (Part 9), and they land years later: 2028–2034 in the stories.
+
+**SRV-02 and SRV-03 are strong by the user's decision and assumption, not by evidence.**
+SRV-02 (row 18) is strong on the served exits V-X-5 and V-X-8. SRV-03 is strong on
+distillation (V-ML-5), after the user's answer that "in theory there could be a solution
+for distillation that's good enough!!!": probabilistic, not a hard stop, and assuming the
+grader route is solved too. AI-07's partial on V-ML-5 stacks with it (a disclosed double
+credit, small at the ladder's rung).
+
+**What they decide now** (Part 11): on the public API, everything. Without them the full
+catalogue is SL2 in today's world and SL3 in the favourable one, limited by distillation;
+with them SL4 and SL5 (only just). Off the public API they move the level by 0.03 or less,
+and the favourable world holds SL5 without them. (Until D32 they mattered everywhere a
+little: without them "no world gets near SL5".)
 
 RAND gives two SL5 conditions: R&D (for serving production models at SL5) and
 "assistance from the national security community". The second review models the second
@@ -491,13 +565,22 @@ Relevance now comes from the vector map instead of chain names: a block that is 
 strong counter on at least one vector weighs 1, a partial-only block 0.34 (the old
 supporting weight). A full catalogue reaches about 3.9 (the app's sliders, 2030) to
 5.0 (perfect sliders, before the AI curve leaves zero); an undefended lab is 1.0, the
-2026 baseline 1.6. It measures breadth, not whether any tier holds.
+2026 baseline 1.5 (1.6 before the 29 Nov batch's new blocks and research counting only
+once deployed). It measures breadth, not whether any tier holds.
 
 ---
 
 ## Part 9 — Budget and prerequisites
 
-Unchanged from Phase 1. `costBasis = min + (1 − risk_tolerance) × (max − min)`;
+**The default budget is $1B of new security money over five years, 2026–2030**, on top of
+what the lab already runs (D32; the user's "ok" after web research,
+`research/v2/round3-2026-11/budget-research-findings.txt`). The engine spends one pot with
+no years, so it is a total and the copy says so. How it was built: about $200M a year of
+new programme money for a lab of today's size (roughly half of an estimated $400M-a-year
+security budget; triangulated, no lab publishes one), times five; range about $0.5–2B.
+Until Dec 2026 the default was $200M.
+
+The budget model is unchanged from Phase 1. `costBasis = min + (1 − risk_tolerance) × (max − min)`;
 active blocks consume the budget in advancement order; an unfunded block falls back
 to its baseline (it is not built); blocks at or below their baseline are sunk cost.
 A block claiming deployed while a `requires` prerequisite is not operational is
@@ -516,6 +599,24 @@ version of the hardware cap). Still partial: KEY-01 (KMS encryption at rest — 
 attestation-gated half is not deployed), AI-09 (sandboxes), PER-06 (two-party weight
 access, public at one lab), PHY-03 (datacenter-entrance vestibules, not every red-zone
 boundary); SC-08 inherits SC-06's partial deployment. No baseline is `mature`.
+
+**Story plans** (`timelapse/plan.ts`, not the engine). Planned stories start every
+research control on day one, outside the management capacity, and the rest in half-year
+waves within it, lower SL tier first, quick wins first. Funding follows start order with
+each programme right after its in-plan prerequisites, recursively, so a research
+control's prerequisites are funded at research priority (Dec 2026 fix: before it, a
+research control could be left out as "prerequisite" while its prerequisite was bought
+later). A programme the rest of the budget can't pay for is left out, with anything that
+requires it.
+
+**Build times** (`schedulableDeployMonths`, one function for every schedule): the paced
+estimate, `min + build_pace × (max − min)` (default 0.75), and for the construction-type
+blocks flagged `gov_accelerable` (PHY-01, PHY-02, PHY-04, PHY-10, PHY-11, PHY-12, NET-06,
+PER-04) a government partnership cuts it by `0.6 × gov_cooperation`, never below a third
+of the slow estimate (B2, from RAND RR-A4827-1: a 14-month build with accreditation expedited to a month,
+against two to two and a half years plus about a year of accreditation, a cut of
+61–67%). The facility at the slow end: 48
+months alone, 34 with Proactive's partnership (0.5).
 
 ## Part 10 — Next defense to fund
 
@@ -564,6 +665,9 @@ default world (model served, the app's sliders, the standard bar) unless stated.
 | ~~The full catalogue, matured, is SL5~~ — *after the second review (D28)*: the full catalogue, matured, is **SL4 in today's world (SL3.9 by 2030, served) and SL5 only in the most favourable world**; four attack steps have no top-tier counter. Closing them honestly is the next step (B1) | links judged on mechanism, not on the target; RAND: "achieving SL5 is currently not possible" | moderate |
 | **Without the research-required controls, no world gets near SL5** | RAND: R&D needed for production serving; SL5 Standard and IFP list open research | moderate |
 | Stories: **Do Nothing declines; Budget-Constrained between; Reactive ≈ SL3; Proactive (realistic) SL3 most of the way to SL4 by 2030 ("SL4 … maybe 80–90%"); the Crash Program (everything from 2024, government help) SL4, close to SL5** | user targets (28 Nov: "even if we are proactive, we won't reach SL5 by 2030"; "maybe 80–90% SL4"); RAND's SL3 report; the SL5 Task Force's nation-state-security goal for 2028/29; lead times | ordering high, levels moderate |
+
+The current results against these targets, after the 29 Nov batch (D32), are in Part 11.
+The sections from here to Part 11 are the history of the November recalibration.
 
 ### Diagnosis before the recalibration
 
@@ -694,45 +798,57 @@ SL4.86 with government help, and lifts Reactive from 2.96 to 3.55.
 ## Part 11 — Calibration
 
 Generated from the code (`npm run calibrate`, i.e. `node scripts/run-ts.mjs
-scripts/calibration.ts`). Cells are campaign success against each tier; **bold** =
-held (below τ = 0.20). "Rogue AI, if misaligned" is the rogue-AI meter's main readout
-at that year's AC band (outside the SL since D32, so it never sets the level).
-SL is level + progress. Stories play at neutral sliders plus their own overrides, as
-in `tests/engine/scripts.test.ts` (in the app a story keeps the reader's cooperation
-sliders, which are lower by default, so Budget-Constrained and Reactive read a little
-lower there; their captions are checked against that).
+scripts/calibration.ts`), regenerated for the 29 Nov batch (D32) on 1 Dec 2026. Cells
+are campaign success against each tier; **bold** = held (below τ = 0.20). "Rogue AI, if
+misaligned" is the rogue-AI meter's main readout at that year's AC band (outside the SL
+since D32, so it never sets the level). SL is level + progress (the sliding decimal,
+Part 6; truncated, so 4.999 reads 4 + 0.99). The default world is the app's own
+(`DEFAULT_SLIDERS`: $1B budget, AI rising after 2030, builds three-quarters toward
+slow), and stories play as the app plays them for a reader on the defaults: that world
+with each story's own sliders over it, as `scripts.test.ts` and the captions read them.
+(Until Dec 2026 stories here played at neutral cooperation and a $2B base, and the app
+column at a $200M budget.) 2035 is new: after 2030 AI keeps rising (B5).
 
-#### A. The app's default world (model served; app sliders; stories at neutral sliders + their own overrides)
+#### A. The app's default world (model served; the app's sliders; stories as the app plays them)
 
 | Posture | Year | OC1 | OC2 | OC3 | OC4 | OC5 | SL | Limited by | Rogue AI, if misaligned |
 |---|---|---|---|---|---|---|---|---|---|
-| Undefended lab | 2026 | 0.37 | 0.80 | 1.00 | 1.00 | 1.00 | 0 + 0.61 | OC1 remote | 0.58 (AC2.4) |
-|  | 2028 | 0.54 | 0.95 | 1.00 | 1.00 | 1.00 | 0 + 0.38 | OC1 remote | 0.90 (AC4.3) |
-|  | 2030 | 0.60 | 0.98 | 1.00 | 1.00 | 1.00 | 0 + 0.31 | OC1 remote | 0.90 (AC5.0) |
-| 2026 baseline | 2026 | **0.06** | **0.17** | 0.60 | 0.66 | 0.84 | 2 + 0.31 (marginal) | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.08** | 0.31 | 0.62 | 0.70 | 0.85 | 1 + 0.71 | OC2 remote | 0.69 (AC4.3) |
-|  | 2030 | **0.10** | 0.38 | 0.64 | 0.72 | 0.86 | 1 + 0.60 | OC2 remote | 0.70 (AC5.0) |
-| Do Nothing | 2026 | **0.06** | **0.16** | 0.59 | 0.65 | 0.83 | 2 + 0.33 (marginal) | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.08** | 0.31 | 0.61 | 0.69 | 0.84 | 1 + 0.73 | OC2 remote | 0.68 (AC4.3) |
-|  | 2030 | **0.09** | 0.37 | 0.62 | 0.71 | 0.85 | 1 + 0.61 | OC2 remote | 0.70 (AC5.0) |
-| Budget-Constrained | 2026 | **0.05** | **0.16** | 0.55 | 0.63 | 0.81 | 2 + 0.36 (marginal) | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.05** | 0.23 | 0.37 | 0.54 | 0.71 | 1 + 0.91 | OC2 remote | 0.64 (AC4.3) |
-|  | 2030 | **0.06** | 0.26 | 0.35 | 0.52 | 0.69 | 1 + 0.84 | OC2 remote | 0.64 (AC5.0) |
-| Reactive CISO | 2026 | **0.06** | **0.17** | 0.59 | 0.65 | 0.83 | 2 + 0.32 (marginal) | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.06** | 0.27 | 0.47 | 0.59 | 0.72 | 1 + 0.81 | OC2 served | 0.69 (AC4.3) |
-|  | 2030 | **0.04** | **0.15** | 0.21 | 0.44 | 0.63 | 2 + 0.95 (marginal) | OC3 supply_chain | 0.47 (AC5.0) |
-| Proactive Program | 2026 | **0.03** | **0.12** | 0.32 | 0.46 | 0.67 | 2 + 0.70 | OC3 remote | 0.40 (AC2.4) |
-|  | 2028 | **0.02** | **0.08** | **0.16** | 0.32 | 0.46 | 3 + 0.70 (marginal) | OC4 served | 0.35 (AC4.3) |
-|  | 2030 | **0.01** | **0.04** | **0.12** | 0.23 | 0.39 | 3 + 0.90 | OC4 served | 0.42 (AC5.0) |
-| Crash Program | 2026 | **0.03** | **0.10** | 0.25 | 0.40 | 0.60 | 2 + 0.85 | OC3 remote | 0.39 (AC2.4) |
-|  | 2028 | **0.01** | **0.03** | **0.08** | 0.23 | 0.38 | 3 + 0.91 | OC4 served | 0.51 (AC4.3) |
-|  | 2030 | **0.01** | **0.02** | **0.05** | **0.16** | 0.26 | 4 + 0.83 (marginal) | OC5 physical | 0.33 (AC5.0) |
-| Full catalogue | 2026 | **0.01** | **0.02** | **0.08** | **0.16** | 0.29 | 4 + 0.76 (marginal) | OC5 served | 0.13 (AC2.4) |
-|  | 2028 | **0.01** | **0.03** | **0.10** | **0.19** | 0.31 | 4 + 0.73 (marginal) | OC5 served | 0.28 (AC4.3) |
-|  | 2030 | **0.01** | **0.04** | **0.10** | 0.21 | 0.31 | 3 + 0.97 | OC4 served | 0.35 (AC5.0) |
-| Full catalogue, research controls not built | 2026 | **0.01** | **0.02** | **0.09** | **0.17** | 0.30 | 4 + 0.75 (marginal) | OC5 served | 0.14 (AC2.4) |
-|  | 2028 | **0.01** | **0.03** | **0.10** | 0.21 | 0.31 | 3 + 0.97 | OC4 served | 0.28 (AC4.3) |
-|  | 2030 | **0.01** | **0.04** | **0.11** | 0.22 | 0.32 | 3 + 0.93 | OC4 served | 0.38 (AC5.0) |
+| Undefended lab | 2026 | 0.39 | 0.81 | 1.00 | 1.00 | 1.00 | 0 + 0.58 | OC1 remote | 0.58 (AC2.4) |
+|  | 2028 | 0.55 | 0.96 | 1.00 | 1.00 | 1.00 | 0 + 0.37 | OC1 remote | 0.90 (AC4.3) |
+|  | 2030 | 0.61 | 0.98 | 1.00 | 1.00 | 1.00 | 0 + 0.30 | OC1 remote | 0.90 (AC5.0) |
+|  | 2035 | 0.81 | 0.99 | 1.00 | 1.00 | 1.00 | 0 + 0.13 | OC1 remote | 0.90 (AC5.0) |
+| 2026 baseline | 2026 | **0.06** | **0.19** | 0.61 | 0.67 | 0.84 | 2 + 0.23 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.09** | 0.33 | 0.63 | 0.71 | 0.85 | 1 + 0.68 | OC2 served | 0.69 (AC4.3) |
+|  | 2030 | **0.11** | 0.39 | 0.64 | 0.72 | 0.86 | 1 + 0.58 | OC2 remote | 0.70 (AC5.0) |
+|  | 2035 | **0.19** | 0.45 | 0.67 | 0.76 | 0.87 | 1 + 0.10 (marginal) | OC2 remote | 0.70 (AC5.0) |
+| Do Nothing | 2026 | **0.06** | **0.19** | 0.61 | 0.67 | 0.84 | 2 + 0.23 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.09** | 0.33 | 0.63 | 0.71 | 0.85 | 1 + 0.68 | OC2 served | 0.69 (AC4.3) |
+|  | 2030 | **0.11** | 0.39 | 0.64 | 0.72 | 0.86 | 1 + 0.58 | OC2 remote | 0.70 (AC5.0) |
+|  | 2035 | **0.19** | 0.45 | 0.67 | 0.76 | 0.87 | 1 + 0.10 (marginal) | OC2 remote | 0.70 (AC5.0) |
+| Budget-Constrained | 2026 | **0.06** | **0.19** | 0.61 | 0.66 | 0.84 | 2 + 0.26 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.06** | 0.25 | 0.38 | 0.50 | 0.67 | 1 + 0.87 | OC2 served | 0.69 (AC4.3) |
+|  | 2030 | **0.06** | 0.23 | 0.35 | 0.51 | 0.66 | 1 + 0.92 | OC2 served | 0.70 (AC5.0) |
+|  | 2035 | **0.11** | 0.28 | 0.41 | 0.54 | 0.68 | 1 + 0.80 | OC2 capability_copy | 0.70 (AC5.0) |
+| Reactive CISO | 2026 | **0.06** | **0.19** | 0.61 | 0.67 | 0.84 | 2 + 0.23 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.09** | 0.33 | 0.63 | 0.71 | 0.85 | 1 + 0.68 | OC2 served | 0.69 (AC4.3) |
+|  | 2030 | **0.10** | 0.36 | 0.51 | 0.64 | 0.74 | 1 + 0.64 | OC2 served | 0.70 (AC5.0) |
+|  | 2035 | **0.11** | 0.26 | 0.35 | 0.53 | 0.66 | 1 + 0.84 | OC2 served | 0.43 (AC5.0) |
+| Proactive Program | 2026 | **0.06** | **0.18** | 0.59 | 0.65 | 0.83 | 2 + 0.32 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.06** | 0.22 | 0.40 | 0.51 | 0.66 | 1 + 0.93 | OC2 served | 0.53 (AC4.3) |
+|  | 2030 | **0.05** | 0.21 | 0.30 | 0.46 | 0.58 | 1 + 0.97 | OC2 served | 0.43 (AC5.0) |
+|  | 2035 | **0.02** | **0.08** | **0.13** | 0.26 | 0.33 | 3 + 0.84 | OC4 supply_chain | 0.35 (AC5.0) |
+| Crash Program | 2026 | **0.06** | **0.17** | 0.57 | 0.63 | 0.82 | 2 + 0.35 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.05** | **0.18** | 0.30 | 0.45 | 0.59 | 2 + 0.36 (marginal) | OC3 capability_copy | 0.49 (AC4.3) |
+|  | 2030 | **0.02** | **0.13** | 0.23 | 0.36 | 0.47 | 2 + 0.91 | OC3 capability_copy | 0.38 (AC5.0) |
+|  | 2035 | **0.01** | **0.06** | **0.08** | **0.15** | 0.21 | 4 + 0.90 (marginal) | OC5 capability_copy | 0.33 (AC5.0) |
+| Full catalogue | 2026 | **0.01** | **0.03** | **0.11** | **0.14** | 0.25 | 4 + 0.86 | OC5 capability_copy | 0.13 (AC2.4) |
+|  | 2028 | **0.01** | **0.05** | **0.12** | **0.17** | 0.27 | 4 + 0.53 (marginal) | OC5 capability_copy | 0.28 (AC4.3) |
+|  | 2030 | **0.01** | **0.06** | **0.12** | **0.18** | 0.27 | 4 + 0.28 (marginal) | OC5 capability_copy | 0.35 (AC5.0) |
+|  | 2035 | **0.02** | **0.08** | **0.13** | 0.21 | 0.29 | 3 + 0.95 | OC4 capability_copy | 0.35 (AC5.0) |
+| Full catalogue, research controls not built | 2026 | **0.02** | **0.05** | 0.20 | 0.26 | 0.41 | 2 + 0.98 | OC3 capability_copy | 0.14 (AC2.4) |
+|  | 2028 | **0.02** | **0.10** | 0.21 | 0.31 | 0.42 | 2 + 0.96 | OC3 capability_copy | 0.28 (AC4.3) |
+|  | 2030 | **0.02** | **0.12** | 0.22 | 0.33 | 0.43 | 2 + 0.95 | OC3 capability_copy | 0.38 (AC5.0) |
+|  | 2035 | **0.03** | **0.16** | 0.23 | 0.37 | 0.44 | 2 + 0.81 (marginal) | OC3 capability_copy | 0.38 (AC5.0) |
 
 #### B. The app's default world, model not served
 
@@ -741,30 +857,39 @@ lower there; their captions are checked against that).
 | Undefended lab | 2026 | 0.28 | 0.69 | 0.99 | 1.00 | 1.00 | 0 + 0.80 | OC1 remote | 0.58 (AC2.4) |
 |  | 2028 | 0.41 | 0.90 | 0.99 | 1.00 | 1.00 | 0 + 0.55 | OC1 remote | 0.90 (AC4.3) |
 |  | 2030 | 0.47 | 0.95 | 0.99 | 1.00 | 1.00 | 0 + 0.46 | OC1 remote | 0.90 (AC5.0) |
+|  | 2035 | 0.68 | 0.97 | 0.99 | 1.00 | 1.00 | 0 + 0.23 | OC1 remote | 0.90 (AC5.0) |
 | 2026 baseline | 2026 | **0.05** | **0.14** | 0.59 | 0.65 | 0.84 | 2 + 0.32 | OC3 insider | 0.42 (AC2.4) |
 |  | 2028 | **0.06** | 0.27 | 0.61 | 0.69 | 0.85 | 1 + 0.81 | OC2 remote | 0.69 (AC4.3) |
 |  | 2030 | **0.07** | 0.33 | 0.62 | 0.71 | 0.85 | 1 + 0.69 | OC2 remote | 0.70 (AC5.0) |
-| Do Nothing | 2026 | **0.05** | **0.14** | 0.57 | 0.64 | 0.83 | 2 + 0.34 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.06** | 0.26 | 0.60 | 0.67 | 0.84 | 1 + 0.83 | OC2 remote | 0.68 (AC4.3) |
-|  | 2030 | **0.07** | 0.32 | 0.61 | 0.69 | 0.84 | 1 + 0.71 | OC2 remote | 0.70 (AC5.0) |
-| Budget-Constrained | 2026 | **0.04** | **0.13** | 0.54 | 0.62 | 0.80 | 2 + 0.38 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.04** | **0.19** | 0.36 | 0.52 | 0.69 | 2 + 0.64 (marginal) | OC3 remote | 0.64 (AC4.3) |
-|  | 2030 | **0.04** | 0.22 | 0.34 | 0.51 | 0.67 | 1 + 0.95 | OC2 remote | 0.64 (AC5.0) |
-| Reactive CISO | 2026 | **0.05** | **0.14** | 0.58 | 0.64 | 0.83 | 2 + 0.33 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.04** | 0.22 | 0.45 | 0.56 | 0.69 | 1 + 0.95 | OC2 remote | 0.69 (AC4.3) |
-|  | 2030 | **0.03** | **0.10** | **0.19** | 0.38 | 0.59 | 3 + 0.60 (marginal) | OC4 physical | 0.47 (AC5.0) |
-| Proactive Program | 2026 | **0.03** | **0.10** | 0.31 | 0.44 | 0.65 | 2 + 0.73 | OC3 remote | 0.40 (AC2.4) |
-|  | 2028 | **0.02** | **0.06** | **0.16** | 0.25 | 0.42 | 3 + 0.86 (marginal) | OC4 physical | 0.35 (AC4.3) |
-|  | 2030 | **0.01** | **0.04** | **0.11** | **0.18** | 0.36 | 4 + 0.62 (marginal) | OC5 physical | 0.42 (AC5.0) |
-| Crash Program | 2026 | **0.02** | **0.08** | 0.24 | 0.37 | 0.56 | 2 + 0.87 | OC3 remote | 0.39 (AC2.4) |
-|  | 2028 | **0.01** | **0.02** | **0.06** | **0.16** | 0.34 | 4 + 0.67 (marginal) | OC5 physical | 0.51 (AC4.3) |
-|  | 2030 | **0.01** | **0.02** | **0.03** | **0.11** | 0.22 | 4 + 0.93 | OC5 physical | 0.33 (AC5.0) |
-| Full catalogue | 2026 | **0.01** | **0.02** | **0.08** | **0.12** | 0.25 | 4 + 0.85 | OC5 physical | 0.13 (AC2.4) |
-|  | 2028 | **0.01** | **0.03** | **0.09** | **0.14** | 0.26 | 4 + 0.82 | OC5 physical | 0.28 (AC4.3) |
-|  | 2030 | **0.01** | **0.04** | **0.09** | **0.14** | 0.27 | 4 + 0.81 | OC5 physical | 0.35 (AC5.0) |
-| Full catalogue, research controls not built | 2026 | **0.01** | **0.02** | **0.08** | **0.14** | 0.26 | 4 + 0.82 | OC5 physical | 0.14 (AC2.4) |
-|  | 2028 | **0.01** | **0.03** | **0.10** | **0.16** | 0.27 | 4 + 0.80 (marginal) | OC5 physical | 0.28 (AC4.3) |
-|  | 2030 | **0.01** | **0.04** | **0.10** | **0.17** | 0.28 | 4 + 0.79 (marginal) | OC5 physical | 0.38 (AC5.0) |
+|  | 2035 | **0.13** | 0.39 | 0.65 | 0.74 | 0.86 | 1 + 0.58 | OC2 remote | 0.70 (AC5.0) |
+| Do Nothing | 2026 | **0.05** | **0.14** | 0.59 | 0.65 | 0.84 | 2 + 0.32 | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.06** | 0.27 | 0.61 | 0.69 | 0.85 | 1 + 0.81 | OC2 remote | 0.69 (AC4.3) |
+|  | 2030 | **0.07** | 0.33 | 0.62 | 0.71 | 0.85 | 1 + 0.69 | OC2 remote | 0.70 (AC5.0) |
+|  | 2035 | **0.13** | 0.39 | 0.65 | 0.74 | 0.86 | 1 + 0.58 | OC2 remote | 0.70 (AC5.0) |
+| Budget-Constrained | 2026 | **0.05** | **0.14** | 0.59 | 0.65 | 0.84 | 2 + 0.32 | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.04** | **0.18** | 0.34 | 0.47 | 0.65 | 2 + 0.34 (marginal) | OC3 remote | 0.69 (AC4.3) |
+|  | 2030 | **0.04** | **0.17** | 0.32 | 0.49 | 0.65 | 2 + 0.47 (marginal) | OC3 remote | 0.70 (AC5.0) |
+|  | 2035 | **0.08** | 0.21 | 0.38 | 0.51 | 0.66 | 1 + 0.97 | OC2 remote | 0.70 (AC5.0) |
+| Reactive CISO | 2026 | **0.05** | **0.14** | 0.59 | 0.65 | 0.84 | 2 + 0.32 | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.06** | 0.27 | 0.61 | 0.69 | 0.85 | 1 + 0.81 | OC2 remote | 0.69 (AC4.3) |
+|  | 2030 | **0.06** | 0.27 | 0.47 | 0.60 | 0.71 | 1 + 0.81 | OC2 remote | 0.70 (AC5.0) |
+|  | 2035 | **0.05** | **0.13** | 0.23 | 0.43 | 0.60 | 2 + 0.91 | OC3 supply_chain | 0.43 (AC5.0) |
+| Proactive Program | 2026 | **0.05** | **0.14** | 0.57 | 0.64 | 0.82 | 2 + 0.34 | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.03** | **0.12** | 0.34 | 0.43 | 0.63 | 2 + 0.67 | OC3 insider | 0.53 (AC4.3) |
+|  | 2030 | **0.02** | **0.07** | **0.12** | 0.27 | 0.43 | 3 + 0.81 | OC4 supply_chain | 0.43 (AC5.0) |
+|  | 2035 | **0.01** | **0.05** | **0.10** | 0.22 | 0.31 | 3 + 0.93 | OC4 supply_chain | 0.35 (AC5.0) |
+| Crash Program | 2026 | **0.05** | **0.13** | 0.55 | 0.62 | 0.81 | 2 + 0.37 | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.02** | **0.06** | **0.11** | 0.22 | 0.39 | 3 + 0.93 | OC4 supply_chain | 0.49 (AC4.3) |
+|  | 2030 | **0.01** | **0.03** | **0.05** | **0.09** | **0.14** | 5 + 1.00 | — | 0.38 (AC5.0) |
+|  | 2035 | **0.01** | **0.02** | **0.04** | **0.07** | **0.11** | 5 + 1.00 | — | 0.33 (AC5.0) |
+| Full catalogue | 2026 | **0.01** | **0.02** | **0.08** | **0.11** | 0.20 | 4 + 0.99 | OC5 insider | 0.13 (AC2.4) |
+|  | 2028 | **0.01** | **0.03** | **0.09** | **0.13** | 0.21 | 4 + 0.96 | OC5 insider | 0.28 (AC4.3) |
+|  | 2030 | **0.01** | **0.04** | **0.09** | **0.14** | 0.22 | 4 + 0.95 | OC5 insider | 0.35 (AC5.0) |
+|  | 2035 | **0.02** | **0.05** | **0.10** | **0.15** | 0.23 | 4 + 0.92 | OC5 insider | 0.35 (AC5.0) |
+| Full catalogue, research controls not built | 2026 | **0.01** | **0.02** | **0.08** | **0.11** | 0.21 | 4 + 0.97 | OC5 physical | 0.14 (AC2.4) |
+|  | 2028 | **0.01** | **0.03** | **0.09** | **0.13** | 0.22 | 4 + 0.94 | OC5 physical | 0.28 (AC4.3) |
+|  | 2030 | **0.01** | **0.04** | **0.09** | **0.14** | 0.22 | 4 + 0.92 | OC5 physical | 0.38 (AC5.0) |
+|  | 2035 | **0.02** | **0.05** | **0.10** | **0.15** | 0.24 | 4 + 0.89 (marginal) | OC5 physical | 0.38 (AC5.0) |
 
 #### C. Favourable world (model not served; full government, vendor and organisational cooperation; stories keep their own overrides)
 
@@ -773,72 +898,132 @@ lower there; their captions are checked against that).
 | Undefended lab | 2026 | 0.28 | 0.69 | 0.99 | 1.00 | 1.00 | 0 + 0.80 | OC1 remote | 0.58 (AC2.4) |
 |  | 2028 | 0.41 | 0.90 | 0.99 | 1.00 | 1.00 | 0 + 0.55 | OC1 remote | 0.90 (AC4.3) |
 |  | 2030 | 0.47 | 0.95 | 0.99 | 1.00 | 1.00 | 0 + 0.46 | OC1 remote | 0.90 (AC5.0) |
+|  | 2035 | 0.68 | 0.97 | 0.99 | 1.00 | 1.00 | 0 + 0.23 | OC1 remote | 0.90 (AC5.0) |
 | 2026 baseline | 2026 | **0.05** | **0.13** | 0.54 | 0.61 | 0.80 | 2 + 0.38 | OC3 insider | 0.42 (AC2.4) |
 |  | 2028 | **0.05** | 0.24 | 0.56 | 0.65 | 0.81 | 1 + 0.87 | OC2 remote | 0.67 (AC4.3) |
 |  | 2030 | **0.06** | 0.30 | 0.57 | 0.67 | 0.82 | 1 + 0.75 | OC2 remote | 0.68 (AC5.0) |
+|  | 2035 | **0.12** | 0.35 | 0.61 | 0.70 | 0.83 | 1 + 0.64 | OC2 remote | 0.68 (AC5.0) |
 | Do Nothing | 2026 | **0.05** | **0.13** | 0.54 | 0.61 | 0.80 | 2 + 0.38 | OC3 insider | 0.42 (AC2.4) |
 |  | 2028 | **0.05** | 0.24 | 0.56 | 0.65 | 0.81 | 1 + 0.87 | OC2 remote | 0.67 (AC4.3) |
 |  | 2030 | **0.06** | 0.30 | 0.57 | 0.67 | 0.82 | 1 + 0.75 | OC2 remote | 0.68 (AC5.0) |
-| Budget-Constrained | 2026 | **0.04** | **0.13** | 0.52 | 0.59 | 0.78 | 2 + 0.40 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.04** | **0.18** | 0.34 | 0.50 | 0.67 | 2 + 0.67 (marginal) | OC3 remote | 0.64 (AC4.3) |
-|  | 2030 | **0.04** | 0.20 | 0.32 | 0.49 | 0.65 | 1 + 0.98 | OC2 remote | 0.64 (AC5.0) |
+|  | 2035 | **0.12** | 0.35 | 0.61 | 0.70 | 0.83 | 1 + 0.64 | OC2 remote | 0.68 (AC5.0) |
+| Budget-Constrained | 2026 | **0.05** | **0.13** | 0.55 | 0.62 | 0.81 | 2 + 0.36 | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.04** | **0.16** | 0.30 | 0.44 | 0.62 | 2 + 0.71 (marginal) | OC3 remote | 0.68 (AC4.3) |
+|  | 2030 | **0.04** | **0.15** | 0.28 | 0.46 | 0.62 | 2 + 0.79 | OC3 remote | 0.69 (AC5.0) |
+|  | 2035 | **0.06** | **0.17** | 0.33 | 0.49 | 0.64 | 2 + 0.48 (marginal) | OC3 remote | 0.69 (AC5.0) |
 | Reactive CISO | 2026 | **0.05** | **0.13** | 0.56 | 0.62 | 0.81 | 2 + 0.36 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.04** | 0.20 | 0.43 | 0.54 | 0.67 | 1 + 0.98 | OC2 remote | 0.68 (AC4.3) |
-|  | 2030 | **0.03** | **0.09** | **0.17** | 0.35 | 0.56 | 3 + 0.64 (marginal) | OC4 physical | 0.46 (AC5.0) |
-| Proactive Program | 2026 | **0.03** | **0.10** | 0.31 | 0.44 | 0.65 | 2 + 0.73 | OC3 remote | 0.40 (AC2.4) |
-|  | 2028 | **0.02** | **0.06** | **0.16** | 0.25 | 0.42 | 3 + 0.86 (marginal) | OC4 physical | 0.35 (AC4.3) |
-|  | 2030 | **0.01** | **0.04** | **0.11** | **0.18** | 0.36 | 4 + 0.62 (marginal) | OC5 physical | 0.42 (AC5.0) |
-| Crash Program | 2026 | **0.02** | **0.08** | 0.24 | 0.37 | 0.56 | 2 + 0.87 | OC3 remote | 0.39 (AC2.4) |
-|  | 2028 | **0.01** | **0.02** | **0.06** | **0.16** | 0.34 | 4 + 0.67 (marginal) | OC5 physical | 0.51 (AC4.3) |
-|  | 2030 | **0.01** | **0.02** | **0.03** | **0.11** | 0.22 | 4 + 0.93 | OC5 physical | 0.33 (AC5.0) |
-| Full catalogue | 2026 | **0.00** | **0.01** | **0.02** | **0.05** | **0.18** | 5 + 1.00 (marginal) | — | 0.13 (AC2.4) |
-|  | 2028 | **0.01** | **0.01** | **0.02** | **0.07** | **0.18** | 5 + 1.00 (marginal) | — | 0.27 (AC4.3) |
-|  | 2030 | **0.01** | **0.02** | **0.03** | **0.07** | **0.18** | 5 + 1.00 (marginal) | — | 0.33 (AC5.0) |
-| Full catalogue, research controls not built | 2026 | **0.00** | **0.01** | **0.03** | **0.06** | **0.18** | 5 + 1.00 (marginal) | — | 0.13 (AC2.4) |
-|  | 2028 | **0.01** | **0.01** | **0.03** | **0.08** | **0.19** | 5 + 1.00 (marginal) | — | 0.27 (AC4.3) |
-|  | 2030 | **0.01** | **0.02** | **0.04** | **0.09** | **0.19** | 5 + 1.00 (marginal) | — | 0.35 (AC5.0) |
+|  | 2028 | **0.06** | 0.25 | 0.58 | 0.66 | 0.82 | 1 + 0.85 | OC2 remote | 0.68 (AC4.3) |
+|  | 2030 | **0.05** | 0.24 | 0.41 | 0.55 | 0.66 | 1 + 0.89 | OC2 remote | 0.69 (AC5.0) |
+|  | 2035 | **0.04** | **0.11** | 0.20 | 0.40 | 0.57 | 2 + 0.98 | OC3 supply_chain | 0.41 (AC5.0) |
+| Proactive Program | 2026 | **0.05** | **0.14** | 0.57 | 0.64 | 0.82 | 2 + 0.34 | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.03** | **0.12** | 0.34 | 0.43 | 0.63 | 2 + 0.67 | OC3 insider | 0.53 (AC4.3) |
+|  | 2030 | **0.02** | **0.07** | **0.12** | 0.27 | 0.43 | 3 + 0.81 | OC4 supply_chain | 0.43 (AC5.0) |
+|  | 2035 | **0.01** | **0.05** | **0.10** | 0.22 | 0.31 | 3 + 0.93 | OC4 supply_chain | 0.35 (AC5.0) |
+| Crash Program | 2026 | **0.05** | **0.13** | 0.55 | 0.62 | 0.81 | 2 + 0.37 | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.02** | **0.06** | **0.11** | 0.22 | 0.39 | 3 + 0.93 | OC4 supply_chain | 0.49 (AC4.3) |
+|  | 2030 | **0.01** | **0.03** | **0.05** | **0.09** | **0.14** | 5 + 1.00 | — | 0.38 (AC5.0) |
+|  | 2035 | **0.01** | **0.02** | **0.04** | **0.07** | **0.11** | 5 + 1.00 | — | 0.33 (AC5.0) |
+| Full catalogue | 2026 | **0.00** | **0.01** | **0.02** | **0.04** | **0.09** | 5 + 1.00 | — | 0.13 (AC2.4) |
+|  | 2028 | **0.01** | **0.01** | **0.02** | **0.05** | **0.09** | 5 + 1.00 | — | 0.27 (AC4.3) |
+|  | 2030 | **0.01** | **0.02** | **0.03** | **0.05** | **0.10** | 5 + 1.00 | — | 0.33 (AC5.0) |
+|  | 2035 | **0.01** | **0.02** | **0.03** | **0.06** | **0.10** | 5 + 1.00 | — | 0.33 (AC5.0) |
+| Full catalogue, research controls not built | 2026 | **0.00** | **0.01** | **0.02** | **0.04** | **0.09** | 5 + 1.00 | — | 0.13 (AC2.4) |
+|  | 2028 | **0.01** | **0.01** | **0.02** | **0.05** | **0.10** | 5 + 1.00 | — | 0.27 (AC4.3) |
+|  | 2030 | **0.01** | **0.02** | **0.03** | **0.05** | **0.10** | 5 + 1.00 | — | 0.35 (AC5.0) |
+|  | 2035 | **0.01** | **0.02** | **0.03** | **0.06** | **0.10** | 5 + 1.00 | — | 0.35 (AC5.0) |
 
-Stories at 2030 (SL value, served): Do Nothing 1.62 < Budget-Constrained 1.84 < Reactive CISO 2.96 < Proactive Program 3.91 < Crash Program 4.84
+#### D. Favourable world, model served (on the public API: distillation is an approach)
+
+| Posture | Year | OC1 | OC2 | OC3 | OC4 | OC5 | SL | Limited by | Rogue AI, if misaligned |
+|---|---|---|---|---|---|---|---|---|---|
+| Undefended lab | 2026 | 0.39 | 0.81 | 1.00 | 1.00 | 1.00 | 0 + 0.58 | OC1 remote | 0.58 (AC2.4) |
+|  | 2028 | 0.55 | 0.96 | 1.00 | 1.00 | 1.00 | 0 + 0.37 | OC1 remote | 0.90 (AC4.3) |
+|  | 2030 | 0.61 | 0.98 | 1.00 | 1.00 | 1.00 | 0 + 0.30 | OC1 remote | 0.90 (AC5.0) |
+|  | 2035 | 0.81 | 0.99 | 1.00 | 1.00 | 1.00 | 0 + 0.13 | OC1 remote | 0.90 (AC5.0) |
+| 2026 baseline | 2026 | **0.06** | **0.17** | 0.56 | 0.63 | 0.81 | 2 + 0.36 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.08** | 0.30 | 0.58 | 0.67 | 0.83 | 1 + 0.73 | OC2 served | 0.67 (AC4.3) |
+|  | 2030 | **0.10** | 0.36 | 0.59 | 0.69 | 0.83 | 1 + 0.63 | OC2 remote | 0.68 (AC5.0) |
+|  | 2035 | **0.18** | 0.42 | 0.63 | 0.73 | 0.84 | 1 + 0.45 (marginal) | OC2 remote | 0.68 (AC5.0) |
+| Do Nothing | 2026 | **0.06** | **0.17** | 0.56 | 0.63 | 0.81 | 2 + 0.36 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.08** | 0.30 | 0.58 | 0.67 | 0.83 | 1 + 0.73 | OC2 served | 0.67 (AC4.3) |
+|  | 2030 | **0.10** | 0.36 | 0.59 | 0.69 | 0.83 | 1 + 0.63 | OC2 remote | 0.68 (AC5.0) |
+|  | 2035 | **0.18** | 0.42 | 0.63 | 0.73 | 0.84 | 1 + 0.45 (marginal) | OC2 remote | 0.68 (AC5.0) |
+| Budget-Constrained | 2026 | **0.06** | **0.18** | 0.58 | 0.64 | 0.82 | 2 + 0.34 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.06** | 0.23 | 0.37 | 0.49 | 0.65 | 1 + 0.90 | OC2 served | 0.68 (AC4.3) |
+|  | 2030 | **0.06** | 0.20 | 0.33 | 0.49 | 0.65 | 1 + 0.98 | OC2 remote | 0.69 (AC5.0) |
+|  | 2035 | **0.10** | 0.26 | 0.38 | 0.53 | 0.67 | 1 + 0.84 | OC2 capability_copy | 0.69 (AC5.0) |
+| Reactive CISO | 2026 | **0.06** | **0.18** | 0.58 | 0.64 | 0.82 | 2 + 0.34 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.08** | 0.32 | 0.60 | 0.68 | 0.83 | 1 + 0.71 | OC2 served | 0.68 (AC4.3) |
+|  | 2030 | **0.09** | 0.34 | 0.46 | 0.60 | 0.71 | 1 + 0.67 | OC2 served | 0.69 (AC5.0) |
+|  | 2035 | **0.10** | 0.25 | 0.34 | 0.52 | 0.64 | 1 + 0.86 | OC2 served | 0.41 (AC5.0) |
+| Proactive Program | 2026 | **0.06** | **0.18** | 0.59 | 0.65 | 0.83 | 2 + 0.32 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.06** | 0.22 | 0.40 | 0.51 | 0.66 | 1 + 0.93 | OC2 served | 0.53 (AC4.3) |
+|  | 2030 | **0.05** | 0.21 | 0.30 | 0.46 | 0.58 | 1 + 0.97 | OC2 served | 0.43 (AC5.0) |
+|  | 2035 | **0.02** | **0.08** | **0.13** | 0.26 | 0.33 | 3 + 0.84 | OC4 supply_chain | 0.35 (AC5.0) |
+| Crash Program | 2026 | **0.06** | **0.17** | 0.57 | 0.63 | 0.82 | 2 + 0.35 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.05** | **0.18** | 0.30 | 0.45 | 0.59 | 2 + 0.36 (marginal) | OC3 capability_copy | 0.49 (AC4.3) |
+|  | 2030 | **0.02** | **0.13** | 0.23 | 0.36 | 0.47 | 2 + 0.91 | OC3 capability_copy | 0.38 (AC5.0) |
+|  | 2035 | **0.01** | **0.06** | **0.08** | **0.15** | 0.21 | 4 + 0.90 (marginal) | OC5 capability_copy | 0.33 (AC5.0) |
+| Full catalogue | 2026 | **0.01** | **0.02** | **0.07** | **0.09** | **0.18** | 5 + 1.00 (marginal) | — | 0.13 (AC2.4) |
+|  | 2028 | **0.01** | **0.03** | **0.07** | **0.11** | **0.19** | 5 + 1.00 (marginal) | — | 0.27 (AC4.3) |
+|  | 2030 | **0.01** | **0.04** | **0.07** | **0.12** | **0.19** | 5 + 1.00 (marginal) | — | 0.33 (AC5.0) |
+|  | 2035 | **0.01** | **0.05** | **0.07** | **0.14** | **0.20** | 5 + 1.00 (marginal) | — | 0.33 (AC5.0) |
+| Full catalogue, research controls not built | 2026 | **0.01** | **0.05** | **0.18** | 0.23 | 0.37 | 3 + 0.44 (marginal) | OC4 capability_copy | 0.13 (AC2.4) |
+|  | 2028 | **0.02** | **0.09** | **0.18** | 0.27 | 0.38 | 3 + 0.35 (marginal) | OC4 capability_copy | 0.27 (AC4.3) |
+|  | 2030 | **0.02** | **0.10** | **0.18** | 0.29 | 0.38 | 3 + 0.28 (marginal) | OC4 capability_copy | 0.35 (AC5.0) |
+|  | 2035 | **0.02** | **0.14** | **0.20** | 0.32 | 0.39 | 3 + 0.08 (marginal) | OC4 capability_copy | 0.35 (AC5.0) |
+
+Stories at 2030 (SL value, served): Do Nothing 1.59 · Budget-Constrained 1.92 · Reactive CISO 1.64 · Proactive Program 1.98 · Crash Program 2.92
+
+Stories at 2035 (SL value, served): Do Nothing 1.10 · Budget-Constrained 1.80 · Reactive CISO 1.84 · Proactive Program 3.84 · Crash Program 4.90
 
 ### Targets (asserted in `tests/engine/calibration.test.ts` and `scripts.test.ts`)
 
 | Target | Result |
 |---|---|
 | Undefended: OC1 held (SL1, with a 1 read as 0.02), OC2 not | Holds with no AI and the model not served (2024). Serving the model or 2026's AI drops it to SL0. |
-| Today's 2026 baseline: SL2, OC3 between 0.35 and 0.65 via the insider | SL2 (served marginal: OC2 0.17; not served 0.14); OC3 0.59–0.60, insider |
-| Held fixed: declines, never below SL1 by 2030 | 2.31 → 1.60 (served) |
-| Full catalogue (D28): SL4 in 2026 (above 4.5), never SL5 in today's world; by 2030 the served model holds it at SL3.9 | 4.76 m → 3.94, limited by OC4 served |
-| …SL5 only with full cooperation and the model not served; serving costs SL5 | 5.00 m (2026); served 4.93 |
-| Without the research-required controls: below SL5 in every world, never above the full catalogue | served 3.79 → 3.63; best world 4.87 |
-| Raising `gov_cooperation` never lowers the level; exactly two links are `strong_needs_government` | asserted (`review-mechanics.test.ts`) |
-| Stories at 2030: Do Nothing < Budget < Reactive < Proactive < Crash, real gaps | 1.62 < 1.84 < 2.96 < 3.77 < 4.79 |
-| Do Nothing: SL2 in 2026, below by 2030, never below SL1 | 2.33 → 1.62 |
-| Reactive ≈ SL3 by 2030, and worse in 2028 than in 2026 | 2.96 marginal; 1.81 in 2028 |
-| Proactive: SL2 in 2026, SL3 by 2028, SL3 ≥ 3.7 in 2030 (most of the way to SL4) | 2.70 → 3.70 m → 3.77 |
-| Crash Program: SL4 above 4.5 in 2030, not SL4 in 2028; research started by 2024.5; without the research controls, or started two years later, below SL4 | 4.79 m (SL4 from 2029.5, when SRV-01 lands) |
+| Today's 2026 baseline: SL2, OC3 between 0.35 and 0.65 via the insider | SL2 (served only just: OC2 0.19; not served 0.14); OC3 0.59–0.61, insider |
+| Held fixed: declines, never below SL1 | 2.23 → 1.58 (2030) → 1.10 (2035, only just: AI keeps rising) |
+| Full catalogue: SL4 in today's world, never SL5; on the public API distillation limits it | served 4.86 → 4.28 m (2030) → 3.95 (2035), OC5 (in 2035 OC4) through distillation; not served 4.99 → 4.95, OC5 through an insider |
+| SL5 only in the favourable world; on the public API only with distillation-resistant serving | not served 5.00; served 5.00 m (OC5 0.18–0.20); without SRV-03, below SL5 |
+| The research controls decide the level on the public API, barely off it | without them, served: 2.98 → 2.95 (default), 3.44 → 3.28 (favourable); not served: within 0.03, and 5.00 in the favourable world |
+| Raising `gov_cooperation` never lowers the level; exactly four links are `strong_needs_government` | asserted: PER-03 → V-HUM-1, SC-08 → V-SUP-1, PHY-11 → V-PHYS-6, PHY-12 → V-X-6 |
+| Stories at 2035: Do Nothing < Budget < Reactive < Proactive < Crash | 1.10 < 1.80 < 1.84 < 3.84 < 4.90 |
+| Stories at 2030: Do Nothing last, the two programmes ahead, the Crash Program first, Reactive behind Budget-Constrained | 1.59; 1.92; 1.64; 1.98; 2.92 |
+| Do Nothing: SL2 in 2026, lower by 2030, never below SL1 | 2.23 → 1.59 → 1.10 |
+| Proactive ($4B): what its budget leaves out keeps it from SL4 | SL3 from Oct 2032, 3.84 in 2035; with the budget lifted, SL4 by 2034 |
+| Crash Program: the two programmes' order; neither reaches SL5 on the public API | SL3 from 2031, SL4 from Apr 2033, 4.90 m in 2035; off the API from 2028, SL5 from mid-2029 |
+| Curves: no year loses ground to 2030; after it at most a point of OC4 campaign a year (B5); none with AI flat | asserted (largest yearly loss after 2030: 0.008) |
 | Defender AI modest: no effect before AI; never more than a quarter off any tier | asserted |
 | Monotone in blocks, tier and year; deterministic; no NaN | Property tests (`monotonicity.test.ts`) |
 
 ### What the numbers say
 
 1. **An undefended lab barely holds OC1, and only without serving and AI.**
-2. **Today's typical lab is SL2, and OC3 is where it fails**, mostly through an insider
-   (extortion or bribery › standing access › carry-out): the case ASL-3 scopes out.
-   Held fixed, it slips to SL1 by 2028 as AI lifts the attackers, and stays there.
-3. **SL3 needs breadth, SL4 needs structure and the serving research, SL5 needs more
-   than today's catalogue.** Reactive buys breadth late and ends one step short of SL3;
-   Proactive reaches SL3 in 2028 and ends 2030 most of the way to SL4, held back by the
-   served model; the Crash Program reaches SL4 only when the hardened serving interface
-   lands (2029.5) and ends close to SL5, no further.
-4. **The mature catalogue is SL4 in today's world, SL5 only in the most favourable one.**
-   Four attack steps have no top-tier counter (see "Second review" above).
-5. **The served model is the binding approach** from OC4 upward by 2030: extraction
-   leaves only through the API, where only partial counters act on the volume.
-6. **A misaligned own model gets through more often each year** (the rogue-AI meter,
-   if misaligned: 0.13 in 2026 → 0.35 in 2030 against the full catalogue, default world).
+2. **Today's typical lab is SL2, only just, and OC3 is where it fails**, mostly through an
+   insider (the case ASL-3 scopes out). Held fixed, it slips to SL1 within months as AI
+   lifts the attackers, first through the served model, then remote intrusion. With AI
+   rising after 2030 it is only just SL1 by 2035.
+3. **On the public API, distillation decides the top of the scale.** Once the rest of the
+   catalogue is built, it is the easiest way in from OC2 or OC3 up. Distillation-resistant
+   serving (SRV-03, research, strong by the user's assumption) is what holds it, and it
+   lands late: 2032–33 in the stories. Without the research controls the full catalogue is
+   SL2 on the public API.
+4. **The mature catalogue is SL4 in today's world**, served or not. SL5 needs the
+   favourable world: off the public API with room to spare, on it only just and only with
+   SRV-03.
+5. **The budget binds Proactive before any mechanism does.** At $4B it leaves out
+   seventeen controls (confidential computing among them) and ends at SL3; with the money
+   for everything, the same plan holds SL4 from 2034. The Crash Program holds SL4 from
+   2033 on the public API; off it from 2028 it holds SL5 from mid-2029.
+6. **Without a full programme, stories stay at SL1 from 2026** (Reactive, Budget-Constrained,
+   Do Nothing), held there by the served model, later remote intrusion or distillation. Off
+   the public API, Reactive and Budget-Constrained reach SL2.
+7. **A misaligned own model gets through more often each year** (the rogue-AI meter, if
+   misaligned: 0.13 in 2026 → 0.35 in 2030 against the full catalogue, default world).
    Every defense holds it in 2026 and no longer by 2030; the rogue internal deployment
-   (V-SELF-6) is the step nothing stacks low enough. Outside the SL since D32, so it
-   costs no level.
+   (V-SELF-6) is the step nothing stacks low enough. Outside the SL since D32, so it costs
+   no level.
 
 ---
 
@@ -1041,7 +1226,7 @@ review and the user's approval.
   approaches; which controls are marked; a rogue-AI-only control moves no human tier.
 - **Calibration** (`calibration.test.ts`, `scripts.test.ts`) — the targets above, the
   bar presets, SL semantics, word bands, `limitedBy` and `blockRelevance`.
-- **Data integrity** (`data-integrity.test.ts`) — 38/8/5 vectors with monotone scores;
+- **Data integrity** (`data-integrity.test.ts`) — 38/8/8 vectors with monotone scores;
   every authored or structural vector labelled as an assumption; every RAND vector
   with an AI shift and a reason; every block counters something; every vector is
   countered or flagged; residual vectors are not countered by what they assume;
@@ -1058,9 +1243,16 @@ review and the user's approval.
   words, and the level's decimal appears only in its tooltip.
 - **The budget game** (`tests/intro/posture-game.test.ts`) — Part 14.
 - **Stories** (`scripts.test.ts`) — affordable at their own budgets, nothing
-  unfunded, nothing stuck, the Crash Program's half-year curve never rises and its
-  monthly curve never loses ground over a year; Proactive never gives back a level and
-  drifts up less than a point per half-year on its 2029–30 plateau.
+  unfunded, nothing stuck; the two programmes' OC4 campaign drifts up less than 0.02 a
+  half-year and 0.01 a month, never loses ground over a year to 2030, and after 2030,
+  with AI rising (B5), loses at most 0.01 in a year (none with AI flat); neither gives
+  back a level at its half-year samples once its first wave has landed (2028);
+  Proactive's $4B is what keeps it from SL4.
+- **Captions** (`caption-span.test.ts`, `story-and-saved-posture.test.ts`,
+  `beat-pins.test.ts`) — every caption's level, "only just", bands, way in, money and
+  landed blocks match the rail at its beat, its level holds while it is on screen, and
+  every beat that pins a path names that way in. `npm run story-trace` prints each
+  story's arc to rewrite them from.
 - **Migration** (`tests/store/persistence-migration.test.ts`) — old ids map onto their
   successors (the more advanced state wins; AI-03 lifts both AI-07 and AI-08), the
   retired FUT ids and future toggle are dropped, the funding order keeps first
@@ -1071,7 +1263,7 @@ review and the user's approval.
 ## Part 14 — The introduction's budget game
 
 The *Budget* slide of the introduction (`src/intro/posture-game.ts`) is a playable
-slice of the instrument. The reader starts from today's researched baseline **two years
+slice of the simulator. The reader starts from today's researched baseline **two years
 on, in 2028**, with nothing added — AI has lifted the attackers and the lab has slipped
 from SL2 to SL1 — model not served, neutral sliders (0.5) and the standard bar, and has
 **$150M** for the year. (Until the Nov 2026 recalibration the game was set in 2026 and
@@ -1098,13 +1290,19 @@ Everything RAND does not supply is ours. Read these as wide error bars:
   `AC = 1 + 4 × aiCapability`.
 - **`ai_propensity`**, read as how likely the own model is misaligned (default 0.5),
   and that a misaligned model tries (propensity 1 inside the rogue-AI meter).
-- **The structural stage placeholders** (V-X-1…5, p = 1.0).
-- **Every `ai_shift` value** (Part 2) and the 1.0 cap.
+- **The structural stage placeholders** (V-X-1…8, p = 1.0).
+- **Every `ai_shift` value** (Part 2) and the 1.0 cap; distillation's 0.5 (B1).
+- **AI after 2030** (B5): 1/12 a year, rising, by default; **OC5's speed share** (B4):
+  a quarter.
 - **Defender AI**: the share won back (`DEFENDER_AI_SHARE` 0.5) and which eleven blocks
   carry it.
 - **Design-tier relief** (`DESIGN_TIER_RELIEF` 0.75), calibrated so the mature catalogue
   holds OC5 (Part 3).
-- **Which controls are research-required**, and their lengthened lead times (Part 7).
+- **Which controls are research-required**, and their lengthened lead times (Part 7);
+  that they count nothing until deployed; SRV-02 strong on the served exits (the user's
+  decision) and SRV-03 strong on distillation (the user's assumption).
+- **The government's cut to construction-type builds** (B2: 0.6 × `gov_cooperation`,
+  floor a third of the slow estimate) and which blocks get it.
 - **Detection**: q's weights (0.4 DET-01, 0.1 DEC-01) and its AI erosion (0.4).
 - **Government relief** (0.5). (The residual floor share, 0.03, was deleted in D32.)
 - **The 1 → 0.02 reading** of a RAND score of 1, and the bin midpoints for 2–5.
@@ -1112,9 +1310,12 @@ Everything RAND does not supply is ours. Read these as wide error bars:
   review and the chain model respectively.
 - **The new blocks' costs, lead times and baselines** (Part 9), which links of the
   reviewed map are strong, and the recalibration's 31 map changes (Part 12).
-- **Government-dependent links** (D28): which links are `strong_needs_government`
-  (PER-03 → V-HUM-1, SC-08 → V-SUP-1), and that their strong rung scales linearly with
-  `gov_cooperation`. **The served exit pairings** (`exits_by_entry`).
+- **Government-dependent links** (D28, C1): which links are `strong_needs_government`
+  (PER-03 → V-HUM-1, SC-08 → V-SUP-1, PHY-11 → V-PHYS-6, PHY-12 → V-X-6), and that their
+  strong rung scales linearly with `gov_cooperation`. **The entry pairings**
+  (`exits_by_entry`, `reach_by_entry`) of the served and physical approaches.
+- **The default budget** ($1B over 2026–2030, Part 9) and the stories' budgets and
+  management capacities.
 - **The bar τ** and its presets: RAND defines SL-n as "likely thwarts OC-n"; 0.20 is
   our reading of "likely".
 
@@ -1125,11 +1326,16 @@ Everything RAND does not supply is ours. Read these as wide error bars:
 - **One campaign, this year.** The campaign is per year against this year's posture,
   not cumulative to 2030 (approved). Only the capability-leakage meter accumulates.
 - **SL5 is out of reach of today's catalogue in today's world** (second review, D28):
-  attack steps with no top-tier counter remain (two in the SL since D29 and D32, plus
-  the own model's manipulation and covert channels on the rogue-AI meter). SL5 holds
-  only with full cooperation and the model not served, and only just.
-- **Attacker AI stops at OC5.** The tier cap means OC5 gains nothing from AI, so the
-  mature catalogue's OC5 number moves only through detection between 2026 and 2030.
+  it needs the favourable world, and on the public API also SRV-03, which is research and
+  strong by the user's assumption. The own model's manipulation and covert channels stay
+  open on the rogue-AI meter.
+- **Attacker AI stops at OC5's capability.** The tier cap means OC5 gains no new
+  capability from AI, only a quarter of the excess lift as speed (B4) and better evasion
+  of detection; after 2030 AI's rise is a single authored rate (B5).
+- **The level is knife-edged in places.** Where a tier sits on the bar, a month of AI or
+  one landing flips it: the Crash Program is SL4 for one month in Oct 2032 and back to
+  SL3 (3.99) until Apr 2033; the favourable world on the public API holds OC5 at
+  0.18–0.20.
 - **Scenarios are illustrations.** A scenario's number is the product over its own
   vectors, at the adversary tier (the own-model scenario at this year's AC band, as if
   misaligned); it never enters the SL or the campaign.

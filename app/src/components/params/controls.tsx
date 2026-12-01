@@ -188,7 +188,7 @@ export function ServingChoice() {
           onChange={(v) => setServed(v === "yes")}
         />
         <p className="col-start-2 mt-1 text-[12px] leading-snug text-ink-2" data-testid="setting-hint">
-          An API others can query: it adds the served-model way in and the distillation meter. Not served: always internal.
+          An API others can query: it adds two ways in, the served model and distillation (copying its capability), and both count in the SL. Not served: always internal.
         </p>
       </div>
       <div className="grid grid-cols-[150px_1fr] items-start gap-x-3">

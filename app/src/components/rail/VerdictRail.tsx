@@ -121,8 +121,9 @@ function More({ children }: { children: ReactNode }) {
  * A public API and SL5: no cap rule, the outcome is still scored (D32, rows
  * 18 and 57), but the rail says what SL5 would take. The byte cap that makes
  * the hardened serving interface secure is also what stops it serving many
- * users, so SL5 with a public API waits on research; taking the top model off
- * the API skips it.
+ * users (SRV-02, research), and distillation through the API is a way in
+ * scored inside the SL, with its own research control (SRV-03). Taking the
+ * top model off the API skips both.
  */
 function ServedNote({ score }: { score: PostureScore }) {
   if (!score.approaches.some((a) => a.id === "served" && a.active)) return null;
@@ -130,10 +131,10 @@ function ServedNote({ score }: { score: PostureScore }) {
     <p
       className="border-l-2 border-rule-2 pl-2 text-[12px] leading-snug text-ink-2"
       data-testid="served-note"
-      title="The hardened serving interface stays secure by capping how much each answer can carry, and that cap also stops it serving the public at scale. Doing both needs a control that makes up for it, which is still a research problem. Keeping the top model off the public API avoids the question."
+      title="The hardened serving interface stays secure by capping how much each answer can carry, and that cap also stops it serving the public at scale; serving at scale securely is still research (SRV-02). Copying the model's capability through its answers (distillation) is one of the ways in the SL counts, and the control against it is research too (SRV-03). Keeping the top model off the public API avoids both."
     >
-      <b className="text-ink">Served on a public API:</b> SL5 here needs research on serving at public scale (see
-      Parameters).
+      <b className="text-ink">Served on a public API:</b> SL5 here needs research on two controls, {blockName("SRV-02").toLowerCase()} and{" "}
+      {blockName("SRV-03").toLowerCase()}. Distillation counts in the SL as a way in.
     </p>
   );
 }

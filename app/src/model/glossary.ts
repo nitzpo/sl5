@@ -46,7 +46,7 @@ export const GLOSSARY = {
   },
   approach: {
     label: "Approach",
-    definition: "A broad way of going about it: remote intrusion, an insider, physical access, the supply chain, or the served model.",
+    definition: "A broad way of going about it: remote intrusion, an insider, physical access, the supply chain, the served model, or copying its capability through the API (distillation).",
   },
   attackPath: {
     label: "Attack path",

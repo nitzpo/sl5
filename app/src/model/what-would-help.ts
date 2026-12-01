@@ -139,7 +139,7 @@ export function leverEffect(id: LeverId, input: PostureInput, ctx: LeverContext,
     notes.push("Nothing you've planned is past the budget line: more money helps once you fund more.");
   }
   if (id === "serving" && withIt) {
-    notes.push("Takes the served-model way in off the table, and with it the distillation meter.");
+    notes.push("Takes the served-model and distillation ways in off the table.");
   }
 
   return {

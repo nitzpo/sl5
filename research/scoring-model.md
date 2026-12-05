@@ -598,7 +598,9 @@ mirrored dependencies) and AI-08 (production prompt classifiers). NET-04 is
 version of the hardware cap). Still partial: KEY-01 (KMS encryption at rest — the
 attestation-gated half is not deployed), AI-09 (sandboxes), PER-06 (two-party weight
 access, public at one lab), PHY-03 (datacenter-entrance vestibules, not every red-zone
-boundary); SC-08 inherits SC-06's partial deployment. No baseline is `mature`.
+boundary); SC-08 inherits SC-06's partial deployment; END-02 (software media and port
+control) on the owner's assumption, not on public evidence ("assume yes because it's not
+hard", Dec 2026, D33). No baseline is `mature`.
 
 **Story plans** (`timelapse/plan.ts`, not the engine). Planned stories start every
 research control on day one, outside the management capacity, and the rest in half-year
@@ -798,7 +800,7 @@ SL4.86 with government help, and lifts Reactive from 2.96 to 3.55.
 ## Part 11 — Calibration
 
 Generated from the code (`npm run calibrate`, i.e. `node scripts/run-ts.mjs
-scripts/calibration.ts`), regenerated for the 29 Nov batch (D32) on 1 Dec 2026. Cells
+scripts/calibration.ts`), regenerated for END-02 and PHY-08's soft gate (D33) on 5 Dec 2026. Cells
 are campaign success against each tier; **bold** = held (below τ = 0.20). "Rogue AI, if
 misaligned" is the rogue-AI meter's main readout at that year's AC band (outside the SL
 since D32, so it never sets the level). SL is level + progress (the sliding decimal,
@@ -817,37 +819,37 @@ column at a $200M budget.) 2035 is new: after 2030 AI keeps rising (B5).
 |  | 2028 | 0.55 | 0.96 | 1.00 | 1.00 | 1.00 | 0 + 0.37 | OC1 remote | 0.90 (AC4.3) |
 |  | 2030 | 0.61 | 0.98 | 1.00 | 1.00 | 1.00 | 0 + 0.30 | OC1 remote | 0.90 (AC5.0) |
 |  | 2035 | 0.81 | 0.99 | 1.00 | 1.00 | 1.00 | 0 + 0.13 | OC1 remote | 0.90 (AC5.0) |
-| 2026 baseline | 2026 | **0.06** | **0.19** | 0.61 | 0.67 | 0.84 | 2 + 0.23 (marginal) | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.09** | 0.33 | 0.63 | 0.71 | 0.85 | 1 + 0.68 | OC2 served | 0.69 (AC4.3) |
-|  | 2030 | **0.11** | 0.39 | 0.64 | 0.72 | 0.86 | 1 + 0.58 | OC2 remote | 0.70 (AC5.0) |
-|  | 2035 | **0.19** | 0.45 | 0.67 | 0.76 | 0.87 | 1 + 0.10 (marginal) | OC2 remote | 0.70 (AC5.0) |
-| Do Nothing | 2026 | **0.06** | **0.19** | 0.61 | 0.67 | 0.84 | 2 + 0.23 (marginal) | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.09** | 0.33 | 0.63 | 0.71 | 0.85 | 1 + 0.68 | OC2 served | 0.69 (AC4.3) |
-|  | 2030 | **0.11** | 0.39 | 0.64 | 0.72 | 0.86 | 1 + 0.58 | OC2 remote | 0.70 (AC5.0) |
-|  | 2035 | **0.19** | 0.45 | 0.67 | 0.76 | 0.87 | 1 + 0.10 (marginal) | OC2 remote | 0.70 (AC5.0) |
-| Budget-Constrained | 2026 | **0.06** | **0.19** | 0.61 | 0.66 | 0.84 | 2 + 0.26 (marginal) | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.06** | 0.25 | 0.38 | 0.50 | 0.67 | 1 + 0.87 | OC2 served | 0.69 (AC4.3) |
-|  | 2030 | **0.06** | 0.23 | 0.35 | 0.51 | 0.66 | 1 + 0.92 | OC2 served | 0.70 (AC5.0) |
-|  | 2035 | **0.11** | 0.28 | 0.41 | 0.54 | 0.68 | 1 + 0.80 | OC2 capability_copy | 0.70 (AC5.0) |
-| Reactive CISO | 2026 | **0.06** | **0.19** | 0.61 | 0.67 | 0.84 | 2 + 0.23 (marginal) | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.09** | 0.33 | 0.63 | 0.71 | 0.85 | 1 + 0.68 | OC2 served | 0.69 (AC4.3) |
-|  | 2030 | **0.10** | 0.36 | 0.51 | 0.64 | 0.74 | 1 + 0.64 | OC2 served | 0.70 (AC5.0) |
-|  | 2035 | **0.11** | 0.26 | 0.35 | 0.53 | 0.66 | 1 + 0.84 | OC2 served | 0.43 (AC5.0) |
-| Proactive Program | 2026 | **0.06** | **0.18** | 0.59 | 0.65 | 0.83 | 2 + 0.32 (marginal) | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.06** | 0.22 | 0.40 | 0.51 | 0.66 | 1 + 0.93 | OC2 served | 0.53 (AC4.3) |
-|  | 2030 | **0.05** | 0.21 | 0.30 | 0.46 | 0.58 | 1 + 0.97 | OC2 served | 0.43 (AC5.0) |
-|  | 2035 | **0.02** | **0.08** | **0.13** | 0.26 | 0.33 | 3 + 0.84 | OC4 supply_chain | 0.35 (AC5.0) |
-| Crash Program | 2026 | **0.06** | **0.17** | 0.57 | 0.63 | 0.82 | 2 + 0.35 (marginal) | OC3 insider | 0.42 (AC2.4) |
+| 2026 baseline | 2026 | **0.06** | **0.19** | 0.60 | 0.66 | 0.83 | 2 + 0.24 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.09** | 0.33 | 0.62 | 0.70 | 0.84 | 1 + 0.69 | OC2 served | 0.69 (AC4.3) |
+|  | 2030 | **0.11** | 0.39 | 0.64 | 0.72 | 0.85 | 1 + 0.58 | OC2 remote | 0.70 (AC5.0) |
+|  | 2035 | **0.19** | 0.45 | 0.67 | 0.75 | 0.86 | 1 + 0.10 (marginal) | OC2 remote | 0.70 (AC5.0) |
+| Do Nothing | 2026 | **0.06** | **0.19** | 0.60 | 0.66 | 0.83 | 2 + 0.24 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.09** | 0.33 | 0.62 | 0.70 | 0.84 | 1 + 0.69 | OC2 served | 0.69 (AC4.3) |
+|  | 2030 | **0.11** | 0.39 | 0.64 | 0.72 | 0.85 | 1 + 0.58 | OC2 remote | 0.70 (AC5.0) |
+|  | 2035 | **0.19** | 0.45 | 0.67 | 0.75 | 0.86 | 1 + 0.10 (marginal) | OC2 remote | 0.70 (AC5.0) |
+| Budget-Constrained | 2026 | **0.06** | **0.19** | 0.60 | 0.66 | 0.83 | 2 + 0.26 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.06** | 0.24 | 0.38 | 0.49 | 0.64 | 1 + 0.88 | OC2 served | 0.69 (AC4.3) |
+|  | 2030 | **0.06** | 0.22 | 0.35 | 0.49 | 0.62 | 1 + 0.93 | OC2 served | 0.70 (AC5.0) |
+|  | 2035 | **0.11** | 0.27 | 0.40 | 0.53 | 0.64 | 1 + 0.81 | OC2 capability_copy | 0.70 (AC5.0) |
+| Reactive CISO | 2026 | **0.06** | **0.19** | 0.60 | 0.66 | 0.83 | 2 + 0.24 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.09** | 0.33 | 0.62 | 0.70 | 0.84 | 1 + 0.69 | OC2 served | 0.69 (AC4.3) |
+|  | 2030 | **0.09** | 0.35 | 0.50 | 0.62 | 0.73 | 1 + 0.65 | OC2 served | 0.70 (AC5.0) |
+|  | 2035 | **0.11** | 0.26 | 0.35 | 0.53 | 0.66 | 1 + 0.83 | OC2 served | 0.44 (AC5.0) |
+| Proactive Program | 2026 | **0.06** | **0.18** | 0.58 | 0.64 | 0.82 | 2 + 0.33 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.06** | 0.22 | 0.37 | 0.50 | 0.66 | 1 + 0.94 | OC2 served | 0.53 (AC4.3) |
+|  | 2030 | **0.06** | 0.21 | 0.30 | 0.46 | 0.58 | 1 + 0.97 | OC2 served | 0.43 (AC5.0) |
+|  | 2035 | **0.02** | **0.08** | **0.13** | 0.26 | 0.34 | 3 + 0.83 | OC4 supply_chain | 0.35 (AC5.0) |
+| Crash Program | 2026 | **0.06** | **0.17** | 0.56 | 0.63 | 0.81 | 2 + 0.35 (marginal) | OC3 insider | 0.42 (AC2.4) |
 |  | 2028 | **0.05** | **0.18** | 0.30 | 0.45 | 0.59 | 2 + 0.36 (marginal) | OC3 capability_copy | 0.49 (AC4.3) |
 |  | 2030 | **0.02** | **0.13** | 0.23 | 0.36 | 0.47 | 2 + 0.91 | OC3 capability_copy | 0.38 (AC5.0) |
 |  | 2035 | **0.01** | **0.06** | **0.08** | **0.15** | 0.21 | 4 + 0.90 (marginal) | OC5 capability_copy | 0.33 (AC5.0) |
 | Full catalogue | 2026 | **0.01** | **0.03** | **0.11** | **0.14** | 0.25 | 4 + 0.86 | OC5 capability_copy | 0.13 (AC2.4) |
-|  | 2028 | **0.01** | **0.05** | **0.12** | **0.17** | 0.27 | 4 + 0.53 (marginal) | OC5 capability_copy | 0.28 (AC4.3) |
-|  | 2030 | **0.01** | **0.06** | **0.12** | **0.18** | 0.27 | 4 + 0.28 (marginal) | OC5 capability_copy | 0.35 (AC5.0) |
+|  | 2028 | **0.01** | **0.05** | **0.12** | **0.17** | 0.27 | 4 + 0.54 (marginal) | OC5 capability_copy | 0.28 (AC4.3) |
+|  | 2030 | **0.01** | **0.06** | **0.12** | **0.18** | 0.27 | 4 + 0.29 (marginal) | OC5 capability_copy | 0.35 (AC5.0) |
 |  | 2035 | **0.02** | **0.08** | **0.13** | 0.21 | 0.29 | 3 + 0.95 | OC4 capability_copy | 0.35 (AC5.0) |
-| Full catalogue, research controls not built | 2026 | **0.02** | **0.05** | 0.20 | 0.26 | 0.41 | 2 + 0.98 | OC3 capability_copy | 0.14 (AC2.4) |
+| Full catalogue, research controls not built | 2026 | **0.02** | **0.05** | 0.20 | 0.26 | 0.41 | 2 + 0.99 | OC3 capability_copy | 0.14 (AC2.4) |
 |  | 2028 | **0.02** | **0.10** | 0.21 | 0.31 | 0.42 | 2 + 0.96 | OC3 capability_copy | 0.28 (AC4.3) |
-|  | 2030 | **0.02** | **0.12** | 0.22 | 0.33 | 0.43 | 2 + 0.95 | OC3 capability_copy | 0.38 (AC5.0) |
+|  | 2030 | **0.02** | **0.12** | 0.21 | 0.33 | 0.43 | 2 + 0.95 | OC3 capability_copy | 0.38 (AC5.0) |
 |  | 2035 | **0.03** | **0.16** | 0.23 | 0.37 | 0.44 | 2 + 0.81 (marginal) | OC3 capability_copy | 0.38 (AC5.0) |
 
 #### B. The app's default world, model not served
@@ -858,38 +860,38 @@ column at a $200M budget.) 2035 is new: after 2030 AI keeps rising (B5).
 |  | 2028 | 0.41 | 0.90 | 0.99 | 1.00 | 1.00 | 0 + 0.55 | OC1 remote | 0.90 (AC4.3) |
 |  | 2030 | 0.47 | 0.95 | 0.99 | 1.00 | 1.00 | 0 + 0.46 | OC1 remote | 0.90 (AC5.0) |
 |  | 2035 | 0.68 | 0.97 | 0.99 | 1.00 | 1.00 | 0 + 0.23 | OC1 remote | 0.90 (AC5.0) |
-| 2026 baseline | 2026 | **0.05** | **0.14** | 0.59 | 0.65 | 0.84 | 2 + 0.32 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.06** | 0.27 | 0.61 | 0.69 | 0.85 | 1 + 0.81 | OC2 remote | 0.69 (AC4.3) |
-|  | 2030 | **0.07** | 0.33 | 0.62 | 0.71 | 0.85 | 1 + 0.69 | OC2 remote | 0.70 (AC5.0) |
-|  | 2035 | **0.13** | 0.39 | 0.65 | 0.74 | 0.86 | 1 + 0.58 | OC2 remote | 0.70 (AC5.0) |
-| Do Nothing | 2026 | **0.05** | **0.14** | 0.59 | 0.65 | 0.84 | 2 + 0.32 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.06** | 0.27 | 0.61 | 0.69 | 0.85 | 1 + 0.81 | OC2 remote | 0.69 (AC4.3) |
-|  | 2030 | **0.07** | 0.33 | 0.62 | 0.71 | 0.85 | 1 + 0.69 | OC2 remote | 0.70 (AC5.0) |
-|  | 2035 | **0.13** | 0.39 | 0.65 | 0.74 | 0.86 | 1 + 0.58 | OC2 remote | 0.70 (AC5.0) |
-| Budget-Constrained | 2026 | **0.05** | **0.14** | 0.59 | 0.65 | 0.84 | 2 + 0.32 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.04** | **0.18** | 0.34 | 0.47 | 0.65 | 2 + 0.34 (marginal) | OC3 remote | 0.69 (AC4.3) |
-|  | 2030 | **0.04** | **0.17** | 0.32 | 0.49 | 0.65 | 2 + 0.47 (marginal) | OC3 remote | 0.70 (AC5.0) |
-|  | 2035 | **0.08** | 0.21 | 0.38 | 0.51 | 0.66 | 1 + 0.97 | OC2 remote | 0.70 (AC5.0) |
-| Reactive CISO | 2026 | **0.05** | **0.14** | 0.59 | 0.65 | 0.84 | 2 + 0.32 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.06** | 0.27 | 0.61 | 0.69 | 0.85 | 1 + 0.81 | OC2 remote | 0.69 (AC4.3) |
-|  | 2030 | **0.06** | 0.27 | 0.47 | 0.60 | 0.71 | 1 + 0.81 | OC2 remote | 0.70 (AC5.0) |
-|  | 2035 | **0.05** | **0.13** | 0.23 | 0.43 | 0.60 | 2 + 0.91 | OC3 supply_chain | 0.43 (AC5.0) |
-| Proactive Program | 2026 | **0.05** | **0.14** | 0.57 | 0.64 | 0.82 | 2 + 0.34 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.03** | **0.12** | 0.34 | 0.43 | 0.63 | 2 + 0.67 | OC3 insider | 0.53 (AC4.3) |
-|  | 2030 | **0.02** | **0.07** | **0.12** | 0.27 | 0.43 | 3 + 0.81 | OC4 supply_chain | 0.43 (AC5.0) |
-|  | 2035 | **0.01** | **0.05** | **0.10** | 0.22 | 0.31 | 3 + 0.93 | OC4 supply_chain | 0.35 (AC5.0) |
-| Crash Program | 2026 | **0.05** | **0.13** | 0.55 | 0.62 | 0.81 | 2 + 0.37 | OC3 insider | 0.42 (AC2.4) |
+| 2026 baseline | 2026 | **0.05** | **0.14** | 0.58 | 0.64 | 0.82 | 2 + 0.33 | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.06** | 0.27 | 0.60 | 0.68 | 0.84 | 1 + 0.81 | OC2 remote | 0.69 (AC4.3) |
+|  | 2030 | **0.07** | 0.32 | 0.61 | 0.70 | 0.84 | 1 + 0.69 | OC2 remote | 0.70 (AC5.0) |
+|  | 2035 | **0.13** | 0.39 | 0.64 | 0.73 | 0.85 | 1 + 0.59 | OC2 remote | 0.70 (AC5.0) |
+| Do Nothing | 2026 | **0.05** | **0.14** | 0.58 | 0.64 | 0.82 | 2 + 0.33 | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.06** | 0.27 | 0.60 | 0.68 | 0.84 | 1 + 0.81 | OC2 remote | 0.69 (AC4.3) |
+|  | 2030 | **0.07** | 0.32 | 0.61 | 0.70 | 0.84 | 1 + 0.69 | OC2 remote | 0.70 (AC5.0) |
+|  | 2035 | **0.13** | 0.39 | 0.64 | 0.73 | 0.85 | 1 + 0.59 | OC2 remote | 0.70 (AC5.0) |
+| Budget-Constrained | 2026 | **0.05** | **0.14** | 0.58 | 0.64 | 0.82 | 2 + 0.33 | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.04** | **0.17** | 0.32 | 0.45 | 0.60 | 2 + 0.51 (marginal) | OC3 remote | 0.69 (AC4.3) |
+|  | 2030 | **0.04** | **0.17** | 0.30 | 0.46 | 0.60 | 2 + 0.65 (marginal) | OC3 remote | 0.70 (AC5.0) |
+|  | 2035 | **0.07** | **0.20** | 0.36 | 0.49 | 0.61 | 2 + 0.03 (marginal) | OC3 remote | 0.70 (AC5.0) |
+| Reactive CISO | 2026 | **0.05** | **0.14** | 0.58 | 0.64 | 0.82 | 2 + 0.33 | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.06** | 0.27 | 0.60 | 0.68 | 0.84 | 1 + 0.81 | OC2 remote | 0.69 (AC4.3) |
+|  | 2030 | **0.05** | 0.26 | 0.46 | 0.59 | 0.71 | 1 + 0.83 | OC2 remote | 0.70 (AC5.0) |
+|  | 2035 | **0.05** | **0.13** | 0.25 | 0.43 | 0.61 | 2 + 0.87 | OC3 supply_chain | 0.44 (AC5.0) |
+| Proactive Program | 2026 | **0.05** | **0.14** | 0.56 | 0.63 | 0.81 | 2 + 0.35 | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.03** | **0.10** | 0.29 | 0.39 | 0.62 | 2 + 0.77 | OC3 insider | 0.53 (AC4.3) |
+|  | 2030 | **0.02** | **0.07** | **0.12** | 0.27 | 0.44 | 3 + 0.81 | OC4 supply_chain | 0.43 (AC5.0) |
+|  | 2035 | **0.01** | **0.05** | **0.11** | 0.23 | 0.31 | 3 + 0.91 | OC4 supply_chain | 0.35 (AC5.0) |
+| Crash Program | 2026 | **0.05** | **0.13** | 0.54 | 0.61 | 0.80 | 2 + 0.38 | OC3 insider | 0.42 (AC2.4) |
 |  | 2028 | **0.02** | **0.06** | **0.11** | 0.22 | 0.39 | 3 + 0.93 | OC4 supply_chain | 0.49 (AC4.3) |
 |  | 2030 | **0.01** | **0.03** | **0.05** | **0.09** | **0.14** | 5 + 1.00 | — | 0.38 (AC5.0) |
 |  | 2035 | **0.01** | **0.02** | **0.04** | **0.07** | **0.11** | 5 + 1.00 | — | 0.33 (AC5.0) |
-| Full catalogue | 2026 | **0.01** | **0.02** | **0.08** | **0.11** | 0.20 | 4 + 0.99 | OC5 insider | 0.13 (AC2.4) |
-|  | 2028 | **0.01** | **0.03** | **0.09** | **0.13** | 0.21 | 4 + 0.96 | OC5 insider | 0.28 (AC4.3) |
-|  | 2030 | **0.01** | **0.04** | **0.09** | **0.14** | 0.22 | 4 + 0.95 | OC5 insider | 0.35 (AC5.0) |
-|  | 2035 | **0.02** | **0.05** | **0.10** | **0.15** | 0.23 | 4 + 0.92 | OC5 insider | 0.35 (AC5.0) |
+| Full catalogue | 2026 | **0.01** | **0.02** | **0.08** | **0.11** | 0.20 | 4 + 0.99 | OC5 physical | 0.13 (AC2.4) |
+|  | 2028 | **0.01** | **0.03** | **0.09** | **0.13** | 0.21 | 4 + 0.96 | OC5 physical | 0.28 (AC4.3) |
+|  | 2030 | **0.01** | **0.04** | **0.09** | **0.13** | 0.22 | 4 + 0.95 | OC5 physical | 0.35 (AC5.0) |
+|  | 2035 | **0.02** | **0.05** | **0.10** | **0.15** | 0.23 | 4 + 0.92 | OC5 physical | 0.35 (AC5.0) |
 | Full catalogue, research controls not built | 2026 | **0.01** | **0.02** | **0.08** | **0.11** | 0.21 | 4 + 0.97 | OC5 physical | 0.14 (AC2.4) |
 |  | 2028 | **0.01** | **0.03** | **0.09** | **0.13** | 0.22 | 4 + 0.94 | OC5 physical | 0.28 (AC4.3) |
-|  | 2030 | **0.01** | **0.04** | **0.09** | **0.14** | 0.22 | 4 + 0.92 | OC5 physical | 0.38 (AC5.0) |
-|  | 2035 | **0.02** | **0.05** | **0.10** | **0.15** | 0.24 | 4 + 0.89 (marginal) | OC5 physical | 0.38 (AC5.0) |
+|  | 2030 | **0.01** | **0.04** | **0.09** | **0.14** | 0.22 | 4 + 0.93 | OC5 physical | 0.38 (AC5.0) |
+|  | 2035 | **0.02** | **0.05** | **0.10** | **0.15** | 0.23 | 4 + 0.90 | OC5 physical | 0.38 (AC5.0) |
 
 #### C. Favourable world (model not served; full government, vendor and organisational cooperation; stories keep their own overrides)
 
@@ -899,27 +901,27 @@ column at a $200M budget.) 2035 is new: after 2030 AI keeps rising (B5).
 |  | 2028 | 0.41 | 0.90 | 0.99 | 1.00 | 1.00 | 0 + 0.55 | OC1 remote | 0.90 (AC4.3) |
 |  | 2030 | 0.47 | 0.95 | 0.99 | 1.00 | 1.00 | 0 + 0.46 | OC1 remote | 0.90 (AC5.0) |
 |  | 2035 | 0.68 | 0.97 | 0.99 | 1.00 | 1.00 | 0 + 0.23 | OC1 remote | 0.90 (AC5.0) |
-| 2026 baseline | 2026 | **0.05** | **0.13** | 0.54 | 0.61 | 0.80 | 2 + 0.38 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.05** | 0.24 | 0.56 | 0.65 | 0.81 | 1 + 0.87 | OC2 remote | 0.67 (AC4.3) |
-|  | 2030 | **0.06** | 0.30 | 0.57 | 0.67 | 0.82 | 1 + 0.75 | OC2 remote | 0.68 (AC5.0) |
-|  | 2035 | **0.12** | 0.35 | 0.61 | 0.70 | 0.83 | 1 + 0.64 | OC2 remote | 0.68 (AC5.0) |
-| Do Nothing | 2026 | **0.05** | **0.13** | 0.54 | 0.61 | 0.80 | 2 + 0.38 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.05** | 0.24 | 0.56 | 0.65 | 0.81 | 1 + 0.87 | OC2 remote | 0.67 (AC4.3) |
-|  | 2030 | **0.06** | 0.30 | 0.57 | 0.67 | 0.82 | 1 + 0.75 | OC2 remote | 0.68 (AC5.0) |
-|  | 2035 | **0.12** | 0.35 | 0.61 | 0.70 | 0.83 | 1 + 0.64 | OC2 remote | 0.68 (AC5.0) |
-| Budget-Constrained | 2026 | **0.05** | **0.13** | 0.55 | 0.62 | 0.81 | 2 + 0.36 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.04** | **0.16** | 0.30 | 0.44 | 0.62 | 2 + 0.71 (marginal) | OC3 remote | 0.68 (AC4.3) |
-|  | 2030 | **0.04** | **0.15** | 0.28 | 0.46 | 0.62 | 2 + 0.79 | OC3 remote | 0.69 (AC5.0) |
-|  | 2035 | **0.06** | **0.17** | 0.33 | 0.49 | 0.64 | 2 + 0.48 (marginal) | OC3 remote | 0.69 (AC5.0) |
-| Reactive CISO | 2026 | **0.05** | **0.13** | 0.56 | 0.62 | 0.81 | 2 + 0.36 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.06** | 0.25 | 0.58 | 0.66 | 0.82 | 1 + 0.85 | OC2 remote | 0.68 (AC4.3) |
+| 2026 baseline | 2026 | **0.05** | **0.13** | 0.53 | 0.60 | 0.79 | 2 + 0.39 | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.05** | 0.24 | 0.55 | 0.64 | 0.80 | 1 + 0.87 | OC2 remote | 0.67 (AC4.3) |
+|  | 2030 | **0.06** | 0.29 | 0.56 | 0.66 | 0.81 | 1 + 0.75 | OC2 remote | 0.68 (AC5.0) |
+|  | 2035 | **0.12** | 0.35 | 0.60 | 0.70 | 0.82 | 1 + 0.64 | OC2 remote | 0.68 (AC5.0) |
+| Do Nothing | 2026 | **0.05** | **0.13** | 0.53 | 0.60 | 0.79 | 2 + 0.39 | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.05** | 0.24 | 0.55 | 0.64 | 0.80 | 1 + 0.87 | OC2 remote | 0.67 (AC4.3) |
+|  | 2030 | **0.06** | 0.29 | 0.56 | 0.66 | 0.81 | 1 + 0.75 | OC2 remote | 0.68 (AC5.0) |
+|  | 2035 | **0.12** | 0.35 | 0.60 | 0.70 | 0.82 | 1 + 0.64 | OC2 remote | 0.68 (AC5.0) |
+| Budget-Constrained | 2026 | **0.05** | **0.13** | 0.55 | 0.61 | 0.80 | 2 + 0.37 | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.03** | **0.15** | 0.28 | 0.40 | 0.49 | 2 + 0.78 (marginal) | OC3 remote | 0.68 (AC4.3) |
+|  | 2030 | **0.04** | **0.14** | 0.27 | 0.42 | 0.49 | 2 + 0.82 | OC3 remote | 0.69 (AC5.0) |
+|  | 2035 | **0.06** | **0.17** | 0.32 | 0.44 | 0.51 | 2 + 0.64 (marginal) | OC3 remote | 0.69 (AC5.0) |
+| Reactive CISO | 2026 | **0.05** | **0.13** | 0.55 | 0.61 | 0.80 | 2 + 0.37 | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.06** | 0.25 | 0.57 | 0.65 | 0.81 | 1 + 0.85 | OC2 remote | 0.68 (AC4.3) |
 |  | 2030 | **0.05** | 0.24 | 0.41 | 0.55 | 0.66 | 1 + 0.89 | OC2 remote | 0.69 (AC5.0) |
-|  | 2035 | **0.04** | **0.11** | 0.20 | 0.40 | 0.57 | 2 + 0.98 | OC3 supply_chain | 0.41 (AC5.0) |
-| Proactive Program | 2026 | **0.05** | **0.14** | 0.57 | 0.64 | 0.82 | 2 + 0.34 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.03** | **0.12** | 0.34 | 0.43 | 0.63 | 2 + 0.67 | OC3 insider | 0.53 (AC4.3) |
-|  | 2030 | **0.02** | **0.07** | **0.12** | 0.27 | 0.43 | 3 + 0.81 | OC4 supply_chain | 0.43 (AC5.0) |
-|  | 2035 | **0.01** | **0.05** | **0.10** | 0.22 | 0.31 | 3 + 0.93 | OC4 supply_chain | 0.35 (AC5.0) |
-| Crash Program | 2026 | **0.05** | **0.13** | 0.55 | 0.62 | 0.81 | 2 + 0.37 | OC3 insider | 0.42 (AC2.4) |
+|  | 2035 | **0.04** | **0.11** | 0.22 | 0.40 | 0.57 | 2 + 0.95 | OC3 supply_chain | 0.42 (AC5.0) |
+| Proactive Program | 2026 | **0.05** | **0.14** | 0.56 | 0.63 | 0.81 | 2 + 0.35 | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.03** | **0.10** | 0.29 | 0.39 | 0.62 | 2 + 0.77 | OC3 insider | 0.53 (AC4.3) |
+|  | 2030 | **0.02** | **0.07** | **0.12** | 0.27 | 0.44 | 3 + 0.81 | OC4 supply_chain | 0.43 (AC5.0) |
+|  | 2035 | **0.01** | **0.05** | **0.11** | 0.23 | 0.31 | 3 + 0.91 | OC4 supply_chain | 0.35 (AC5.0) |
+| Crash Program | 2026 | **0.05** | **0.13** | 0.54 | 0.61 | 0.80 | 2 + 0.38 | OC3 insider | 0.42 (AC2.4) |
 |  | 2028 | **0.02** | **0.06** | **0.11** | 0.22 | 0.39 | 3 + 0.93 | OC4 supply_chain | 0.49 (AC4.3) |
 |  | 2030 | **0.01** | **0.03** | **0.05** | **0.09** | **0.14** | 5 + 1.00 | — | 0.38 (AC5.0) |
 |  | 2035 | **0.01** | **0.02** | **0.04** | **0.07** | **0.11** | 5 + 1.00 | — | 0.33 (AC5.0) |
@@ -940,27 +942,27 @@ column at a $200M budget.) 2035 is new: after 2030 AI keeps rising (B5).
 |  | 2028 | 0.55 | 0.96 | 1.00 | 1.00 | 1.00 | 0 + 0.37 | OC1 remote | 0.90 (AC4.3) |
 |  | 2030 | 0.61 | 0.98 | 1.00 | 1.00 | 1.00 | 0 + 0.30 | OC1 remote | 0.90 (AC5.0) |
 |  | 2035 | 0.81 | 0.99 | 1.00 | 1.00 | 1.00 | 0 + 0.13 | OC1 remote | 0.90 (AC5.0) |
-| 2026 baseline | 2026 | **0.06** | **0.17** | 0.56 | 0.63 | 0.81 | 2 + 0.36 (marginal) | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.08** | 0.30 | 0.58 | 0.67 | 0.83 | 1 + 0.73 | OC2 served | 0.67 (AC4.3) |
-|  | 2030 | **0.10** | 0.36 | 0.59 | 0.69 | 0.83 | 1 + 0.63 | OC2 remote | 0.68 (AC5.0) |
-|  | 2035 | **0.18** | 0.42 | 0.63 | 0.73 | 0.84 | 1 + 0.45 (marginal) | OC2 remote | 0.68 (AC5.0) |
-| Do Nothing | 2026 | **0.06** | **0.17** | 0.56 | 0.63 | 0.81 | 2 + 0.36 (marginal) | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.08** | 0.30 | 0.58 | 0.67 | 0.83 | 1 + 0.73 | OC2 served | 0.67 (AC4.3) |
-|  | 2030 | **0.10** | 0.36 | 0.59 | 0.69 | 0.83 | 1 + 0.63 | OC2 remote | 0.68 (AC5.0) |
-|  | 2035 | **0.18** | 0.42 | 0.63 | 0.73 | 0.84 | 1 + 0.45 (marginal) | OC2 remote | 0.68 (AC5.0) |
-| Budget-Constrained | 2026 | **0.06** | **0.18** | 0.58 | 0.64 | 0.82 | 2 + 0.34 (marginal) | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.06** | 0.23 | 0.37 | 0.49 | 0.65 | 1 + 0.90 | OC2 served | 0.68 (AC4.3) |
-|  | 2030 | **0.06** | 0.20 | 0.33 | 0.49 | 0.65 | 1 + 0.98 | OC2 remote | 0.69 (AC5.0) |
-|  | 2035 | **0.10** | 0.26 | 0.38 | 0.53 | 0.67 | 1 + 0.84 | OC2 capability_copy | 0.69 (AC5.0) |
-| Reactive CISO | 2026 | **0.06** | **0.18** | 0.58 | 0.64 | 0.82 | 2 + 0.34 (marginal) | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.08** | 0.32 | 0.60 | 0.68 | 0.83 | 1 + 0.71 | OC2 served | 0.68 (AC4.3) |
+| 2026 baseline | 2026 | **0.06** | **0.17** | 0.55 | 0.62 | 0.80 | 2 + 0.36 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.08** | 0.30 | 0.58 | 0.67 | 0.82 | 1 + 0.74 | OC2 served | 0.67 (AC4.3) |
+|  | 2030 | **0.10** | 0.36 | 0.59 | 0.69 | 0.82 | 1 + 0.63 | OC2 remote | 0.68 (AC5.0) |
+|  | 2035 | **0.18** | 0.42 | 0.63 | 0.72 | 0.84 | 1 + 0.45 (marginal) | OC2 remote | 0.68 (AC5.0) |
+| Do Nothing | 2026 | **0.06** | **0.17** | 0.55 | 0.62 | 0.80 | 2 + 0.36 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.08** | 0.30 | 0.58 | 0.67 | 0.82 | 1 + 0.74 | OC2 served | 0.67 (AC4.3) |
+|  | 2030 | **0.10** | 0.36 | 0.59 | 0.69 | 0.82 | 1 + 0.63 | OC2 remote | 0.68 (AC5.0) |
+|  | 2035 | **0.18** | 0.42 | 0.63 | 0.72 | 0.84 | 1 + 0.45 (marginal) | OC2 remote | 0.68 (AC5.0) |
+| Budget-Constrained | 2026 | **0.06** | **0.18** | 0.57 | 0.63 | 0.81 | 2 + 0.35 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.06** | 0.23 | 0.36 | 0.48 | 0.60 | 1 + 0.91 | OC2 served | 0.68 (AC4.3) |
+|  | 2030 | **0.06** | 0.20 | 0.33 | 0.47 | 0.55 | 1 + 0.99 | OC2 served | 0.69 (AC5.0) |
+|  | 2035 | **0.10** | 0.25 | 0.38 | 0.51 | 0.57 | 1 + 0.85 | OC2 capability_copy | 0.69 (AC5.0) |
+| Reactive CISO | 2026 | **0.06** | **0.18** | 0.57 | 0.63 | 0.81 | 2 + 0.34 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.08** | 0.32 | 0.59 | 0.67 | 0.83 | 1 + 0.71 | OC2 served | 0.68 (AC4.3) |
 |  | 2030 | **0.09** | 0.34 | 0.46 | 0.60 | 0.71 | 1 + 0.67 | OC2 served | 0.69 (AC5.0) |
-|  | 2035 | **0.10** | 0.25 | 0.34 | 0.52 | 0.64 | 1 + 0.86 | OC2 served | 0.41 (AC5.0) |
-| Proactive Program | 2026 | **0.06** | **0.18** | 0.59 | 0.65 | 0.83 | 2 + 0.32 (marginal) | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.06** | 0.22 | 0.40 | 0.51 | 0.66 | 1 + 0.93 | OC2 served | 0.53 (AC4.3) |
-|  | 2030 | **0.05** | 0.21 | 0.30 | 0.46 | 0.58 | 1 + 0.97 | OC2 served | 0.43 (AC5.0) |
-|  | 2035 | **0.02** | **0.08** | **0.13** | 0.26 | 0.33 | 3 + 0.84 | OC4 supply_chain | 0.35 (AC5.0) |
-| Crash Program | 2026 | **0.06** | **0.17** | 0.57 | 0.63 | 0.82 | 2 + 0.35 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2035 | **0.10** | 0.25 | 0.34 | 0.52 | 0.64 | 1 + 0.85 | OC2 served | 0.42 (AC5.0) |
+| Proactive Program | 2026 | **0.06** | **0.18** | 0.58 | 0.64 | 0.82 | 2 + 0.33 (marginal) | OC3 insider | 0.42 (AC2.4) |
+|  | 2028 | **0.06** | 0.22 | 0.37 | 0.50 | 0.66 | 1 + 0.94 | OC2 served | 0.53 (AC4.3) |
+|  | 2030 | **0.06** | 0.21 | 0.30 | 0.46 | 0.58 | 1 + 0.97 | OC2 served | 0.43 (AC5.0) |
+|  | 2035 | **0.02** | **0.08** | **0.13** | 0.26 | 0.34 | 3 + 0.83 | OC4 supply_chain | 0.35 (AC5.0) |
+| Crash Program | 2026 | **0.06** | **0.17** | 0.56 | 0.63 | 0.81 | 2 + 0.35 (marginal) | OC3 insider | 0.42 (AC2.4) |
 |  | 2028 | **0.05** | **0.18** | 0.30 | 0.45 | 0.59 | 2 + 0.36 (marginal) | OC3 capability_copy | 0.49 (AC4.3) |
 |  | 2030 | **0.02** | **0.13** | 0.23 | 0.36 | 0.47 | 2 + 0.91 | OC3 capability_copy | 0.38 (AC5.0) |
 |  | 2035 | **0.01** | **0.06** | **0.08** | **0.15** | 0.21 | 4 + 0.90 (marginal) | OC5 capability_copy | 0.33 (AC5.0) |
@@ -973,26 +975,26 @@ column at a $200M budget.) 2035 is new: after 2030 AI keeps rising (B5).
 |  | 2030 | **0.02** | **0.10** | **0.18** | 0.29 | 0.38 | 3 + 0.28 (marginal) | OC4 capability_copy | 0.35 (AC5.0) |
 |  | 2035 | **0.02** | **0.14** | **0.20** | 0.32 | 0.39 | 3 + 0.08 (marginal) | OC4 capability_copy | 0.35 (AC5.0) |
 
-Stories at 2030 (SL value, served): Do Nothing 1.59 · Budget-Constrained 1.92 · Reactive CISO 1.64 · Proactive Program 1.98 · Crash Program 2.92
+Stories at 2030 (SL value, served): Do Nothing 1.59 · Budget-Constrained 1.93 · Reactive CISO 1.65 · Proactive Program 1.98 · Crash Program 2.92
 
-Stories at 2035 (SL value, served): Do Nothing 1.10 · Budget-Constrained 1.80 · Reactive CISO 1.84 · Proactive Program 3.84 · Crash Program 4.90
+Stories at 2035 (SL value, served): Do Nothing 1.10 · Budget-Constrained 1.81 · Reactive CISO 1.84 · Proactive Program 3.84 · Crash Program 4.90
 
 ### Targets (asserted in `tests/engine/calibration.test.ts` and `scripts.test.ts`)
 
 | Target | Result |
 |---|---|
 | Undefended: OC1 held (SL1, with a 1 read as 0.02), OC2 not | Holds with no AI and the model not served (2024). Serving the model or 2026's AI drops it to SL0. |
-| Today's 2026 baseline: SL2, OC3 between 0.35 and 0.65 via the insider | SL2 (served only just: OC2 0.19; not served 0.14); OC3 0.59–0.61, insider |
-| Held fixed: declines, never below SL1 | 2.23 → 1.58 (2030) → 1.10 (2035, only just: AI keeps rising) |
-| Full catalogue: SL4 in today's world, never SL5; on the public API distillation limits it | served 4.86 → 4.28 m (2030) → 3.95 (2035), OC5 (in 2035 OC4) through distillation; not served 4.99 → 4.95, OC5 through an insider |
+| Today's 2026 baseline: SL2, OC3 between 0.35 and 0.65 via the insider | SL2 (served only just: OC2 0.19; not served 0.14); OC3 0.58–0.60, insider |
+| Held fixed: declines, never below SL1 | 2.24 → 1.58 (2030) → 1.10 (2035, only just: AI keeps rising) |
+| Full catalogue: SL4 in today's world, never SL5; on the public API distillation limits it | served 4.86 → 4.29 m (2030) → 3.95 (2035), OC5 (in 2035 OC4) through distillation; not served 4.99 → 4.95, OC5 through physical intrusion (OC5 0.201 in 2026, a hair over the bar) |
 | SL5 only in the favourable world; on the public API only with distillation-resistant serving | not served 5.00; served 5.00 m (OC5 0.18–0.20); without SRV-03, below SL5 |
-| The research controls decide the level on the public API, barely off it | without them, served: 2.98 → 2.95 (default), 3.44 → 3.28 (favourable); not served: within 0.03, and 5.00 in the favourable world |
+| The research controls decide the level on the public API, barely off it | without them, served: 2.99 → 2.95 (default), 3.44 → 3.28 (favourable); not served: within 0.03, and 5.00 in the favourable world |
 | Raising `gov_cooperation` never lowers the level; exactly four links are `strong_needs_government` | asserted: PER-03 → V-HUM-1, SC-08 → V-SUP-1, PHY-11 → V-PHYS-6, PHY-12 → V-X-6 |
-| Stories at 2035: Do Nothing < Budget < Reactive < Proactive < Crash | 1.10 < 1.80 < 1.84 < 3.84 < 4.90 |
-| Stories at 2030: Do Nothing last, the two programmes ahead, the Crash Program first, Reactive behind Budget-Constrained | 1.59; 1.92; 1.64; 1.98; 2.92 |
-| Do Nothing: SL2 in 2026, lower by 2030, never below SL1 | 2.23 → 1.59 → 1.10 |
+| Stories at 2035: Do Nothing < Budget < Reactive < Proactive < Crash | 1.10 < 1.81 < 1.84 < 3.84 < 4.90 |
+| Stories at 2030: Do Nothing last, the two programmes ahead, the Crash Program first, Reactive behind Budget-Constrained | 1.59; 1.93; 1.65; 1.98; 2.92 |
+| Do Nothing: SL2 in 2026, lower by 2030, never below SL1 | 2.24 → 1.59 → 1.10 |
 | Proactive ($4B): what its budget leaves out keeps it from SL4 | SL3 from Oct 2032, 3.84 in 2035; with the budget lifted, SL4 by 2034 |
-| Crash Program: the two programmes' order; neither reaches SL5 on the public API | SL3 from 2031, SL4 from Apr 2033, 4.90 m in 2035; off the API from 2028, SL5 from mid-2029 |
+| Crash Program: the two programmes' order; neither reaches SL5 on the public API | SL3 from Mar 2031, SL4 from Apr 2033, 4.90 m in 2035; off the API from 2028, SL5 from mid-2029 |
 | Curves: no year loses ground to 2030; after it at most a point of OC4 campaign a year (B5); none with AI flat | asserted (largest yearly loss after 2030: 0.008) |
 | Defender AI modest: no effect before AI; never more than a quarter off any tier | asserted |
 | Monotone in blocks, tier and year; deterministic; no NaN | Property tests (`monotonicity.test.ts`) |
@@ -1013,7 +1015,7 @@ Stories at 2035 (SL value, served): Do Nothing 1.10 · Budget-Constrained 1.80 �
    favourable world: off the public API with room to spare, on it only just and only with
    SRV-03.
 5. **The budget binds Proactive before any mechanism does.** At $4B it leaves out
-   seventeen controls (confidential computing among them) and ends at SL3; with the money
+   eighteen controls (confidential computing among them) and ends at SL3; with the money
    for everything, the same plan holds SL4 from 2034. The Crash Program holds SL4 from
    2033 on the public API; off it from 2028 it holds SL5 from mid-2029.
 6. **Without a full programme, stories stay at SL1 from 2026** (Reactive, Budget-Constrained,
@@ -1203,6 +1205,40 @@ review and the user's approval.
   Partnership or SenL)"; position designations are by access; encryptors are post-quantum; the
   shielding spec follows NSA 94-106 Figure 1; inbound emanations are covered. The copy also
   says that AI lift is already here for weaker attackers and that OC5 gets none.
+
+
+### END-02 and PHY-08's soft gate (5 Dec 2026, D33)
+
+- **END-02, Removable Media and Port Control (Endpoint)**: RAND SL3's software measure
+  ("USB ports are disabled for non-approved devices", rand_full.txt L4888-4890), partial on
+  V-X-4 at every tier, no prerequisite, partly deployed at baseline on the owner's assumption.
+  PHY-08 is now "the hardware version" (ports removed or epoxied, a device ban, exit
+  screening), strong on V-X-4 as before. Where both are built they overlap on V-X-4; the
+  ladder bounds it and END-02's note says so. END-01's V-PHYS-2 why no longer says "device
+  control".
+- **PHY-08 no longer hard-requires PHY-01.** RAND asks for the ban and removed ports at SL4
+  and its ICD 705 requirement is SL5's; its SL4 SCIF sentence is about TEMPEST ("does not
+  require full protection from TEMPEST attacks (e.g., a Sensitive Compartmented Information
+  Facility [SCIF]-like solution; ...)", L5030). It gets `completed_by` [PHY-06, PHY-01] at
+  0.7 (authored: v1's PHY-06 value, the most common share). The companions were chosen by
+  mechanism and committed before measuring (`research/v2/round3-2026-11/phy08-companions.txt`):
+  the ban needs a boundary with no unscreened way out, so red zones that hold every machine
+  that can reach the weights, and a shell whose only ways out are the screened exits.
+  Mantraps and guard posts check who crosses, not what they carry.
+- **Effect** (default world, model served, against 677d2fb):
+  - 2026 baseline 2.23 → 2.24 (OC3 0.609 → 0.599, END-02's partial baseline).
+  - A $1B newcomer buying the rail's next defense from the 2026 baseline: 2.76 → 3.04 in 2026
+    (SL3 only just: OC3 0.198 against the 0.200 bar), 2.73 → 2.96 in 2028, 2.71 → 2.93 in 2030
+    (OC3 0.223), 2.38 → 2.65 in 2035. PHY-08 is now its second pick ($18M), and PHY-06 its
+    fourteenth. At the line in 2026 and below it by 2030: the SL3 reading depends on authored
+    numbers, as the review warned.
+  - Full catalogue: within 0.02 (served 4.28 → 4.29 in 2030; not served 4.99 in 2026, OC5
+    0.202 → 0.201, now through physical intrusion).
+  - Stories: one held date moves. The Crash Program first holds SL3 half a year later on the
+    public API (2031 → 2031.5; Mar 2031 by the month), a queue effect of one more cheap
+    first-wave programme. Off the API from 2028 nothing moves. Reactive off the API from 2028
+    falls 0.04 in 2032–2035: it builds the facility but not the zones, so PHY-08 counts 0.85
+    there where the hard gate gave it 1.0.
 
 ---
 

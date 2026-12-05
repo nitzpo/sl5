@@ -264,9 +264,9 @@ export function TimelineChart() {
               <title>{SL5_POSSIBLE_NOTE}</title>
               {sl5 !== null && <path d={`M${x(sl5)} ${yLevel(5) - 5} l5 5 l-5 5 l-5 -5 Z`} fill="var(--ink)" />}
               <text
-                x={sl5 === null ? GUTTER + plotW : x(sl5) > GUTTER + plotW - 330 ? x(sl5) - 9 : x(sl5) + 9}
+                x={sl5 === null ? GUTTER + plotW : x(sl5) > GUTTER + plotW - 450 ? x(sl5) - 9 : x(sl5) + 9}
                 y={yLevel(5) + 13}
-                textAnchor={sl5 === null || x(sl5) > GUTTER + plotW - 330 ? "end" : "start"}
+                textAnchor={sl5 === null || x(sl5) > GUTTER + plotW - 450 ? "end" : "start"}
                 fontSize={12}
                 fill="var(--ink)"
                 {...HALO}

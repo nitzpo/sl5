@@ -57,7 +57,7 @@ describe("the rail's feedback loop", () => {
   it("says why when a click changes nothing", () => {
     const { getByTestId } = render(<VerdictRail />);
     act(() => useSimulationStore.getState().stepBlockState("NET-05", 1));
-    expect(getByTestId("last-change-why").textContent).toMatch(/^No change for OC3: its easiest way in \(Insider\) doesn't go through Data diodes\./);
+    expect(getByTestId("last-change-why").textContent).toMatch(/^No change for OC3, the next tier: its easiest way in \(Insider\) doesn't go through Data diodes\./);
   });
 
   it("puts what's next under the first tier that still gets through, and marks the blocks on the map", () => {

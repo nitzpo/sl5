@@ -94,14 +94,17 @@ describe("the last change line", () => {
     expect(d.direction).toBe(1);
   });
 
-  it("when nothing moved, says why: the first tier's easiest way in doesn't go through the block", () => {
+  it("when nothing moved, says why: the next tier's easiest way in doesn't go through the block", () => {
     const id = offPathBlock();
-    const lim = deriveScore(sim()).sl.limitedBy!;
+    const before = deriveScore(sim());
+    const lim = before.sl.limitedBy!;
+    // The tier it names is the next tier, the one the level bar measures toward.
+    expect(lim.tier).toBe(before.sl.level + 1);
     sim().stepBlockState(id, 1);
     const c = change()!;
     expect(c.moved).toBe(false);
     expect(c.chip).toBe("No change");
-    expect(c.why).toMatch(new RegExp(`^No change for OC${lim.tier}: its easiest way in \\(.+\\) doesn't go through .+\\.$`));
+    expect(c.why).toMatch(new RegExp(`^No change for OC${lim.tier}, the next tier: its easiest way in \\(.+\\) doesn't go through .+\\.$`));
   });
 
   it("…or that the block is past the budget line", () => {

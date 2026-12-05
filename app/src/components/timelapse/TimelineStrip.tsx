@@ -94,7 +94,8 @@ export function TimelineStrip({ folded = false }: { folded?: boolean }) {
   const sl5 = !active && lines ? lines.sl5.year : undefined;
   const ticks = Array.from({ length: y1 - y0 + 1 }, (_, k) => y0 + k);
   const every = plotW / (y1 - y0) < 44 ? 2 : 1;
-  const nearRight = (px: number) => px > GUTTER + plotW - 330;
+  // The SL5 label is about 430px at 12px; past this it hangs left of its mark.
+  const nearRight = (px: number) => px > GUTTER + plotW - 450;
 
   const summary = active
     ? `${active.name}: its level from ${y0} to ${y1}; now ${formatYear(now)}, SL${Math.floor(at.value + 1e-9)}. Open the full timeline.`

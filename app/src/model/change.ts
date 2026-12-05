@@ -158,10 +158,13 @@ function blocking(score: PostureScore) {
 }
 
 /**
- * Why a block step moved nothing on screen. In order: it is not built (past
- * the budget line, or waiting on a block it needs), the first tier that still
- * gets through doesn't use it, that tier switched to another way in, it is
- * not built far enough yet, or other controls already cover its step.
+ * Why a block step moved nothing on screen, for the next tier: the first tier
+ * that still gets through, which is the tier the level bar measures toward
+ * (SLn's bar runs to SLn+1, stopping OCn+1). The words say "the next tier" so
+ * it is not read as the header's chosen adversary (owner, Dec 2026). In order:
+ * it is not built (past the budget line, or waiting on a block it needs), the
+ * next tier doesn't use it, that tier switched to another way in, it is not
+ * built far enough yet, or other controls already cover its step.
  */
 export function whyBlockNoChange(
   block: Block | undefined,
@@ -186,7 +189,7 @@ export function whyBlockNoChange(
   const counters = new Set((block.counters ?? []).map((c) => c.vector_id));
   const onPath = lim.path.some((s) => counters.has(s.vectorId));
   if (!onPath) {
-    const base = `No change for ${oc}: its easiest way in (${way}) doesn't go through ${name}.`;
+    const base = `No change for ${oc}, the next tier: its easiest way in (${way}) doesn't go through ${name}.`;
     const touched = after.blockRelevance[block.id]?.approaches ?? [];
     const human = new Set(after.approaches.filter((a) => a.adversary === "human").map((a) => a.id));
     const others = touched.filter((id) => human.has(id) && id !== lim.approach);
@@ -197,12 +200,12 @@ export function whyBlockNoChange(
   }
   const switched = after.tiers[lim.tier - 1].easiestApproach;
   if (direction > 0 && switched && lim.approach && switched !== lim.approach) {
-    return `${name} narrows ${oc}'s ${way.toLowerCase()} way in, but ${oc} can switch to ${approachName(switched).toLowerCase()}, about as easy.`;
+    return `No change for ${oc}, the next tier: ${name} narrows its ${way.toLowerCase()} way in, but it can switch to ${approachName(switched).toLowerCase()}, about as easy.`;
   }
   if (direction > 0 && !isOperational(to)) {
-    return `No change yet: ${name} is on ${oc}'s way in (${way}), and counts for more once it is built further.`;
+    return `No change yet for ${oc}, the next tier: ${name} is on its way in (${way}), and counts for more once it is built further.`;
   }
-  return `No change you can see: ${name} is on ${oc}'s way in (${way}), but other controls already cover that step.`;
+  return `No change you can see for ${oc}, the next tier: ${name} is on its way in (${way}), but other controls already cover that step.`;
 }
 
 /** Why a world setting or a year moved nothing on screen. */
@@ -216,7 +219,7 @@ export function whySettingNoChange(
 ): string {
   const lim = blocking(after) ?? blocking(before);
   const still = lim
-    ? `No change for OC${lim.tier}: it still gets in through ${approachName(lim.approach).toLowerCase()} about as easily.`
+    ? `No change for OC${lim.tier}, the next tier: it still gets in through ${approachName(lim.approach).toLowerCase()} about as easily.`
     : "No change: every tier still usually fails.";
   if (cause.kind !== "slider") return still;
   if (cause.key === "budget_millions") {

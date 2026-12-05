@@ -325,7 +325,7 @@ async function views() {
   await page.waitForTimeout(400);
   check("the timeline chart marks it too", (await page.locator('[data-testid="serving-event-timeline"]').count()) === 1);
   const sl5Chart = await page.locator('[data-testid="timeline-sl5"]').textContent().catch(() => "");
-  check("the timeline chart says when SL5 is possible if everything starts now", /SL5 (possible from \S+( \d{4})? if everything starts now|not possible by 2035, even if everything starts now)/.test(sl5Chart ?? ""), sl5Chart ?? "missing");
+  check("the timeline chart says when SL5 is possible if everything starts now, with government help", /SL5 (possible from \S+( \d{4})? if everything starts now|not possible by 2035, even if everything starts now), with government help/.test(sl5Chart ?? ""), sl5Chart ?? "missing");
   check("the header is quiet: year and adversary, no AI histogram", (await page.locator("header svg").count()) === 0);
   await page.screenshot({ path: `${OUT}/view-timeline-serving.png` });
   check("no console errors", page.errors.length === 0, page.errors.join(" | ") || "clean");

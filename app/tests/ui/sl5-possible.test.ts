@@ -48,9 +48,9 @@ describe("SL5 possible from", () => {
   });
 
   it("says it in plain words, and says so when SL5 never holds", () => {
-    expect(sl5PossibleWords(2031)).toBe("SL5 possible from 2031 if everything starts now");
-    expect(sl5PossibleWords(2031.5)).toBe("SL5 possible from Jul 2031 if everything starts now");
-    expect(sl5PossibleWords(null)).toBe("SL5 not possible by 2035, even if everything starts now");
+    expect(sl5PossibleWords(2031)).toBe("SL5 possible from 2031 if everything starts now, with government help");
+    expect(sl5PossibleWords(2031.5)).toBe("SL5 possible from Jul 2031 if everything starts now, with government help");
+    expect(sl5PossibleWords(null)).toBe("SL5 not possible by 2035, even if everything starts now, with government help");
   });
 });
 

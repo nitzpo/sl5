@@ -26,15 +26,22 @@ const blocks = loadBlocks();
 const model = loadModel();
 const vById = new Map(model.vectors.map((v) => [v.id, v]));
 
+/** A short name's width in average characters: narrow letters, the space and
+ * light punctuation count half. "Signed code" and "Safe serving" are 10, the
+ * widest (both about 5.56 em in Helvetica's metrics). */
+const shortWidth = (s: string) => [...s].reduce((w, ch) => w + (/[iljftr .,\/\-]/.test(ch) ? 0.5 : 1), 0);
+
 describe("plain names", () => {
   it("every block and every vector has one, in at most two lines", () => {
     for (const b of blocks) {
       expect(BLOCK_NAMES[b.id], b.id).toBeTruthy();
       expect(blockLines(b.id).length, b.id).toBeLessThanOrEqual(2);
       for (const line of blockLines(b.id)) expect(line.length, `${b.id}: ${line}`).toBeLessThanOrEqual(14);
-      // The map's short name, for tight spaces: one line, at most 11 characters.
+      // The map's short name, for tight spaces: one line, at most about 11
+      // characters wide (narrow letters count half; see BLOCK_SHORT).
       expect(BLOCK_SHORT[b.id], b.id).toBeTruthy();
-      expect(BLOCK_SHORT[b.id].length, `${b.id}: ${BLOCK_SHORT[b.id]}`).toBeLessThanOrEqual(11);
+      expect(shortWidth(BLOCK_SHORT[b.id]), `${b.id}: ${BLOCK_SHORT[b.id]}`).toBeLessThanOrEqual(10);
+      expect(BLOCK_SHORT[b.id].length, `${b.id}: ${BLOCK_SHORT[b.id]}`).toBeLessThanOrEqual(12);
     }
     for (const v of model.vectors) expect(VECTOR_NAMES[v.id], v.id).toBeTruthy();
   });

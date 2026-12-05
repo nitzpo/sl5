@@ -31,11 +31,13 @@ export function sl5PossibleFrom(input: { blocks: Block[]; model: ThreatModel; wo
   return { year: outcome.heldFrom[5], samples: outcome.samples };
 }
 
-/** The marker's label, in plain words. */
+/** The marker's label, in plain words. It names the government help because
+ * the Crash Program assumes it (national-security partnership), and a reader
+ * should not read the date as what a lab can do on its own (owner, Dec 2026). */
 export function sl5PossibleWords(year: number | null): string {
   return year === null
-    ? `SL5 not possible by ${TIMELINE_END}, even if everything starts now`
-    : `SL5 possible from ${formatYear(year)} if everything starts now`;
+    ? `SL5 not possible by ${TIMELINE_END}, even if everything starts now, with government help`
+    : `SL5 possible from ${formatYear(year)} if everything starts now, with government help`;
 }
 
 /** What "everything starts now" means, for the marker's hover and the

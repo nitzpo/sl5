@@ -81,8 +81,11 @@ export const BLOCK_NAMES: Readonly<Record<string, string>> = {
 
 /**
  * A short one-line name for the map when space is tight (a small window, or
- * the bottom panel open): at most 11 characters, so it fits a hexagon at the
- * map's 10px floor. The full name is always on hover and in the drawer.
+ * the bottom panel open): at most about 11 characters wide, so it fits a
+ * hexagon at the map's 10px floor. Narrow letters (i, l, f, t, r, j), the
+ * space and light punctuation count half, so "Safe serving" (12 characters)
+ * is no wider than "Signed code" (11): both about 5.56 em in Helvetica's
+ * metrics. The full name is always on hover and in the drawer.
  */
 export const BLOCK_SHORT: Readonly<Record<string, string>> = {
   "NET-01": "Air gap",
@@ -113,7 +116,7 @@ export const BLOCK_SHORT: Readonly<Record<string, string>> = {
   "CUS-01": "Custody",
   "ACA-01": "Access",
   "SRV-01": "Safe API",
-  "SRV-02": "Public API",
+  "SRV-02": "Safe serving",
   "SRV-03": "Anti-distil",
   "PHY-01": "SCIF",
   "PHY-02": "TEMPEST",

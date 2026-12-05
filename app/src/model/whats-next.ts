@@ -36,15 +36,16 @@ const WOULD: Record<BandWord, string> = {
   "usually succeeds": "usually succeed",
 };
 
-/** What the picks together would do to that tier, in words. */
+/** Whether the picks together would be enough against that tier, in one
+ * clause (owner, Dec 2026: keep the line, shorter). */
 export function togetherWords(n: Pick<WhatsNext, "tier" | "band" | "picks" | "together">): string | null {
   const t = n.together;
   if (!t) return null;
   const all = n.picks.length === 1 ? "With it" : n.picks.length === 2 ? "With both" : n.picks.length === 3 ? "With all three" : `With all ${n.picks.length}`;
-  if (t.overBudget) return "Together they cost more than is left in the budget.";
-  if (t.band === "usually fails") return `${all}, OC${n.tier} would usually fail: SL${t.level}.`;
-  if (t.band === n.band) return `${all}, OC${n.tier} would still ${WOULD[t.band]}: it takes more than these.`;
-  return `${all}, OC${n.tier} would ${WOULD[t.band]}: closer, not yet stopped.`;
+  if (t.overBudget) return "Together they cost more than is left.";
+  if (t.band === "usually fails") return `${all}, OC${n.tier} would usually fail.`;
+  if (t.band === n.band) return `${all}, OC${n.tier} would still ${WOULD[t.band]}.`;
+  return `${all}, OC${n.tier} would only ${WOULD[t.band]}.`;
 }
 
 /** How many blocks "What's next" names. */

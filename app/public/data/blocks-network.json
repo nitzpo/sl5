@@ -1767,12 +1767,123 @@
       {
         "vector_id": "V-PHYS-2",
         "strength": "partial",
-        "why": "Endpoint control (device control, binary allowlisting) keeps a planted device from running anything.",
-        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28)."
+        "why": "Endpoint control (binary allowlisting) keeps a planted device from running anything.",
+        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28). \"Device control\" left this why in Dec 2026 (D33): media and port control is END-02's, and binary allowlisting is what Anthropic's ASL-3 report sources. Text only; the strength is unchanged."
       }
     ],
     "defender_ai": true,
     "defender_ai_note": "AI vulnerability discovery and patch generation (Big Sleep 2024, DARPA AIxCC 2025) shorten the window a defender leaves open."
+  },
+  {
+    "id": "END-02",
+    "name": "Removable Media and Port Control (Endpoint)",
+    "category": "network",
+    "summary_group": "host_hardening",
+    "description": "Software-enforced control of removable media and external ports on every managed endpoint and server that can reach weights: USB mass storage, phones over USB, Thunderbolt and FireWire storage and optical writers are refused by policy unless the device is approved (issued by the organisation, encrypted, with a named owner); writes to approved media are logged; booting from external media is locked in firmware; unmanaged devices cannot join the network. RAND SL3: \"USB ports are disabled for non-approved devices\", as a policy enforced in code (rand_full.txt L4888-4890). NIST SP 800-171 Rev. 2 3.8.7-3.8.8, which RAND's SL3 adopts (L4814), and SP 800-53 MP-7 and SC-41 (\"logically\"). The hardware version (ports removed or epoxied, a device ban, screening at the exits) is PHY-08.",
+    "current_state": {
+      "summary": "Common practice where regulation asks for it: MP-7 is in every SP 800-53 baseline, Low included, and SP 800-171 3.8.7 binds defence contractors handling CUI; device control ships with mainstream EDR and MDM suites. No frontier lab says publicly that it blocks removable media on the systems that can reach weights: Anthropic's ASL-3 report (May 2025) lists \"managed laptop configurations\" and \"device authorization controls\", not media control. Counted as partially deployed at baseline on the owner's assumption (Dec 2026: \"assume yes because it's not hard\"), not on public evidence.",
+      "deployed_by": [
+        "defense_contractors",
+        "government_classified_networks"
+      ],
+      "baseline_state": "partially_deployed"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 95,
+        "notes": "Mature tooling: device-control policies in EDR and MDM (by device class, vendor and serial), usbguard and kernel-module blocklists on Linux servers, firmware boot-order locks. The work is coverage: every host that can reach weights, GPU servers and break-glass consoles included.",
+        "trajectory": "stable"
+      },
+      "time_to_deploy_months": {
+        "min": 3,
+        "max": 9,
+        "notes": "Authored. Policy rollout across a managed fleet is quick; the approved-device programme and server-console exceptions take longest."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 2,
+          "max": 8
+        },
+        "annual_ongoing_millions": {
+          "min": 1,
+          "max": 4
+        },
+        "notes": "Authored; no published figure. The licences usually come with the EDR/MDM suite END-01 already pays for; the cost is engineering time, issued encrypted drives and handling exceptions."
+      },
+      "vendor_dependency": {
+        "value": 30,
+        "key_vendors": [
+          "edr_vendors",
+          "mdm_vendors"
+        ],
+        "notes": "Commodity; several vendors, and open-source tools on Linux."
+      },
+      "supply_scarcity": {
+        "value": 5,
+        "bottleneck": "None",
+        "notes": "No supply constraint."
+      },
+      "organizational_readiness": {
+        "value": 60,
+        "barriers": [
+          "researcher_friction",
+          "exception_handling"
+        ],
+        "notes": "Familiar in regulated industries. Friction falls on researchers who move data on drives and on hardware staff who need console access; far less than a device ban (PHY-08, 15)."
+      }
+    },
+    "defense_type": "hybrid",
+    "sl_requirement": {
+      "first_recommended": 3,
+      "first_required": 3
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 3,
+      "ai_oc_shift": 0.0,
+      "exploit_narrative": "Without media control, an insider who can read the weights copies them to an external drive at a workstation and walks out with it: the cheapest carry-out there is. With it, the insider needs admin rights to change the policy (which is logged), a laptop that already holds a copy, or hands on a server's drives."
+    },
+    "dependencies": {
+      "requires": [],
+      "enhances": [
+        "PHY-08"
+      ],
+      "enabled_by": [
+        "END-01"
+      ]
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "host_security"
+      ],
+      "shared_dependencies": []
+    },
+    "open_questions": [
+      {
+        "question": "Do frontier labs already block removable media on the systems that can reach weights?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "It starts partially deployed on the owner's assumption. If labs do not do this, its baseline should be not started, which lowers today's baseline a little (about 0.01 on the SL decimal when the proposal measured it). No public source says either way."
+      }
+    ],
+    "real_world_parallels": [
+      {
+        "description": "NIST SP 800-171 Rev. 2 asks contractors handling CUI to \"Control the use of removable media on system components\" (3.8.7) and to \"Prohibit the use of portable storage devices when such devices have no identifiable owner\" (3.8.8), for example by \"disabling or removing the ability to insert, read, or write to such devices\". RAND's SL3 benchmark adopts SP 800-171 Rev. 2.",
+        "source": "NIST SP 800-171 Rev. 2",
+        "year": 2020
+      },
+      {
+        "description": "The 2010 SIPRNet disclosures were burned to rewritable CDs on workstations inside a tactical SCIF, where write capability had been left on; the facility did not stop the media leaving. The fix was a configuration one: USCYBERCOM's CTO 10-133 (Nov 2010) had write capability disabled on SIPRNet machines by default, and DoD told the Senate in March 2011 it was off on most terminals.",
+        "source": "Court reporting (PBS Frontline, Courthouse News); FAS Secrecy News, 14 Mar 2011",
+        "year": 2010
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-X-4",
+        "strength": "partial",
+        "why": "Unapproved drives, phones and other storage cannot be mounted or written on any managed system that can reach weights, so the cheapest carry-out, copying to a drive and walking out, is closed. Partial: an insider with admin rights can change the policy (logged), a laptop that already holds a copy leaves as a laptop, and a drive pulled from a server never touches a port.",
+        "note": "Split from PHY-08 (Dec 2026, D33). RAND SL3 asks for this in software: \"USB ports are disabled for non-approved devices\", as a policy enforced in code (rand_full.txt L4888-4890), with no facility. RAND then hardens it: ports removed or epoxied at SL4 (L5037-5040), and at SL5 \"physically removed or disabled, rather than disabled by configuration or software\" (L5321-5323); NIST SC-41: \"Physically disabling or removing ports and/or devices is the stronger action.\" So the strong carry-out barrier stays PHY-08's, and this one is partial at every tier. A phone camera on a screen is a device route this block does not touch; PHY-08's device ban does. Overlap with PHY-08: where both are built, this block is partly redundant on the machines whose ports PHY-08 has removed, though it still covers the hosts outside the protected space that can reach weights. Both sit on V-X-4 and the engine's ladder bounds the double count (this link takes the 0.8, 0.9 or 0.95 rung, never the strong one), but it is not zero. It matters most for a newcomer on a tight budget that builds both: the independent review (Dec 2026) measured this link moving the $1B newcomer by about 0.04 on the SL decimal in 2026, once PHY-08 no longer hard-required the SCIF."
+      }
+    ]
   },
   {
     "id": "CFG-01",

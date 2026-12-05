@@ -758,7 +758,7 @@
     "name": "No Unapproved Devices or Ports",
     "category": "physical",
     "summary_group": "physical_facility",
-    "description": "Extends the red-zone wireless ban (former PHY-05) to every unapproved device, medium and port: personal electronics excluded from red zones, USB and other interfaces disabled in hardware, approved media only through the transfer regime (NET-08), and entry and exit screening (RAND SL3 sweeps, SL4 device ban, SL5 hardware-disabled communication).",
+    "description": "The hardware version of device and media control, extending the red-zone wireless ban (former PHY-05) to every unapproved device, medium and port: personal electronics excluded from red zones, USB and other interfaces disabled in hardware, approved media only through the transfer regime (NET-08), and entry and exit screening (RAND SL3 sweeps, SL4 device ban, SL5 hardware-disabled communication). Ports disabled by configuration or software, RAND's SL3 measure, are END-02.",
     "current_state": {
       "summary": "Standard SCIF requirement. Enforced in government classified facilities universally. Not enforced in any AI lab — would be highly disruptive to current work culture. Port disabling and exit screening are standard in classified facilities and absent from AI labs.",
       "deployed_by": [
@@ -851,7 +851,8 @@
       {
         "vector_id": "V-X-4",
         "strength": "strong",
-        "why": "No writable media or personal devices to carry weights out"
+        "why": "No writable media or personal devices to carry weights out",
+        "note": "The hardware version: ports removed or epoxied and no personal devices, so there is nothing to write to and nothing to carry (RAND SL4 L5037-5040 and L5061-5062; SL5 L5321-5323). The software version, which a privileged insider can switch off, is END-02's partial link (Dec 2026, D33)."
       },
       {
         "vector_id": "V-NET-1",

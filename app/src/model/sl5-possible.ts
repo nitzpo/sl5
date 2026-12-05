@@ -40,6 +40,29 @@ export function sl5PossibleWords(year: number | null): string {
     : `SL5 possible from ${formatYear(year)} if everything starts now, with government help`;
 }
 
+/** About how wide the label is per character at 12px (the dated label, 72
+ * characters, measures about 386px in the app's font), with a little spare. */
+const LABEL_PX_PER_CHAR = 5.6;
+
+/**
+ * Where the marker's label goes on a chart whose plot runs from `left` to
+ * `right`: after the mark if it fits there, else before it, else flush with
+ * the plot's right edge; never past either edge, so it does not run over the
+ * axis labels left of the plot. With no year (`x` null) it sits flush right.
+ */
+export function sl5LabelPlacement(
+  x: number | null,
+  left: number,
+  right: number,
+  text: string
+): { x: number; anchor: "start" | "end" } {
+  if (x === null) return { x: right, anchor: "end" };
+  const w = text.length * LABEL_PX_PER_CHAR;
+  if (x + 9 + w <= right) return { x: x + 9, anchor: "start" };
+  if (x - 9 - w >= left) return { x: x - 9, anchor: "end" };
+  return { x: right, anchor: "end" };
+}
+
 /** What "everything starts now" means, for the marker's hover and the
  * glossary-style note under the chart. */
 export const SL5_POSSIBLE_NOTE =

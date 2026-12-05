@@ -5,7 +5,7 @@ import { SCRIPTS } from "../../timelapse/scripts";
 import { storyEvents } from "../../timelapse/events";
 import { maxAiShift, storyYears, type SlSample } from "../../model/race";
 import { threatFrontYear } from "../../model/race";
-import { sl5PossibleWords, SL5_POSSIBLE_NOTE } from "../../model/sl5-possible";
+import { sl5LabelPlacement, sl5PossibleWords, SL5_POSSIBLE_NOTE } from "../../model/sl5-possible";
 import { useTimelineSeries, useWorldLines } from "./use-timeline-series";
 import { bandPosition, sampleAt } from "../../model/timeline";
 import { aiAfterTopRateOf, getAiCapability } from "../../engine/ai-curve";
@@ -115,6 +115,7 @@ export function TimelineChart() {
   const plotW = Math.max(200, width - GUTTER - RIGHT);
   const x = (yr: number) => GUTTER + ((yr - y0) / (y1 - y0)) * plotW;
   const yearAtX = (px: number) => Math.max(y0, Math.min(y1, y0 + ((px - GUTTER) / plotW) * (y1 - y0)));
+  const sl5Label = sl5 === undefined ? null : sl5LabelPlacement(sl5 === null ? null : x(sl5), GUTTER, GUTTER + plotW, sl5PossibleWords(sl5));
   const yLevel = (v: number) => Y_LEVEL + (1 - Math.max(0, Math.min(5, v)) / 5) * LEVEL_H;
   const bar = sliders.sl_bar;
   const yAttack = (p: number) => Y_ATTACK + ATTACK_H - (bandPosition(p, bar) / 3) * ATTACK_H;
@@ -264,9 +265,9 @@ export function TimelineChart() {
               <title>{SL5_POSSIBLE_NOTE}</title>
               {sl5 !== null && <path d={`M${x(sl5)} ${yLevel(5) - 5} l5 5 l-5 5 l-5 -5 Z`} fill="var(--ink)" />}
               <text
-                x={sl5 === null ? GUTTER + plotW : x(sl5) > GUTTER + plotW - 450 ? x(sl5) - 9 : x(sl5) + 9}
+                x={sl5Label!.x}
                 y={yLevel(5) + 13}
-                textAnchor={sl5 === null || x(sl5) > GUTTER + plotW - 450 ? "end" : "start"}
+                textAnchor={sl5Label!.anchor}
                 fontSize={12}
                 fill="var(--ink)"
                 {...HALO}

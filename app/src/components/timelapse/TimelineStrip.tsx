@@ -7,7 +7,7 @@ import { storyEvents } from "../../timelapse/events";
 import { maxAiShift, threatFrontYear, type SlSample } from "../../model/race";
 import { sampleAt } from "../../model/timeline";
 import { servingTriggerYear } from "../../engine/serving";
-import { sl5PossibleWords, SL5_POSSIBLE_NOTE } from "../../model/sl5-possible";
+import { sl5LabelPlacement, sl5PossibleWords, SL5_POSSIBLE_NOTE } from "../../model/sl5-possible";
 import { formatYear } from "../../utils/format";
 import { TIMELINE_END } from "../../utils/timeline";
 import { useTimelineSeries, useWorldLines } from "./use-timeline-series";
@@ -92,10 +92,9 @@ export function TimelineStrip({ folded = false }: { folded?: boolean }) {
   const past = [...samples.filter((s) => s.year <= now), { year: now, value: at.value, level: 0, progress: 0, marginal: false }];
   const leaves = servesIt ? servingTriggerYear(trigger, sliders.ai_timeline) : null;
   const sl5 = !active && lines ? lines.sl5.year : undefined;
+  const sl5Label = sl5 === undefined ? null : sl5LabelPlacement(sl5 === null ? null : x(sl5), GUTTER, GUTTER + plotW, sl5PossibleWords(sl5));
   const ticks = Array.from({ length: y1 - y0 + 1 }, (_, k) => y0 + k);
   const every = plotW / (y1 - y0) < 44 ? 2 : 1;
-  // The SL5 label is about 430px at 12px; past this it hangs left of its mark.
-  const nearRight = (px: number) => px > GUTTER + plotW - 450;
 
   const summary = active
     ? `${active.name}: its level from ${y0} to ${y1}; now ${formatYear(now)}, SL${Math.floor(at.value + 1e-9)}. Open the full timeline.`
@@ -245,9 +244,9 @@ export function TimelineStrip({ folded = false }: { folded?: boolean }) {
               <title>{SL5_POSSIBLE_NOTE}</title>
               {sl5 !== null && <path d={`M${x(sl5)} ${TOP - 5} l5 5 l-5 5 l-5 -5 Z`} fill="var(--ink)" />}
               <text
-                x={sl5 === null ? GUTTER + plotW : nearRight(x(sl5)) ? x(sl5) - 9 : x(sl5) + 9}
+                x={sl5Label!.x}
                 y={TOP + 13}
-                textAnchor={sl5 === null || nearRight(x(sl5)) ? "end" : "start"}
+                textAnchor={sl5Label!.anchor}
                 fontSize={12}
                 fill="var(--ink)"
                 {...HALO}

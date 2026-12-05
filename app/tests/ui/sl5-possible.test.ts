@@ -3,7 +3,7 @@
 // written down. These check it is that computation and says it plainly.
 import { describe, it, expect } from "vitest";
 import { storySlOutcome } from "../../src/model/race";
-import { SL5_POSSIBLE_STORY, sl5PossibleFrom, sl5PossibleWords } from "../../src/model/sl5-possible";
+import { SL5_POSSIBLE_STORY, sl5LabelPlacement, sl5PossibleFrom, sl5PossibleWords } from "../../src/model/sl5-possible";
 import { GLOSSARY, GLOSSARY_ORDER } from "../../src/model/glossary";
 import { opensPastIntro } from "../../src/store/intro-seen";
 import { parseUrlState } from "../../src/store/url-params";
@@ -51,6 +51,14 @@ describe("SL5 possible from", () => {
     expect(sl5PossibleWords(2031)).toBe("SL5 possible from 2031 if everything starts now, with government help");
     expect(sl5PossibleWords(2031.5)).toBe("SL5 possible from Jul 2031 if everything starts now, with government help");
     expect(sl5PossibleWords(null)).toBe("SL5 not possible by 2035, even if everything starts now, with government help");
+  });
+
+  it("puts its label after the mark, else before it, else flush right, never past the plot", () => {
+    const words = sl5PossibleWords(2029.5);
+    expect(sl5LabelPlacement(712, 236, 1163, words)).toEqual({ x: 721, anchor: "start" }); // a wide window
+    expect(sl5LabelPlacement(1100, 236, 1163, words)).toEqual({ x: 1091, anchor: "end" }); // near the end
+    expect(sl5LabelPlacement(608, 236, 963, words)).toEqual({ x: 963, anchor: "end" }); // a 1000px window: neither side fits
+    expect(sl5LabelPlacement(null, 236, 963, sl5PossibleWords(null))).toEqual({ x: 963, anchor: "end" });
   });
 });
 

@@ -29,7 +29,7 @@ const vById = new Map(model.vectors.map((v) => [v.id, v]));
 /** A short name's width in average characters: narrow letters, the space and
  * light punctuation count half. "Signed code" and "Safe serving" are 10, the
  * widest (both about 5.56 em in Helvetica's metrics). */
-const shortWidth = (s: string) => [...s].reduce((w, ch) => w + (/[iljftr .,\/\-]/.test(ch) ? 0.5 : 1), 0);
+const shortWidth = (s: string) => [...s].reduce((w, ch) => w + (/[iljftr .,/-]/.test(ch) ? 0.5 : 1), 0);
 
 describe("plain names", () => {
   it("every block and every vector has one, in at most two lines", () => {

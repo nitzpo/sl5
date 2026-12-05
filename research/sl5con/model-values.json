@@ -1,0 +1,2572 @@
+{
+  "generatedBy": "app/scripts/model-values.ts (node scripts/run-ts.mjs scripts/model-values.ts, from app/)",
+  "engineCommit": "b283d5f7176719a53041556b220512a16fe2e369",
+  "engineCommitSubject": "scoring-model.md: calibration regenerated for END-02 and PHY-08's soft gate",
+  "engineCommitDate": "2026-12-05",
+  "uncommittedEngineChanges": false,
+  "defaultWorld": {
+    "sliders": {
+      "ai_timeline": 0.5,
+      "gov_cooperation": 0.2,
+      "vendor_cooperation": 0.3,
+      "budget_millions": 1000,
+      "org_transformation": 0.3,
+      "risk_tolerance": 0.5,
+      "sl_bar": 0.2,
+      "ai_propensity": 0.5,
+      "build_pace": 0.75,
+      "ai_after_2030": "rising"
+    },
+    "adversaryOcForReadouts": 4
+  },
+  "fullCatalogue": {
+    "what": "Every block mature, in the default world (DEFAULT_SLIDERS) with the budget lifted so the whole catalogue is bought; scored through scorePosture. sl is the SL value (level + progress, the slide readout); limitedBy is the tier and approach holding it below the next level; rogueAi is the meter outside the SL (p if misaligned, overall = misalignment x p).",
+    "publicApi": [
+      {
+        "year": 2026,
+        "sl": 4.8615,
+        "level": 4,
+        "limitedBy": {
+          "tier": 5,
+          "approach": "capability_copy"
+        },
+        "rogueAi": {
+          "p": 0.1334,
+          "overall": 0.0667,
+          "band": "usually fails"
+        }
+      },
+      {
+        "year": 2027,
+        "sl": 4.7845,
+        "level": 4,
+        "limitedBy": {
+          "tier": 5,
+          "approach": "capability_copy"
+        },
+        "rogueAi": {
+          "p": 0.2293,
+          "overall": 0.1146,
+          "band": "contested"
+        }
+      },
+      {
+        "year": 2028,
+        "sl": 4.5444,
+        "level": 4,
+        "limitedBy": {
+          "tier": 5,
+          "approach": "capability_copy"
+        },
+        "rogueAi": {
+          "p": 0.2805,
+          "overall": 0.1403,
+          "band": "contested"
+        }
+      },
+      {
+        "year": 2029,
+        "sl": 4.392,
+        "level": 4,
+        "limitedBy": {
+          "tier": 5,
+          "approach": "capability_copy"
+        },
+        "rogueAi": {
+          "p": 0.2995,
+          "overall": 0.1498,
+          "band": "contested"
+        }
+      },
+      {
+        "year": 2030,
+        "sl": 4.2962,
+        "level": 4,
+        "limitedBy": {
+          "tier": 5,
+          "approach": "capability_copy"
+        },
+        "rogueAi": {
+          "p": 0.3494,
+          "overall": 0.1747,
+          "band": "contested"
+        }
+      },
+      {
+        "year": 2031,
+        "sl": 4.1885,
+        "level": 4,
+        "limitedBy": {
+          "tier": 5,
+          "approach": "capability_copy"
+        },
+        "rogueAi": {
+          "p": 0.3494,
+          "overall": 0.1747,
+          "band": "contested"
+        }
+      },
+      {
+        "year": 2032,
+        "sl": 4.0821,
+        "level": 4,
+        "limitedBy": {
+          "tier": 5,
+          "approach": "capability_copy"
+        },
+        "rogueAi": {
+          "p": 0.3494,
+          "overall": 0.1747,
+          "band": "contested"
+        }
+      },
+      {
+        "year": 2033,
+        "sl": 3.9957,
+        "level": 3,
+        "limitedBy": {
+          "tier": 4,
+          "approach": "capability_copy"
+        },
+        "rogueAi": {
+          "p": 0.3494,
+          "overall": 0.1747,
+          "band": "contested"
+        }
+      },
+      {
+        "year": 2034,
+        "sl": 3.9763,
+        "level": 3,
+        "limitedBy": {
+          "tier": 4,
+          "approach": "capability_copy"
+        },
+        "rogueAi": {
+          "p": 0.3494,
+          "overall": 0.1747,
+          "band": "contested"
+        }
+      },
+      {
+        "year": 2035,
+        "sl": 3.957,
+        "level": 3,
+        "limitedBy": {
+          "tier": 4,
+          "approach": "capability_copy"
+        },
+        "rogueAi": {
+          "p": 0.3494,
+          "overall": 0.1747,
+          "band": "contested"
+        }
+      }
+    ],
+    "notServed": [
+      {
+        "year": 2026,
+        "sl": 4.9982,
+        "level": 4,
+        "limitedBy": {
+          "tier": 5,
+          "approach": "physical"
+        },
+        "rogueAi": {
+          "p": 0.1334,
+          "overall": 0.0667,
+          "band": "usually fails"
+        }
+      },
+      {
+        "year": 2027,
+        "sl": 4.9779,
+        "level": 4,
+        "limitedBy": {
+          "tier": 5,
+          "approach": "physical"
+        },
+        "rogueAi": {
+          "p": 0.2293,
+          "overall": 0.1146,
+          "band": "contested"
+        }
+      },
+      {
+        "year": 2028,
+        "sl": 4.9664,
+        "level": 4,
+        "limitedBy": {
+          "tier": 5,
+          "approach": "physical"
+        },
+        "rogueAi": {
+          "p": 0.2805,
+          "overall": 0.1403,
+          "band": "contested"
+        }
+      },
+      {
+        "year": 2029,
+        "sl": 4.9589,
+        "level": 4,
+        "limitedBy": {
+          "tier": 5,
+          "approach": "physical"
+        },
+        "rogueAi": {
+          "p": 0.2995,
+          "overall": 0.1498,
+          "band": "contested"
+        }
+      },
+      {
+        "year": 2030,
+        "sl": 4.9541,
+        "level": 4,
+        "limitedBy": {
+          "tier": 5,
+          "approach": "physical"
+        },
+        "rogueAi": {
+          "p": 0.3494,
+          "overall": 0.1747,
+          "band": "contested"
+        }
+      },
+      {
+        "year": 2031,
+        "sl": 4.9484,
+        "level": 4,
+        "limitedBy": {
+          "tier": 5,
+          "approach": "physical"
+        },
+        "rogueAi": {
+          "p": 0.3494,
+          "overall": 0.1747,
+          "band": "contested"
+        }
+      },
+      {
+        "year": 2032,
+        "sl": 4.9427,
+        "level": 4,
+        "limitedBy": {
+          "tier": 5,
+          "approach": "physical"
+        },
+        "rogueAi": {
+          "p": 0.3494,
+          "overall": 0.1747,
+          "band": "contested"
+        }
+      },
+      {
+        "year": 2033,
+        "sl": 4.937,
+        "level": 4,
+        "limitedBy": {
+          "tier": 5,
+          "approach": "physical"
+        },
+        "rogueAi": {
+          "p": 0.3494,
+          "overall": 0.1747,
+          "band": "contested"
+        }
+      },
+      {
+        "year": 2034,
+        "sl": 4.9313,
+        "level": 4,
+        "limitedBy": {
+          "tier": 5,
+          "approach": "physical"
+        },
+        "rogueAi": {
+          "p": 0.3494,
+          "overall": 0.1747,
+          "band": "contested"
+        }
+      },
+      {
+        "year": 2035,
+        "sl": 4.9256,
+        "level": 4,
+        "limitedBy": {
+          "tier": 5,
+          "approach": "physical"
+        },
+        "rogueAi": {
+          "p": 0.3494,
+          "overall": 0.1747,
+          "band": "contested"
+        }
+      }
+    ]
+  },
+  "stories": {
+    "what": "storySlOutcome in the default world (DEFAULT_SLIDERS; each story's own sliders win over it), no overrides. never: the top model stays on the public API; off2028: it leaves the API in 2028. heldFrom: the first half-year a level holds to 2035; firstReached: the first half-year it is reached at all; peakSl: the highest SL value, first at peakYear. null: never.",
+    "triggers": {
+      "never": {
+        "kind": "never"
+      },
+      "off2028": {
+        "kind": "year",
+        "year": 2028
+      }
+    },
+    "byStory": {
+      "reactive-ciso": {
+        "never": {
+          "heldFrom": {
+            "3": null,
+            "4": null,
+            "5": null
+          },
+          "firstReached": {
+            "3": null,
+            "4": null,
+            "5": null
+          },
+          "peakSl": 2.2402,
+          "peakYear": 2026,
+          "sl2030": 1.6526,
+          "sl2035": 1.838,
+          "rogueAi2030": {
+            "p": 0.7017,
+            "overall": 0.3509
+          },
+          "rogueAi2035": {
+            "p": 0.4359,
+            "overall": 0.218
+          }
+        },
+        "off2028": {
+          "heldFrom": {
+            "3": null,
+            "4": null,
+            "5": null
+          },
+          "firstReached": {
+            "3": null,
+            "4": null,
+            "5": null
+          },
+          "peakSl": 2.919,
+          "peakYear": 2031.5,
+          "sl2030": 1.8391,
+          "sl2035": 2.872,
+          "rogueAi2030": {
+            "p": 0.7017,
+            "overall": 0.3509
+          },
+          "rogueAi2035": {
+            "p": 0.4359,
+            "overall": 0.218
+          }
+        }
+      },
+      "proactive-program": {
+        "never": {
+          "heldFrom": {
+            "3": 2033,
+            "4": null,
+            "5": null
+          },
+          "firstReached": {
+            "3": 2033,
+            "4": null,
+            "5": null
+          },
+          "peakSl": 3.8573,
+          "peakYear": 2034,
+          "sl2030": 1.9768,
+          "sl2035": 3.8368,
+          "rogueAi2030": {
+            "p": 0.4328,
+            "overall": 0.2164
+          },
+          "rogueAi2035": {
+            "p": 0.3489,
+            "overall": 0.1745
+          }
+        },
+        "off2028": {
+          "heldFrom": {
+            "3": 2029,
+            "4": null,
+            "5": null
+          },
+          "firstReached": {
+            "3": 2029,
+            "4": null,
+            "5": null
+          },
+          "peakSl": 3.9801,
+          "peakYear": 2032,
+          "sl2030": 3.8128,
+          "sl2035": 3.9162,
+          "rogueAi2030": {
+            "p": 0.4328,
+            "overall": 0.2164
+          },
+          "rogueAi2035": {
+            "p": 0.3489,
+            "overall": 0.1745
+          }
+        }
+      },
+      "crash-program": {
+        "never": {
+          "heldFrom": {
+            "3": 2031.5,
+            "4": 2033.5,
+            "5": null
+          },
+          "firstReached": {
+            "3": 2031.5,
+            "4": 2033.5,
+            "5": null
+          },
+          "peakSl": 4.9613,
+          "peakYear": 2034.5,
+          "sl2030": 2.9194,
+          "sl2035": 4.9004,
+          "rogueAi2030": {
+            "p": 0.3773,
+            "overall": 0.1887
+          },
+          "rogueAi2035": {
+            "p": 0.3309,
+            "overall": 0.1655
+          }
+        },
+        "off2028": {
+          "heldFrom": {
+            "3": 2028,
+            "4": 2028.5,
+            "5": 2029.5
+          },
+          "firstReached": {
+            "3": 2028,
+            "4": 2028.5,
+            "5": 2029.5
+          },
+          "peakSl": 5,
+          "peakYear": 2029.5,
+          "sl2030": 5,
+          "sl2035": 5,
+          "rogueAi2030": {
+            "p": 0.3773,
+            "overall": 0.1887
+          },
+          "rogueAi2035": {
+            "p": 0.3309,
+            "overall": 0.1655
+          }
+        }
+      },
+      "budget-constrained": {
+        "never": {
+          "heldFrom": {
+            "3": null,
+            "4": null,
+            "5": null
+          },
+          "firstReached": {
+            "3": null,
+            "4": null,
+            "5": null
+          },
+          "peakSl": 2.2672,
+          "peakYear": 2026,
+          "sl2030": 1.9312,
+          "sl2035": 1.8131,
+          "rogueAi2030": {
+            "p": 0.7002,
+            "overall": 0.3501
+          },
+          "rogueAi2035": {
+            "p": 0.7002,
+            "overall": 0.3501
+          }
+        },
+        "off2028": {
+          "heldFrom": {
+            "3": null,
+            "4": null,
+            "5": null
+          },
+          "firstReached": {
+            "3": null,
+            "4": null,
+            "5": null
+          },
+          "peakSl": 2.7046,
+          "peakYear": 2029,
+          "sl2030": 2.6576,
+          "sl2035": 2.0326,
+          "rogueAi2030": {
+            "p": 0.7002,
+            "overall": 0.3501
+          },
+          "rogueAi2035": {
+            "p": 0.7002,
+            "overall": 0.3501
+          }
+        }
+      },
+      "do-nothing": {
+        "never": {
+          "heldFrom": {
+            "3": null,
+            "4": null,
+            "5": null
+          },
+          "firstReached": {
+            "3": null,
+            "4": null,
+            "5": null
+          },
+          "peakSl": 2.2402,
+          "peakYear": 2026,
+          "sl2030": 1.5869,
+          "sl2035": 1.1048,
+          "rogueAi2030": {
+            "p": 0.7017,
+            "overall": 0.3509
+          },
+          "rogueAi2035": {
+            "p": 0.7017,
+            "overall": 0.3509
+          }
+        },
+        "off2028": {
+          "heldFrom": {
+            "3": null,
+            "4": null,
+            "5": null
+          },
+          "firstReached": {
+            "3": null,
+            "4": null,
+            "5": null
+          },
+          "peakSl": 2.2402,
+          "peakYear": 2026,
+          "sl2030": 1.6989,
+          "sl2035": 1.5906,
+          "rogueAi2030": {
+            "p": 0.7017,
+            "overall": 0.3509
+          },
+          "rogueAi2035": {
+            "p": 0.7017,
+            "overall": 0.3509
+          }
+        }
+      }
+    }
+  },
+  "gapPresets": {
+    "what": "Each gap preset (gapLinkOverrides) in each state on the default-world full catalogue (as fullCatalogue). closed: the host counters the step strongly; research: partially; open: the host's link removed (other controls' links stay). meter sl: human attackers' steps, read on the SL (publicApi and notServed); meter rogueAi: the own model's steps, read on the rogue-AI meter, never the SL. shippedState: the state the shipped map is in.",
+    "operatorManipulationGap": "V-SELF-7",
+    "presets": {
+      "V-NET-1X": {
+        "meter": "sl",
+        "hosts": [
+          {
+            "vectorId": "V-NET-1X",
+            "blockId": "NET-08"
+          }
+        ],
+        "shippedState": "closed",
+        "closed": {
+          "publicApi": [
+            {
+              "year": 2026,
+              "sl": 4.8615,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.7845,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.5444,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.392,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.2962,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.1885,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 4.0821,
+              "level": 4
+            },
+            {
+              "year": 2033,
+              "sl": 3.9957,
+              "level": 3
+            },
+            {
+              "year": 2034,
+              "sl": 3.9763,
+              "level": 3
+            },
+            {
+              "year": 2035,
+              "sl": 3.957,
+              "level": 3
+            }
+          ],
+          "notServed": [
+            {
+              "year": 2026,
+              "sl": 4.9982,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.9779,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.9664,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.9589,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.9541,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.9484,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 4.9427,
+              "level": 4
+            },
+            {
+              "year": 2033,
+              "sl": 4.937,
+              "level": 4
+            },
+            {
+              "year": 2034,
+              "sl": 4.9313,
+              "level": 4
+            },
+            {
+              "year": 2035,
+              "sl": 4.9256,
+              "level": 4
+            }
+          ]
+        },
+        "research": {
+          "publicApi": [
+            {
+              "year": 2026,
+              "sl": 4.8521,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.7738,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.5013,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.3052,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.182,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.0537,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 3.987,
+              "level": 3
+            },
+            {
+              "year": 2033,
+              "sl": 3.9646,
+              "level": 3
+            },
+            {
+              "year": 2034,
+              "sl": 3.9419,
+              "level": 3
+            },
+            {
+              "year": 2035,
+              "sl": 3.9193,
+              "level": 3
+            }
+          ],
+          "notServed": [
+            {
+              "year": 2026,
+              "sl": 4.9568,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.9325,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.9186,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.9095,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.9038,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.8969,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 4.8167,
+              "level": 4
+            },
+            {
+              "year": 2033,
+              "sl": 4.6962,
+              "level": 4
+            },
+            {
+              "year": 2034,
+              "sl": 4.572,
+              "level": 4
+            },
+            {
+              "year": 2035,
+              "sl": 4.4453,
+              "level": 4
+            }
+          ]
+        },
+        "open": {
+          "publicApi": [
+            {
+              "year": 2026,
+              "sl": 4.8521,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.7735,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.5007,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.3046,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.1814,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.0531,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 3.9869,
+              "level": 3
+            },
+            {
+              "year": 2033,
+              "sl": 3.9645,
+              "level": 3
+            },
+            {
+              "year": 2034,
+              "sl": 3.9418,
+              "level": 3
+            },
+            {
+              "year": 2035,
+              "sl": 3.9192,
+              "level": 3
+            }
+          ],
+          "notServed": [
+            {
+              "year": 2026,
+              "sl": 4.9567,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.9324,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.9185,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.9095,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.9037,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.8969,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 4.8151,
+              "level": 4
+            },
+            {
+              "year": 2033,
+              "sl": 4.6946,
+              "level": 4
+            },
+            {
+              "year": 2034,
+              "sl": 4.5703,
+              "level": 4
+            },
+            {
+              "year": 2035,
+              "sl": 4.4437,
+              "level": 4
+            }
+          ]
+        }
+      },
+      "V-PHYS-5": {
+        "meter": "sl",
+        "hosts": [
+          {
+            "vectorId": "V-PHYS-5",
+            "blockId": "HW-05"
+          },
+          {
+            "vectorId": "V-PHYS-5S",
+            "blockId": "HW-05"
+          }
+        ],
+        "shippedState": "closed",
+        "closed": {
+          "publicApi": [
+            {
+              "year": 2026,
+              "sl": 4.8615,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.7845,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.5444,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.392,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.2962,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.1885,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 4.0821,
+              "level": 4
+            },
+            {
+              "year": 2033,
+              "sl": 3.9957,
+              "level": 3
+            },
+            {
+              "year": 2034,
+              "sl": 3.9763,
+              "level": 3
+            },
+            {
+              "year": 2035,
+              "sl": 3.957,
+              "level": 3
+            }
+          ],
+          "notServed": [
+            {
+              "year": 2026,
+              "sl": 4.9982,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.9779,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.9664,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.9589,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.9541,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.9484,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 4.9427,
+              "level": 4
+            },
+            {
+              "year": 2033,
+              "sl": 4.937,
+              "level": 4
+            },
+            {
+              "year": 2034,
+              "sl": 4.9313,
+              "level": 4
+            },
+            {
+              "year": 2035,
+              "sl": 4.9256,
+              "level": 4
+            }
+          ]
+        },
+        "research": {
+          "publicApi": [
+            {
+              "year": 2026,
+              "sl": 4.8615,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.7845,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.5444,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.392,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.2962,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.1885,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 4.0821,
+              "level": 4
+            },
+            {
+              "year": 2033,
+              "sl": 3.9957,
+              "level": 3
+            },
+            {
+              "year": 2034,
+              "sl": 3.9763,
+              "level": 3
+            },
+            {
+              "year": 2035,
+              "sl": 3.957,
+              "level": 3
+            }
+          ],
+          "notServed": [
+            {
+              "year": 2026,
+              "sl": 4.9982,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.9779,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.9664,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.9589,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.9541,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.9484,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 4.9427,
+              "level": 4
+            },
+            {
+              "year": 2033,
+              "sl": 4.937,
+              "level": 4
+            },
+            {
+              "year": 2034,
+              "sl": 4.9313,
+              "level": 4
+            },
+            {
+              "year": 2035,
+              "sl": 4.9256,
+              "level": 4
+            }
+          ]
+        },
+        "open": {
+          "publicApi": [
+            {
+              "year": 2026,
+              "sl": 4.8615,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.7845,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.5444,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.392,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.2962,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.1885,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 4.0821,
+              "level": 4
+            },
+            {
+              "year": 2033,
+              "sl": 3.9957,
+              "level": 3
+            },
+            {
+              "year": 2034,
+              "sl": 3.9763,
+              "level": 3
+            },
+            {
+              "year": 2035,
+              "sl": 3.957,
+              "level": 3
+            }
+          ],
+          "notServed": [
+            {
+              "year": 2026,
+              "sl": 4.9982,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.9779,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.9664,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.9589,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.9541,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.9484,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 4.9427,
+              "level": 4
+            },
+            {
+              "year": 2033,
+              "sl": 4.937,
+              "level": 4
+            },
+            {
+              "year": 2034,
+              "sl": 4.9313,
+              "level": 4
+            },
+            {
+              "year": 2035,
+              "sl": 4.9256,
+              "level": 4
+            }
+          ]
+        }
+      },
+      "V-X-5": {
+        "meter": "sl",
+        "hosts": [
+          {
+            "vectorId": "V-X-5",
+            "blockId": "SRV-02"
+          }
+        ],
+        "shippedState": "closed",
+        "closed": {
+          "publicApi": [
+            {
+              "year": 2026,
+              "sl": 4.8615,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.7845,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.5444,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.392,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.2962,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.1885,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 4.0821,
+              "level": 4
+            },
+            {
+              "year": 2033,
+              "sl": 3.9957,
+              "level": 3
+            },
+            {
+              "year": 2034,
+              "sl": 3.9763,
+              "level": 3
+            },
+            {
+              "year": 2035,
+              "sl": 3.957,
+              "level": 3
+            }
+          ],
+          "notServed": [
+            {
+              "year": 2026,
+              "sl": 4.9982,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.9779,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.9664,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.9589,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.9541,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.9484,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 4.9427,
+              "level": 4
+            },
+            {
+              "year": 2033,
+              "sl": 4.937,
+              "level": 4
+            },
+            {
+              "year": 2034,
+              "sl": 4.9313,
+              "level": 4
+            },
+            {
+              "year": 2035,
+              "sl": 4.9256,
+              "level": 4
+            }
+          ]
+        },
+        "research": {
+          "publicApi": [
+            {
+              "year": 2026,
+              "sl": 4.4998,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.0729,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 3.9712,
+              "level": 3
+            },
+            {
+              "year": 2029,
+              "sl": 3.9447,
+              "level": 3
+            },
+            {
+              "year": 2030,
+              "sl": 3.9282,
+              "level": 3
+            },
+            {
+              "year": 2031,
+              "sl": 3.9094,
+              "level": 3
+            },
+            {
+              "year": 2032,
+              "sl": 3.891,
+              "level": 3
+            },
+            {
+              "year": 2033,
+              "sl": 3.8728,
+              "level": 3
+            },
+            {
+              "year": 2034,
+              "sl": 3.8547,
+              "level": 3
+            },
+            {
+              "year": 2035,
+              "sl": 3.8369,
+              "level": 3
+            }
+          ],
+          "notServed": [
+            {
+              "year": 2026,
+              "sl": 4.9982,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.9779,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.9664,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.9589,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.9541,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.9484,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 4.9427,
+              "level": 4
+            },
+            {
+              "year": 2033,
+              "sl": 4.937,
+              "level": 4
+            },
+            {
+              "year": 2034,
+              "sl": 4.9313,
+              "level": 4
+            },
+            {
+              "year": 2035,
+              "sl": 4.9256,
+              "level": 4
+            }
+          ]
+        },
+        "open": {
+          "publicApi": [
+            {
+              "year": 2026,
+              "sl": 4.4994,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.0725,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 3.9711,
+              "level": 3
+            },
+            {
+              "year": 2029,
+              "sl": 3.9447,
+              "level": 3
+            },
+            {
+              "year": 2030,
+              "sl": 3.9281,
+              "level": 3
+            },
+            {
+              "year": 2031,
+              "sl": 3.9094,
+              "level": 3
+            },
+            {
+              "year": 2032,
+              "sl": 3.8909,
+              "level": 3
+            },
+            {
+              "year": 2033,
+              "sl": 3.8727,
+              "level": 3
+            },
+            {
+              "year": 2034,
+              "sl": 3.8547,
+              "level": 3
+            },
+            {
+              "year": 2035,
+              "sl": 3.8368,
+              "level": 3
+            }
+          ],
+          "notServed": [
+            {
+              "year": 2026,
+              "sl": 4.9982,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.9779,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.9664,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.9589,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.9541,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.9484,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 4.9427,
+              "level": 4
+            },
+            {
+              "year": 2033,
+              "sl": 4.937,
+              "level": 4
+            },
+            {
+              "year": 2034,
+              "sl": 4.9313,
+              "level": 4
+            },
+            {
+              "year": 2035,
+              "sl": 4.9256,
+              "level": 4
+            }
+          ]
+        }
+      },
+      "V-ML-5": {
+        "meter": "sl",
+        "hosts": [
+          {
+            "vectorId": "V-ML-5",
+            "blockId": "SRV-03"
+          }
+        ],
+        "shippedState": "closed",
+        "closed": {
+          "publicApi": [
+            {
+              "year": 2026,
+              "sl": 4.8615,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.7845,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.5444,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.392,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.2962,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.1885,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 4.0821,
+              "level": 4
+            },
+            {
+              "year": 2033,
+              "sl": 3.9957,
+              "level": 3
+            },
+            {
+              "year": 2034,
+              "sl": 3.9763,
+              "level": 3
+            },
+            {
+              "year": 2035,
+              "sl": 3.957,
+              "level": 3
+            }
+          ],
+          "notServed": [
+            {
+              "year": 2026,
+              "sl": 4.9982,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.9779,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.9664,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.9589,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.9541,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.9484,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 4.9427,
+              "level": 4
+            },
+            {
+              "year": 2033,
+              "sl": 4.937,
+              "level": 4
+            },
+            {
+              "year": 2034,
+              "sl": 4.9313,
+              "level": 4
+            },
+            {
+              "year": 2035,
+              "sl": 4.9256,
+              "level": 4
+            }
+          ]
+        },
+        "research": {
+          "publicApi": [
+            {
+              "year": 2026,
+              "sl": 3.1167,
+              "level": 3
+            },
+            {
+              "year": 2027,
+              "sl": 3.041,
+              "level": 3
+            },
+            {
+              "year": 2028,
+              "sl": 2.9991,
+              "level": 2
+            },
+            {
+              "year": 2029,
+              "sl": 2.9935,
+              "level": 2
+            },
+            {
+              "year": 2030,
+              "sl": 2.9898,
+              "level": 2
+            },
+            {
+              "year": 2031,
+              "sl": 2.9839,
+              "level": 2
+            },
+            {
+              "year": 2032,
+              "sl": 2.978,
+              "level": 2
+            },
+            {
+              "year": 2033,
+              "sl": 2.9718,
+              "level": 2
+            },
+            {
+              "year": 2034,
+              "sl": 2.9648,
+              "level": 2
+            },
+            {
+              "year": 2035,
+              "sl": 2.958,
+              "level": 2
+            }
+          ],
+          "notServed": [
+            {
+              "year": 2026,
+              "sl": 4.9982,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.9779,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.9664,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.9589,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.9541,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.9484,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 4.9427,
+              "level": 4
+            },
+            {
+              "year": 2033,
+              "sl": 4.937,
+              "level": 4
+            },
+            {
+              "year": 2034,
+              "sl": 4.9313,
+              "level": 4
+            },
+            {
+              "year": 2035,
+              "sl": 4.9256,
+              "level": 4
+            }
+          ]
+        },
+        "open": {
+          "publicApi": [
+            {
+              "year": 2026,
+              "sl": 3.0008,
+              "level": 3
+            },
+            {
+              "year": 2027,
+              "sl": 2.9872,
+              "level": 2
+            },
+            {
+              "year": 2028,
+              "sl": 2.9792,
+              "level": 2
+            },
+            {
+              "year": 2029,
+              "sl": 2.9739,
+              "level": 2
+            },
+            {
+              "year": 2030,
+              "sl": 2.9703,
+              "level": 2
+            },
+            {
+              "year": 2031,
+              "sl": 2.9646,
+              "level": 2
+            },
+            {
+              "year": 2032,
+              "sl": 2.9588,
+              "level": 2
+            },
+            {
+              "year": 2033,
+              "sl": 2.9527,
+              "level": 2
+            },
+            {
+              "year": 2034,
+              "sl": 2.946,
+              "level": 2
+            },
+            {
+              "year": 2035,
+              "sl": 2.9393,
+              "level": 2
+            }
+          ],
+          "notServed": [
+            {
+              "year": 2026,
+              "sl": 4.9982,
+              "level": 4
+            },
+            {
+              "year": 2027,
+              "sl": 4.9779,
+              "level": 4
+            },
+            {
+              "year": 2028,
+              "sl": 4.9664,
+              "level": 4
+            },
+            {
+              "year": 2029,
+              "sl": 4.9589,
+              "level": 4
+            },
+            {
+              "year": 2030,
+              "sl": 4.9541,
+              "level": 4
+            },
+            {
+              "year": 2031,
+              "sl": 4.9484,
+              "level": 4
+            },
+            {
+              "year": 2032,
+              "sl": 4.9427,
+              "level": 4
+            },
+            {
+              "year": 2033,
+              "sl": 4.937,
+              "level": 4
+            },
+            {
+              "year": 2034,
+              "sl": 4.9313,
+              "level": 4
+            },
+            {
+              "year": 2035,
+              "sl": 4.9256,
+              "level": 4
+            }
+          ]
+        }
+      },
+      "V-SELF": {
+        "meter": "rogueAi",
+        "hosts": [
+          {
+            "vectorId": "V-SELF-7",
+            "blockId": "AI-10"
+          },
+          {
+            "vectorId": "V-SELF-4",
+            "blockId": "AI-02"
+          }
+        ],
+        "shippedState": "research",
+        "closed": {
+          "rogueAi": [
+            {
+              "year": 2026,
+              "p": 0.1334,
+              "overall": 0.0667,
+              "band": "usually fails"
+            },
+            {
+              "year": 2027,
+              "p": 0.2293,
+              "overall": 0.1146,
+              "band": "contested"
+            },
+            {
+              "year": 2028,
+              "p": 0.2805,
+              "overall": 0.1403,
+              "band": "contested"
+            },
+            {
+              "year": 2029,
+              "p": 0.2995,
+              "overall": 0.1498,
+              "band": "contested"
+            },
+            {
+              "year": 2030,
+              "p": 0.312,
+              "overall": 0.156,
+              "band": "contested"
+            },
+            {
+              "year": 2031,
+              "p": 0.312,
+              "overall": 0.156,
+              "band": "contested"
+            },
+            {
+              "year": 2032,
+              "p": 0.312,
+              "overall": 0.156,
+              "band": "contested"
+            },
+            {
+              "year": 2033,
+              "p": 0.312,
+              "overall": 0.156,
+              "band": "contested"
+            },
+            {
+              "year": 2034,
+              "p": 0.312,
+              "overall": 0.156,
+              "band": "contested"
+            },
+            {
+              "year": 2035,
+              "p": 0.312,
+              "overall": 0.156,
+              "band": "contested"
+            }
+          ]
+        },
+        "research": {
+          "rogueAi": [
+            {
+              "year": 2026,
+              "p": 0.1334,
+              "overall": 0.0667,
+              "band": "usually fails"
+            },
+            {
+              "year": 2027,
+              "p": 0.2293,
+              "overall": 0.1146,
+              "band": "contested"
+            },
+            {
+              "year": 2028,
+              "p": 0.2805,
+              "overall": 0.1403,
+              "band": "contested"
+            },
+            {
+              "year": 2029,
+              "p": 0.2995,
+              "overall": 0.1498,
+              "band": "contested"
+            },
+            {
+              "year": 2030,
+              "p": 0.3494,
+              "overall": 0.1747,
+              "band": "contested"
+            },
+            {
+              "year": 2031,
+              "p": 0.3494,
+              "overall": 0.1747,
+              "band": "contested"
+            },
+            {
+              "year": 2032,
+              "p": 0.3494,
+              "overall": 0.1747,
+              "band": "contested"
+            },
+            {
+              "year": 2033,
+              "p": 0.3494,
+              "overall": 0.1747,
+              "band": "contested"
+            },
+            {
+              "year": 2034,
+              "p": 0.3494,
+              "overall": 0.1747,
+              "band": "contested"
+            },
+            {
+              "year": 2035,
+              "p": 0.3494,
+              "overall": 0.1747,
+              "band": "contested"
+            }
+          ]
+        },
+        "open": {
+          "rogueAi": [
+            {
+              "year": 2026,
+              "p": 0.1334,
+              "overall": 0.0667,
+              "band": "usually fails"
+            },
+            {
+              "year": 2027,
+              "p": 0.2293,
+              "overall": 0.1146,
+              "band": "contested"
+            },
+            {
+              "year": 2028,
+              "p": 0.2805,
+              "overall": 0.1403,
+              "band": "contested"
+            },
+            {
+              "year": 2029,
+              "p": 0.3014,
+              "overall": 0.1507,
+              "band": "contested"
+            },
+            {
+              "year": 2030,
+              "p": 0.3566,
+              "overall": 0.1783,
+              "band": "contested"
+            },
+            {
+              "year": 2031,
+              "p": 0.3566,
+              "overall": 0.1783,
+              "band": "contested"
+            },
+            {
+              "year": 2032,
+              "p": 0.3566,
+              "overall": 0.1783,
+              "band": "contested"
+            },
+            {
+              "year": 2033,
+              "p": 0.3566,
+              "overall": 0.1783,
+              "band": "contested"
+            },
+            {
+              "year": 2034,
+              "p": 0.3566,
+              "overall": 0.1783,
+              "band": "contested"
+            },
+            {
+              "year": 2035,
+              "p": 0.3566,
+              "overall": 0.1783,
+              "band": "contested"
+            }
+          ]
+        }
+      },
+      "V-SELF-7": {
+        "meter": "rogueAi",
+        "hosts": [
+          {
+            "vectorId": "V-SELF-7",
+            "blockId": "AI-10"
+          }
+        ],
+        "shippedState": "research",
+        "operatorManipulation": true,
+        "closed": {
+          "rogueAi": [
+            {
+              "year": 2026,
+              "p": 0.1334,
+              "overall": 0.0667,
+              "band": "usually fails"
+            },
+            {
+              "year": 2027,
+              "p": 0.2293,
+              "overall": 0.1146,
+              "band": "contested"
+            },
+            {
+              "year": 2028,
+              "p": 0.2805,
+              "overall": 0.1403,
+              "band": "contested"
+            },
+            {
+              "year": 2029,
+              "p": 0.2995,
+              "overall": 0.1498,
+              "band": "contested"
+            },
+            {
+              "year": 2030,
+              "p": 0.312,
+              "overall": 0.156,
+              "band": "contested"
+            },
+            {
+              "year": 2031,
+              "p": 0.312,
+              "overall": 0.156,
+              "band": "contested"
+            },
+            {
+              "year": 2032,
+              "p": 0.312,
+              "overall": 0.156,
+              "band": "contested"
+            },
+            {
+              "year": 2033,
+              "p": 0.312,
+              "overall": 0.156,
+              "band": "contested"
+            },
+            {
+              "year": 2034,
+              "p": 0.312,
+              "overall": 0.156,
+              "band": "contested"
+            },
+            {
+              "year": 2035,
+              "p": 0.312,
+              "overall": 0.156,
+              "band": "contested"
+            }
+          ]
+        },
+        "research": {
+          "rogueAi": [
+            {
+              "year": 2026,
+              "p": 0.1334,
+              "overall": 0.0667,
+              "band": "usually fails"
+            },
+            {
+              "year": 2027,
+              "p": 0.2293,
+              "overall": 0.1146,
+              "band": "contested"
+            },
+            {
+              "year": 2028,
+              "p": 0.2805,
+              "overall": 0.1403,
+              "band": "contested"
+            },
+            {
+              "year": 2029,
+              "p": 0.2995,
+              "overall": 0.1498,
+              "band": "contested"
+            },
+            {
+              "year": 2030,
+              "p": 0.3494,
+              "overall": 0.1747,
+              "band": "contested"
+            },
+            {
+              "year": 2031,
+              "p": 0.3494,
+              "overall": 0.1747,
+              "band": "contested"
+            },
+            {
+              "year": 2032,
+              "p": 0.3494,
+              "overall": 0.1747,
+              "band": "contested"
+            },
+            {
+              "year": 2033,
+              "p": 0.3494,
+              "overall": 0.1747,
+              "band": "contested"
+            },
+            {
+              "year": 2034,
+              "p": 0.3494,
+              "overall": 0.1747,
+              "band": "contested"
+            },
+            {
+              "year": 2035,
+              "p": 0.3494,
+              "overall": 0.1747,
+              "band": "contested"
+            }
+          ]
+        },
+        "open": {
+          "rogueAi": [
+            {
+              "year": 2026,
+              "p": 0.1334,
+              "overall": 0.0667,
+              "band": "usually fails"
+            },
+            {
+              "year": 2027,
+              "p": 0.2293,
+              "overall": 0.1146,
+              "band": "contested"
+            },
+            {
+              "year": 2028,
+              "p": 0.2805,
+              "overall": 0.1403,
+              "band": "contested"
+            },
+            {
+              "year": 2029,
+              "p": 0.3014,
+              "overall": 0.1507,
+              "band": "contested"
+            },
+            {
+              "year": 2030,
+              "p": 0.3566,
+              "overall": 0.1783,
+              "band": "contested"
+            },
+            {
+              "year": 2031,
+              "p": 0.3566,
+              "overall": 0.1783,
+              "band": "contested"
+            },
+            {
+              "year": 2032,
+              "p": 0.3566,
+              "overall": 0.1783,
+              "band": "contested"
+            },
+            {
+              "year": 2033,
+              "p": 0.3566,
+              "overall": 0.1783,
+              "band": "contested"
+            },
+            {
+              "year": 2034,
+              "p": 0.3566,
+              "overall": 0.1783,
+              "band": "contested"
+            },
+            {
+              "year": 2035,
+              "p": 0.3566,
+              "overall": 0.1783,
+              "band": "contested"
+            }
+          ]
+        }
+      }
+    }
+  },
+  "structuralExitP": {
+    "what": "The structural placeholder steps' base p (vectors.json structural_p: 1.0 at every tier, 'nothing stops this stage until a defense does'). EngineOverrides.structuralExitP replaces it, by vector id, with one p at every tier; counters still apply on top. The deck's Q15 sets V-X-1, V-X-3 and V-X-4.",
+    "deckQuestion": [
+      "V-X-1",
+      "V-X-3",
+      "V-X-4"
+    ],
+    "defaults": {
+      "V-X-1": {
+        "name": "Standing insider access to weights",
+        "stage": "reach",
+        "structural_p": {
+          "oc1": 1,
+          "oc2": 1,
+          "oc3": 1,
+          "oc4": 1,
+          "oc5": 1
+        },
+        "approaches": [
+          "insider"
+        ]
+      },
+      "V-X-2": {
+        "name": "Reading weights from hardware in hand",
+        "stage": "reach",
+        "structural_p": {
+          "oc1": 1,
+          "oc2": 1,
+          "oc3": 1,
+          "oc4": 1,
+          "oc5": 1
+        },
+        "approaches": [
+          "physical"
+        ]
+      },
+      "V-X-3": {
+        "name": "Bulk network egress",
+        "stage": "exfil",
+        "structural_p": {
+          "oc1": 1,
+          "oc2": 1,
+          "oc3": 1,
+          "oc4": 1,
+          "oc5": 1
+        },
+        "approaches": [
+          "remote",
+          "insider",
+          "physical",
+          "supply_chain",
+          "served"
+        ]
+      },
+      "V-X-4": {
+        "name": "Physical carry-out of media or devices",
+        "stage": "exfil",
+        "structural_p": {
+          "oc1": 1,
+          "oc2": 1,
+          "oc3": 1,
+          "oc4": 1,
+          "oc5": 1
+        },
+        "approaches": [
+          "insider",
+          "physical"
+        ]
+      },
+      "V-X-5": {
+        "name": "Weight-scale output through the inference API",
+        "stage": "exfil",
+        "structural_p": {
+          "oc1": 1,
+          "oc2": 1,
+          "oc3": 1,
+          "oc4": 1,
+          "oc5": 1
+        },
+        "approaches": [
+          "served"
+        ]
+      },
+      "V-X-6": {
+        "name": "Forcible removal: getting seized hardware off site and out of the country",
+        "stage": "exfil",
+        "structural_p": {
+          "oc1": 1,
+          "oc2": 1,
+          "oc3": 1,
+          "oc4": 1,
+          "oc5": 1
+        },
+        "approaches": [
+          "physical"
+        ]
+      },
+      "V-X-7": {
+        "name": "Capability-scale output through the inference API",
+        "stage": "exfil",
+        "structural_p": {
+          "oc1": 1,
+          "oc2": 1,
+          "oc3": 1,
+          "oc4": 1,
+          "oc5": 1
+        },
+        "approaches": [
+          "capability_copy"
+        ]
+      },
+      "V-X-8": {
+        "name": "Bulk output through the public serving boundary",
+        "stage": "exfil",
+        "structural_p": {
+          "oc1": 1,
+          "oc2": 1,
+          "oc3": 1,
+          "oc4": 1,
+          "oc5": 1
+        },
+        "approaches": [
+          "served"
+        ]
+      }
+    }
+  },
+  "leadTimes": {
+    "what": "Months from a programme's start to deployed. minMonths/maxMonths: the data's range (time_to_deploy_months). atDefaultBuildPace: min + 0.75 x (max - min), no government help. inDefaultWorld: the schedule's months in the default world (its government partnership, 0.2, shortens gov-accelerable builds). inStories: in each story's own world. EngineOverrides.leadTimeMonths replaces all of these.",
+    "defaultBuildPace": 0.75,
+    "blocks": {
+      "PHY-01": {
+        "name": "ICD 705 SCIF-Grade Construction",
+        "minMonths": 18,
+        "maxMonths": 48,
+        "researchRequired": false,
+        "govAccelerable": true,
+        "atDefaultBuildPace": 40.5,
+        "inDefaultWorld": 35.64,
+        "inStories": {
+          "reactive-ciso": 35.64,
+          "proactive-program": 28.35,
+          "crash-program": 18.63
+        }
+      },
+      "PER-01": {
+        "name": "Position Risk Designation (by access)",
+        "minMonths": 12,
+        "maxMonths": 24,
+        "researchRequired": false,
+        "govAccelerable": false,
+        "atDefaultBuildPace": 21,
+        "inDefaultWorld": 21,
+        "inStories": {
+          "reactive-ciso": 21,
+          "proactive-program": 21,
+          "crash-program": 21
+        }
+      },
+      "PER-04": {
+        "name": "Vetting for Sensitive Positions (Government Partnership or SenL)",
+        "minMonths": 12,
+        "maxMonths": 24,
+        "researchRequired": false,
+        "govAccelerable": true,
+        "atDefaultBuildPace": 21,
+        "inDefaultWorld": 18.48,
+        "inStories": {
+          "reactive-ciso": 18.48,
+          "proactive-program": 14.7,
+          "crash-program": 9.66
+        }
+      },
+      "HW-01": {
+        "name": "Accelerator Hardware Root-of-Trust",
+        "minMonths": 30,
+        "maxMonths": 48,
+        "researchRequired": false,
+        "govAccelerable": false,
+        "atDefaultBuildPace": 43.5,
+        "inDefaultWorld": 43.5,
+        "inStories": {
+          "reactive-ciso": 43.5,
+          "proactive-program": 43.5,
+          "crash-program": 43.5
+        }
+      },
+      "HW-02": {
+        "name": "Device-Controlled Memory Isolation",
+        "minMonths": 30,
+        "maxMonths": 48,
+        "researchRequired": false,
+        "govAccelerable": false,
+        "atDefaultBuildPace": 43.5,
+        "inDefaultWorld": 43.5,
+        "inStories": {
+          "reactive-ciso": 43.5,
+          "proactive-program": 43.5,
+          "crash-program": 43.5
+        }
+      },
+      "HW-07": {
+        "name": "Confidential Computing / TEE",
+        "minMonths": 24,
+        "maxMonths": 48,
+        "researchRequired": false,
+        "govAccelerable": false,
+        "atDefaultBuildPace": 42,
+        "inDefaultWorld": 42,
+        "inStories": {
+          "reactive-ciso": 42,
+          "proactive-program": 42,
+          "crash-program": 42
+        }
+      },
+      "NET-05": {
+        "name": "Cross-Domain Solutions / Data Diodes",
+        "minMonths": 9,
+        "maxMonths": 18,
+        "researchRequired": false,
+        "govAccelerable": false,
+        "atDefaultBuildPace": 15.75,
+        "inDefaultWorld": 15.75,
+        "inStories": {
+          "reactive-ciso": 15.75,
+          "proactive-program": 15.75,
+          "crash-program": 15.75
+        }
+      },
+      "SRV-01": {
+        "name": "Hardened Inference Interface",
+        "minMonths": 18,
+        "maxMonths": 36,
+        "researchRequired": false,
+        "govAccelerable": false,
+        "atDefaultBuildPace": 31.5,
+        "inDefaultWorld": 31.5,
+        "inStories": {
+          "reactive-ciso": 31.5,
+          "proactive-program": 31.5,
+          "crash-program": 31.5
+        }
+      }
+    }
+  },
+  "waveCapacity": {
+    "what": "Programmes in build at once on each planned story's deployment track (its plan's waveCapacity). EngineOverrides.waveCapacity replaces every one; waveCapacityScale multiplies each (rounded, at least 1), and waveCapacity wins when both are given.",
+    "byStory": {
+      "proactive-program": 12,
+      "crash-program": 24,
+      "budget-constrained": 12
+    }
+  },
+  "budget": {
+    "what": "New security money in $M, a total over 2026-2030. defaultMillions: the default world's (DEFAULT_SLIDERS.budget_millions). byStory: each story's own (null: the reader's); the Crash Program's is what its whole plan costs, computed from the data.",
+    "defaultMillions": 1000,
+    "range": {
+      "minMillions": 0,
+      "stepMillions": 50
+    },
+    "byStory": {
+      "proactive-program": 4000,
+      "crash-program": 5448.849999999999,
+      "reactive-ciso": 1950,
+      "budget-constrained": 200,
+      "do-nothing": null
+    }
+  }
+}

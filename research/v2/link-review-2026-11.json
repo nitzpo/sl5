@@ -1,0 +1,509 @@
+[
+  {
+    "block": "SRV-01",
+    "vector": "V-ML-4",
+    "was": "—",
+    "now": "strong",
+    "verdict": "keep",
+    "proposed_strength": "strong",
+    "confidence": "medium",
+    "reasoning": "A narrow interface that returns sampled tokens only (no logprobs, no logit bias) is the mechanism that defeats the known parameter-extraction attacks. It is RAND's SL3 permitted-interface answer and the SL5 ML-HSM, and the approved map already credited this mechanism strong (on AI-07), so this moves the credit rather than adding it. The strong rests on research RAND calls open (preventing extraction through inference results), and the why should drop 'per-tenant query budgets', which is the volume mechanism credited again on V-X-5.",
+    "sources": [
+      "rand_full.txt: App. B SL3 Permitted Interfaces, Interface alternative A, L4699-4707 ('only text as an input and only the output token(s)')",
+      "rand_full.txt: App. B SL5 Weight Storage, open questions, L5300-5302 ('how extraction of weights through gradients and inference results can be prevented')",
+      "rand_full.txt: App. A Model Extraction, L3662-3667",
+      "research/v2/vector-model/review/link_verdicts.csv: AI-07,V-ML-4 ('Removing logits/logprobs defeats Carlini-2024-style extraction')"
+    ]
+  },
+  {
+    "block": "SRV-01",
+    "vector": "V-X-1",
+    "was": "partial",
+    "now": "strong",
+    "verdict": "keep",
+    "proposed_strength": "strong",
+    "confidence": "medium",
+    "reasoning": "RAND's SL5 storage alternative B (weights only inside an ML-HSM, so that 'no individual or group of individuals can access the weights in any way other than limited and predetermined interactions') is the structural counter to standing human access. Caveat: RAND expects training and some interpretability research to stay in an isolated network with direct weight access, so the strong holds only if SRV-01 really covers every path to the weights, as its description claims.",
+    "sources": [
+      "rand_full.txt: App. B SL5 Weight Storage, alternative B, L5267-5283",
+      "rand_full.txt: App. B SL5 Weight Storage, alternative A, L5258-5266 (training and research hosted in an isolated network)",
+      "sl5_novel.txt: AI Agent Access Agreements, L1964-1967 (API-only weight access is the ideal; feasibility an open question)"
+    ]
+  },
+  {
+    "block": "SRV-01",
+    "vector": "V-X-5",
+    "was": "—",
+    "now": "partial",
+    "verdict": "keep",
+    "proposed_strength": "partial",
+    "confidence": "medium",
+    "reasoning": "Per-tenant budgets enforced in the interface below the software are a distinct enforcement layer from AI-07's limits, in the spirit of RAND's hardware-enforced output-rate limits, so a partial is fair. Per-tenant budgets do not bound account farms, so it should be no more than partial.",
+    "sources": [
+      "rand_full.txt: App. B SL4, Hardware-enforced limits on output rate, L5033-5036",
+      "rand_full.txt: Ch. 6 SL5 disagreements, L2652 (heated debate on the effectiveness of rate-limiting outputs)",
+      "blocks-ai-specific.json: AI-07 current_state (about 24,000 fraudulent accounts in the Feb 2026 case)"
+    ]
+  },
+  {
+    "block": "AI-07",
+    "vector": "V-ML-4",
+    "was": "strong",
+    "now": "partial",
+    "verdict": "keep",
+    "proposed_strength": "partial",
+    "confidence": "medium",
+    "reasoning": "Taking AI-07's volume effect off the entry step is right. Its new why (fingerprinting and coordinated-account detection) is the same mechanism credited strong on V-X-5 in the same path, so re-justify this partial as output perturbation or watermarking, which act on each response.",
+    "sources": [
+      "rand_full.txt: App. A Model Extraction, L3662-3667",
+      "blocks-ai-specific.json: AI-07 description (rate limiting, output perturbation, watermarking, query pattern detection)"
+    ]
+  },
+  {
+    "block": "AI-07",
+    "vector": "V-X-5",
+    "was": "—",
+    "now": "strong",
+    "verdict": "downgrade",
+    "proposed_strength": "partial",
+    "confidence": "medium",
+    "reasoning": "AI-07's own current_state says fingerprinting and coordinated-account detection 'detect rather than prevent', and per-account limits fall to account farms (about 24,000 accounts in the case it cites). That is the reason the approved review cut AI-07 on V-ML-5 to partial. A public API's output exceeds the weights' size by orders of magnitude, so no aggregate cap applies; the barrier is per-response leakage (SRV-01 on V-ML-4), which is also what makes volume metering bite, so two strongs in series count that one coupling twice.",
+    "sources": [
+      "rand_full.txt: Ch. 6 SL5 disagreements, L2652 ('others claimed that doing so is both ineffective and cannot be done without severe harm to legitimate use')",
+      "rand_full.txt: App. A Model Extraction, L3666 ('operational challenge ... especially doing so without being caught')",
+      "blocks-ai-specific.json: AI-07 current_state ('these detect rather than prevent')",
+      "research/v2/vector-model/review/link_verdicts.csv: AI-07,V-ML-5 strong->partial ('account-farm campaigns persist')"
+    ]
+  },
+  {
+    "block": "AI-08",
+    "vector": "V-ML-4",
+    "was": "—",
+    "now": "partial",
+    "verdict": "revert",
+    "proposed_strength": "none (remove)",
+    "confidence": "medium",
+    "reasoning": "The catalogue gives detection of systematic probing and extraction attempts to AI-07, which absorbed AI-03's probing detection; AI-08 took the adversarial-input half. This link counts the same query-pattern detection a third time on the extraction path, after AI-07 on V-ML-4 and V-X-5 and DET-01 on V-X-5.",
+    "sources": [
+      "blocks-ai-specific.json: AI-07 description ('Absorbs AI-03's probing detection ... detection of systematic probing and extraction attempts')",
+      "blocks-ai-specific.json: AI-08 description ('Absorbs AI-03's adversarial-input detection')",
+      "rand_full.txt: App. A Model Extraction, L3662-3667"
+    ]
+  },
+  {
+    "block": "DET-01",
+    "vector": "V-X-5",
+    "was": "—",
+    "now": "partial",
+    "verdict": "keep",
+    "proposed_strength": "partial",
+    "confidence": "low",
+    "reasoning": "This matches DET-01's approved partial on bulk network egress (V-X-3). It overlaps AI-07's coordinated-account detection and DET-01 already counts as campaign detection q, and API-abuse monitoring usually sits with the trust-and-safety function AI-07 stands for, so it should stay a weak partial.",
+    "sources": [
+      "app/src/engine/vector-model.ts: DETECTION_BLOCKS (DET-01 weight 0.4 in campaign q)",
+      "research/v2/vector-model/review/link_verdicts.csv: DET-01,V-SUP-1 (precedent for SOC partials)"
+    ]
+  },
+  {
+    "block": "KEY-01",
+    "vector": "V-X-1",
+    "was": "partial",
+    "now": "strong",
+    "verdict": "revert",
+    "proposed_strength": "partial",
+    "confidence": "medium",
+    "reasoning": "Attestation proves which code receives the key, not what that code outputs. An insider with job-submission rights can run attested code that reads the weights and writes them out (RAND: code that reads one weight by index can be rerun to extract them all), so the barrier rests on SRV-01's interface limits and on PER-06-style job approvals, which are already strong here. The release policy is run by insiders, the population V-X-1 stands for.",
+    "sources": [
+      "rand_full.txt: App. B SL3 Permitted Interfaces, L4709-4712 ('code that simply reads a single weight by index can be rerun many times to extract all weights')",
+      "rand_full.txt: App. B SL5 Weight Storage, alternative B, L5267-5283",
+      "blocks-machine.json: KEY-01 description (policy 'names the job, the approvals and the destination')"
+    ]
+  },
+  {
+    "block": "KEY-01",
+    "vector": "V-ACS-4",
+    "was": "partial",
+    "now": "strong",
+    "verdict": "revert",
+    "proposed_strength": "partial",
+    "confidence": "high",
+    "reasoning": "RAND's vector is stealing secrets that may 'not belong to the victim': CA roots and Windows, Intel or Cisco signing keys (Comodo, DigiNotar, Flame). Weight-key HSMs do not protect those, which is why the approved review cut this link to partial. Attestation-gated release also trusts vendor attestation and firmware-signing roots, so this vector attacks one of KEY-01's own dependencies (and the data's note for this link is empty).",
+    "sources": [
+      "rand_full.txt: App. A Access to Secret Material Undermining a Protocol, L3451-3460",
+      "research/v2/vector-model/review/link_verdicts.csv: KEY-01,V-ACS-4 strong->partial",
+      "research/v2/vector-model/README.md: reviewer correction 2"
+    ]
+  },
+  {
+    "block": "PER-03",
+    "vector": "V-HUM-1",
+    "was": "partial",
+    "now": "strong",
+    "verdict": "revert",
+    "proposed_strength": "partial",
+    "confidence": "high",
+    "reasoning": "Behavioural monitoring detects; it does not stop an employee being paid or persuaded. RAND's own examples (Ana Montes, Robert Hanssen) ran for over a decade inside agencies with government-grade insider-threat programmes, and RAND's cited DoD figure is that concerning behaviour was noticed in under 40% of convicted cases. The approved review cut this exact link ('Open by design ... held at the reach stage by PER-06 on V-X-1'), and the new why cites the same RAND SL4 programme without new evidence.",
+    "sources": [
+      "rand_full.txt: App. A Bribes and Cooperation, L4251-4262 (Montes, Hanssen)",
+      "rand_full.txt: App. B SL3 Insider threat program, L4911-4918 ('in almost 40 percent of convicted employee exfiltration cases, people noticed concerning behavior')",
+      "rand_full.txt: App. B SL4 Advanced insider threat program, L5172-5180",
+      "research/v2/vector-model/review/link_verdicts.csv: PER-03,V-HUM-1 ('Detection only ... PER-06 is the structural counter')",
+      "research/v2/vector-model/coverage.md: cheap gaps, V-HUM-1 row"
+    ]
+  },
+  {
+    "block": "PER-06",
+    "vector": "V-HUM-5",
+    "was": "partial",
+    "now": "strong",
+    "verdict": "revert",
+    "proposed_strength": "partial",
+    "confidence": "high",
+    "reasoning": "V-HUM-5 is access approved by leadership, the authority that appoints the authorisers and sets the release policy, and dual authorisation assumes that authority is honest. The approved map moved PER-06 off the human-intelligence entry vectors onto V-X-1 because 'keeping it on both stages would count it twice on the insider route'; this puts it back at entry, strong, on the same path. RAND's SL5 answer for this case is the irrecoverable-key policy (KEY-01, partial) plus outside help (needs_government); the data's note for this link is empty.",
+    "sources": [
+      "rand_full.txt: App. A Organizationally Approved Access, L4328-4332",
+      "rand_full.txt: App. B SL5 Irrecoverable key policy, L5331-5333",
+      "research/v2/vector-model/README.md: 'PER-06 moved from the human-intelligence vectors to the insider's standing access (V-X-1) ... would count it twice'",
+      "research/v2/vector-model/coverage.md: verdicts not applied as written (PER-06 row; V-HUM-5 staged entry)"
+    ]
+  },
+  {
+    "block": "PER-02",
+    "vector": "V-X-4",
+    "was": "partial",
+    "now": "strong",
+    "verdict": "revert",
+    "proposed_strength": "partial",
+    "confidence": "medium",
+    "reasoning": "RAND SL5 'supervised access for everyone' supports TPI, but the standing barrier to carry-out is keeping media out and screening exits, which is PHY-08 (already strong). TPI fails to the collusion of two, the same failure that defeats PER-06 on V-X-1 at the reach stage of the insider path, so two strongs multiply one correlated barrier. On the physical approach PER-02 is already strong at entry (V-PHYS-1), and it does not bind an outside intruder at exit.",
+    "sources": [
+      "rand_full.txt: App. B SL5 Physical Security, L5316-5317 ('Supervised access for everyone')",
+      "blocks-physical.json: PHY-08 V-X-4 strong ('No writable media or personal devices to carry weights out')",
+      "blocks-personnel.json: PER-02 description ('Pair assignments unpredictable to prevent collusion')"
+    ]
+  },
+  {
+    "block": "PER-02",
+    "vector": "V-PHYS-4",
+    "was": "—",
+    "now": "partial",
+    "verdict": "keep",
+    "proposed_strength": "partial",
+    "confidence": "low",
+    "reasoning": "Under SL5 supervised access, a lone person in the red zone stands out, a non-digital check that survives spoofed badges. It works only while the zone is staffed, and PER-02's own completed_by relies on IDS and cameras to enforce TPI, so partial is the ceiling.",
+    "sources": [
+      "rand_full.txt: App. B SL5 Physical Security, L5316-5317",
+      "blocks-personnel.json: PER-02 completed_by (needs PHY-04 'to tell')"
+    ]
+  },
+  {
+    "block": "PER-08",
+    "vector": "V-SUP-3",
+    "was": "partial",
+    "now": "strong",
+    "verdict": "revert",
+    "proposed_strength": "partial",
+    "confidence": "high",
+    "reasoning": "RAND's vector covers vendors with standing access to data and systems (GitHub, security tools, MSSPs, IBM staff configuring servers), and its examples are an on-site mechanic at Natanz and a subcontractor credential at OPM. Removing remote management and off-site maintenance touches neither, and PER-08 increases on-site vendor presence. The approved review cut this link for exactly these reasons, and the new why does not answer them.",
+    "sources": [
+      "rand_full.txt: App. A Vendors with Access to Information, L4189-4197",
+      "research/v2/vector-model/review/link_verdicts.csv: PER-08,V-SUP-3 ('Removes remote vendor access only; on-site contractors, colo/cloud staff, OPM-style credentials remain')",
+      "research/v2/vector-model/README.md: reviewer correction 3"
+    ]
+  },
+  {
+    "block": "SC-08",
+    "vector": "V-SUP-1",
+    "was": "partial",
+    "now": "strong",
+    "verdict": "revert",
+    "proposed_strength": "partial",
+    "confidence": "high",
+    "reasoning": "V-SUP-1 is mostly software and services (OSes, CI/CD, Slack, SolarWinds, stolen Microsoft signing keys, HVAC), and RAND says 'the attack surface remains immense'. SC-08 covers only the hardware the lab buys, and provenance checks authenticate the vendor, so a compromised or state-owned vendor (CryptoAG, SolarWinds' signed update) passes them. The catalogue's own PHY-07 why says 'RAND's vector is mostly software and services', and the approved review kept V-SUP-1 partial-only at OC4-5.",
+    "sources": [
+      "rand_full.txt: App. A Services and Equipment the Organization Uses, L4087-4110",
+      "research/v2/vector-model/coverage.md: cheap gaps, V-SUP-1 row ('the reviewer agrees it stays partial at OC4-5')",
+      "blocks-supply-chain.json / blocks-physical.json: PHY-07 V-SUP-1 why"
+    ]
+  },
+  {
+    "block": "PHY-01",
+    "vector": "V-PHYS-4",
+    "was": "—",
+    "now": "strong",
+    "verdict": "downgrade",
+    "proposed_strength": "partial",
+    "confidence": "medium",
+    "reasoning": "ICD 705's mechanical, GSA-approved locks do resist PACS spoofing while the space is closed, which earns a partial. A 24/7 staffed enclave (PER-08 requires round-the-clock on-site staff) is entered through the electronic access-control system during operation, so 'spoofing the electronics opens nothing' does not hold. The SL5 Standard frames security in depth as raising the chance of detection, not as a non-digital barrier.",
+    "sources": [
+      "rand_full.txt: App. A Evasion of Physical Access Control Systems, L3975-3977",
+      "sl5_standard.txt: Sec. 2 Security in Depth L389-391; Construction L401-405"
+    ]
+  },
+  {
+    "block": "PHY-01",
+    "vector": "V-PHYS-6",
+    "was": "partial",
+    "now": "strong",
+    "verdict": "revert",
+    "proposed_strength": "partial",
+    "confidence": "medium",
+    "reasoning": "Delay protects only if a response arrives within it. The response force (PHY-04, approved strong) is the primary counter, and PHY-01's completed_by already models the dependence. The SL5 Standard's ICD 705 construction specifies a continuous barrier, acoustic and RF attenuation and no windows, not rated forced-entry resistance against an armed state team, so a hard-stop strong overstates what it retains at OC4-5; RAND's SL5 measure is multiple armed guards at all times.",
+    "sources": [
+      "sl5_standard.txt: Sec. 2 Construction, L401-405",
+      "rand_full.txt: App. B SL5 Physical Security, L5314-5315 ('multiple armed guards ... at all times')",
+      "rand_full.txt: App. A Armed Break-In, L4042-4050"
+    ]
+  },
+  {
+    "block": "PHY-04",
+    "vector": "V-PHYS-4",
+    "was": "partial",
+    "now": "strong",
+    "verdict": "revert",
+    "proposed_strength": "partial",
+    "confidence": "high",
+    "reasoning": "RAND defines this vector as compromising the digital systems physical security relies on, 'cameras, alert systems, digital locks', and an ICD 705 IDS is an alert system, so it sits inside the attack surface rather than apart from it. The approved review kept PHY-04 partial because the human response survives a digital compromise, but that response is triggered by these sensors. Strong would fit only if PHY-04 were rescoped to include posted guards who check identity in person at red-zone entries (RAND SL5 guarding).",
+    "sources": [
+      "rand_full.txt: App. A Evasion of Physical Access Control Systems, L3975-3977",
+      "rand_full.txt: App. B SL5 Physical Security, L5314-5317",
+      "research/v2/vector-model/review/link_verdicts.csv: PHY-04,V-PHYS-4 ('keep, fix assumes_defense')"
+    ]
+  },
+  {
+    "block": "PHY-04",
+    "vector": "V-PHYS-5",
+    "was": "—",
+    "now": "partial",
+    "verdict": "revert",
+    "proposed_strength": "none (remove)",
+    "confidence": "medium",
+    "reasoning": "On the physical path PHY-04 is already credited at entry (V-PHYS-1, V-PHYS-4, V-PHYS-6). An intruder who got in undetected has already beaten these sensors, so a second credit at the reach stage counts the same detect-and-respond mechanism twice. Seized hardware (V-PHYS-6/7) is probed off-site, where PHY-04 does nothing.",
+    "sources": [
+      "rand_full.txt: App. A Penetration of Physical Hardware Security, L4005-4012",
+      "app/public/data/approaches.json: physical (entry V-PHYS-1/4/6/7; reach V-X-2, V-PHYS-5)"
+    ]
+  },
+  {
+    "block": "PHY-06",
+    "vector": "V-PHYS-4",
+    "was": "—",
+    "now": "partial",
+    "verdict": "keep",
+    "proposed_strength": "partial",
+    "confidence": "low",
+    "reasoning": "A second, separately controlled boundary is fair defence in depth against PACS evasion. PHY-06's own completed_by says the zone is a boundary only once vestibules (PHY-03, which V-PHYS-4 assumes) and construction enforce it, and its description does not promise independent PACS per zone, so it should go no higher.",
+    "sources": [
+      "sl5_standard.txt: Sec. 2 Zone Architecture, L393-399",
+      "blocks-physical.json: PHY-06 completed_by"
+    ]
+  },
+  {
+    "block": "HW-04",
+    "vector": "V-X-2",
+    "was": "partial",
+    "now": "strong",
+    "verdict": "keep",
+    "proposed_strength": "strong",
+    "confidence": "medium",
+    "reasoning": "Chip-level tamper response is the control built for reading plaintext weights from accelerator memory in hand (KEY-01 covers disks), and RAND's SL5 asks for a FIPS 140-3 L4 enclosure around the TEE. It is research-grade (no FIPS 140-3 L4 module validated; accelerator-scale packaging unsolved), which the research_required flag must carry. Keep it only if V-PHYS-5 keeps HW-04 as its assumed defense, so that defeating the tamper protection remains a residual step.",
+    "sources": [
+      "rand_full.txt: App. B SL5 Weight Storage, L5275-5277",
+      "rand_full.txt: App. B SL4 Confidential computing, L5050 ('current implementations of confidential computing in GPUs do not' protect against physical attacks)",
+      "blocks-machine.json: HW-04 current_state and research_note"
+    ]
+  },
+  {
+    "block": "HW-04",
+    "vector": "V-PHYS-5",
+    "was": "—",
+    "now": "strong",
+    "verdict": "revert",
+    "proposed_strength": "none (remove)",
+    "confidence": "high",
+    "reasoning": "Box 5.1 uses this very vector as its example of one scored as if the defense exists: RAND scored penetrating HSMs, smartcards and secure cryptoprocessors at 3 for OC5 ('difficult but possible'). RAND's SL5 specification asks for FIPS 140-3 L4 and adds that 'conforming to this standard may not be a sufficient requirement', so HW-04 as specified is not beyond what RAND scored against. Strong on both V-X-2 and V-PHYS-5 credits one mechanism against the vector and against the vector that exists to defeat it, which deletes the residual; the approved review removed this link for this reason.",
+    "sources": [
+      "rand_full.txt: Box 5.1, L1557-1559 ('if the attack vector focuses on overcoming a specific defense (e.g., penetration of physical hardware security), then this defense is assumed to exist')",
+      "rand_full.txt: App. A Penetration of Physical Hardware Security, L4005-4012",
+      "rand_full.txt: App. B SL5 Weight Storage, L5275-5277",
+      "research/v2/vector-model/review/link_verdicts.csv: HW-04,V-PHYS-5 remove",
+      "research/v2/vector-model/coverage.md: residual vectors row"
+    ]
+  },
+  {
+    "block": "HW-05",
+    "vector": "V-PHYS-5",
+    "was": "—",
+    "now": "partial",
+    "verdict": "other",
+    "proposed_strength": "partial (add type_override: probabilistic)",
+    "confidence": "low",
+    "reasoning": "Rack-scale tamper evidence records the access that probing needs, a fair partial alongside the approved V-X-2 link. HW-05's other tamper-evidence links carry type_override probabilistic ('detection, not prevention') and this one should too. Evidence found at the next inspection does not stop an operation that leaves with the weights.",
+    "sources": [
+      "blocks-physical.json: HW-05 V-PHYS-1/V-PHYS-2/V-X-2 type_override probabilistic; reclassified ('detection-only for tampering')",
+      "rand_full.txt: App. A Penetration of Physical Hardware Security, L4005-4012"
+    ]
+  },
+  {
+    "block": "HW-06",
+    "vector": "V-ML-2",
+    "was": "partial",
+    "now": "strong",
+    "verdict": "revert",
+    "proposed_strength": "partial",
+    "confidence": "high",
+    "reasoning": "Signing proves a binary came through the lab's pipeline, not that it is benign: a poisoned upstream dependency gets built and signed in the normal way, and HW-06's own V-CODE-1 note says signing 'stops payload loading, not exploitation of signed code'. RAND's torchtriton example stole data from host systems, not accelerators, and V-ML-2 also covers poisoned models and annotations, which are data. SW-01 is already the strong counter, and HW-06 needs silicon that does not exist yet.",
+    "sources": [
+      "rand_full.txt: App. A Intentional ML Supply Chain Compromise (Table 5.1 L763), example L3622-3628 (torchtriton)",
+      "sl5_standard.txt: execution integrity gaps, L270-282",
+      "blocks-machine.json: HW-06 V-CODE-1 note; SW-01 V-ML-2 strong (approved)"
+    ]
+  },
+  {
+    "block": "HW-06",
+    "vector": "V-SELF-6",
+    "was": "partial",
+    "now": "strong",
+    "verdict": "revert",
+    "proposed_strength": "partial",
+    "confidence": "medium",
+    "reasoning": "A rogue job can run the lab's own signed training or inference binaries; whether a job is sanctioned is a question for whoever signs or approves workloads, and at scale that is the automated pipeline the AI agent already uses. The SL5 Novel Recommendations require a domain where unsigned code runs for R&D, so 'no unsanctioned jobs run' cannot hold lab-wide, and AI-04's quota accounting stays the primary (approved). The composition-attack half is research-grade per the SL5 Standard.",
+    "sources": [
+      "sl5_novel.txt: unsigned-code domains, L841-849",
+      "sl5_standard.txt: composition attacks, L275-282",
+      "research/v2/vector-model/review/link_verdicts.csv: AI-04,V-SELF-6 strong (primary)"
+    ]
+  },
+  {
+    "block": "NET-05",
+    "vector": "V-NET-1",
+    "was": "partial",
+    "now": "strong",
+    "verdict": "revert",
+    "proposed_strength": "partial",
+    "confidence": "high",
+    "reasoning": "RAND's vector bridges air gaps through USB media, manipulated insiders and induced emergency links, and cites about 300 unintended communication events a year on classified networks; a diode touches none of those paths. 'What comes in is filtered' is the research-stage part: the SL5 Novel Recommendations say label-based cross-domain solutions do not suit AI-generated content and that the AI-monitor approach needs more research. The approved review cut this link for these reasons (Stuxnet, Agent.btz).",
+    "sources": [
+      "rand_full.txt: App. A Digital Access to Air-Gapped Networks, L3722-3741 ('about 300 times per year')",
+      "sl5_novel.txt: cross-domain solution, L884-898 ('More work should be done to research and develop these techniques')",
+      "research/v2/vector-model/review/link_verdicts.csv: NET-05,V-NET-1 strong->partial"
+    ]
+  },
+  {
+    "block": "NET-05",
+    "vector": "V-X-3",
+    "was": "partial",
+    "now": "strong",
+    "verdict": "revert",
+    "proposed_strength": "partial",
+    "confidence": "high",
+    "reasoning": "Weight enclaves have permitted outbound flows (inference responses, results), and the SL5 Standard bounds them with physical bandwidth limits (NET-04, already a strong hard stop), not with the diode. NET-05's own completed_by concedes that 'a diode enforces direction, not volume or content', and inspecting high-entropy outbound data is the research-stage AI monitor. With NET-01 and NET-04 already strong hard stops, this upgrade mostly re-credits their mechanism.",
+    "sources": [
+      "sl5_standard.txt: SC-7(10) supplemental guidance, L1277-1282 ('prevent exfiltration of covered models through physical bandwidth limitation on outbound flows')",
+      "sl5_novel.txt: cross-domain channel could 'exfiltrate or distill the model weights', L878-881",
+      "blocks-network.json: NET-05 completed_by why"
+    ]
+  },
+  {
+    "block": "END-01",
+    "vector": "V-PHYS-2",
+    "was": "—",
+    "now": "partial",
+    "verdict": "keep",
+    "proposed_strength": "partial",
+    "confidence": "medium",
+    "reasoning": "Device control and binary allowlisting do stop USB-borne payloads and unknown HID devices from running. They do nothing about rogue Wi-Fi access points or passive implants, so partial is right, and PHY-08's port disabling stays the strong counter.",
+    "sources": [
+      "rand_full.txt: App. A Malicious Placement of Portable Devices, L3923ff",
+      "blocks-physical.json: PHY-08 V-PHYS-2 strong"
+    ]
+  },
+  {
+    "block": "AI-10",
+    "vector": "V-SELF-7",
+    "was": "partial",
+    "now": "strong",
+    "verdict": "revert",
+    "proposed_strength": "partial",
+    "confidence": "high",
+    "reasoning": "V-SELF-7 targets the humans in the loop, so the human approval gate is the thing being persuaded, and a weaker trusted monitor judging persuasion by a stronger model is a problem AI control has not solved (AI-10 is research-required and validated only in evaluations). The approved analysis left this vector open and proposed extending PER-06 (two humans who did not receive the request) as the fix. The strong credit comes from retired FUT-05 'Trustworthy AI Monitors', a capability no current block delivers.",
+    "sources": [
+      "sl5_novel.txt: decorrelated review reasoning, L2086-2103 (coercive tactics in agentic-misalignment evals; LLM-as-judge 'bias and manipulation vulnerabilities')",
+      "research/v2/vector-model/coverage.md: cheap gaps, V-SELF-7 row",
+      "blocks-ai-specific.json: AI-10 research_note; technical_feasibility 55"
+    ]
+  },
+  {
+    "block": "AI-02",
+    "vector": "V-SELF-4",
+    "was": "partial",
+    "now": "strong",
+    "verdict": "revert",
+    "proposed_strength": "partial",
+    "confidence": "high",
+    "reasoning": "Decorrelated review reads outputs and actions, so at best it sees steganography in text; the timing, resource-usage and EM channels that V-SELF-4 also covers never pass through it. AI-02's own research_note calls it an open question whether one model can reliably catch a more capable model's deception (feasibility 40), and the SL5 Novel recommendation it rests on targets inserted vulnerabilities. The data's note is empty.",
+    "sources": [
+      "sl5_novel.txt: Decorrelate and diversify review, L2077-2083 and L2132 ('Catches AI-inserted vulnerabilities')",
+      "blocks-ai-specific.json: AI-02 research_note; technical_feasibility 40 'uncertain'"
+    ]
+  },
+  {
+    "block": "AI-02",
+    "vector": "V-SELF-8",
+    "was": "partial",
+    "now": "strong",
+    "verdict": "revert",
+    "proposed_strength": "partial",
+    "confidence": "high",
+    "reasoning": "Self-distilled data looks like ordinary high-quality output and leaves through permitted channels. Telling replica-training data apart from the legitimate work the model was asked to produce is not a correctness review, and no reviewer has been shown to do it. The same research-grade caveat applies, and the data's note is empty.",
+    "sources": [
+      "sl5_novel.txt: L878-881 ('exfiltrate or distill the model weights')",
+      "vectors.json: V-SELF-8 description and ai_rationale",
+      "blocks-ai-specific.json: AI-02 research_note"
+    ]
+  },
+  {
+    "block": "VECTOR-RECORD",
+    "vector": "V-X-5",
+    "was": "absent",
+    "now": "structural exit placeholder (p = 1.0), in served exit stage",
+    "verdict": "keep",
+    "proposed_strength": null,
+    "confidence": "medium",
+    "reasoning": "RAND grounds it: 'the sheer number of weights can introduce an operational challenge to extracting all the information (and especially doing so without being caught)'. At p = 1.0 it adds no credit to an undefended lab. Keep it, but credit each mechanism once along V-ML-4 -> V-X-5 (per-response leakage at entry, volume at exit) and apply the pairing fix under V-ML-4.",
+    "sources": [
+      "rand_full.txt: App. A Model Extraction, L3666",
+      "app/public/data/approaches.json: served exfil ['V-X-3','V-X-5'] (changed; not listed in the Part 12 table)"
+    ]
+  },
+  {
+    "block": "VECTOR-RECORD",
+    "vector": "V-ML-4",
+    "was": "stages_skipped [reach, exfil]",
+    "now": "stages_skipped [reach]",
+    "verdict": "other",
+    "proposed_strength": null,
+    "confidence": "medium",
+    "reasoning": "An exit stage for extraction is defensible. However, the served exit stage is the union {V-X-3, V-X-5}, so the engine also lets extraction leave by bulk network egress, which an API-only attacker cannot use, and lets V-ML-1/V-ML-3 footholds be metered by API volume controls. Restrict V-ML-4's exit to V-X-5 (a per-vector exit, or extraction as its own approach); D23's claim that the old record 'left a floor no counter could pass' is inaccurate, since AI-07 strong already countered V-ML-4 directly.",
+    "sources": [
+      "app/src/engine/vector-model.ts: evaluateApproach (exit = best vector in the stage, any pairing)",
+      "research/v2/decisions.md: D23 'What was done', served exit stage bullet"
+    ]
+  },
+  {
+    "block": "VECTOR-RECORD",
+    "vector": "V-PHYS-5",
+    "was": "assumes_defense [HW-04, KEY-01]",
+    "now": "assumes_defense [KEY-01] (+ residual_note)",
+    "verdict": "revert",
+    "proposed_strength": null,
+    "confidence": "high",
+    "reasoning": "RAND's Box 5.1 names this vector as the one scored with its defense in place, and RAND's examples are HSMs, smartcards and secure cryptoprocessors, the class HW-04 belongs to. The residual_note's premise, that FIPS 140-3 L4 at chip scale is beyond what RAND scored, conflicts with RAND's own SL5 text that conforming to FIPS 140-3 L4 'may not be a sufficient requirement'. Restore HW-04 as an assumed defense and remove the HW-04 link.",
+    "sources": [
+      "rand_full.txt: Box 5.1, L1557-1559",
+      "rand_full.txt: App. A Penetration of Physical Hardware Security, L4005-4012 ('including specialized security hardware')",
+      "rand_full.txt: App. B SL5 Weight Storage, L5275-5277",
+      "research/v2/vector-model/coverage.md: residual vectors row"
+    ]
+  }
+]

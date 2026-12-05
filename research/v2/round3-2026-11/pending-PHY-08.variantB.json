@@ -1,0 +1,130 @@
+{
+  "id": "PHY-08",
+  "name": "No Unapproved Devices or Ports",
+  "category": "physical",
+  "summary_group": "physical_facility",
+  "description": "The hardware version of device and media control, extending the red-zone wireless ban (former PHY-05) to every unapproved device, medium and port: personal electronics excluded from red zones, USB and other interfaces disabled in hardware, approved media only through the transfer regime (NET-08), and entry and exit screening (RAND SL3 sweeps, SL4 device ban, SL5 hardware-disabled communication). Ports disabled by configuration or software, RAND's SL3 measure, are END-02.",
+  "current_state": {
+    "summary": "Standard SCIF requirement. Enforced in government classified facilities universally. Not enforced in any AI lab — would be highly disruptive to current work culture. Port disabling and exit screening are standard in classified facilities and absent from AI labs.",
+    "deployed_by": [
+      "government_scif"
+    ],
+    "baseline_state": "not_started"
+  },
+  "dimensions": {
+    "technical_feasibility": {
+      "value": 99,
+      "notes": "Not a technology problem — it's a policy and enforcement problem. Hardwired alternatives exist for everything.",
+      "trajectory": "stable"
+    },
+    "time_to_deploy_months": {
+      "min": 6,
+      "max": 12,
+      "notes": "Port disabling across the fleet and screening at every exit."
+    },
+    "cost": {
+      "upfront_millions": {
+        "min": 7,
+        "max": 28
+      },
+      "annual_ongoing_millions": {
+        "min": 3,
+        "max": 10
+      },
+      "notes": "Former PHY-05 (device lockers, RF detection, hardwired replacements) plus hardware port disabling and exit screening. The sanctioned media route itself is NET-08's (its transfer stations and metered writer are costed there)."
+    },
+    "vendor_dependency": {
+      "value": 10,
+      "key_vendors": [],
+      "notes": "Commodity equipment. No vendor dependency."
+    },
+    "supply_scarcity": {
+      "value": 5,
+      "bottleneck": "None",
+      "notes": "No supply constraint"
+    },
+    "organizational_readiness": {
+      "value": 15,
+      "barriers": [
+        "cultural_resistance",
+        "productivity_impact",
+        "communication_disruption",
+        "employee_morale"
+      ],
+      "notes": "Extremely culturally disruptive for tech workers accustomed to phones and wireless everything. This is one of the hardest blocks to implement purely due to human resistance."
+    }
+  },
+  "defense_type": "hybrid",
+  "sl_requirement": {
+    "first_recommended": 3,
+    "first_required": 4
+  },
+  "adversary_exploitation": {
+    "oc_threshold_to_exploit": 3,
+    "ai_oc_shift": 0.0,
+    "exploit_narrative": "Wireless devices are covert exfiltration channels. A compromised phone can record audio, photograph screens, or relay data. Wireless implants (keyboard loggers, RF beacons) can be planted and transmit to nearby receivers. RF emissions from wireless devices can interfere with TEMPEST countermeasures. Without port and media control, weights leave on a drive or a phone and implants arrive on a USB stick."
+  },
+  "dependencies": {
+    "requires": [],
+    "enhances": [
+      "PHY-02"
+    ],
+    "enabled_by": [],
+    "completed_by": {
+      "blocks": [
+        "PHY-03",
+        "PHY-01"
+      ],
+      "standalone_share": 0.7,
+      "why": "A device ban is only as good as the screening at every way out. Vestibules (PHY-03) are where people and bags are screened, and a continuous shell (PHY-01) leaves no unscreened way out. RAND asks for the ban and for removed or epoxied ports at SL4, where it says a SCIF-like solution is not required (rand_full.txt L5021-5031, L5037-5040, L5061-5062); without either companion the ban still holds where it is screened. Share 0.7 is authored, the same as PHY-06's for the same two companions."
+    }
+  },
+  "defense_in_depth": {
+    "layer_contributions": [
+      "physical_perimeter"
+    ],
+    "shared_dependencies": []
+  },
+  "open_questions": [],
+  "real_world_parallels": [
+    {
+      "description": "Every SCIF worldwide prohibits personal electronic devices. Employees leave phones in lockers outside the secured area. This has been standard practice for the intelligence community since mobile phones became ubiquitous.",
+      "source": "ICD 705 PED policy",
+      "year": 2005
+    }
+  ],
+  "counters": [
+    {
+      "vector_id": "V-PHYS-2",
+      "strength": "strong",
+      "why": "Hardware-disabled ports and a device ban leave nothing to plug in"
+    },
+    {
+      "vector_id": "V-X-4",
+      "strength": "strong",
+      "why": "No writable media or personal devices to carry weights out",
+      "note": "The hardware version: ports removed or epoxied and no personal devices, so there is nothing to write to and nothing to carry (RAND SL4 L5037-5040 and L5061-5062; SL5 L5321-5323). The software version, which a privileged insider can switch off, is END-02's partial link (Dec 2026 proposal)."
+    },
+    {
+      "vector_id": "V-NET-1",
+      "strength": "partial",
+      "why": "No media or RF bridges across the air gap"
+    },
+    {
+      "vector_id": "V-NET-1X",
+      "strength": "partial",
+      "why": "No phones or other devices in the room to receive a covert RF or acoustic signal from an infected machine: the bridge AirHopper-class attacks need (rand_full.txt L3784-3786).",
+      "note": "What PHY-08 adds on the way out beyond completing NET-08 (Nov 2026 gap review). Its device ban and port removal also close the unsanctioned media route, but that is credited once, as NET-08's completed_by companion, not again on this rung."
+    },
+    {
+      "vector_id": "V-NET-3",
+      "strength": "partial",
+      "why": "No phones to record audio or photograph screens"
+    },
+    {
+      "vector_id": "V-SELF-4",
+      "strength": "partial",
+      "why": "No wireless device in the room to relay a covert signal"
+    }
+  ]
+}

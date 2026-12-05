@@ -1,0 +1,662 @@
+{
+  "meta": {
+    "generated": "2026-11-28",
+    "scope": "B1 gap review (D28): what RAND RRA2849-1, the SL5 Standard v0.1 and the SL5 Novel Recommendations prescribe against V-NET-1, V-PHYS-5, V-X-5, V-SELF-7 and V-SELF-4. Proposals only: nothing in the repo was edited.",
+    "status": "Unreviewed. Per D28 these need a second agent's review and the user's approval before data changes.",
+    "kinds": {
+      "link": "{block, vector, strength, strong_needs_government?, type_override?, why, note}: add or replace one counter link",
+      "block": "{block: full block JSON}: add a block to the named file",
+      "vector": "op add {vector} | op modify {id, set | append_to}",
+      "approach": "op modify {id, set (dotted keys), append_to_notes}",
+      "scenario": "op modify {id, step_phase, set}",
+      "block_note": "{block, field, value}: note-only field edit",
+      "ui_name / test": "touch points outside public/data that the data change needs"
+    },
+    "verdicts": {
+      "V-NET-1": "(b): new block NET-08, plus a vector split (V-NET-1 entry, V-NET-1X exit) so it is strong only on the exit",
+      "V-PHYS-5": "(c): nothing in the sources closes it against OC5; note-only changes",
+      "V-X-5": "(c): RAND calls it an R&D gap and the SL5 Task Force says not to serve the covered model; note-only changes",
+      "V-SELF-7": "(c): every sourced measure ends at the trusted human this step persuades; note only",
+      "V-SELF-4": "(c) for closure; optional (b) PHY-09 adds missing RAND SL5 side-channel measures as partials only"
+    }
+  },
+  "changes": [
+    {
+      "kind": "vector",
+      "op": "add",
+      "gap": "V-NET-1",
+      "vector": {
+        "id": "V-NET-1X",
+        "category": "nontrivial_access",
+        "category_name": "Nontrivial Access to Data or Networks",
+        "name": "Digital access to air-gapped networks (getting data out)",
+        "source": "rand",
+        "rand_feasibility": {
+          "oc1": 1,
+          "oc2": 1,
+          "oc3": 2,
+          "oc4": 2,
+          "oc5": 4
+        },
+        "rapidly_changing": false,
+        "description": "Exfiltrating from an isolated network once inside it: on removable media, through covert channels, through a manipulated insider or over an induced emergency connection.",
+        "source_ref": 1248,
+        "appendix_a_ref": 3722,
+        "stage": "exfil",
+        "stages_skipped": [],
+        "headline": true,
+        "stage_note": "Exit form of V-NET-1, with the same RAND score. RAND scores one vector for both penetrating and exfiltrating isolated networks; it is split so that a control that works in one direction only, such as a volume budget, is credited only in that direction.",
+        "assumes_defense": [
+          "NET-01"
+        ],
+        "ai_shift": 0.5,
+        "ai_shift_basis": "Bridging an air gap is mostly engineering and human access; modest lift.",
+        "transcription_note": "Split from V-NET-1 (Nov 2026 gap review). RAND: 'Nontrivial access can be used both to penetrate a sensitive system and to exfiltrate information collected' (rand_full.txt L3720-3721); the vector text covers 'penetrating and exfiltrating information' (L3723). Both forms carry RAND's 1/1/2/2/4, source_ref and appendix ref."
+      },
+      "reason": "Without stage-specific counters, any link on V-NET-1 acts at both its entry and its exit use in the remote and supply-chain paths, and the path multiplies both. RAND's SL5 data-transfer measure is a volume budget, which acts only on getting data out (penetration needs kilobytes). Splitting the record is the only way to credit it on the stage where it works. The split alone is score-neutral (same RAND score, same counters copied), which the probe confirms."
+    },
+    {
+      "kind": "vector",
+      "op": "modify",
+      "gap": "V-NET-1",
+      "id": "V-NET-1",
+      "set": {
+        "name": "Digital access to air-gapped networks (getting in)",
+        "stage_note": "Entry form: penetrating the isolated network. The exit form is V-NET-1X, with the same RAND score (split in the Nov 2026 gap review so counters can differ by direction)."
+      },
+      "reason": "Companion to the split: V-NET-1 becomes the entry form only."
+    },
+    {
+      "kind": "approach",
+      "op": "modify",
+      "gap": "V-NET-1",
+      "id": "remote",
+      "set": {
+        "stages.exfil": [
+          "V-X-3",
+          "V-NET-1X"
+        ]
+      },
+      "append_to_notes": "Exit across the air gap is V-NET-1X (split from V-NET-1, Nov 2026 gap review).",
+      "reason": "The exit stage uses the exit form of the split vector; the entry stage keeps V-NET-1."
+    },
+    {
+      "kind": "approach",
+      "op": "modify",
+      "gap": "V-NET-1",
+      "id": "supply_chain",
+      "set": {
+        "stages.exfil": [
+          "V-X-3",
+          "V-NET-1X"
+        ]
+      },
+      "append_to_notes": "Covert channels and media out of the isolated network are V-NET-1X (split from V-NET-1).",
+      "reason": "The exit stage uses the exit form of the split vector; the entry stage keeps V-NET-1."
+    },
+    {
+      "kind": "scenario",
+      "op": "modify",
+      "gap": "V-NET-1",
+      "id": "poisoned-chip",
+      "step_phase": "Exfiltration",
+      "set": {
+        "vector_ids": [
+          "V-NET-1X"
+        ]
+      },
+      "set_scenario": {
+        "vectors": [
+          "V-ML-2",
+          "V-SUP-1",
+          "V-NET-1X"
+        ],
+        "fit_note": "HW-04 is a misfit stopper: chip tamper protection detects physical attack in operation, not fab-time implants. The covert RF exfiltration is V-NET-1X (the exit form of V-NET-1), so shielding (PHY-02, HW-05) carries it."
+      },
+      "reason": "That step is an exit across the gap (covert emanations), so it and the scenario's vector list name the exit form. block_gap_used stays PHY-02, which counters V-NET-1X after the copy below. The scenario's number is unchanged, since both forms score the same."
+    },
+    {
+      "kind": "ui_name",
+      "op": "modify",
+      "gap": "V-NET-1",
+      "file": "app/src/model/names.ts",
+      "set": {
+        "V-NET-1": "Bridging the air gap (in)",
+        "V-NET-1X": "Bridging the air gap (out)"
+      },
+      "reason": "Display names for the two forms."
+    },
+    {
+      "kind": "test",
+      "op": "modify",
+      "gap": "V-NET-1",
+      "file": "app/tests/engine/data-integrity.test.ts",
+      "set": {
+        "expected_vector_counts": [
+          39,
+          8,
+          5
+        ]
+      },
+      "reason": "The backbone test expects 38 RAND records. With the split there are 39 RAND-sourced records for RAND's 38 vectors; alternatively count distinct source_ref values."
+    },
+    {
+      "kind": "link",
+      "gap": "V-NET-1",
+      "block": "HW-05",
+      "vector": "V-NET-1X",
+      "strength": "partial",
+      "why": "Shielded racks contain RF covert channels from implanted hardware",
+      "note": "Copied from V-NET-1 by the split; no strength change.",
+      "reason": "Keeps the split score-neutral. Trimming any direction-specific link should be its own reviewed change."
+    },
+    {
+      "kind": "link",
+      "gap": "V-NET-1",
+      "block": "NET-05",
+      "vector": "V-NET-1X",
+      "strength": "partial",
+      "why": "The only sanctioned crossing is a one-way, content-inspected diode: nothing can be pushed out across it, and what comes in is filtered.",
+      "note": "Second review (Nov 2026, D28): revert, strong → partial. RAND's vector bridges air gaps through USB media, manipulated insiders and induced emergency links, and cites about 300 unintended communication events a year on classified networks; a diode touches none of those paths. Copied from V-NET-1 by the split; no strength change.",
+      "reason": "Keeps the split score-neutral. Trimming any direction-specific link should be its own reviewed change."
+    },
+    {
+      "kind": "link",
+      "gap": "V-NET-1",
+      "block": "DET-01",
+      "vector": "V-NET-1X",
+      "strength": "partial",
+      "why": "Exfiltration testing finds unintended cross-gap communication",
+      "note": "Copied from V-NET-1 by the split; no strength change.",
+      "reason": "Keeps the split score-neutral. Trimming any direction-specific link should be its own reviewed change."
+    },
+    {
+      "kind": "link",
+      "gap": "V-NET-1",
+      "block": "PHY-02",
+      "vector": "V-NET-1X",
+      "strength": "partial",
+      "why": "Blocks RF covert channels out of the isolated network",
+      "note": "Copied from V-NET-1 by the split; no strength change.",
+      "reason": "Keeps the split score-neutral. Trimming any direction-specific link should be its own reviewed change."
+    },
+    {
+      "kind": "link",
+      "gap": "V-NET-1",
+      "block": "PHY-06",
+      "vector": "V-NET-1X",
+      "strength": "partial",
+      "why": "Black Zones have no network path to SL5 data",
+      "note": "Copied from V-NET-1 by the split; no strength change.",
+      "reason": "Keeps the split score-neutral. Trimming any direction-specific link should be its own reviewed change."
+    },
+    {
+      "kind": "link",
+      "gap": "V-NET-1",
+      "block": "PHY-08",
+      "vector": "V-NET-1X",
+      "strength": "partial",
+      "why": "No media or RF bridges across the air gap",
+      "note": "Copied from V-NET-1 by the split; no strength change.",
+      "reason": "Keeps the split score-neutral. Trimming any direction-specific link should be its own reviewed change."
+    },
+    {
+      "kind": "block",
+      "gap": "V-NET-1",
+      "file": "app/public/data/blocks-network.json",
+      "block": {
+        "id": "NET-08",
+        "name": "Isolated-Network Data Transfer Regime",
+        "category": "network",
+        "summary_group": "network_isolation",
+        "description": "Every crossing of the air-gapped SL5 Network's outer boundary goes through a staffed transfer station. Transfers are rare, logged and approved by more than one person. They use encrypted, write-once media of limited capacity (at least two orders of magnitude smaller than the weights), against an aggregate outbound budget across all forms of transfer (RAND: no more than 50 GB a month), enforced by a metered writer. Inbound media are scanned and sanitised before they cross. No outage justifies connecting an outside device to the isolated network (RAND SL5: security is prioritised over availability). Weights leave the isolated network only inside an ML-specific HSM (SRV-01). Checkpoint moves between Weight Enclaves inside the SL5 Network are encrypted media under custody (KEY-01, CUS-01), not this channel.",
+        "current_state": {
+          "summary": "Two-person-controlled removable-media transfer with designated transfer officers is standard on classified networks. The DoD banned USB media after agent.btz reached classified networks in 2008, and restricted write-capable drives on classified computers after the 2010 SIPRNet disclosures. No frontier lab runs an isolated network, so none runs this regime. No network is publicly known to enforce an aggregate monthly budget sized against a single multi-terabyte asset.",
+          "deployed_by": [
+            "government_scif"
+          ],
+          "baseline_state": "not_started"
+        },
+        "dimensions": {
+          "technical_feasibility": {
+            "value": 85,
+            "notes": "Procedures, staffed transfer stations, write-once optical media and a metered writer are established technology; the hard part is living with the budget.",
+            "trajectory": "stable"
+          },
+          "time_to_deploy_months": {
+            "min": 6,
+            "max": 18,
+            "notes": "Covers the transfer stations, vetting and staffing transfer agents, media and sanitisation tooling, and defining which transfers are allowed. In practice it cannot finish before the isolated network (NET-01) and hardware port removal (PHY-08) exist. Comparable to PHY-08 (6-12) and NET-05 (9-18)."
+          },
+          "cost": {
+            "upfront_millions": {
+              "min": 5,
+              "max": 25
+            },
+            "annual_ongoing_millions": {
+              "min": 5,
+              "max": 20
+            },
+            "notes": "Upfront: a transfer station per SL5 facility with a metered optical writer and a sanitisation kiosk (about $1-3M each with engineering, for a few facilities), plus workflow and audit tooling. Ongoing: 24/7 transfer agents and approvers (roughly 15-50 FTE across facilities at about $300k loaded), media, destruction and audits. Not counted: research output that cannot leave, and outages that must be fixed without outside devices."
+          },
+          "vendor_dependency": {
+            "value": 15,
+            "key_vendors": [
+              "optical_media",
+              "cross_domain_solution_vendor"
+            ],
+            "notes": "Commodity write-once media and writers; sanitisation tools from CDS vendors; the metered writer is simple custom hardware."
+          },
+          "supply_scarcity": {
+            "value": 30,
+            "bottleneck": "Transfer agents trusted with SenL-5 access",
+            "notes": "Staff with classified-network transfer experience exist but are few."
+          },
+          "organizational_readiness": {
+            "value": 15,
+            "barriers": [
+              "researcher_productivity_impact",
+              "outage_response_constraints",
+              "cultural_resistance",
+              "transfer_latency"
+            ],
+            "notes": "Researchers inside the isolated network cannot move results out at will, and on-call engineers lose the option of plugging in a debugger during an outage. The same cultural problem as NET-01, only sharper."
+          }
+        },
+        "defense_type": "hybrid",
+        "sl_requirement": {
+          "first_recommended": 4,
+          "first_required": 5
+        },
+        "adversary_exploitation": {
+          "oc_threshold_to_exploit": 4,
+          "ai_oc_shift": 0.5,
+          "exploit_narrative": "Without a transfer regime, an air gap is crossed whenever someone needs to cross it: drives carry results out and tools in, and an outage invites a debugging laptop. That is the system RAND scored at 4 for OC5, 'not ethernet-connected but [with] lots of communications (e.g., via USB sticks)'. Stuxnet and agent.btz crossed exactly these paths."
+        },
+        "dependencies": {
+          "requires": [
+            "NET-01"
+          ],
+          "enhances": [
+            "NET-01",
+            "CUS-01"
+          ],
+          "enabled_by": [],
+          "completed_by": {
+            "blocks": [
+              "PHY-08",
+              "NET-04"
+            ],
+            "standalone_share": 0.6,
+            "why": "The regime governs the sanctioned crossing only. With ports and personal devices still live (PHY-08), media bypass the station; without the hardware cap on the enclave boundary (NET-04), an induced or unplanned network link carries what the station would have refused."
+          }
+        },
+        "defense_in_depth": {
+          "layer_contributions": [
+            "network_boundary",
+            "access_control"
+          ],
+          "shared_dependencies": []
+        },
+        "open_questions": [
+          {
+            "question": "Can frontier research inside an isolated network live with an aggregate outbound budget of tens of gigabytes a month?",
+            "uncertainty_level": "high",
+            "impact_if_resolved_negatively": "The budget gets raised or exceptions appear, and every exception weakens the volume barrier against weight-scale transfer."
+          },
+          {
+            "question": "How do distilled or released models leave, when they exceed the budget?",
+            "uncertainty_level": "medium",
+            "impact_if_resolved_negatively": "RAND's answer is only inside an ML-specific HSM (SRV-01). Until one exists, a release path is a large sanctioned crossing."
+          },
+          {
+            "question": "Can multi-person review recognise data hidden inside legitimate transfers?",
+            "uncertainty_level": "high",
+            "impact_if_resolved_negatively": "Review then bounds only volume, and low-volume payloads such as keys and self-distilled data pass."
+          }
+        ],
+        "real_world_parallels": [
+          {
+            "description": "After agent.btz spread from a USB drive into US classified networks (Operation Buckshot Yankee), the DoD banned removable media on its networks; after the 2010 SIPRNet disclosures it ordered write capability disabled on classified computers.",
+            "source": "Public reporting; W. Lynn, 'Defending a New Domain', Foreign Affairs, 2010",
+            "year": 2010
+          },
+          {
+            "description": "Stuxnet crossed the Natanz air gap on removable media carried by contractors, the sanctioned-crossing path a transfer regime controls.",
+            "source": "Stuxnet analysis",
+            "year": 2010
+          }
+        ],
+        "counters": [
+          {
+            "vector_id": "V-NET-1X",
+            "strength": "strong",
+            "why": "Every sanctioned crossing is rare, approved by several people and written to small encrypted media against an aggregate budget of tens of gigabytes a month, so weight-scale data cannot leave through it, even with approved access (RAND SL5 storage alternative A).",
+            "note": "Exit only: a volume budget does nothing against penetration. It is strong together with its companions: the device ban and hardware-removed ports (PHY-08) close the unsanctioned media route, the enclave cap (NET-04) bounds an induced network link, and covert channels are too slow for weights (RAND L3770-3773). This goes beyond what RAND scored, since RAND's V-NET-1 score describes an isolated system with 'lots of communications (e.g., via USB sticks)' (L3723-3724)."
+          },
+          {
+            "vector_id": "V-NET-1",
+            "strength": "partial",
+            "why": "Inbound crossings are rare, staffed, scanned and approved, and no outage justifies connecting an outside device, which removes the induced emergency link RAND describes.",
+            "note": "Partial at entry: an OC5 operation can ride a sanctioned import, as Stuxnet did, and imported software is the job of SW-01 and SC-07. Blue-dye exfiltration testing is credited to DET-01, not here."
+          },
+          {
+            "vector_id": "V-X-4",
+            "strength": "partial",
+            "why": "The only sanctioned way to carry data out is small, encrypted, logged media under a monthly budget, so an approved insider cannot take weight-scale data out through it.",
+            "note": "PHY-08 stays the primary barrier because it closes the unsanctioned routes; this block closes the sanctioned one."
+          },
+          {
+            "vector_id": "V-SELF-1",
+            "strength": "partial",
+            "why": "Weights cannot leave the isolated network through a crossing budgeted at tens of gigabytes a month.",
+            "note": "Weights only, like NET-04 on this vector."
+          },
+          {
+            "vector_id": "V-SELF-8",
+            "strength": "partial",
+            "why": "Outputs leave an isolated lab only through reviewed, budgeted transfers, which bounds and inspects what self-distilled data could ride on them.",
+            "note": "Partial: gigabytes of plausible research output fit inside the budget and pass review."
+          }
+        ]
+      },
+      "reason": "RAND's first SL5 bottom line, the SL5 Standard's physical-media rule and RAND's security-over-availability rule are missing from the catalogue. NET-01 is the isolation that V-NET-1 already assumes; this block is the transfer discipline that RAND's score did not assume."
+    },
+    {
+      "kind": "block",
+      "gap": "V-SELF-4",
+      "optional": true,
+      "closes_gap": false,
+      "file": "app/public/data/blocks-physical.json",
+      "block": {
+        "id": "PHY-09",
+        "name": "Side-Channel Suppression (Timing, Optical, Acoustic)",
+        "category": "physical",
+        "summary_group": "physical_facility",
+        "description": "Suppresses the side and covert channels that shielding does not stop. It covers noise injection and randomised time delays on every external connection of the protected setup (RAND SL5); inference whose running time does not depend on the weights (RAND SL5 constant inference time); and masked or removed status LEDs, shielded display cables, and acoustic and power noise generation in red zones (SL5 Novel Recommendations). It complements TEMPEST shielding (PHY-02, HW-05), which covers radiated EM and power lines only.",
+        "current_state": {
+          "summary": "TEMPEST shielding is standard in classified facilities. We know of no deployment of boundary timing-noise injection or of constant-time inference for large models. Constant-time code is standard practice in cryptography, not in ML serving, where mixture-of-experts routing, speculative decoding and early exit make running time data-dependent.",
+          "deployed_by": [
+            "government_scif"
+          ],
+          "baseline_state": "not_started"
+        },
+        "dimensions": {
+          "technical_feasibility": {
+            "value": 70,
+            "notes": "Attenuation, LED masking and noise generation are established. Constant-time inference for mixture-of-experts models costs compute. Against a model that creates a leak on purpose, software hardening may not be possible (sl5_novel.txt L1659-1660).",
+            "trajectory": "improving"
+          },
+          "time_to_deploy_months": {
+            "min": 6,
+            "max": 18,
+            "notes": "Facility work (LEDs, cables, noise generators) takes months. Constant-time serving and noise on the dedicated boundary interfaces are engineering projects, comparable to HW-05 (9-24)."
+          },
+          "cost": {
+            "upfront_millions": {
+              "min": 5,
+              "max": 30
+            },
+            "annual_ongoing_millions": {
+              "min": 2,
+              "max": 20
+            },
+            "notes": "Noise generators, LED masking and cable shielding are cheap. The dedicated boundary interfaces need FPGA work. Constant-time inference costs compute (padding expert dispatch, giving up data-dependent shortcuts such as speculative decoding), plausibly a few percent to a few tens of percent of the covered model's inference. That is small if the covered model is internal only, as the SL5 Task Force recommends, and large if it is served at scale. The figures are directional, since nothing at this scale is published."
+          },
+          "vendor_dependency": {
+            "value": 30,
+            "key_vendors": [
+              "tempest_engineer",
+              "fpga_interface_vendor"
+            ],
+            "notes": "Specialist facility work plus in-house serving engineering."
+          },
+          "supply_scarcity": {
+            "value": 40,
+            "bottleneck": "Engineers who understand both side channels and ML serving",
+            "notes": "TEMPEST expertise exists; timing-safe ML serving is new."
+          },
+          "organizational_readiness": {
+            "value": 50,
+            "barriers": [
+              "serving_throughput_cost",
+              "facility_retrofit"
+            ],
+            "notes": "Mostly an engineering and cost trade, not a culture change."
+          }
+        },
+        "defense_type": "hybrid",
+        "sl_requirement": {
+          "first_recommended": 5,
+          "first_required": 5
+        },
+        "adversary_exploitation": {
+          "oc_threshold_to_exploit": 4,
+          "ai_oc_shift": 0.5,
+          "exploit_narrative": "Without it, timing and resource usage at the boundary, status LEDs and acoustic or power signatures are channels that shielding does not touch. An implant or a misaligned model can signal keys and coordination out at bits to kilobits per second (ETHERLED, acoustic and memory-bus channels), and weight-dependent inference timing leaks through the API."
+        },
+        "dependencies": {
+          "requires": [],
+          "enhances": [
+            "PHY-02",
+            "HW-05"
+          ],
+          "enabled_by": [],
+          "completed_by": {
+            "blocks": [
+              "PHY-02"
+            ],
+            "standalone_share": 0.7,
+            "why": "Suppressing timing, optical and acoustic channels matters only if the radiated EM channel is also closed; without TEMPEST shielding the easiest covert channel is still open."
+          }
+        },
+        "defense_in_depth": {
+          "layer_contributions": [
+            "physical_perimeter",
+            "host_security"
+          ],
+          "shared_dependencies": []
+        },
+        "open_questions": [
+          {
+            "question": "Can a model that deliberately modulates timing or power be denied a channel at all, short of releasing no outputs?",
+            "uncertainty_level": "fundamental",
+            "impact_if_resolved_negatively": "Covert channels for key-sized payloads stay open, so the defense has to ensure the model holds nothing worth leaking (AI-11, KEY-01)."
+          },
+          {
+            "question": "What does constant-time inference cost for mixture-of-experts models and speculative decoding at frontier scale?",
+            "uncertainty_level": "medium",
+            "impact_if_resolved_negatively": "Labs serve without it and the timing channel through the API stays open."
+          }
+        ],
+        "real_world_parallels": [
+          {
+            "description": "Constant-time implementation became standard for cryptographic code after timing attacks on RSA and Diffie-Hellman (Kocher 1996) and remote timing attacks on OpenSSL (Brumley and Boneh 2003).",
+            "source": "Cryptographic engineering practice",
+            "year": 2003
+          },
+          {
+            "description": "Guri's air-gap research demonstrated covert channels through network-card LEDs (ETHERLED), speakers, fans and memory buses, which RF shielding alone does not close.",
+            "source": "M. Guri, air-gap research, 2014-2022",
+            "year": 2022
+          }
+        ],
+        "counters": [
+          {
+            "vector_id": "V-SELF-4",
+            "strength": "partial",
+            "why": "Noise and time delays at the boundary, constant-time inference and LED and acoustic masking degrade the timing, resource-usage, optical and acoustic channels a model could modulate.",
+            "note": "Does nothing about steganography in permitted outputs. The Novel Recommendations warn that against a model creating a leak on purpose, software hardening may not be possible (sl5_novel.txt L1659-1660)."
+          },
+          {
+            "vector_id": "V-NET-1X",
+            "strength": "partial",
+            "why": "Masked LEDs, acoustic noise and boundary noise injection close the optical and acoustic covert channels that RF shielding leaves open."
+          },
+          {
+            "vector_id": "V-NET-2",
+            "strength": "partial",
+            "why": "Covers the acoustic, optical and timing side channels that TEMPEST shielding does not.",
+            "note": "EM is covered by PHY-02 and HW-05."
+          }
+        ]
+      },
+      "reason": "Completeness, not closure. Two of RAND's SL5-table measures, side-channel preventive measures (noise injection, time delays) and constant inference time, plus the Novel Recommendations' side-channel hardening, are absent from the catalogue. Every link is partial."
+    },
+    {
+      "kind": "vector",
+      "op": "modify",
+      "gap": "V-PHYS-5",
+      "id": "V-PHYS-5",
+      "scoring_effect": false,
+      "append_to": {
+        "residual_note": "Gap review (Nov 2026): the only SL5 measures beyond the assumed defense are RAND's call for national-security guidance on top of FIPS 140-3 Level 4 (rand_full.txt L5276-5277) and the Novel Recommendations' call for new tamper-proof technology at rack scale (sl5_novel.txt L1308, L1318). Both are the class of mechanism RAND scored, a delay against hardware in hand, and neither is proven at accelerator scale. Against an operation that has seized many devices and has years, a delay is not a standing barrier, so no counter is added."
+      },
+      "reason": "Records the verdict so a later pass does not re-add HW-04 or a similar tamper link."
+    },
+    {
+      "kind": "block_note",
+      "gap": "V-PHYS-5",
+      "block": "HW-04",
+      "field": "research_note",
+      "scoring_effect": false,
+      "value": "No module is validated at FIPS 140-3 Level 4 at accelerator scale, and RAND's SL5 form also asks for specialized guidance from national security agencies, because Level 4 'may not be a sufficient requirement' (rand_full.txt L5276-5277).",
+      "reason": "Names the government-guidance part of RAND's SL5 tamper measure on the block that implements tamper protection. HW-04 still cannot counter V-PHYS-5, which assumes it."
+    },
+    {
+      "kind": "vector",
+      "op": "modify",
+      "gap": "V-X-5",
+      "id": "V-X-5",
+      "scoring_effect": false,
+      "set": {
+        "stage_note": "No sourced control is a standing barrier here for a production API. RAND calls serving production models at SL5 an R&D gap (rand_full.txt L2626-2628) and exempts production use from its volume limits (L2623). The SL5 Standard's bandwidth cap assumes outputs are much smaller than the model (sl5_standard.txt L1279-1281). The SL5 Task Force recommends serving a weaker model at SL4 (sl5_novel.txt L792-794), which the 'model served externally' toggle represents. The ML-HSM's per-query limit is credited once, at V-ML-4 (SRV-01); crediting it here too would count one property at two stages of one path."
+      },
+      "reason": "Records why V-X-5 stays without a strong counter."
+    },
+    {
+      "kind": "approach",
+      "op": "modify",
+      "gap": "V-X-5",
+      "id": "served",
+      "scoring_effect": false,
+      "append_to_notes": "The sources' answer to serving the SL5-covered model is not to: the SL5 Task Force serves weaker models at SL4 (sl5_novel.txt L792-794), and the SL5 Standard's network has no publicly accessible component (sl5_standard.txt L1243). With the toggle off, this approach does not exist.",
+      "reason": "Same as above, on the approach the reader sees."
+    },
+    {
+      "kind": "vector",
+      "op": "modify",
+      "gap": "V-SELF-7",
+      "id": "V-SELF-7",
+      "scoring_effect": false,
+      "set": {
+        "stage_note": "No sourced control is a standing barrier here. The SL5 Standard has no misaligned-AI mitigations yet (sl5_standard.txt L180-184). The Novel Recommendations' AI-control, review and approval measures all end at a human who is treated as trusted (sl5_novel.txt L896-898, L2082-2084, L2118-2119), and that human is the person this step persuades."
+      },
+      "reason": "Records why AI-10, AI-02 and PER-06 stay partial even if their research succeeds."
+    }
+  ],
+  "considered_and_rejected": [
+    {
+      "block": "NET-08",
+      "vector": "V-NET-1",
+      "strength": "strong",
+      "why_rejected": "Without the split, a strong link here would also act at entry, crediting a volume budget against penetration."
+    },
+    {
+      "block": "NET-04",
+      "vector": "V-NET-1X",
+      "strength": "partial",
+      "why_rejected": "NET-04 bounds an induced network link across the gap, but it is already NET-08's completed_by companion for this strong credit; adding it as a counter too would count it twice."
+    },
+    {
+      "block": "NET-05",
+      "vector": "V-NET-1X",
+      "strength": "strong",
+      "why_rejected": "Same reason the second review gave: a diode touches none of the media, insider or induced-link sub-paths."
+    },
+    {
+      "block": "PHY-08",
+      "vector": "V-NET-1X",
+      "strength": "strong",
+      "why_rejected": "PHY-08 closes unsanctioned media and RF but deliberately leaves the approved-media route open ('approved media only through controlled transfer'), and that route is the one NET-08 budgets."
+    },
+    {
+      "block": "PHY-07",
+      "vector": "V-PHYS-5",
+      "strength": "partial",
+      "why_rejected": "Periodic inspection is the inspection regime HW-05's tamper evidence already depends on (HW-05 completed_by PHY-07), so this would count one detect-by-inspection mechanism twice."
+    },
+    {
+      "block": "PER-02",
+      "vector": "V-PHYS-5",
+      "strength": "partial",
+      "why_rejected": "'Supervised access for everyone' is already credited at entry on the same path (PER-02 on V-PHYS-4 and V-PHYS-1), and it does nothing for hardware already carried off (V-PHYS-6)."
+    },
+    {
+      "block": "PHY-04",
+      "vector": "V-PHYS-5",
+      "strength": "partial",
+      "why_rejected": "The second review removed it: detect-and-respond is credited at entry on the same path."
+    },
+    {
+      "block": "new national-security anti-tamper block",
+      "vector": "V-PHYS-5",
+      "strength": "strong (strong_needs_government, research_required)",
+      "why_rejected": "RAND's only SL5 measure beyond the assumed defense is guidance from national security agencies on tamper protection. That improves the same delay mechanism RAND scored, and against an actor with many seized devices and years it stays a delay. At best it would be a partial, which barely moves a vector that is not binding, so no block is proposed."
+    },
+    {
+      "block": "SRV-01",
+      "vector": "V-X-5",
+      "strength": "strong",
+      "why_rejected": "The ML-HSM's lifetime extraction bound is its per-query information limit times lifetime queries. The per-query part is already credited strong at V-ML-4 on the same path, so this would be the double count the second review named."
+    },
+    {
+      "block": "AI-07",
+      "vector": "V-X-5",
+      "strength": "strong",
+      "why_rejected": "RAND's aggregate detection across users (L4797-4799) is detect-then-block, and AI-07's own current_state says it detects rather than prevents. The second review's downgrade stands."
+    },
+    {
+      "block": "NET-04",
+      "vector": "V-X-5",
+      "strength": "partial/strong",
+      "why_rejected": "RAND exempts production use (L2623). An aggregate cap of 5% of weight size a year (L5033-5034) is incompatible with serving at scale, and the SL5 Standard says the cap assumes outputs much smaller than the model (L1279-1281)."
+    },
+    {
+      "block": "AI-10",
+      "vector": "V-SELF-7",
+      "strength": "strong",
+      "why_rejected": "Even if AI-control research succeeds, its protocols escalate to human auditors who are treated as trusted (sl5_novel.txt L896-898), and V-SELF-7 targets exactly those people. The threat bypasses the mechanism."
+    },
+    {
+      "block": "PER-06",
+      "vector": "V-SELF-7",
+      "strength": "strong",
+      "why_rejected": "The second approver is another human the model can reach."
+    },
+    {
+      "block": "AI-02",
+      "vector": "V-SELF-4",
+      "strength": "strong",
+      "why_rejected": "Assuming its research succeeds, it still reads only outputs and actions; the timing, resource and EM channels never pass through it."
+    },
+    {
+      "block": "AI-11",
+      "vector": "V-SELF-4",
+      "strength": "partial",
+      "why_rejected": "The idea is that a model with no keys has little worth leaking. But on the binding path the reach step V-SELF-7 is operators relaxing controls, which can hand the model exactly that, so the threat bypasses it."
+    },
+    {
+      "block": "NET-08",
+      "vector": "V-SELF-4",
+      "strength": "partial",
+      "why_rejected": "The budget does not bind key-sized payloads, and review does not see steganography."
+    },
+    {
+      "block": "PHY-09",
+      "vector": "V-ML-4",
+      "strength": "partial",
+      "why_rejected": "RAND lists constant inference time as SL5 oracle protection (L5351), but for a frontier LLM behind an API, weight-dependent timing carries a negligible share of what weight extraction needs. A partial rung, worth up to 10% in the engine, over-credits it. In the probe this one link alone lifted the default-world, served, 2030 full catalogue from SL3.97 to SL4.78 (OC4 tipped to holding): a large swing from a weak mechanism on a binding vector, the pattern D28 warns about. The measure stays in PHY-09's description."
+    }
+  ]
+}

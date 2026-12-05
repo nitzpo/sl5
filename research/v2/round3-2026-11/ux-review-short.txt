@@ -1,0 +1,87 @@
+SL5 EXPLORABLE v2 (calm preview): INDEPENDENT USABILITY REVIEW
+===============================================================
+30 Nov 2026. Chromium via Playwright, fresh profile with no localStorage, at 1000x750 (Nitzan's
+window), 1440x900 and 1920x1080 (projector). Light and dark mode. v1 was checked live for comparison.
+No repo files were edited. Screenshots are in this folder (names below). Files starting with c0 are
+crops of the full screenshots.
+I read the earlier v1/v2 inventory only after my own walkthrough. Where it agrees with me, I say so.
+
+
+THE SHORT ANSWER: WHY "I STILL DON'T UNDERSTAND HOW TO USE THIS"
+----------------------------------------------------------------
+The model is coherent, but the loop is broken. A simulator teaches through "I do X, I see Y change".
+v2 breaks that loop at all three points:
+
+1. Doing. A click silently spends money. Learning what a block is takes a hidden gesture: Shift-click,
+   a dot that only shows on hover, or the I key.
+2. Seeing. The readout is coarse on purpose: a whole-number SL and three words per tier. Most clicks
+   change nothing visible.
+   - I followed the app's own "Next defense to fund" advice for 30 clicks and $189M of the $200M.
+     The level stayed SL2 the whole time.
+   - Setting government cooperation to "Full partnership" changes nothing but one line of path text.
+3. Understanding. "Why" and "what next" are spread over the rail, More, the drawer, the Approaches,
+   By stage and Race views, and native browser tooltips. The rule that ties it together (SL-n = you
+   usually stop OC-n attackers) is never said in plain words on screen.
+
+On top of that, the map shows about eight visual codes at once with the key closed. At 1000px the
+header loses its labels, so "SL5 2026" reads like a status, next to an unexplained red OC4.
+
+The good news: the parts Nitzan liked in v1 work well in v2, namely the clusters map, the story with
+its chart, and the plain-words ladder. The fixes are mostly about feedback, labels and hiding things.
+They are not about the model.
+
+6. THE 15 MOST IMPORTANT PROBLEMS, RANKED (headings only; severity 0-4)
+-----------------------------------------
+#1 [4] Actions have no visible result
+#2 [4] No visible "what do I need for the next level"
+#3 [4] Click spends money; reading about a block is hidden
+#4 [3] The 5-square SL meter reads as "level out of 5"
+#5 [3] Budget and cost are invisible where you decide
+#6 [3] The map encodes too much, and the key is closed
+#7 [3] Jargon density, with meaning only in tooltips
+#8 [3] The header at 1000px misleads
+#9 [3] Help is the welcome box again; the first-run box sends people away
+#10 [3] Parameters: no visible effect, descriptions out of view
+#11 [2] Readouts contradict each other
+#12 [2] Layout breaks at 1000px
+#13 [2] Too small for the projector
+#14 [2] Too many places and names
+#15 [1] A shared link lands under the welcome box
+
+7. THE CORE INTERACTION MODEL
+-----------------------------
+As I understand it after the walkthrough:
+- You pick an adversary tier (header) and a year (slider).
+- The map holds 59 defenses grouped by category. Each has a type (border colour) and a build state
+  (fill).
+- Clicking advances the state. The first click charges the upfront cost, and blocks are funded in
+  click order until the budget runs out. Right-click steps back. Shift-click, ⋯ or I opens details.
+- For each tier, the engine finds the easiest attack path per approach (get in → reach → get out),
+  takes the best across approaches, and puts campaign success into a band: usually fails, contested
+  or usually succeeds, against a "fewer than 1 in 5" bar.
+- SL is the highest tier you usually stop. Its decimal is hidden.
+- The rail shows the SL, the tier ladder, and your adversary's easiest path. Budget and suggestions
+  are under More.
+- Time is a separate mode: the Timeline holds your posture while AI lifts the attackers, and stories
+  auto-fund from 2026 to 2035.
+- Parameters change the world.
+
+Is it coherent? The MODEL is. The INTERACTION is not:
+  (a) The main gesture commits money without showing the price or the effect.
+  (b) The readout is deliberately coarse, and nothing else moves, so cause and effect stay hidden.
+  (c) The "why / what next" is split across six surfaces.
+  (d) How to read a block (colour, dash, fill, icons) has to be remembered rather than seen.
+
+The simplest model that makes T1-T7 work is a loop of four steps:
+
+  LOOK → see what a block is and what it would do (hover card: definition, cost, lead time,
+         "would narrow: Insider, OC4's easiest way in").
+  ACT  → fund it (click, or a Fund button on the card). Undo is visible in the same card.
+  SEE  → the rail's "Last change" line says what moved, in words. The progress bar animates. If
+         nothing moved, it says why.
+  NEXT → the first red row of the ladder always says what that tier needs next ("To reach SL3: stop
+         OC3's Insider path. Helps most: …").
+
+Time and the world follow the same loop. A parameter change or a story beat writes to the same
+"Last change" line. The Timeline stays visible (short) under the map, so time is never a hidden mode.
+

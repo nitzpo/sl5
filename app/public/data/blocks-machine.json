@@ -95,6 +95,18 @@
         "source": "TCG TPM specification",
         "year": 2003
       }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-SUP-1",
+        "strength": "partial",
+        "why": "Attests genuine accelerators and firmware; an enabler more than a counter"
+      },
+      {
+        "vector_id": "V-ML-2",
+        "strength": "partial",
+        "why": "Detects modified accelerator firmware at attestation"
+      }
     ]
   },
   {
@@ -195,6 +207,28 @@
         "description": "Intel SGX enclaves provide CPU-controlled memory isolation where even the OS cannot read enclave memory. Same principle extended from CPU to accelerator domain.",
         "source": "Intel SGX architecture",
         "year": 2015
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-CRED-4",
+        "strength": "partial",
+        "why": "Host root no longer reads accelerator memory holding weights"
+      },
+      {
+        "vector_id": "V-CODE-3",
+        "strength": "partial",
+        "why": "A host zero-day stops short of weights in device memory"
+      },
+      {
+        "vector_id": "V-CODE-4",
+        "strength": "partial",
+        "why": "Same, though a pool of zero-days likely includes device bugs"
+      },
+      {
+        "vector_id": "V-ML-1",
+        "strength": "partial",
+        "why": "Closes GPU memory-leak bug classes such as LeftoverLocals"
       }
     ]
   },
@@ -307,6 +341,24 @@
         "source": "Der Spiegel / Snowden documents",
         "year": 2013
       }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-NET-3",
+        "strength": "partial",
+        "why": "Fabric taps capture ciphertext; covers accelerator links only"
+      },
+      {
+        "vector_id": "V-PHYS-1",
+        "strength": "partial",
+        "why": "An in-rack interposer yields nothing readable",
+        "note": "Weak: accelerator fabric only; DIMM interposers and pulled drives untouched."
+      },
+      {
+        "vector_id": "V-X-2",
+        "strength": "partial",
+        "why": "Fabric traffic is ciphertext"
+      }
     ]
   },
   {
@@ -408,14 +460,29 @@
         "source": "IBM 4770 Cryptographic Coprocessor",
         "year": 2012
       }
-    ]
+    ],
+    "counters": [
+      {
+        "vector_id": "V-PHYS-1",
+        "strength": "partial",
+        "why": "Probing chips during physical access triggers detection or zeroisation"
+      },
+      {
+        "vector_id": "V-X-2",
+        "strength": "strong",
+        "why": "Chip-level tamper response zeroises keys and plaintext when the package is opened, probed or glitched: hardware in hand yields nothing readable.",
+        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28). Nov 2026 gap review: the partial link on V-PHYS-6 (armed break-in) was removed. Zeroisation does not make a break-in fail; it acts here, at reach, where it is already strong, so crediting it at entry too counted one mechanism twice on the seizure path."
+      }
+    ],
+    "research_required": true,
+    "research_note": "Scaling tamper response to accelerator-sized dies is an unsolved packaging and materials problem, and no module is yet validated at FIPS 140-3 Level 4. RAND's SL5 form also asks for specialized guidance from national security agencies, because Level 4 'may not be a sufficient requirement'; that guidance does not exist yet. KEY-02 empties seized HSMs of keys, but plaintext in a running accelerator (a node kept powered, or quiet access in place) is still only this control's to protect."
   },
   {
     "id": "HW-05",
     "name": "Tamper-Evident Enclosures (Rack/Room Scale)",
     "category": "machine",
     "summary_group": "hardware_security",
-    "description": "Shielded rack enclosures meeting NSA 94-106 specifications (100dB attenuation from 1kHz to 10GHz). Provide physical protection at rack or room scale when chip-level tamper protection is unavailable. Also provides EM shielding against TEMPEST attacks.",
+    "description": "Shielded rack enclosures meeting the NSA 94-106 Figure 1 attenuation requirements at each of its test frequencies (1 kHz to 10 GHz), or an equivalent verified design (SL5 Standard SA-4, v0.1.2). Provide physical protection at rack or room scale when chip-level tamper protection is unavailable. Also provides EM shielding against TEMPEST attacks.",
     "current_state": {
       "summary": "NSA 94-106 shielded racks exist commercially. Used in government facilities. Not deployed in AI datacenter context. Products available from multiple vendors.",
       "deployed_by": [
@@ -468,7 +535,7 @@
         "notes": "Shielded racks complicate physical maintenance access and thermal management. Not a cultural barrier but an engineering one."
       }
     },
-    "defense_type": "hard_stop",
+    "defense_type": "hybrid",
     "sl_requirement": {
       "first_recommended": 3,
       "first_required": 4
@@ -514,16 +581,72 @@
         "source": "TEMPEST program history",
         "year": 1985
       }
+    ],
+    "reclassified": {
+      "from": "hard_stop",
+      "why": "Hard stop for EM shielding, detection-only for tampering."
+    },
+    "counters": [
+      {
+        "vector_id": "V-NET-2",
+        "strength": "strong",
+        "why": "Shielding to the NSA 94-106 Figure 1 attenuation curve contains emanations",
+        "note": "EM only: no effect on cache or timing channels."
+      },
+      {
+        "vector_id": "V-PHYS-1",
+        "strength": "partial",
+        "why": "Enclosure seals record tampering for inspection to find",
+        "type_override": "probabilistic",
+        "note": "Tamper-evident is detection, not prevention: a hard stop only for EM shielding."
+      },
+      {
+        "vector_id": "V-PHYS-2",
+        "strength": "partial",
+        "why": "A device planted inside a sealed rack leaves evidence",
+        "type_override": "probabilistic"
+      },
+      {
+        "vector_id": "V-SELF-4",
+        "strength": "partial",
+        "why": "Shielding blocks deliberately modulated EM channels"
+      },
+      {
+        "vector_id": "V-NET-1X",
+        "strength": "partial",
+        "why": "Shielded racks contain RF covert channels from implanted hardware",
+        "note": "Exit form only (Nov 2026 gap review): shielding contains channels out of the isolated network, so this link moved from the entry form V-NET-1 to V-NET-1X."
+      },
+      {
+        "vector_id": "V-X-2",
+        "strength": "partial",
+        "why": "Tamper evidence shows an opened rack",
+        "type_override": "probabilistic"
+      },
+      {
+        "vector_id": "V-PHYS-5",
+        "strength": "partial",
+        "why": "Tamper-evident rack enclosures reveal the access hardware penetration needs.",
+        "type_override": "probabilistic",
+        "note": "Tamper-evident is detection, not prevention. Second review (Nov 2026, D28): probabilistic, like HW-05's other tamper-evidence links."
+      },
+      {
+        "vector_id": "V-PHYS-5S",
+        "strength": "partial",
+        "type_override": "probabilistic",
+        "why": "Tamper-evident rack enclosures reveal the access hardware penetration needs.",
+        "note": "Copied from V-PHYS-5 with the split (Nov 2026 physical review), so the split alone changes no number."
+      }
     ]
   },
   {
     "id": "HW-06",
-    "name": "Execution Integrity Verification",
+    "name": "Execution Integrity Verification (Signed Code Only)",
     "category": "machine",
     "summary_group": "hardware_security",
-    "description": "AI accelerators verify that code is cryptographically signed before execution — extending beyond firmware to all operator binaries and workloads. Prevents unauthorized code from running on accelerators that have access to model weights.",
+    "description": "Only signed, approved code runs on the accelerators that hold the weights: the accelerator itself verifies the signature of its firmware and of every operator binary and kernel before it runs, extending firmware signing to the workload (SL5 Standard SI-7(9), SI-7(10), SI-7(15), v0.1.3), with continuous attestation and tamper-evident logging. RAND 2024 asks the same of the SL4 TEE: it 'will only run prespecified and audited signed code'. Engineering that depends on the chip vendor: verification has to be in the accelerator's silicon and firmware, not delegated to a CPU TEE as on current parts (the Standard: 'NVIDIA Blackwell's memory isolation and code verification depend on a CPU TEE'), and every kernel needs a signing and certification pipeline. Preventing composition attacks, where individually signed operations are sequenced into a leak, is a separate research control (HW-11).",
     "current_state": {
-      "summary": "Firmware signing is standard on modern accelerators. Extending to workload/operator signing is not. The full SL5 requirement (all code on accelerator must be signed, no exceptions) requires new verification mechanisms.",
+      "summary": "Firmware signing is standard on modern accelerators. Accelerator-enforced signing of operator binaries and kernels is not shipped; on current parts code verification rests on a CPU TEE.",
       "deployed_by": [
         "partial_firmware_only"
       ],
@@ -531,14 +654,14 @@
     },
     "dimensions": {
       "technical_feasibility": {
-        "value": 78,
-        "notes": "Firmware signing exists. Extending to arbitrary workloads requires either fused-kernel verification or task-sequence attestation — research-stage approaches.",
+        "value": 65,
+        "notes": "Firmware signing exists; extending accelerator-enforced verification to operator binaries needs silicon and firmware support from the vendor and a signing pipeline for every kernel. No research breakthrough is needed for signing itself; composition-attack prevention, which is research, is HW-11.",
         "trajectory": "improving"
       },
       "time_to_deploy_months": {
-        "min": 24,
-        "max": 42,
-        "notes": "Requires both silicon features (hardware verification of workload signatures) and software ecosystem (signing all ML kernels/operators)."
+        "min": 36,
+        "max": 48,
+        "notes": "About three to four years: accelerator silicon and firmware support on the vendor's roadmap (security features 'must be designed into silicon before tapeout', SL5 Standard SA-4), plus a signing and certification pipeline for every kernel. Was 48-72 while the block also carried the composition-attack research (now HW-11)."
       },
       "cost": {
         "upfront_millions": {
@@ -547,9 +670,9 @@
         },
         "annual_ongoing_millions": {
           "min": 5,
-          "max": 20
+          "max": 30
         },
-        "notes": "Silicon cost + building signing infrastructure + ongoing workload certification pipeline."
+        "notes": "Vendor engagement, signing infrastructure, and an ongoing kernel certification pipeline (authored). Was 30-450 with the composition-attack tier, which moves to HW-11."
       },
       "vendor_dependency": {
         "value": 85,
@@ -560,9 +683,9 @@
         "notes": "Needs both hardware support (verification logic in silicon) and software ecosystem cooperation (signed kernels in PyTorch/JAX/etc)."
       },
       "supply_scarcity": {
-        "value": 65,
-        "bottleneck": "No complete ecosystem for signed ML workloads exists",
-        "notes": "Requires building new toolchain from scratch"
+        "value": 55,
+        "bottleneck": "Accelerator firmware support and kernel-signing toolchains",
+        "notes": "Signing toolchains for ML kernels are immature but ordinary engineering."
       },
       "organizational_readiness": {
         "value": 35,
@@ -589,7 +712,6 @@
         "HW-01"
       ],
       "enhances": [
-        "HW-10",
         "NET-02"
       ],
       "enabled_by": [
@@ -608,9 +730,14 @@
     },
     "open_questions": [
       {
-        "question": "Can composition attacks be prevented — where individually-signed operations are sequenced to exfiltrate data?",
+        "question": "Does fused-kernel restriction prevent meaningful ML research?",
         "uncertainty_level": "high",
-        "impact_if_resolved_negatively": "Signing individual operations is insufficient; need task-sequence verification or fused-kernel-only execution"
+        "impact_if_resolved_negatively": "Choice between security and research capability — may force all experimental work outside the enclave"
+      },
+      {
+        "question": "Will accelerator vendors ship device-enforced verification of operator binaries, rather than CPU-TEE-dependent verification?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "Signing then rests on a CPU TEE that a physical attacker can defeat (TEE.fail, 2025), and the control is weaker against OC5."
       }
     ],
     "real_world_parallels": [
@@ -619,14 +746,180 @@
         "source": "Apple iOS code signing",
         "year": 2008
       }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-CODE-1",
+        "strength": "partial",
+        "why": "Unsigned payloads cannot run on accelerators",
+        "type_override": "hybrid",
+        "note": "Signing stops payload loading, not exploitation of signed code (ROP, living off the land)."
+      },
+      {
+        "vector_id": "V-CODE-2",
+        "strength": "partial",
+        "why": "Unsigned payloads cannot run on accelerators",
+        "type_override": "hybrid"
+      },
+      {
+        "vector_id": "V-CODE-3",
+        "strength": "partial",
+        "why": "Zero-day must work inside signed code paths",
+        "type_override": "hybrid"
+      },
+      {
+        "vector_id": "V-CODE-4",
+        "strength": "partial",
+        "why": "Raises cost; many zero-days include signed-code bugs",
+        "type_override": "hybrid"
+      },
+      {
+        "vector_id": "V-ML-1",
+        "strength": "partial",
+        "why": "Malicious kernels fail signature checks"
+      },
+      {
+        "vector_id": "V-ML-2",
+        "strength": "partial",
+        "why": "Only signed, verified code executes on the accelerators, so a poisoned ML dependency cannot run there unnoticed.",
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. Signing proves a binary came through the lab's pipeline, not that it is benign: a poisoned upstream dependency gets built and signed in the normal way, and HW-06's own V-CODE-1 note says signing 'stops payload loading, not exploitation of signed code'."
+      },
+      {
+        "vector_id": "V-SELF-6",
+        "strength": "partial",
+        "why": "Only signed, approved workloads execute on the accelerators: a model cannot launch compute jobs nobody sanctioned.",
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. A rogue job can run the lab's own signed training or inference binaries; whether a job is sanctioned is a question for whoever signs or approves workloads, and at scale that is the automated pipeline the AI agent already uses."
+      }
     ]
+  },
+  {
+    "id": "HW-11",
+    "name": "Composition-Attack Prevention on Accelerators",
+    "category": "machine",
+    "summary_group": "hardware_security",
+    "description": "Approved workloads cannot be turned into a leak by a compromised host: either firmware checks that operations run only in approved sequences (task-sequence attestation, as in the Ascend-CC research architecture), or workloads are restricted to fused kernels verified not to exfiltrate data individually or through composition (SL5 Standard SI-7(15): 'this requires preventing composition attacks where small operations are sequenced to construct exfiltration channels'). It closes the leak that signing alone (HW-06) leaves open: every operation is signed, but a host that controls their order can still read the weights out. The other way to close that step is a narrow verified exit, so that whatever runs inside cannot send the weights anywhere (SRV-01 on the serving fleet; RAND RR-A4827-1 treats software inside each zone as untrusted by design). Either covers the step; both add a little. Research-required.",
+    "current_state": {
+      "summary": "Research: the SL5 Standard says current implementations 'lack mechanisms preventing composition attacks'; Ascend-CC (2024) is a research architecture.",
+      "deployed_by": [],
+      "baseline_state": "not_started"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 35,
+        "notes": "Research-stage: task-sequence attestation exists only in a research architecture (Ascend-CC, 2024), and fused-kernel verification needs formal semantics for GPU code that do not exist at full-stack scale (RAND RR-A4881-1: 'There are no mature full-stack formal semantics for NVIDIA CUDA').",
+        "trajectory": "improving"
+      },
+      "time_to_deploy_months": {
+        "min": 48,
+        "max": 72,
+        "notes": "HW-06's research lead time before the split: needs silicon and firmware features plus verification methods that do not exist yet."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 50,
+          "max": 300
+        },
+        "annual_ongoing_millions": {
+          "min": 5,
+          "max": 20
+        },
+        "notes": "The research-stage composition tier that HW-06's $30-450M upper end used to include (authored split)."
+      },
+      "vendor_dependency": {
+        "value": 90,
+        "key_vendors": [
+          "accelerator_manufacturer",
+          "ml_framework_vendor"
+        ],
+        "notes": "Task-sequence attestation is a firmware and silicon feature; the fused-kernel route needs framework cooperation."
+      },
+      "supply_scarcity": {
+        "value": 80,
+        "bottleneck": "Formal verification of GPU kernels",
+        "notes": "RAND RR-A4881-1: GPU kernels have very low verification feasibility with current tools."
+      },
+      "organizational_readiness": {
+        "value": 30,
+        "barriers": [
+          "custom_kernel_prohibition",
+          "ml_workflow_disruption"
+        ],
+        "notes": "Fused-kernel-only execution means research code cannot run arbitrary kernel sequences on the weight-holding accelerators."
+      }
+    },
+    "defense_type": "hard_stop",
+    "sl_requirement": {
+      "first_recommended": 5,
+      "first_required": 5
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 4,
+      "ai_oc_shift": 1.0,
+      "exploit_narrative": "Without it, an attacker who owns the host runs only signed kernels, in an order of their choosing, and reads the weights out of accelerator memory."
+    },
+    "dependencies": {
+      "requires": [
+        "HW-06"
+      ],
+      "enhances": [
+        "HW-02",
+        "HW-07"
+      ],
+      "enabled_by": [
+        "HW-01"
+      ]
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "accelerator_security"
+      ],
+      "shared_dependencies": [
+        "code_signing_infrastructure",
+        "accelerator_manufacturer_firmware"
+      ]
+    },
+    "open_questions": [
+      {
+        "question": "Can composition attacks be prevented, where individually signed operations are sequenced to exfiltrate data?",
+        "uncertainty_level": "high",
+        "impact_if_resolved_negatively": "Signing individual operations is not enough; the step then rests on a narrow verified exit instead."
+      },
+      {
+        "question": "Is composition-attack prevention computationally tractable for real ML workloads?",
+        "uncertainty_level": "high",
+        "impact_if_resolved_negatively": "It may be infeasible for general workloads, leaving restrictive allow-lists."
+      }
+    ],
+    "real_world_parallels": [
+      {
+        "description": "Return-oriented programming chains individually authorised CPU instructions into malicious behaviour; composition-attack prevention is the accelerator equivalent of defeating it.",
+        "source": "ROP / code-reuse attack literature",
+        "year": 2007
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-ML-1",
+        "strength": "strong",
+        "why": "No sequence of signed kernels can read the weights out of accelerator memory, which closes the GPU-side memory read a compromised host or ML-stack bug would otherwise use (SL5 Standard SI-7(15)). Credited for its mechanism, assuming the research succeeds (D28).",
+        "note": "Same step as SRV-01's strong link (the narrow verified interface): either one covers it, and the second takes a ladder rung. It does not stop a serving-stack bug from giving a foothold on the host CPU; on the served approach the attacker's best entry is prompt-triggered code execution (V-ML-3) either way."
+      },
+      {
+        "vector_id": "V-SELF-2",
+        "strength": "partial",
+        "why": "Composition checks stop agents chaining permitted kernels into a dump.",
+        "note": "Moved from HW-06 at the split; the composition mechanism is this control's. Rogue-AI meter."
+      }
+    ],
+    "research_required": true,
+    "research_note": "Preventing individually signed operations from being sequenced into a leak: task-sequence attestation or verified fused kernels, neither of which exists outside research."
   },
   {
     "id": "HW-07",
     "name": "Confidential Computing / TEE",
     "category": "machine",
     "summary_group": "confidential_computing",
-    "description": "Trusted Execution Environments that protect model weights during computation. Even with full host/OS compromise, the TEE keeps data encrypted and inaccessible. For AI accelerators, this means the GPU/TPU processes weights inside a hardware-protected enclave.",
+    "description": "Trusted Execution Environments that protect model weights during computation. With confidential computing on, the hardware refuses the host OS, hypervisor and DMA access to protected accelerator memory, and attestation proves that configuration before weights are released. NVIDIA's GPU CC protects on-package HBM by access control rather than runtime memory encryption, and its trust anchor is a CPU TEE (which does encrypt the VM's own memory). It defends against a compromised host's software, not against an attacker with physical access: in 2025 a sub-$1,000 DDR5 bus interposer extracted CPU-TEE attestation keys (TEE.fail).",
     "current_state": {
       "summary": "NVIDIA H100/Blackwell have GPU TEE (CC mode) and Rubin extends confidential computing across CPU, GPU and NVLink, but all commercial paths still pair the accelerator with a CPU TEE rather than excluding the CPU from the TCB. Physical attacks are excluded from the commercial threat model, and TEE.Fail (2025) demonstrated that exclusion is load-bearing: a sub-$1,000 DDR5 memory-bus interposer defeated Intel SGX/TDX, AMD SEV-SNP and NVIDIA Confidential Computing, recovering attestation keys. Research (GuardAIn, IEEE S&P 2025, formerly Ascend-CC) shows accelerator-only TEE is possible but has not shipped commercially.",
       "deployed_by": [
@@ -679,7 +972,7 @@
         "notes": "Requires building attestation verification infrastructure and accepting performance loss."
       }
     },
-    "defense_type": "hard_stop",
+    "defense_type": "hybrid",
     "sl_requirement": {
       "first_recommended": 4,
       "first_required": 4
@@ -687,7 +980,7 @@
     "adversary_exploitation": {
       "oc_threshold_to_exploit": 3,
       "ai_oc_shift": 1.0,
-      "exploit_narrative": "Without confidential computing, any adversary who achieves host-level compromise (root/kernel access via zero-day chain) can read model weights directly from accelerator memory. TEE makes this impossible even with full host compromise."
+      "exploit_narrative": "Without confidential computing, any adversary who achieves host-level compromise (root/kernel access via zero-day chain) can read model weights directly from accelerator memory. A TEE closes that route against a software-only host compromise; it does not stop an attacker with physical access to the memory bus."
     },
     "dependencies": {
       "requires": [
@@ -733,6 +1026,35 @@
         "description": "Intel SGX enabled confidential computing for CPUs since 2015. Despite being broken multiple times by side-channel attacks (Spectre, Meltdown, Plundervolt), it raised the bar significantly — attacks required months of research rather than standard exploitation.",
         "source": "Intel SGX and attacks history",
         "year": 2015
+      }
+    ],
+    "reclassified": {
+      "from": "hard_stop",
+      "why": "Defends against host software only; physical interposers (TEE.fail) and TEE bugs are in scope at OC4-5."
+    },
+    "counters": [
+      {
+        "vector_id": "V-CRED-4",
+        "strength": "partial",
+        "why": "Host root and DMA cannot read protected accelerator memory"
+      },
+      {
+        "vector_id": "V-CODE-3",
+        "strength": "partial",
+        "why": "A host-software compromise no longer yields weights in use"
+      },
+      {
+        "vector_id": "V-CODE-4",
+        "strength": "partial",
+        "why": "Same, but TEE implementations themselves have recurring vulnerabilities",
+        "type_override": "probabilistic",
+        "note": "Against a large zero-day pool, TEE bugs are in scope; erodes like a probabilistic control."
+      },
+      {
+        "vector_id": "V-SUP-3",
+        "strength": "partial",
+        "why": "Cloud operator staff cannot read weights in use",
+        "note": "Weak: provider staff have physical access (TEE.fail); hypervisor-level only."
       }
     ]
   },
@@ -832,112 +1154,912 @@
         "source": "Google Cloud Titan chip",
         "year": 2017
       }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-CODE-3",
+        "strength": "partial",
+        "why": "Firmware or boot implants are detected at the next measured boot"
+      },
+      {
+        "vector_id": "V-CODE-4",
+        "strength": "partial",
+        "why": "Removes cheap persistence below the OS"
+      },
+      {
+        "vector_id": "V-SUP-1",
+        "strength": "partial",
+        "why": "Modified firmware in delivered equipment fails measurement"
+      },
+      {
+        "vector_id": "V-ML-2",
+        "strength": "partial",
+        "why": "Tampered drivers or firmware fail boot measurement"
+      },
+      {
+        "vector_id": "V-PHYS-1",
+        "strength": "partial",
+        "why": "Firmware implanted during physical access fails measurement"
+      }
     ]
   },
   {
-    "id": "HW-10",
-    "name": "Composition Attack Prevention",
+    "id": "KEY-01",
+    "name": "Weight Encryption at Rest, Attestation-Gated Key Release",
     "category": "machine",
-    "summary_group": "hardware_security",
-    "description": "Mechanisms preventing individually-authorized operations from being sequenced to exfiltrate data. Two approaches: task-sequence attestation (firmware validates operation ordering) or restricting to fused kernels verified not to leak individually or through composition.",
+    "summary_group": "weight_protection",
+    "description": "Weights are encrypted at rest and in transit inside the enclave with keys held in HSMs. A key is released only to an attested workload (measured boot plus TEE attestation) under a policy that names the job, the approvals and the destination. Stolen disks, stray copies and seized hardware yield ciphertext.",
     "current_state": {
-      "summary": "Research-stage. Ascend-CC paper (2024) proposes firmware-level task sequence attestation. Fused kernel approach requires verifying all possible compositions — combinatorially hard. No commercial implementation.",
-      "deployed_by": [],
-      "baseline_state": "researching"
+      "summary": "Encryption at rest with cloud KMS keys is standard. Key release gated on hardware attestation of the consuming workload is not deployed for weights at any lab, though H100-class confidential computing and Apple's Private Cloud Compute show it can be built.",
+      "deployed_by": [
+        "cloud_kms_default",
+        "apple_private_cloud_compute"
+      ],
+      "baseline_state": "partially_deployed"
     },
     "dimensions": {
       "technical_feasibility": {
-        "value": 45,
-        "notes": "Conceptually understood but practically very challenging. Verifying no-exfiltration properties across all possible operation sequences is computationally hard. May require severely restricting allowed workloads.",
+        "value": 70,
+        "notes": "Components exist (HSMs, TEE attestation); attestation-gated release at training-cluster scale is new.",
         "trajectory": "improving"
       },
       "time_to_deploy_months": {
-        "min": 36,
-        "max": 60,
-        "notes": "Requires both research breakthroughs and silicon implementation. Longest lead-time hardware block."
+        "min": 12,
+        "max": 24,
+        "notes": "KMS-backed encryption is quick; the attestation-gated release service is the long pole."
       },
       "cost": {
         "upfront_millions": {
-          "min": 50,
-          "max": 300
+          "min": 20,
+          "max": 80
         },
         "annual_ongoing_millions": {
-          "min": 10,
-          "max": 30
+          "min": 5,
+          "max": 15
         },
-        "notes": "Significant research investment with uncertain payoff. If fused-kernel approach: ongoing cost of verifying all new kernels."
+        "notes": "HSM estate, key-release service, attestation verification and re-engineering of the training and serving data paths."
       },
       "vendor_dependency": {
-        "value": 90,
+        "value": 70,
         "key_vendors": [
-          "accelerator_manufacturer"
+          "nvidia",
+          "hsm_vendors",
+          "cloud_kms"
         ],
-        "notes": "Requires firmware-level changes in the accelerator. Cannot be implemented by customer alone."
+        "notes": "Needs accelerator attestation from the vendor."
       },
       "supply_scarcity": {
+        "value": 40,
+        "bottleneck": "Engineers who have built attestation-based key release",
+        "notes": "Few have done it at scale."
+      },
+      "organizational_readiness": {
+        "value": 55,
+        "barriers": [
+          "performance_overhead",
+          "operational_complexity"
+        ],
+        "notes": "Every job start now depends on a key service."
+      }
+    },
+    "defense_type": "hybrid",
+    "sl_requirement": {
+      "first_recommended": 3,
+      "first_required": 4
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 4,
+      "ai_oc_shift": 0.5,
+      "exploit_narrative": "Without attestation-gated release, anyone who reaches a disk, a backup or a host with the key in memory reads the weights: encryption at rest stops the thief who takes the drive, not the one who takes the server."
+    },
+    "dependencies": {
+      "requires": [
+        "HW-01"
+      ],
+      "enhances": [
+        "CUS-01",
+        "AI-11",
+        "HW-07"
+      ],
+      "enabled_by": [],
+      "completed_by": {
+        "blocks": [
+          "HW-07",
+          "HW-09"
+        ],
+        "standalone_share": 0.7,
+        "why": "Attestation is only as good as what it measures: without measured boot the host asking for the key can lie about its software, and without a TEE the released key sits in ordinary host memory."
+      }
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "access_control",
+        "accelerator_security"
+      ],
+      "shared_dependencies": [
+        "key_management_infrastructure"
+      ]
+    },
+    "open_questions": [
+      {
+        "question": "Can attestation-gated release scale to tens of thousands of nodes without the key service becoming the single point of failure?",
+        "uncertainty_level": "significant",
+        "impact_if_resolved_negatively": "Labs would carve out exceptions for availability, recreating plaintext copies."
+      }
+    ],
+    "real_world_parallels": [
+      {
+        "description": "Apple Private Cloud Compute releases data keys only to nodes whose attested software image is publicly logged.",
+        "source": "Apple Security Research",
+        "year": 2024
+      },
+      {
+        "description": "NVIDIA H100 confidential computing mode with remote attestation became generally available.",
+        "source": "NVIDIA",
+        "year": 2023
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-BYP-2",
+        "strength": "strong",
+        "why": "Every copy is ciphertext unless an attested enclave obtains the key"
+      },
+      {
+        "vector_id": "V-ACS-4",
+        "strength": "partial",
+        "why": "Key material lives in HSM-backed KMS and is released only on attestation, so there is no secret to steal from a person or a host.",
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. RAND's vector is stealing secrets that may 'not belong to the victim': CA roots and Windows, Intel or Cisco signing keys (Comodo, DigiNotar, Flame)."
+      },
+      {
+        "vector_id": "V-PHYS-1",
+        "strength": "partial",
+        "why": "Stolen drives or servers yield ciphertext"
+      },
+      {
+        "vector_id": "V-CRED-4",
+        "strength": "partial",
+        "why": "Storage-admin rights alone yield ciphertext"
+      },
+      {
+        "vector_id": "V-BYP-3",
+        "strength": "partial",
+        "why": "Irrecoverable-key policy removes escrow and recovery backdoors"
+      },
+      {
+        "vector_id": "V-SUP-3",
+        "strength": "partial",
+        "why": "Storage vendors and cloud staff see only ciphertext"
+      },
+      {
+        "vector_id": "V-SELF-1",
+        "strength": "partial",
+        "why": "Raw weight files are ciphertext outside attested runtimes"
+      },
+      {
+        "vector_id": "V-ACS-1",
+        "strength": "partial",
+        "why": "Attestation adds a check independent of the software ACS"
+      },
+      {
+        "vector_id": "V-ACS-3",
+        "strength": "partial",
+        "why": "Hardware-gated key release survives some ACS software bugs"
+      },
+      {
+        "vector_id": "V-HUM-5",
+        "strength": "partial",
+        "why": "Split custody resists a single executive's order"
+      },
+      {
+        "vector_id": "V-BYP-1",
+        "strength": "partial",
+        "why": "A misconfigured store exposes only ciphertext"
+      },
+      {
+        "vector_id": "V-CRED-3",
+        "strength": "partial",
+        "why": "Leaked storage credentials yield ciphertext"
+      },
+      {
+        "vector_id": "V-X-1",
+        "strength": "partial",
+        "why": "Weight keys are released only to attested workloads, never to people: an insider with storage access holds ciphertext.",
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. Attestation proves which code receives the key, not what that code outputs."
+      },
+      {
+        "vector_id": "V-X-2",
+        "strength": "strong",
+        "why": "Disks and backups hold ciphertext; keys stay in HSMs",
+        "note": "Nov 2026 gap review: the partial link on V-PHYS-6 (armed break-in) was removed. Encryption does not make a break-in fail; it acts here, at reach, where it is already strong, so crediting it at entry too counted one mechanism twice on the seizure path."
+      },
+      {
+        "vector_id": "V-NET-3",
+        "strength": "partial",
+        "why": "Weights move inside the enclave as ciphertext until an attested workload decrypts them: a tap on the storage network or a host link captures ciphertext.",
+        "note": "Partial: accelerator-to-accelerator links carry plaintext unless HW-03 encrypts them, and HW-03 is the partial for those. Not a double count with KEY-01's strong on V-X-2: both are reach steps, alternatives on one path, not stages of it (Nov 2026 physical review, after the gap review's flag)."
+      }
+    ]
+  },
+  {
+    "id": "CUS-01",
+    "name": "Weight Custody",
+    "category": "machine",
+    "summary_group": "weight_protection",
+    "description": "A custody register of every copy of the weights - checkpoints, backups, evaluation and serving replicas, researcher scratch copies - with approved storage locations, automatic deletion of unapproved copies, chain-of-custody records for every transfer and periodic reconciliation. RAND: limit the number of copies and where they live.",
+    "current_state": {
+      "summary": "Labs track checkpoints for engineering reasons, but none reports a security-grade register of every copy with reconciliation. Stray copies on research clusters, eval boxes and backup buckets are the norm, which is why RAND lists additional less-secure copies as its own attack vector.",
+      "deployed_by": [],
+      "baseline_state": "not_started"
+    },
+    "dimensions": {
+      "technical_feasibility": {
         "value": 85,
-        "bottleneck": "Researchers at intersection of hardware security, formal verification, and ML systems",
-        "notes": "Extremely rare expertise combination"
+        "notes": "Inventory and reconciliation are ordinary engineering; the difficulty is discipline.",
+        "trajectory": "stable"
+      },
+      "time_to_deploy_months": {
+        "min": 6,
+        "max": 12,
+        "notes": "Register and scanners first; deletion of unapproved copies needs research buy-in."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 5,
+          "max": 20
+        },
+        "annual_ongoing_millions": {
+          "min": 2,
+          "max": 6
+        },
+        "notes": "Scanning tooling, custody service, reconciliation staff."
+      },
+      "vendor_dependency": {
+        "value": 15,
+        "key_vendors": [
+          "internal"
+        ],
+        "notes": "Built in-house."
+      },
+      "supply_scarcity": {
+        "value": 15,
+        "bottleneck": "None significant",
+        "notes": "Process, not talent."
       },
       "organizational_readiness": {
         "value": 40,
         "barriers": [
-          "workload_restriction",
-          "kernel_verification_pipeline",
-          "research_dependency"
+          "research_convenience"
         ],
-        "notes": "Even once available, may severely restrict what operations are allowed — impacting ML research flexibility."
+        "notes": "Researchers copy checkpoints to wherever the compute is."
       }
     },
-    "defense_type": "hard_stop",
+    "defense_type": "probabilistic",
     "sl_requirement": {
-      "first_recommended": 4,
-      "first_required": 5
+      "first_recommended": 3,
+      "first_required": 4
     },
     "adversary_exploitation": {
-      "oc_threshold_to_exploit": 4,
+      "oc_threshold_to_exploit": 3,
       "ai_oc_shift": 1.0,
-      "exploit_narrative": "Without composition attack prevention, an adversary who can submit workloads to the accelerator (via compromised host) can construct a sequence of individually-innocent operations that together extract model weights — even if each operation is signed and authorized."
+      "exploit_narrative": "Without custody, the attacker skips the hardened copy and takes the one on a research cluster, an eval box or a backup bucket nobody remembers."
     },
     "dependencies": {
-      "requires": [
-        "HW-01",
-        "HW-06"
-      ],
+      "requires": [],
       "enhances": [
-        "HW-02"
+        "KEY-01",
+        "DET-01"
       ],
-      "enabled_by": [
-        "HW-01",
-        "HW-06"
-      ]
+      "enabled_by": [],
+      "completed_by": {
+        "blocks": [
+          "KEY-01"
+        ],
+        "standalone_share": 0.7,
+        "why": "A register tells you where the copies are; only encryption with controlled key release makes the copy you missed useless."
+      }
     },
     "defense_in_depth": {
       "layer_contributions": [
-        "accelerator_security"
+        "access_control"
+      ],
+      "shared_dependencies": []
+    },
+    "open_questions": [],
+    "real_world_parallels": [
+      {
+        "description": "Meta's LLaMA weights, released to approved researchers only, appeared on a public torrent within a week.",
+        "source": "The Verge",
+        "year": 2023
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-BYP-2",
+        "strength": "strong",
+        "why": "Inventory, centralisation, encrypted backups and media destruction remove stray copies"
+      },
+      {
+        "vector_id": "V-PHYS-1",
+        "strength": "partial",
+        "why": "Media and RMA destruction close the waste-disposal route"
+      },
+      {
+        "vector_id": "V-SUP-3",
+        "strength": "partial",
+        "why": "No weight-bearing drives go back to vendors"
+      },
+      {
+        "vector_id": "V-BYP-1",
+        "strength": "partial",
+        "why": "Inventory sweeps find copies in misconfigured stores"
+      },
+      {
+        "vector_id": "V-SELF-1",
+        "strength": "partial",
+        "why": "Copy inventory flags new weight copies an agent creates"
+      },
+      {
+        "vector_id": "V-X-1",
+        "strength": "partial",
+        "why": "Fewer, inventoried copies within an insider's reach"
+      },
+      {
+        "vector_id": "V-X-2",
+        "strength": "partial",
+        "why": "Destroyed media and no stray drives to read"
+      }
+    ]
+  },
+  {
+    "id": "ACA-01",
+    "name": "Verified Access Gates (Key Release and Boundary Crossings)",
+    "category": "machine",
+    "summary_group": "weight_protection",
+    "description": "The few components that decide who gets the weights are small and formally verified, and the rest of the stack is treated as untrusted: the key-release service that hands out weight keys (KEY-01's gate), with verified cryptography and a verified authorisation policy, and the protocols that mediate every crossing of the weight-enclave boundary. RAND RR-A4827-1 verifies only narrow FPGA channel controllers and treats 'intra-realm software, except cryptographic key management' as 'untrusted by design'; RAND RR-A4881-1: 'Focusing on cryptographic primitives and access control is the clear starting point ... Production-ready verified implementations already exist, including HACL*/EverCrypt for cryptography ... and ... AWS's Cedar for authorization.' Independent red-teaming and code audit of the gates continue. Engineering, limited by scarce proof engineers rather than money. The inference interface's channel controllers are SRV-01's, not this block's. Proving a large stack, GPU software included, stays research (RR-A4881-1: 'no mature full-stack formal semantics for NVIDIA CUDA').",
+    "current_state": {
+      "summary": "Verified cryptography (HACL*/EverCrypt) and verified authorisation engines (Cedar) are in production; seL4 is fielded in defence. No lab's weight-key release or enclave boundary protocols are verified.",
+      "deployed_by": [],
+      "baseline_state": "not_started"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 70,
+        "notes": "Small verified gates are engineering: RR-A4881-1 rates cryptographic primitives (feasibility 4.5 of 5) and access control (4.2) its top verification targets, with production-ready implementations. Verifying a whole access stack, GPU code included, is research and is not this block.",
+        "trajectory": "improving"
+      },
+      "time_to_deploy_months": {
+        "min": 18,
+        "max": 30,
+        "notes": "About two years. RAND RR-A4827-1's formally verified channel controllers: a one-year prototype, then about ten months of scaling and integration, partly overlapping; they 'require highly specialized, low-density expertise and cannot be substantially accelerated through additional funding alone'. 30 months allows two gates and integration with KEY-01 (authored). Was 36-72 while it meant a whole verified stack."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 20,
+          "max": 60
+        },
+        "annual_ongoing_millions": {
+          "min": 3,
+          "max": 10
+        },
+        "notes": "RR-A4827-1: $15-22.5M for a deployment-scale facility's verified channel controllers; a verified key-release service built on existing verified libraries and policy engines, plus audit and red-teaming, for a few sites (authored). Was 30-120 for a whole verified stack."
+      },
+      "vendor_dependency": {
+        "value": 50,
+        "key_vendors": [
+          "proof_engineering_firms",
+          "audit_firms"
+        ],
+        "notes": "A handful of firms."
+      },
+      "supply_scarcity": {
+        "value": 80,
+        "bottleneck": "Proof engineers",
+        "notes": "Perhaps a few hundred worldwide; RR-A4827-1: 'a specialized and limited talent pool'. AI-assisted proof engineering may ease this (RR-A4881-1)."
+      },
+      "organizational_readiness": {
+        "value": 55,
+        "barriers": [
+          "design_constraints"
+        ],
+        "notes": "Verifiable means small and unchanging; the gates must be the only way to the keys and across the boundary."
+      }
+    },
+    "defense_type": "hybrid",
+    "sl_requirement": {
+      "first_recommended": 5,
+      "first_required": 5
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 5,
+      "ai_oc_shift": 1.0,
+      "exploit_narrative": "Without assurance of the access-control system itself, the attacker skips the people and the keys and exploits the software that decides who gets them."
+    },
+    "dependencies": {
+      "requires": [],
+      "enhances": [
+        "KEY-01",
+        "IAM-01"
+      ],
+      "enabled_by": [],
+      "completed_by": {
+        "blocks": [
+          "KEY-01",
+          "IAM-01"
+        ],
+        "standalone_share": 0.6,
+        "why": "Assurance needs an access-control system worth assuring: verifying a stack that still has long-lived credentials and keys released to any host proves the wrong thing."
+      }
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "access_control"
       ],
       "shared_dependencies": [
-        "accelerator_manufacturer_firmware",
         "formal_verification_toolchain"
       ]
     },
     "open_questions": [
       {
-        "question": "Is composition attack prevention computationally tractable for real ML workloads?",
+        "question": "Can a whole weight-access stack, GPU software included, be verified, rather than a few gates?",
         "uncertainty_level": "high",
-        "impact_if_resolved_negatively": "May be fundamentally infeasible for general workloads — must rely on restrictive allow-lists instead of general verification"
-      },
-      {
-        "question": "Does fused-kernel restriction prevent meaningful ML research?",
-        "uncertainty_level": "high",
-        "impact_if_resolved_negatively": "Choice between security and research capability — may force all experimental work outside the enclave"
+        "impact_if_resolved_negatively": "Nothing changes for this block: it verifies only the gates and treats the rest as untrusted. A larger verified stack would remove the need to keep the gates the only path (research note, RR-A4881-1)."
       }
     ],
     "real_world_parallels": [
       {
-        "description": "Return-oriented programming (ROP) in CPU exploitation chains individually-authorized CPU instructions into malicious behavior. Composition attack prevention for accelerators is the hardware equivalent of defeating ROP.",
-        "source": "ROP / code-reuse attack literature",
-        "year": 2007
+        "description": "DARPA HACMS: a seL4-based mission computer resisted red teams given root on a partition.",
+        "source": "DARPA HACMS programme",
+        "year": 2017
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-ACS-1",
+        "strength": "strong",
+        "why": "Verified cryptography and authentication at the key-release gate (HACL*/EverCrypt-class libraries; RAND SL5 formal verification of key components).",
+        "note": "Mechanism holds after the rescope: crypto and authentication are exactly what is verified (RR-A4881-1 Tier 1)."
+      },
+      {
+        "vector_id": "V-ACS-3",
+        "strength": "strong",
+        "why": "The gates that release keys and mediate boundary crossings are small and verified (Cedar-class authorisation, verified protocols), and everything else is untrusted by design, so a code bug elsewhere in the access stack cannot release the weights.",
+        "note": "Holds after the rescope only because the gates are the sole path to the keys (KEY-01, its companion) and across the enclave boundary; bugs in the wider stack are privilege escalation (V-CRED-4) or misconfiguration (V-BYP-1), countered elsewhere."
+      },
+      {
+        "vector_id": "V-ACS-2",
+        "strength": "partial",
+        "why": "Verification proves an implementation matches its specification, which exposes implementation backdoors but not a backdoored algorithm or standard.",
+        "note": "Partial unchanged: a subverted spec passes verification."
+      }
+    ],
+    "defender_ai": true,
+    "defender_ai_note": "AI-assisted proof engineering and code review make a verified access stack cheaper to build and keep verified."
+  },
+  {
+    "id": "SRV-01",
+    "name": "Hardened Inference Interface",
+    "category": "machine",
+    "summary_group": "weight_protection",
+    "description": "The only path from users to the hosts that hold the weights for inference is a narrow, fixed-function interface: specialised hardware (formally verified FPGA or ASIC channel controllers) that takes an inference request and returns sampled tokens only (no logits or log-probabilities), over one-way links with one message type per channel, in front of fixed, inspected serving software (RAND RR-A2849-1: SL3 permitted interfaces, SL4 'specialized hardware for all external interfaces'; RAND RR-A4827-1: channel controllers and optical diodes). It is engineering, not research: RAND's 2026 inference report builds it and says 'No fundamental research breakthroughs are required'. Adopting it is a product decision. RAND built it for about 400 accelerators and cleared users, with 3-5 minutes of overhead per request, mostly people screening inputs and outputs, and calls those trade-offs 'likely unacceptable in globally served and commercially focused' settings. Running it at commercial scale will probably need further research. The ML-specific HSM that would keep the weights where no one can read them (RAND 2024's SL5 storage option) is still research, and it is not part of this block or the catalogue.",
+    "current_state": {
+      "summary": "Serving runs general-purpose inference servers on hosts that hold full weights in accelerator memory; dedicated interface hardware and ML-specific HSMs are not deployed.",
+      "deployed_by": [],
+      "baseline_state": "not_started"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 70,
+        "notes": "Buildable engineering: RAND RR-A4827-1 (Aug 2026) builds this interface for an OC5 inference facility and says 'No fundamental research breakthroughs are required'. The scarce part is formal-verification talent. What RAND has not shown is this interface at commercial, globally served scale: its facility is about 400 accelerators for cleared users, and it calls the trade-offs (minutes of screening per request, fixed software, no network) 'likely unacceptable in globally served and commercially focused' settings. Living with it at scale will probably need further research. The ML-specific HSM (RAND 2024) stays a research item outside the catalogue.",
+        "trajectory": "improving"
+      },
+      "time_to_deploy_months": {
+        "min": 18,
+        "max": 36,
+        "notes": "RAND RR-A4827-1: channel-controller prototype about one year, then about ten months of scaling and integration, partly overlapping (about six plus six months as a national priority; it 'cannot be substantially accelerated through additional funding alone'). 36 months allows integration across a serving fleet (authored). Was 36-60 while the block also carried the ML-specific HSM research."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 30,
+          "max": 100
+        },
+        "annual_ongoing_millions": {
+          "min": 5,
+          "max": 20
+        },
+        "notes": "RAND RR-A4827-1: formally verified channel controllers $15-22.5M for one 3 MW facility, software inspection $2-5M, diodes and balance of system part of $21.6M. The range allows several serving sites (authored)."
+      },
+      "vendor_dependency": {
+        "value": 70,
+        "key_vendors": [
+          "accelerator_vendors",
+          "internal"
+        ],
+        "notes": "Depends on accelerator vendor support."
+      },
+      "supply_scarcity": {
+        "value": 60,
+        "bottleneck": "Serving-stack security engineers",
+        "notes": "Scarce."
+      },
+      "organizational_readiness": {
+        "value": 45,
+        "barriers": [
+          "researcher_access",
+          "debuggability"
+        ],
+        "notes": "Researchers want shells on the machines with weights."
+      }
+    },
+    "defense_type": "hybrid",
+    "sl_requirement": {
+      "first_recommended": 3,
+      "first_required": 4
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 4,
+      "ai_oc_shift": 1.0,
+      "exploit_narrative": "Without a hardened interface, a bug in a GPU driver, an inference server or a debug endpoint on a weight-holding host is a direct read of the weights."
+    },
+    "dependencies": {
+      "requires": [],
+      "enhances": [
+        "AI-07",
+        "AI-08"
+      ],
+      "enabled_by": [],
+      "completed_by": {
+        "blocks": [
+          "HW-07",
+          "NET-02"
+        ],
+        "standalone_share": 0.65,
+        "why": "A narrow interface on a host the attacker can still reach around - no enclave, no memory protection - is a front door on a building with no walls."
+      }
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "host_security",
+        "access_control"
+      ],
+      "shared_dependencies": [
+        "serving_infrastructure_integrity"
+      ]
+    },
+    "open_questions": [
+      {
+        "question": "What does constant inference time cost for mixture-of-experts models and speculative decoding at frontier scale?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "RAND SL5 asks for running time that does not depend on the weights. If that is too costly, labs serve without it and a timing channel through the API stays open, though a narrow one for weight extraction."
+      },
+      {
+        "question": "Can a lab run this interface at commercial, globally served scale, or only for a small set of vetted users?",
+        "uncertainty_level": "high",
+        "impact_if_resolved_negatively": "RAND built it for about 400 accelerators and cleared users, with people screening every request. If it cannot scale, adopting it means serving the covered model only to a few users, a product decision, and the public API keeps a weaker interface. Making it work at scale is likely to need further research."
+      }
+    ],
+    "real_world_parallels": [],
+    "counters": [
+      {
+        "vector_id": "V-ML-1",
+        "strength": "strong",
+        "why": "Minimal, memory-safe serving code behind a narrow interface; fuzzed drivers"
+      },
+      {
+        "vector_id": "V-ML-3",
+        "strength": "partial",
+        "why": "A narrow interface limits what injected code can request"
+      },
+      {
+        "vector_id": "V-CRED-4",
+        "strength": "partial",
+        "why": "Escalated accounts still see weights only through the interface"
+      },
+      {
+        "vector_id": "V-X-1",
+        "strength": "partial",
+        "why": "Serving hosts expose the weights only through the interface, so a recruited operator of the serving fleet gets an interface, not the weights; training and research copies are reached by other means. The strong form, weights stored only inside an ML-specific HSM (RAND SL5 storage alternative B), needs research and is not part of this block.",
+        "note": "Partial since the serving rescope (Nov 2026, independent review): the second review kept it strong only on RAND's ML-HSM text, which this block no longer claims."
+      },
+      {
+        "vector_id": "V-SELF-2",
+        "strength": "partial",
+        "why": "Agents reach weights only through a narrow interface"
+      },
+      {
+        "vector_id": "V-ML-4",
+        "strength": "strong",
+        "why": "The serving interface returns tokens only (no logits or log-probabilities), so the queries that reconstruct weights do not get the signal they need (RAND's permitted interfaces: text in, output tokens out; RAND RR-A4827-1's channel controllers).",
+        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28). RAND SL5's constant inference time (running time does not depend on the weights' values, rand_full.txt L5351) belongs to this interface, but is not credited separately: for a frontier LLM behind an API, weight-dependent timing carries a negligible share of what extraction needs (Nov 2026 gap review)."
+      },
+      {
+        "vector_id": "V-X-5",
+        "strength": "partial",
+        "why": "Query budgets enforced in the serving interface cap the total a tenant can draw out.",
+        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28)."
+      },
+      {
+        "vector_id": "V-X-8",
+        "strength": "partial",
+        "why": "Fixed-function channel controllers pass tokens only, one message type per channel, so a compromised host cannot open a bulk channel; it can still choose which tokens to send.",
+        "note": "A6-b, the public serving boundary (Nov 2026)."
+      }
+    ]
+  },
+  {
+    "id": "SRV-02",
+    "name": "Hardened Serving at Public Scale",
+    "category": "machine",
+    "summary_group": "weight_protection",
+    "description": "Hardening that lets the covered model be served to the public without relying on a byte cap. SRV-01's interface is secure for a few users because the total it lets out can be held below the size of the weights; the SL5 Standard's bandwidth cap 'assumes covered models are substantially larger than required outputs crossing the boundary; if this assumption does not hold, alternative controls are required' (SC-7(10)). A public API sends out more than the weights' size every few days, so no cap can be set. This control is those alternative controls, in two parts: (1) output integrity: only outputs proven or verified to be the approved model's response to a logged request cross the serving boundary, so a compromised serving host cannot hide the weights in ordinary responses; (2) an extraction bound: what the responses reveal about the weights is accounted across every account and serving device, so many accounts gain an attacker no more than one. Candidate routes, none shown at production scale: GPU confidential computing whose attested code 'outputs only the model response' (RAND 2024, SL4), with protection against physical attack that current GPUs lack; an ML-specific HSM whose hardware limits what its inference and fine-tuning interface can reveal over its lifetime (RAND 2024, SL5 storage alternative B: 'We are unaware of an existing implementation'); and proofs that each output came from the committed model (provable inference: Anthropic's prototype, Nov 2026; Attestable's zero-knowledge proofs, a vendor claim not checked here). Research-required.",
+    "current_state": {
+      "summary": "Research prototypes only: provable inference runs at about 110 tokens a second per H100 for up to 1,024 tokens of context (Anthropic, Nov 2026); inference re-verification reduces what a compromised server can hide in responses to under 0.5% in a research setting (Rinberg et al., 2026); no ML-specific HSM exists; GPU confidential computing does not protect against physical attack.",
+      "deployed_by": [],
+      "baseline_state": "not_started"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 25,
+        "notes": "Research: RAND 2024 calls protecting models 'interacting with the internet against the most capable threat actors ... currently not feasible' and asks for R&D on HSM-like devices for production serving; the field agenda (arXiv 2607.26069): 'The gap between confidential computing demos and production systems is substantial.' Proof systems are research prototypes at roughly a hundred tokens a second per GPU, against production serving at far higher throughput.",
+        "trajectory": "improving"
+      },
+      "time_to_deploy_months": {
+        "min": 60,
+        "max": 96,
+        "notes": "RAND 2024: the measures for internet-facing models 'may take significant time (e.g., five years)' (60 months, the minimum). The maximum allows a second accelerator generation: hardware security features 'must be designed into silicon before tapeout' (SL5 Standard SA-4) (authored)."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 200,
+          "max": 800
+        },
+        "annual_ongoing_millions": {
+          "min": 50,
+          "max": 200
+        },
+        "notes": "Authored. Upfront: a hardware-security programme on the scale of chip-level tamper protection (HW-04, $200-1,000M), since two of the three routes need silicon. Ongoing: proving or re-verifying outputs costs serving compute; Anthropic's prototype proves about 110 tokens a second per H100."
+      },
+      "vendor_dependency": {
+        "value": 90,
+        "key_vendors": [
+          "accelerator_vendors",
+          "proof_system_developers"
+        ],
+        "notes": "Confidential computing with physical-attack protection and HSM-class devices need accelerator vendors; proofs at production speed need specialised proving systems."
+      },
+      "supply_scarcity": {
+        "value": 85,
+        "bottleneck": "Applied cryptographers and hardware-security engineers who know ML serving",
+        "notes": "Very scarce."
+      },
+      "organizational_readiness": {
+        "value": 40,
+        "barriers": [
+          "latency_and_cost",
+          "serving_flexibility"
+        ],
+        "notes": "Proofs and attested fixed code slow serving and freeze the serving stack."
+      }
+    },
+    "defense_type": "hybrid",
+    "sl_requirement": {
+      "first_recommended": 5,
+      "first_required": 5
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 5,
+      "ai_oc_shift": 0.5,
+      "exploit_narrative": "Without it, a public API is an output channel larger than the weights every few days. A state actor extracts through it with many accounts, or, with a foothold on a serving host, hides the weights in ordinary responses."
+    },
+    "dependencies": {
+      "requires": [],
+      "enhances": [
+        "SRV-01",
+        "AI-07"
+      ],
+      "enabled_by": [
+        "HW-07"
+      ],
+      "completed_by": {
+        "blocks": [
+          "SRV-01",
+          "HW-07"
+        ],
+        "standalone_share": 0.6,
+        "why": "An extraction bound and output proofs assume the serving interface returns tokens only and runs attested, fixed code. Without them a foothold on the host goes around both."
+      }
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "host_security",
+        "access_control"
+      ],
+      "shared_dependencies": [
+        "serving_infrastructure_integrity",
+        "accelerator_manufacturer_firmware"
+      ]
+    },
+    "open_questions": [
+      {
+        "question": "Can what sampled tokens reveal about the weights be bounded and accounted across millions of accounts without a byte cap?",
+        "uncertainty_level": "high",
+        "impact_if_resolved_negatively": "Then a covered model on a public API stays below SL5 against a state actor, and taking it off the API is the only route (the SL5 Standard's premise)."
+      },
+      {
+        "question": "Can output proofs or re-verification run at production throughput and latency?",
+        "uncertainty_level": "high",
+        "impact_if_resolved_negatively": "Output integrity then holds only for a sample of traffic, which a compromised host can learn to avoid."
+      }
+    ],
+    "real_world_parallels": [
+      {
+        "description": "Root certificate authority keys are used at scale only through HSMs that never release them; RAND 2024 draws the analogy for ML.",
+        "source": "RAND RR-A2849-1",
+        "year": 2024
+      },
+      {
+        "description": "Provable inference: zero-knowledge proofs that a committed model produced the output tokens, about 110 tokens a second per H100, a research prototype.",
+        "source": "Anthropic, Progress on provable inference for large language models",
+        "year": 2026
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-X-5",
+        "strength": "strong",
+        "why": "An extraction bound on what the responses reveal about the weights, accounted across every account and serving device, replaces the byte cap a public API cannot have (SL5 Standard SC-7(10): 'alternative controls are required'). Credited for its mechanism, assuming the research succeeds (D28).",
+        "note": "Strong is the user's decision (Nov 2026: SL5 with a public API is possible only after research), not evidence: no route provides this bound today, and RAND 2024 lists preventing extraction 'through gradients and inference results' as open. Credited for its mechanism, assuming the research succeeds (D28). With SRV-01's strong link on V-ML-4 this puts two strong rungs on the extraction path, for two mechanisms: SRV-01 limits what each query can return, this bounds the total across every account (disclosed on the independent review). Not on V-X-7: a distillation corpus is far smaller than the weights, so a bound on weight information does not touch it."
+      },
+      {
+        "vector_id": "V-X-8",
+        "strength": "strong",
+        "why": "Only outputs proven or verified to be the approved model's response to a logged request leave the serving boundary, so a compromised serving host cannot hide the weights in responses (provable inference; inference re-verification, Rinberg et al. 2026: under 0.5% exfiltratable).",
+        "note": "On the public serving boundary (A6-b). Strong follows the user's decision, as on V-X-5; the mechanism (output proofs, inference re-verification) exists in research prototypes, not at production throughput."
+      }
+    ],
+    "research_required": true,
+    "research_note": "Serving a covered model to the public without a byte cap: bounding what a public API's outputs reveal about the weights, and proving each output genuine, at production throughput. No ML-specific HSM exists, GPU confidential computing does not resist physical attack, and output proofs run at about a hundred tokens a second per GPU."
+  },
+  {
+    "id": "KEY-02",
+    "name": "Fail-Secure Key Custody (Disconnect-Erase Keys, Remote Destruction, Off-Site Recovery)",
+    "category": "machine",
+    "summary_group": "weight_protection",
+    "description": "The weight keys in the enclave's HSMs live only while the facility is intact and connected. Disconnect-erase: each HSM holds its weight keys under a short signed lease from a key-custody service at a second site, delivered inward through the one-way link; if no fresh lease arrives within minutes (link cut, device removed, power lost), the HSM zeroizes the keys. Remote destruction: the protection operations centre, or any removal or tamper alarm on the hardware, orders immediate destruction of the weight keys and a reset that scrubs accelerator memory. Off-site recovery: an encrypted copy of the weights and split-knowledge key shares sit in a recovery vault in a second SL5 enclave, under the same release policy, so a destruction costs downtime, not the model. That is what lets the triggers be set fail-secure. Not this control: the HSM's own tamper zeroization (FIPS 140-3 Level 3-4, which RAND's hardware-penetration score already assumes), and protection of plaintext inside a running accelerator (HW-04).",
+    "current_state": {
+      "summary": "Labs keep weight keys in cloud KMS and HSMs that hold them indefinitely. The parts exist elsewhere: network-bound disk encryption unlocks a disk only while the host can reach its key server, so a stolen disk needs both the disk and the network (Red Hat NBDE, Clevis and Tang); external key managers let a customer withhold keys from a cloud provider (Google Cloud EKM). RAND's OC5 inference design (RR-A4827-1, Aug 2026) gives a protection operations centre 'the sole authority to trigger a temporary or destructive shutdown', keeps golden state in a recovery vault, and accepts 'a permanently inoperable state under extreme security conditions, such as detected physical compromise of hardware'; it lists hazard management and recovery as engineering not yet done. No public evidence of a lab with disconnect-erase weight keys.",
+      "deployed_by": [
+        "network_bound_disk_encryption",
+        "cloud_external_key_managers"
+      ],
+      "baseline_state": "not_started"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 75,
+        "notes": "Every part exists: HSM firmware toolkits, signed time-stamped beacons, network-bound unlock, external key managers. New: a lease protocol over a one-way link, a destruction path that cutting one wire cannot block, memory scrub on the accelerators on command, and restore drills for terabyte-scale weights. RR-A4827-1 says its OC5 design needs no fundamental research and lists hazard management and recovery as engineering backlog.",
+        "trajectory": "improving"
+      },
+      "time_to_deploy_months": {
+        "min": 12,
+        "max": 24,
+        "notes": "Lease logic in HSM firmware and its verification, the destruction path from the protection operations centre, the second-site vault and the first restore drill. Cannot finish before KEY-01, whose HSM estate it changes."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 10,
+          "max": 40
+        },
+        "annual_ongoing_millions": {
+          "min": 3,
+          "max": 10
+        },
+        "notes": "Custom HSM firmware and its review, a second HSM cluster and encrypted weight store in the recovery vault, the key-custody service, and integration with training and serving restarts. Assumes the lab already runs a second SL5 enclave (the SL5 Standard allows several Weight Enclaves at different facilities); building one for the vault alone costs far more and is not included. Annual: custodians, twice-yearly restore drills, firmware upkeep. Directional estimates."
+      },
+      "vendor_dependency": {
+        "value": 60,
+        "key_vendors": [
+          "hsm_vendors",
+          "nvidia"
+        ],
+        "notes": "The lease needs custom HSM firmware, which vendors support through code-signing toolkits. Scrubbing accelerator memory on command needs the accelerator vendor's firmware."
+      },
+      "supply_scarcity": {
+        "value": 35,
+        "bottleneck": "Engineers who have written and verified HSM firmware",
+        "notes": "A small community, mostly at HSM vendors and payment networks."
+      },
+      "organizational_readiness": {
+        "value": 30,
+        "barriers": [
+          "availability_tradeoff",
+          "false_destruction_risk",
+          "restore_drills"
+        ],
+        "notes": "A cut cable or a false alarm takes training or serving down for hours to days while keys and weights are restored, and the lab's own security system can destroy its live copy. RR-A4827-1 accepts this trade-off outright ('prioritizes confidentiality and integrity over availability'). A lab in the middle of a months-long training run will push for long leases and slow triggers, which weakens the control."
+      }
+    },
+    "defense_type": "hybrid",
+    "sl_requirement": {
+      "first_recommended": 5,
+      "first_required": 5
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 4,
+      "ai_oc_shift": 0.25,
+      "exploit_narrative": "Without it, a team that seizes HSMs and drives has as long as it likes to break one HSM, after rehearsing on bought units of the same model, and the drives' ciphertext opens with the key it gets."
+    },
+    "dependencies": {
+      "requires": [
+        "KEY-01"
+      ],
+      "enhances": [
+        "CUS-01"
+      ],
+      "enabled_by": [],
+      "completed_by": {
+        "blocks": [
+          "PHY-04",
+          "NET-05"
+        ],
+        "standalone_share": 0.7,
+        "why": "Destruction needs a trigger and a lease needs a channel. Without intrusion detection (PHY-04) nobody orders destruction before the team reaches the hardware, and only the lease timer is left. Without a one-way inbound link (NET-05) the lease beacons need a two-way connection into the isolated network, which RAND SL5 and the SL5 Standard rule out."
+      }
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "access_control",
+        "accelerator_security"
+      ],
+      "shared_dependencies": [
+        "key_management_infrastructure"
+      ]
+    },
+    "open_questions": [
+      {
+        "question": "Can a stolen HSM be kept alive by relaying fresh lease beacons to it from the facility's link? A one-way beacon cannot prove the device is still in its rack.",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "Then the lease bounds nothing for an attacker who also taps the inbound link, and only the alarm-triggered destruction is left, which shares PHY-04's sensors. Distance-bounding needs a reverse signal, which RR-A4827-1's single-bit control channels could carry."
+      },
+      {
+        "question": "The recovery vault is a second place the weights and keys exist. RAND's SL5 irrecoverable-key policy rules out 'alternative access or key retrieval systems' (rand_full.txt L5331-5333). Is a vault under the same release policy a backup or a back door?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "If it is weaker than the main enclave it becomes the easiest target, and the engine, which scores one facility, would not show it. It has to sit in an enclave of the same level, released only by quorum, with no escalation path."
+      },
+      {
+        "question": "A team that keeps a server powered while carrying it off (redundant power supplies make this possible for an air-cooled node) keeps the weights in accelerator memory as plaintext, whatever happens to the keys. Can accelerators erase themselves when their lease lapses?",
+        "uncertainty_level": "high",
+        "impact_if_resolved_negatively": "Then a seizure that keeps a node running is reading a running machine in quiet hands, which only chip-level tamper protection (HW-04, research) covers. This is why the control is credited on penetrating seized HSMs (V-PHYS-5S) and not on reading hardware in hand (V-X-2)."
+      },
+      {
+        "question": "How short can the lease be before false destructions make it unusable during multi-month training runs?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "Long leases (hours or days) give a seizure team time to break the device on the move."
+      }
+    ],
+    "real_world_parallels": [
+      {
+        "description": "Network-bound disk encryption: a disk unlocks only while its host can reach the key server, so an attacker needs both the disks and network access to that server.",
+        "source": "Red Hat Enterprise Linux, Policy-Based Decryption (Clevis and Tang)",
+        "year": 2017
+      },
+      {
+        "description": "RAND's OC5 inference data centre gives its protection operations centre the sole authority to trigger a temporary or destructive shutdown, keeps golden state in a recovery vault, and notes that continuity then needs a redundant site or downtime.",
+        "source": "RAND RR-A4827-1, Highly Secure Inference Data Centers",
+        "year": 2026
+      },
+      {
+        "description": "Security Level 4 cryptographic modules zeroize all plaintext secrets on penetration of the enclosure from any direction, and on voltage or temperature excursions: the defense RAND assumes when it scores hardware penetration.",
+        "source": "NIST FIPS 140-2, Security Level 4",
+        "year": 2001
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-PHYS-5S",
+        "strength": "strong",
+        "why": "Once seized hardware leaves the facility or loses its link, its HSMs hold no weight keys: no lease arrives, and the alarm has already ordered destruction. Breaking the tamper envelope at leisure, after rehearsing on bought units, yields an empty device. The attacker has to beat a live device within minutes of cutting it off, or relay the lease to it. A takeover that holds the facility meets the same alarm-ordered destruction.",
+        "note": "Beyond what RAND scored, on this record only. Box 5.1 assumes the device's own tamper response (FIPS 140-2/3 Level 3-4 zeroization), which is why HW-04 stays off V-PHYS-5 (D28). This control does not improve that envelope; it takes the keys out of devices that leave. So it is credited on the seizure record and not on in-place penetration (V-PHYS-5: a covert intruder works on a live, connected device) or on reading plaintext from a running accelerator (V-X-2, HW-04's step). Draft for independent review (Nov 2026). Independent review (Nov 2026): accepted on this record only; strong is generous (a relay or keep-alive can counter the lease, and no lab runs this today), and strong over partial is worth about 0.010 at OC5."
       }
     ]
   }

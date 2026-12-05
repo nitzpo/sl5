@@ -1,0 +1,84 @@
+INDEPENDENT REVIEW: SRV-03 DISTILLATION-RESISTANT SERVING (proposal.txt, block.json). 29 Nov 2026. Repo not edited.
+Method: read the proposal, block, batch review (s.2, B1, Q1), D28-D31 and the engine. Rebuilt HEAD ce55db1 plus
+engine-review.diff in scratch (rev-wt/) and reran the author's probe. It reproduces out-srv03.txt exactly. New runs
+are in rev-probe2/ (probabilistic type, the plan fix, the plan fix plus research-from-deployed).
+
+VERDICT: AMEND. The mechanism and sourcing are sound and the "strong" assumption is labelled honestly. Change the
+type, and fix two engine issues before quoting any story date.
+
+1. SOURCES: ACCEPT. Checked on the web; every quote is accurate and in context:
+ - Anthropic, 23 Feb 2026: "16 million exchanges" / "approximately 24,000 fraudulent accounts"; "a new one takes
+   its place"; "no company can solve this alone"; "reduce the efficacy of model outputs" (a plan, no result
+   claimed); "Rubric-based grading ... reward model for reinforcement learning".
+ - Anthropic, Sep 2026 report: 151M exchanges, 3,500+ accounts, "second pool", "thinking signature", "to retain
+   access", "No single safeguard", "fewer exchanges than those harvested". It lists no output poisoning as
+   deployed or planned.
+ - Savani et al.: NeurIPS 2025 confirmed. 7B teacher, 3B proxy and student; "relying on generalization to an
+   unknown student model"; two proxy passes per teacher pass, "doubling the computation"; 90->89 / 65->56.
+ - DistillGuard (Jiang, single author): all quotes exact. Pan et al., ACL 2025: "thoroughly eliminate inherited
+   watermarks". Hartman et al.: quote exact; teachers 7B/12B, students 1-3B.
+ No overselling; if anything it understates. Two optional additions: Savani calls the work "a proof-of-concept"
+ and tests no adaptive attacker. DistillGuard's teacher is 14B.
+
+2. MECHANISM: ACCEPT, with small amendments.
+ - V-ML-5 (what each answer teaches) is the right step, not V-X-7 (how much leaves). This matches AI-07's own split.
+   The author turned down the V-X-7 link although it scores better (4.80m in 2035), a good sign.
+ - AI-08 (input classifiers) and DET-01 (V-X-7 and q) are separate mechanisms. Leave them alone.
+ - AI-07 rewording: right. Output perturbation is not a deployed distillation defence; withholding traces and
+   log-probabilities is. Also fix the stale note on that link: "moved to V-X-6" should read V-X-7.
+ - completed_by AI-07 (0.7) plus AI-07's own V-ML-5 rung rewards AI-07 twice on one vector. It is a defensible
+   interaction (leaked raw traces defeat poisoning), and it never binds: AI-07 deploys before SRV-03 in every
+   story and is built in the full catalogue. Disclose it in the note.
+ - The grader route (target as reward model) has no research line at all. Say in the why that "strong" assumes
+   this route is solved too.
+
+3. VALUES: AMEND THE TYPE; ACCEPT THE REST. No sign of tuning.
+ - Lead time 36-96 (about 2033 at pace 0.75), upfront cost $50-300M, design tier 4/5 (= SRV-02; tier 4 moves it
+   0.02-0.03) and the 0.7 share (never binds): coherent and sourced or labelled authored. Ongoing $20-300M a year
+   looks low for doubling sampling on all frontier traffic, but the plans read upfront cost only.
+ - The type should be PROBABILISTIC, not hybrid. It is an ML defence against an adaptive ML attacker and has no
+   hard-stop core; AI-08, AI-02 and AI-10 are probabilistic. AI-07 is hybrid because withholding is structural.
+   Measured as probabilistic, full catalogue: 4.86 / 4.81m / 3.96; favourable OC5 0.178 / 0.191 / 0.200 (2035 on
+   the bar).
+ - Knife edges: Proactive's public SL4 in 2034 and Crash's SL5 in 2034.5 each vanish under any one of three changes:
+   (i) the probabilistic type; (ii) dropping AI-07's V-ML-5 rung (out-noai07); (iii) the plan fix in 4b.
+   Quote only the full-catalogue result, plus "SL3 at best on the public API until the research lands".
+
+4a. RESEARCH CREDITED WHILE "IMPLEMENTING": CONFIRMED. ADOPT FOR ALL RESEARCH BLOCKS, not SRV-03 alone.
+ - Code: blockEffectiveness (engine/scoring.ts) takes base = STATE_EFFECTIVENESS[state]. There is no
+   research_required check, so implementing = 0.4 and investing = 0.1. maturation.ts puts a block in implementing
+   from 30% to 100% of its lead time, and v2 research lead times include the research itself. A research control
+   therefore earns 0.4 of a strong link for years before its mechanism exists. That contradicts D28's "credit it
+   ... assuming its research succeeds".
+ - Why all of them: an exception for SRV-03 alone, made because it moved a date, is the D28 pattern. The global rule
+   is load-bearing once 4b is fixed: Proactive on the public API without SRV-03 goes from 2.60 / 2.80 (2028 / 2030)
+   to 1.89 / 1.87, the difference being AI-02, AI-10 and HW-10 credited before they land.
+ - Fix: base = 0 for research_required blocks in investing or implementing (the review's probe flag, made
+   permanent). It stays monotone: 0, 0, 0, 0.85, 1.
+
+4b. plan.ts: CONFIRMED, A REAL BUG.
+ - `dropped` only grows across passes. A research block dropped as "prerequisite" in one pass stays dropped after
+   its prerequisite is funded in the rerun, and the label is then false.
+ - Reproduced in two places:
+   (i) A four-block synthetic plan (rev-probe/): R is left out "prerequisite" while P is funded and $30M sits unused.
+   (ii) Batch data with SRV-03: Crash drops HW-10 "(prerequisite)" while HW-06 is funded in 2029. The author did not
+        list this case.
+ - Minimal fix (tested in scratch): build the funding order so that each research programme comes right after its
+   in-plan prerequisites (a recursive add, like `place`), and iterate that list instead of [...research, ...queue].
+   The rerun loop then never fires and can be deleted.
+ - Side effect: prerequisites of research controls get research priority. That follows rule 3 ("a plan that wants
+   it wants that too"), but it changes the batch's Proactive purchase: HW-06 and HW-10 go in, and SRV-01 and AI-08
+   go out on budget. Re-pin scripts.test.
+ - With both fixes:
+   - SRV-03 on the public API: Proactive SL3 2033, no SL4 (3.85 in 2035); Crash SL3 2031.5, SL4 2033.5, no SL5
+     (4.98). Batch without SRV-03: Proactive none; Crash SL3 2031.
+   - Off the API from 2028, SRV-03 changes nothing: Proactive SL3 2029, no SL4.
+
+QUESTIONS FOR NITZAN (plain language)
+Q1. Should the app assume a future method that makes API answers nearly useless for copying the model, even when
+    the attacker uses the model as a judge rather than a teacher? Yes: public-API labs reach about SL4.8 once it
+    lands, around 2033. "Only partly": they stay at SL3.
+Q2. Should every research-dependent control count for nothing until its research and rollout are done? Recommended.
+    It moves Crash's first SL3 on the public API from 2029.5 to 2031.5.
+Q3. When a story funds a research control, should the controls it depends on be funded at the same priority, so the
+    research can work, even if cheaper controls are then cut?

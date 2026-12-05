@@ -2,18 +2,44 @@ import type { Block, BlockState } from "../engine/types";
 import type { TimeLapseScript } from "./types";
 import { blockStateAtYear } from "../engine/maturation";
 import { baselineStates } from "../engine/baseline";
-import { schedulableDeployMonths } from "../utils/decision-windows";
+import { scheduleMonths, storyDeployments, type ScheduleOptions } from "./plan";
 
+/**
+ * The order a story funds its programmes in (the budget queue): blocks it
+ * starts above not_started first, then its deployments in schedule order.
+ * Playback and the race's story lines both fund in this order. A planned story
+ * (`script.plan`) needs the catalogue and the world's schedule options to know
+ * its deployments.
+ */
+export function scriptAdvanceOrder(script: TimeLapseScript, blocks?: Block[], opts: ScheduleOptions = {}): string[] {
+  return [
+    ...Object.keys(script.initialBlockStates ?? {}).filter(
+      (id) => script.initialBlockStates?.[id] !== "not_started"
+    ),
+    ...storyDeployments(script, blocks, opts).map((d) => d.blockId),
+  ].filter((id, i, arr) => arr.indexOf(id) === i);
+}
+
+/**
+ * Every block's state in a story at `currentYear`. Each block builds over its
+ * lead time at the world's build pace (`opts.buildPace`, default 0.75 toward
+ * the slow end) and government partnership (`opts.govCooperation`, which
+ * shortens construction-type builds; `scheduleMonths`); `opts.leadTimeMonths` replaces a
+ * block's months to deployed — a what-if for the talk deck
+ * (`EngineOverrides.leadTimeMonths`, `.buildPace`, `.waveCapacity` and
+ * `.waveCapacityScale` all fit here). A planned story's start years come from its plan in that world.
+ */
 export function computeScriptBlockStates(
   script: TimeLapseScript,
   currentYear: number,
-  blocks: Block[]
+  blocks: Block[],
+  opts: ScheduleOptions = {}
 ): Record<string, BlockState> {
   // Stories start from where labs actually are, not from a bare field — the
-  // same baseline the app opens on, evaluated at the year being played so a
-  // 2024 step doesn't inherit a control that only arrived in 2026. A script's
-  // own `initialBlockStates` still overrides it, which is how "Do Nothing"
-  // stays a true zero if it wants to.
+  // same baseline the app opens on, evaluated at the year being played (every
+  // story now starts in 2026, so that is today's typical lab). A script's own
+  // `initialBlockStates` still overrides it, which is how "Do Nothing" could
+  // stay a true zero if it wanted to.
   const states: Record<string, BlockState> = baselineStates(blocks, currentYear);
 
   if (script.initialBlockStates) {
@@ -22,17 +48,14 @@ export function computeScriptBlockStates(
     }
   }
 
-  if (script.deployments) {
+  const deployments = storyDeployments(script, blocks, opts);
+  if (deployments.length) {
     const blockMap = new Map(blocks.map((b) => [b.id, b]));
-    for (const dep of script.deployments) {
+    for (const dep of deployments) {
       if (currentYear >= dep.startYear) {
         const block = blockMap.get(dep.blockId);
         if (block) {
-          const scheduled = blockStateAtYear(
-            dep.startYear,
-            currentYear,
-            schedulableDeployMonths(block)
-          );
+          const scheduled = blockStateAtYear(dep.startYear, currentYear, scheduleMonths(block, opts));
           // Never regress below what the block already had. A story that starts
           // a programme on a control the lab partly runs today begins its build
           // curve at `investing`, and without this clamp the block would visibly

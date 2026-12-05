@@ -1,309 +1,485 @@
+// The five narrative stories, through the same pipeline playback runs, for a
+// reader on the defaults (the world `storySlOutcome` scores with
+// DEFAULT_SLIDERS: the standard bar, the default AI pace, builds three-quarters
+// toward slow, the top model on the public API throughout).
+//
+// Rewritten on 29 Nov 2026 for the user's answers on timing (Notion rows 11,
+// 14, 15, 17): stories start in 2026, and the planned ones follow an ordering
+// rule (`timelapse/plan.ts`) instead of hand-picked waves. These tests pin the
+// STRUCTURE — the rule, the budget, the order of the stories, the shape of the
+// curves — not dates or levels: nothing here was chosen to hit a target
+// (D28/D29), and a sourced, reviewed change that moves a number should not
+// have to fight a test that merely restates it.
 import { describe, it, expect } from "vitest";
-import { SCRIPTS } from "../../src/timelapse/scripts";
-import { computeScriptBlockStates } from "../../src/timelapse/compute-script-state";
+import { SCRIPTS, STORY_START } from "../../src/timelapse/scripts";
+import { computeScriptBlockStates, scriptAdvanceOrder } from "../../src/timelapse/compute-script-state";
+import { planCostMillions, planSchedule, scheduleMonths, scheduleOptionsFor, storyDeployments, storySchedule, storySliderOverrides, type ScheduleOptions } from "../../src/timelapse/plan";
+import { greedyBudgetPicks } from "../../src/timelapse/greedy-plan";
 import { applyBudgetConstraint, blockCostBasis } from "../../src/engine/budget";
-import { computeBreachProbabilities } from "../../src/engine/breach";
-import { computeCategoryScores, overallSlScore, relevantBlockIds } from "../../src/engine/scoring";
-import type { Block, BlockState, Sliders } from "../../src/engine/types";
-import fs from "fs";
-import path from "path";
-
-const DATA = path.join(__dirname, "../../public/data");
-
-function loadBlocks(): Block[] {
-  const blocks: Block[] = [];
-  for (const file of fs.readdirSync(DATA)) {
-    if (file.startsWith("blocks-") && file.endsWith(".json")) {
-      blocks.push(...JSON.parse(fs.readFileSync(path.join(DATA, file), "utf-8")));
-    }
-  }
-  return blocks;
-}
+import { baselineStates } from "../../src/engine/baseline";
+import { scorePosture } from "../../src/engine/posture";
+import { storySlSeries } from "../../src/model/race";
+import { DEFAULT_SLIDERS } from "../../src/store/simulation";
+import type { Block, Sliders } from "../../src/engine/types";
+import type { TimeLapseScript } from "../../src/timelapse/types";
+import { loadBlocks, loadModel } from "../load-data";
+import { TIMELINE_END } from "../../src/utils/timeline";
 
 const blocks = loadBlocks();
+const model = loadModel();
 const blockById = new Map(blocks.map((b) => [b.id, b]));
+const script = (id: string) => SCRIPTS.find((s) => s.id === id)!;
+const scripted = SCRIPTS.filter((s) => s.type === "scripted");
+const planned = scripted.filter((s) => s.plan);
 
-// Sliders as a story actually plays them: neutral defaults, then the story's own
-// overrides. The budget MUST come from `sliderOverrides` — a literal here would
-// let a cost or schedule regression be checked against a more-funded posture
-// than playback ever runs (Proactive is a $2,800M plan, not the $2,000M default).
-function scriptSliders(script: (typeof SCRIPTS)[number]): Sliders {
-  return {
-    ai_timeline: 0.5,
-    gov_cooperation: 0.5,
-    vendor_cooperation: 0.5,
-    budget_millions: 2000,
-    org_transformation: 0.5,
-    risk_tolerance: 0.5,
-    ...(script.sliderOverrides ?? {}),
-  } as Sliders;
+/** The sliders a story plays at for a reader on the defaults. */
+// The story's own overrides as this catalogue resolves them (the Crash Program's budget is
+// its plan's cost, `storySliderOverrides`).
+const sliders = (s: TimeLapseScript, over: Partial<Sliders> = {}): Sliders => ({ ...DEFAULT_SLIDERS, ...over, ...storySliderOverrides(s, blocks) }) as Sliders;
+const optionsFor = (s: TimeLapseScript, over: Partial<Sliders> = {}, o?: Parameters<typeof scheduleOptionsFor>[1]): ScheduleOptions =>
+  scheduleOptionsFor(sliders(s, over), o);
+
+/** A story at one year, scored as playback scores it (OC4, model served), in
+ * the default world or with `over` set on it. */
+function storyAt(id: string, year: number, served = true, over: Partial<Sliders> = {}) {
+  const s = script(id);
+  const opts = optionsFor(s, over);
+  return scorePosture({
+    blocks,
+    model,
+    blockStates: computeScriptBlockStates(s, year, blocks, opts),
+    advanceOrder: scriptAdvanceOrder(s, blocks, opts),
+    year,
+    sliders: sliders(s, over),
+    adversaryOc: 4,
+    modelServedExternally: served,
+  });
 }
 
-describe("time-lapse scripts", () => {
-  it("reference every deployment against a real block", () => {
-    for (const script of SCRIPTS) {
-      for (const dep of script.deployments ?? []) {
-        expect(blockById.has(dep.blockId), `${script.id}: ${dep.blockId}`).toBe(true);
+/** The worlds the schedule tests run in: the build pace's ends and middle,
+ * and the wave capacity a room might vote for. */
+const WORLDS: { label: string; over: Partial<Sliders>; o?: { waveCapacity?: number } }[] = [
+  { label: "default", over: {} },
+  { label: "fast end", over: { build_pace: 0 } },
+  { label: "slow end", over: { build_pace: 1 } },
+  { label: "capacity 5", over: {}, o: { waveCapacity: 5 } },
+  { label: "capacity 40", over: {}, o: { waveCapacity: 40 } },
+];
+
+describe("every story starts now, from today's typical lab", () => {
+  it("starts in 2026 and starts nothing before it", () => {
+    expect(STORY_START).toBe(2026);
+    for (const s of SCRIPTS) {
+      expect(s.startYear, s.id).toBe(STORY_START);
+      for (const d of storyDeployments(s, blocks, optionsFor(s))) expect(d.startYear, `${s.id} ${d.blockId}`).toBeGreaterThanOrEqual(STORY_START);
+      for (const a of s.annotations ?? []) expect(a.atYear, `${s.id} caption`).toBeGreaterThanOrEqual(STORY_START);
+    }
+  });
+
+  it("opens on the 2026 baseline", () => {
+    for (const s of scripted) {
+      expect(computeScriptBlockStates(s, STORY_START, blocks, optionsFor(s)), s.id).toEqual(baselineStates(blocks, STORY_START));
+    }
+  });
+
+  it("references real blocks only", () => {
+    for (const s of scripted) {
+      for (const d of storyDeployments(s, blocks, optionsFor(s))) expect(blockById.has(d.blockId), `${s.id}: ${d.blockId}`).toBe(true);
+    }
+  });
+});
+
+describe("the ordering rule (planned stories)", () => {
+  it("is what Proactive, the Crash Program and Budget-Constrained follow; Reactive keeps its incidents, Do Nothing its nothing", () => {
+    expect(planned.map((s) => s.id).sort()).toEqual(["budget-constrained", "crash-program", "proactive-program"]);
+    expect(script("reactive-ciso").deployments?.length).toBeGreaterThan(0);
+    expect(script("do-nothing").deployments).toEqual([]);
+  });
+
+  it("starts every research-required control in the plan on day one", () => {
+    for (const s of planned) {
+      for (const w of WORLDS) {
+        const sched = storySchedule(s, blocks, optionsFor(s, w.over, w.o))!;
+        const starts = new Map(sched.deployments.map((d) => [d.blockId, d.startYear]));
+        for (const id of sched.research) {
+          expect(blockById.get(id)!.research_required, id).toBe(true);
+          expect(starts.get(id), `${s.id} (${w.label}): ${id}`).toBe(STORY_START);
+        }
+        // And nothing else is on the research track.
+        for (const d of sched.deployments) if (!sched.research.includes(d.blockId)) expect(blockById.get(d.blockId)!.research_required ?? false).toBe(false);
+      }
+    }
+    // The two catalogue plans start all six of today's research controls.
+    const research = blocks.filter((b) => b.research_required).map((b) => b.id).sort();
+    for (const id of ["proactive-program", "crash-program"]) {
+      expect([...storySchedule(script(id), blocks, optionsFor(script(id)))!.research].sort(), id).toEqual(research);
+    }
+  });
+
+  it("starts the deployment track in half-year waves, never with more in build than the capacity", () => {
+    for (const s of planned) {
+      for (const w of WORLDS) {
+        const opts = optionsFor(s, w.over, w.o);
+        const sched = storySchedule(s, blocks, opts)!;
+        const track = sched.deployments.filter((d) => !sched.research.includes(d.blockId));
+        // The schedule's own months: build pace, lead-time overrides and the
+        // government partnership's shortening (B2), through the one function.
+        const lands = (d: { blockId: string; startYear: number }) => d.startYear + scheduleMonths(blockById.get(d.blockId)!, opts) / 12;
+        const waves = [...new Set(track.map((d) => d.startYear))];
+        for (const t of waves) {
+          expect(Number.isInteger((t - STORY_START) * 2), `${s.id} (${w.label}): a start off the half-year grid, ${t}`).toBe(true);
+          const inBuild = track.filter((d) => d.startYear <= t + 1e-9 && lands(d) > t + 1e-9).length;
+          expect(inBuild, `${s.id} (${w.label}) at ${t}`).toBeLessThanOrEqual(sched.capacity);
+        }
+        // Work-conserving: a wave after the first starts only when a place is
+        // free, and every wave fills the places it has before the next one.
+        for (let i = 0; i + 1 < waves.length; i++) {
+          const t = waves[i];
+          const inBuild = track.filter((d) => d.startYear <= t + 1e-9 && lands(d) > t + 1e-9).length;
+          expect(inBuild, `${s.id} (${w.label}) leaves places empty at ${t} with programmes waiting`).toBe(sched.capacity);
+        }
+        expect(sched.capacity).toBe(w.o?.waveCapacity ?? s.plan!.waveCapacity);
       }
     }
   });
 
-  it("all plan at the same risk tolerance", () => {
+  it("queues by tier, quick wins first, with every prerequisite ahead of what requires it", () => {
+    for (const s of planned.filter((x) => x.plan!.order === "tier")) {
+      const opts = optionsFor(s);
+      const sched = storySchedule(s, blocks, opts)!;
+      const start = new Map(sched.deployments.map((d) => [d.blockId, d.startYear]));
+      const position = new Map(sched.queue.map((id, i) => [id, i]));
+      const months = (id: string) => scheduleMonths(blockById.get(id)!, opts);
+      const prerequisites = new Set(sched.queue.flatMap((id) => blockById.get(id)!.dependencies?.requires ?? []));
+      for (let i = 1; i < sched.queue.length; i++) {
+        const [a, b] = [sched.queue[i - 1], sched.queue[i]];
+        expect(sched.tier[a], `${s.id}: ${a} before ${b}`).toBeLessThanOrEqual(sched.tier[b]);
+      }
+      for (const id of sched.queue) {
+        const block = blockById.get(id)!;
+        // A tier never later than the SL tier that first requires the control.
+        expect(sched.tier[id]).toBeLessThanOrEqual(block.sl_requirement.first_required);
+        for (const req of block.dependencies?.requires ?? []) {
+          if (!position.has(req)) continue;
+          expect(position.get(req)!, `${s.id}: ${req} queued after ${id}`).toBeLessThan(position.get(id)!);
+          expect(start.get(req)!, `${s.id}: ${req} starts after ${id}`).toBeLessThanOrEqual(start.get(id)!);
+          expect(sched.tier[req]).toBeLessThanOrEqual(sched.tier[id]);
+        }
+      }
+      // Quick wins first: within a tier, among programmes nothing else waits
+      // on, the faster build is queued first.
+      for (let i = 0; i < sched.queue.length; i++) {
+        for (let j = i + 1; j < sched.queue.length; j++) {
+          const [a, b] = [sched.queue[i], sched.queue[j]];
+          if (sched.tier[a] !== sched.tier[b] || prerequisites.has(a) || prerequisites.has(b)) continue;
+          expect(months(a), `${s.id}: ${a} (${months(a)}) ahead of quicker ${b} (${months(b)})`).toBeLessThanOrEqual(months(b) + 1e-9);
+        }
+      }
+    }
+  });
+});
+
+describe("funding prerequisites (the Dec 2026 plan fix)", () => {
+  // Each programme is funded right after its in-plan prerequisites, so a
+  // research control is never left out as "prerequisite" while its
+  // prerequisite is bought (the bug the SRV-03 review found: a rerun loop kept
+  // such drops for good).
+  const mk = (id: string, cost: number, research: boolean, requires: string[] = [], tier = 4): Block =>
+    ({
+      id,
+      name: id,
+      category: "ai_specific",
+      description: "",
+      defense_type: "probabilistic",
+      sl_requirement: { first_recommended: tier, first_required: tier },
+      dimensions: {
+        time_to_deploy_months: { min: 12, max: 12 },
+        cost: { upfront_millions: { min: cost, max: cost }, annual_ongoing_millions: { min: 0, max: 0 } },
+        technical_feasibility: { value: 50 },
+        vendor_dependency: { value: 0 },
+        supply_scarcity: { value: 0 },
+        organizational_readiness: { value: 60 },
+      },
+      adversary_exploitation: { oc_threshold_to_exploit: 3, ai_oc_shift: 0 },
+      dependencies: { requires, enhances: [], enabled_by: [] },
+      research_required: research,
+      counters: [],
+    }) as unknown as Block;
+
+  /** Every block left out as "prerequisite" requires something that is itself left out. */
+  const prerequisiteReasonsHold = (sched: { leftOut: { blockId: string; reason: string }[] }, catalogue: Block[]) => {
+    const out = new Set(sched.leftOut.map((x) => x.blockId));
+    const byId = new Map(catalogue.map((b) => [b.id, b]));
+    for (const x of sched.leftOut.filter((y) => y.reason === "prerequisite")) {
+      const req = byId.get(x.blockId)!.dependencies?.requires ?? [];
+      expect(req.some((id) => out.has(id)), `${x.blockId} left out as "prerequisite" with ${req.join(", ")} bought`).toBe(true);
+    }
+  };
+
+  it("funds a research control's prerequisite at research priority (the reviewer's four-block case)", () => {
+    // R (research, needs P) $50M; S (research) $40M; P (deployment) $60M; X (deployment, an earlier tier) $30M.
+    // Budget $160M. Before the fix: S, X and P funded, R left out "prerequisite", $30M unused.
+    const blocks4 = [mk("R", 50, true, ["P"]), mk("S", 40, true), mk("P", 60, false), mk("X", 30, false, [], 3)];
+    const sched = planSchedule({ buys: "catalogue", order: "tier", waveCapacity: 4 }, 2026, blocks4, { budgetMillions: 160, riskTolerance: 0.5 });
+    expect(new Set(sched.deployments.map((d) => d.blockId))).toEqual(new Set(["S", "R", "P"]));
+    expect(sched.leftOut).toEqual([{ blockId: "X", reason: "budget" }]);
+    expect(sched.costMillions).toBe(150);
+    prerequisiteReasonsHold(sched, blocks4);
+  });
+
+  it("on the shipped data: no story leaves out a control as \"prerequisite\" while its prerequisite is bought", () => {
+    for (const s of planned)
+      for (const w of WORLDS) prerequisiteReasonsHold(storySchedule(s, blocks, optionsFor(s, w.over, w.o))!, blocks);
+    // The case the review found: the Crash Program at its old $5,000M left
+    // HW-11 out as "prerequisite" while HW-06 was funded.
+    const crash = script("crash-program");
+    const sched = storySchedule(crash, blocks, { ...optionsFor(crash), budgetMillions: 5000 })!;
+    prerequisiteReasonsHold(sched, blocks);
+    const funded = new Set(sched.deployments.map((d) => d.blockId));
+    if (funded.has("HW-06")) expect(sched.leftOut.find((x) => x.blockId === "HW-11")?.reason).not.toBe("prerequisite");
+  });
+});
+
+describe("plan membership", () => {
+  it("Proactive buys the whole catalogue; the budget alone leaves out what it can't pay for", () => {
+    const s = script("proactive-program");
+    expect(s.plan!.buys).toBe("catalogue");
+    expect(s.plan!.leaveOut ?? {}).toEqual({});
+    const sched = storySchedule(s, blocks, optionsFor(s))!;
+    for (const out of sched.leftOut) expect(["budget", "prerequisite"]).toContain(out.reason);
+    expect(sched.deployments.length + sched.leftOut.length).toBe(blocks.length);
+    // What it leaves out is what nothing cheaper could replace in the budget:
+    // each left-out programme costs more than the room left.
+    const room = s.sliderOverrides!.budget_millions! - sched.costMillions;
+    for (const out of sched.leftOut.filter((x) => x.reason === "budget")) {
+      expect(blockCostBasis(blockById.get(out.blockId)!, 0.65), out.blockId).toBeGreaterThan(room);
+    }
+  });
+
+  it("Proactive's $4B is what keeps it from SL4: with the money for what it leaves out, the same plan holds SL4 by 2035", () => {
+    // A finding its last caption states, pinned so a change to it is seen.
+    // The plan's budget is the only difference (`world.forced`).
+    const s = script("proactive-program");
+    const capped = storySlSeries(s, { blocks, model, world: { sliders: DEFAULT_SLIDERS } });
+    const lifted = storySlSeries(s, { blocks, model, world: { sliders: DEFAULT_SLIDERS, forced: { budget_millions: 1e6 } } });
+    expect(capped.every((x) => x.level < 4)).toBe(true);
+    expect(lifted[lifted.length - 1].level).toBe(4);
+  });
+
+  it("the Crash Program is the same plan with more capacity, more money and the government partnership", () => {
+    const pro = script("proactive-program");
+    const crash = script("crash-program");
+    expect(crash.plan!.buys).toEqual(pro.plan!.buys);
+    expect(crash.plan!.order).toEqual(pro.plan!.order);
+    expect(crash.plan!.waveCapacity).toBeGreaterThan(pro.plan!.waveCapacity);
+    // Its budget is the whole catalogue's cost at its cost basis, computed from
+    // the data (the user, Nov 2026, Q5): the money for all of it, however the
+    // catalogue grows.
+    expect(crash.plan!.budget).toBe("everything");
+    expect(crash.sliderOverrides!.budget_millions).toBeUndefined();
+    const budget = storySliderOverrides(crash, blocks).budget_millions!;
+    expect(budget).toBeCloseTo(planCostMillions(crash.plan!, blocks, 0.65), 9);
+    expect(budget).toBeGreaterThan(pro.sliderOverrides!.budget_millions!);
+    expect(crash.sliderOverrides!.gov_cooperation).toBe(0.9);
+    // It can pay for all of it, and stays so with one more block in the catalogue.
+    const sched = storySchedule(crash, blocks, optionsFor(crash))!;
+    expect(sched.leftOut).toEqual([]);
+    expect(sched.costMillions).toBeCloseTo(budget, 6);
+    const bigger = [...blocks, { ...blocks.find((b) => b.id === "SRV-02")!, id: "ZZ-TEST" }];
+    const grown = storySchedule(crash, bigger, scheduleOptionsFor({ ...DEFAULT_SLIDERS, ...storySliderOverrides(crash, bigger) }))!;
+    expect(grown.leftOut).toEqual([]);
+    // Playback funds what the plan bought: nothing is past the budget line.
+    const opts = optionsFor(crash);
+    const posture = applyBudgetConstraint(blocks, computeScriptBlockStates(crash, TIMELINE_END, blocks, opts), budget, {
+      order: scriptAdvanceOrder(crash, blocks, opts),
+      riskTolerance: 0.65,
+    });
+    expect([...posture.exceededIds]).toEqual([]);
+  });
+
+  it("Budget-Constrained buys what the next-defense ranking picks, best value first, until nothing affordable moves a number", () => {
+    // `greedy-plan.ts` runs the whole engine on every candidate move, so the
+    // story keeps the result as its list. If this fails, the engine or the data
+    // moved: replace the story's `buys` with the list printed here.
+    const s = script("budget-constrained");
+    const picks = greedyBudgetPicks({ blocks, model, sliders: sliders(s) });
+    expect(s.plan!.buys, JSON.stringify(picks)).toEqual(picks);
+    expect(s.plan!.order).toBe("listed");
+  });
+});
+
+describe("the budget", () => {
+  it("every story plans at the same risk tolerance", () => {
     // One cost basis for every story. If one planned at 1.0 it would be
     // budgeting every program at its best-case price — the exact thing that made
     // security too cheap — so the model would be punishing optimism in one story
     // and rewarding it in another.
-    for (const script of SCRIPTS) {
-      if (script.type !== "scripted" || !script.deployments?.length) continue;
-      expect(script.sliderOverrides?.risk_tolerance, `${script.id}`).toBe(0.65);
+    for (const s of scripted) {
+      if (!storyDeployments(s, blocks, optionsFor(s)).length) continue;
+      expect(s.sliderOverrides?.risk_tolerance, s.id).toBe(0.65);
     }
   });
 
-  it("plan within the budget they claim to have", () => {
-    // Stories are costed at their OWN `risk_tolerance`, which selects where in
-    // each block's authored min–max range the plan is budgeted (see
-    // `blockCostBasis`). Every story must plan inside its own budget: a plan that
-    // outruns its funding gets capped at `implementing` by the funding queue, and
-    // the start years past the budget line stop meaning anything — the blocks sit
-    // frozen regardless of when the story says they began.
-    //
-    // Proactive used to overrun deliberately ($1,624M on $800M), which froze 20
-    // of its 31 deployments for six years. Its residual risk now comes from what
-    // the plan LEAVES OUT rather than from what it cannot pay for, which is the
-    // honest version of the same lesson.
-    for (const script of SCRIPTS) {
-      const budget = script.sliderOverrides?.budget_millions;
-      if (budget === undefined || !script.deployments?.length) continue;
-      const rt = script.sliderOverrides?.risk_tolerance ?? 0.5;
-      const total = script.deployments.reduce((sum, dep) => {
-        const block = blockById.get(dep.blockId);
-        // A missing block must fail loudly: silently contributing $0 would let a
-        // typo'd blockId make an unaffordable plan look affordable.
-        expect(block, `${script.id}: unknown block ${dep.blockId}`).toBeDefined();
-        return sum + blockCostBasis(block!, rt);
-      }, 0);
-      expect(
-        total,
-        `${script.id} plans $${total.toFixed(0)}M at risk_tolerance ${rt} — over its $${budget}M budget`
-      ).toBeLessThanOrEqual(budget);
+  it("every story plans within the budget it claims to have, in any world", () => {
+    for (const s of scripted) {
+      const budget = storySliderOverrides(s, blocks).budget_millions;
+      if (budget === undefined) continue;
+      for (const w of WORLDS) {
+        const deps = storyDeployments(s, blocks, optionsFor(s, w.over, w.o));
+        const total = deps.reduce((sum, d) => sum + blockCostBasis(blockById.get(d.blockId)!, 0.65), 0);
+        expect(total, `${s.id} (${w.label}) plans $${total.toFixed(0)}M — over its $${budget}M`).toBeLessThanOrEqual(budget + 1e-9);
+      }
     }
   });
 
-  it("never cap a scripted deployment at implementing", () => {
-    // The corollary of the affordability test, checked through the engine rather
-    // than by summing costs: no story should be narrating a block that the
-    // funding queue has frozen. If this fails, some story's start years are
-    // decorative for the blocks past its budget line.
-    for (const script of SCRIPTS) {
-      const budget = script.sliderOverrides?.budget_millions;
-      if (budget === undefined || !script.deployments?.length) continue;
-      const rt = script.sliderOverrides?.risk_tolerance ?? 0.5;
-      const raw = computeScriptBlockStates(script, 2030, blocks) as Record<string, BlockState>;
+  it("never leaves a deployment a story starts unfunded", () => {
+    // Checked through the engine: no story narrates a block the funding queue
+    // has frozen.
+    for (const s of scripted) {
+      const budget = storySliderOverrides(s, blocks).budget_millions;
+      if (budget === undefined) continue;
+      const opts = optionsFor(s);
+      const raw = computeScriptBlockStates(s, TIMELINE_END, blocks, opts);
       const { exceededIds } = applyBudgetConstraint(blocks, raw, budget, {
-        order: script.deployments.map((d) => d.blockId),
-        riskTolerance: rt,
+        order: scriptAdvanceOrder(s, blocks, opts),
+        riskTolerance: 0.65,
       });
-      expect(
-        [...exceededIds],
-        `${script.id} caps ${exceededIds.size} block(s) at implementing`
-      ).toEqual([]);
+      expect([...exceededIds], `${s.id} leaves ${exceededIds.size} block(s) unfunded`).toEqual([]);
     }
   });
 
-  it("keep the Proactive curve monotonically improving", () => {
-    // The story's whole claim is that starting early and staying inside the
-    // budget keeps paying off. A step where nothing completes is a step where AI
-    // advances unopposed and breach ticks back UP — which reads as the program
-    // losing ground and previously happened for the last three years of the
-    // playback. The deployment schedule is staged so every half-year lands at
-    // least one completion; this pins that.
-    const chains = JSON.parse(fs.readFileSync(path.join(DATA, "attack-chains.json"), "utf-8"));
-    const script = SCRIPTS.find((s) => s.id === "proactive-program")!;
-    const sliders = scriptSliders(script);
-    const order = (script.deployments ?? []).map((d) => d.blockId);
+  it("lands every programme a story starts by the end of the axis", () => {
+    for (const s of scripted) {
+      const opts = optionsFor(s);
+      const states = computeScriptBlockStates(s, TIMELINE_END, blocks, opts);
+      for (const d of storyDeployments(s, blocks, opts)) {
+        expect(["deployed", "mature"], `${s.id}: ${d.blockId} started ${d.startYear}, ${states[d.blockId]} by ${TIMELINE_END}`).toContain(
+          states[d.blockId]
+        );
+      }
+    }
+  });
+});
 
-    let prev = Infinity;
-    for (let year = 2024; year <= 2030 + 1e-9; year += 0.5) {
-      const raw = computeScriptBlockStates(script, year, blocks) as Record<string, BlockState>;
-      const { effectiveStates } = applyBudgetConstraint(blocks, raw, sliders.budget_millions, {
-        order,
-        riskTolerance: sliders.risk_tolerance,
-      });
-      const p = Math.max(
-        ...Object.values(
-          computeBreachProbabilities(chains, blocks, effectiveStates, 4, year, sliders, true)
-        ),
-        0
-      );
-      expect(
-        p,
-        `proactive rises at ${year.toFixed(1)}: ${(prev * 100).toFixed(1)}% → ${(p * 100).toFixed(1)}%`
-      ).toBeLessThanOrEqual(prev + 1e-9);
-      prev = p;
+describe("the stories against each other", () => {
+  const IDS = ["do-nothing", "budget-constrained", "reactive-ciso", "proactive-program", "crash-program"];
+
+  it("rank Do Nothing < Budget-Constrained < Reactive < Proactive < Crash by 2035", () => {
+    const values = IDS.map((id) => storyAt(id, TIMELINE_END).sl.value);
+    for (let i = 1; i < values.length; i++) {
+      expect(values[i], `${IDS[i]} (${values[i].toFixed(2)}) vs ${IDS[i - 1]} (${values[i - 1].toFixed(2)})`).toBeGreaterThan(values[i - 1]);
     }
   });
 
-  it("keep the Proactive curve from sawtoothing at the resolution playback shows", () => {
-    // Playback now advances the year monthly rather than snapping to whole
-    // years, so the space *between* completions is visible for the first time.
-    // In that space AI advances against defenses that haven't finished, and
-    // breach genuinely ticks up a little — that is the futureproofing race, not
-    // a bug, so this does not assert strict monotonicity the way the half-year
-    // test above does. What it pins is that the drift stays far below the
-    // display's own resolution (integer percent) and that it never accumulates:
-    // every rolling 12 months is still downward.
-    const MAX_MONTHLY_RISE = 0.005; // 0.5pp; the real worst case is ~0.36pp
-    const chains = JSON.parse(fs.readFileSync(path.join(DATA, "attack-chains.json"), "utf-8"));
-    const script = SCRIPTS.find((s) => s.id === "proactive-program")!;
-    const sliders = scriptSliders(script);
-    const order = (script.deployments ?? []).map((d) => d.blockId);
-
-    const series: { year: number; p: number }[] = [];
-    for (let month = 2024 * 12; month <= 2030 * 12; month++) {
-      const year = month / 12;
-      const raw = computeScriptBlockStates(script, year, blocks) as Record<string, BlockState>;
-      const { effectiveStates } = applyBudgetConstraint(blocks, raw, sliders.budget_millions, {
-        order,
-        riskTolerance: sliders.risk_tolerance,
-      });
-      series.push({
-        year,
-        p: Math.max(
-          ...Object.values(
-            computeBreachProbabilities(chains, blocks, effectiveStates, 4, year, sliders, true)
-          ),
-          0
-        ),
-      });
+  it("in 2030: Do Nothing last, the two programmes ahead of the rest, the Crash Program first — and the reactive plan still behind the cheap one", () => {
+    const v = Object.fromEntries(IDS.map((id) => [id, storyAt(id, 2030).sl.value]));
+    for (const id of IDS.slice(1)) expect(v[id], id).toBeGreaterThan(v["do-nothing"]);
+    for (const id of ["do-nothing", "budget-constrained", "reactive-ciso"]) {
+      expect(v["proactive-program"], id).toBeGreaterThan(v[id]);
     }
+    expect(v["crash-program"]).toBeGreaterThan(v["proactive-program"]);
+    // Not the 2035 order: the Reactive CISO's $1.9B mostly hasn't landed by
+    // 2030 (it reacts from mid-2027, two years after the story it was in
+    // 2024), while the $193M bought by value in 2026 has. A finding, pinned
+    // so a change to it is seen.
+    expect(v["reactive-ciso"]).toBeLessThan(v["budget-constrained"]);
+  });
 
-    for (let i = 1; i < series.length; i++) {
-      const rise = series[i].p - series[i - 1].p;
-      expect(
-        rise,
-        `month-on-month jump at ${series[i].year.toFixed(2)}: +${(rise * 100).toFixed(2)}pp`
-      ).toBeLessThanOrEqual(MAX_MONTHLY_RISE);
-    }
-
-    for (let i = 12; i < series.length; i++) {
-      const change = series[i].p - series[i - 12].p;
-      expect(
-        change,
-        `the year ending ${series[i].year.toFixed(2)} lost ground: +${(change * 100).toFixed(2)}pp`
-      ).toBeLessThanOrEqual(1e-9);
+  it("a story never does worse with its model off the public API", () => {
+    for (const id of IDS) {
+      for (const year of [2028, 2030, TIMELINE_END]) {
+        expect(storyAt(id, year, false).sl.value, `${id} ${year}`).toBeGreaterThanOrEqual(storyAt(id, year).sl.value - 1e-9);
+      }
     }
   });
 
-  it("rank sensibly at 2030 against an OC4 adversary", () => {
-    // The calibration contract for the four narrative stories. Numbers will
-    // drift as data and constants are tuned; the ORDER and the size of the gaps
-    // are the thing being asserted:
-    //   Do Nothing ~100%  >  Budget-Constrained  >  Reactive  >>  Proactive
-    // and Proactive must land in a band that reads as "serious program, real
-    // residual risk" — not as "solved". Cheap near-perfect defense is the exact
-    // failure mode this model was recalibrated to remove.
-    const chains = JSON.parse(fs.readFileSync(path.join(DATA, "attack-chains.json"), "utf-8"));
-    const worst = (id: string): number => {
-      const script = SCRIPTS.find((s) => s.id === id)!;
-      const sliders = {
-        ai_timeline: 0.5,
-        gov_cooperation: 0.5,
-        vendor_cooperation: 0.5,
-        budget_millions: 2000,
-        org_transformation: 0.5,
-        risk_tolerance: 0.5,
-        ...(script.sliderOverrides ?? {}),
-      } as Sliders;
-      const raw = computeScriptBlockStates(script, 2030, blocks) as Record<string, BlockState>;
-      const { effectiveStates } = applyBudgetConstraint(blocks, raw, sliders.budget_millions, {
-        order: (script.deployments ?? []).map((d) => d.blockId),
-        riskTolerance: sliders.risk_tolerance,
-      });
-      return Math.max(
-        ...Object.values(
-          computeBreachProbabilities(chains, blocks, effectiveStates, 4, 2030, sliders, true)
-        ),
-        0
-      );
-    };
-
-    const proactive = worst("proactive-program");
-    const reactive = worst("reactive-ciso");
-    const constrained = worst("budget-constrained");
-    const nothing = worst("do-nothing");
-
-    // Doing nothing no longer means a bare field: since the baseline change,
-    // every story starts from the posture labs actually have (see
-    // `engine/baseline.ts`), so "Do Nothing" is "today's controls, eroding as
-    // AI improves" rather than zero defenses. That puts it near 0.68 instead of
-    // above 0.95 — the story is now about erosion, not absence.
-    expect(nothing).toBeGreaterThan(0.6);
-    // The top of the ordering, pinned relatively too: doing nothing must never
-    // come out better than spending $200M badly.
-    expect(nothing).toBeGreaterThan(constrained);
-    expect(constrained).toBeGreaterThan(reactive);
-    // Reactive stays worse than proactive, but the margin narrowed sharply when
-    // PHY-01 was repriced (~19% vs ~16%, where it used to be a 1.5x gap). That
-    // is the model reporting something real: once the facility is $6.5B, a
-    // reactive program that starts it in 2026 is not meaningfully cheaper than
-    // a proactive one starting in 2024 — it just has less time to mature what
-    // it bought. The old gap partly measured underfunding, because at $700M
-    // this story ran with 12 of its 16 blocks frozen by the funding queue.
-    expect(reactive).toBeGreaterThan(proactive);
-    // Proactive: $2,610M of a $2,800M budget, every program matured, and an
-    // all-personnel chain still gets through ~16% of the time. The floor matters
-    // as much as the ceiling — if this ever drops into single digits the story
-    // reads as "solved", which is the failure mode the recalibration removed.
-    // Both bounds are load-bearing: every measured plan that ALSO closes PER-02
-    // and PER-04 collapses to ~4.7%, because the other six chains are then all
-    // sitting on the residual floor and breach is a max.
-    expect(proactive, `proactive at ${(proactive * 100).toFixed(1)}%`).toBeGreaterThan(0.10);
-    expect(proactive, `proactive at ${(proactive * 100).toFixed(1)}%`).toBeLessThan(0.25);
+  it("with the top model on the public API, no story reaches SL5 by 2035", () => {
+    for (const id of IDS) expect(storyAt(id, TIMELINE_END).sl.level, id).toBeLessThan(5);
   });
+});
 
-  it("land Proactive at SL 3.5-4.0 by 2030", () => {
-    // The other half of the calibration contract, and previously unpinned: the
-    // breach band alone let the story drift to SL 2.5, which reads as a failing
-    // grade on a $1.3B program that cut its worst path by 85%.
-    //
-    // SL is a BREADTH measure — 44 of 46 blocks are threat-relevant, so a plan
-    // that buys 23 of them structurally caps near 2.5 no matter which 23. 3.5
-    // takes 33 blocks — one of which, PHY-02, earns its place by completing
-    // PHY-01 and PHY-05 rather than by covering new ground; see `completed_by`.
-    // The ceiling is ~4.4 (whole catalog matured, $4,474M), not
-    // 5.0, because slider penalties and AI erosion never fully clear.
-    const chains = JSON.parse(fs.readFileSync(path.join(DATA, "attack-chains.json"), "utf-8"));
-    const script = SCRIPTS.find((s) => s.id === "proactive-program")!;
-    const sliders = scriptSliders(script);
-    // Calibrate against the budget the story is documented and validated at, so
-    // this never silently grades a better-funded posture than playback runs.
-    expect(sliders.budget_millions, "proactive must calibrate at its own budget").toBe(2800);
-    const raw = computeScriptBlockStates(script, 2030, blocks) as Record<string, BlockState>;
-    const { effectiveStates } = applyBudgetConstraint(blocks, raw, sliders.budget_millions, {
-      order: (script.deployments ?? []).map((d) => d.blockId),
-      riskTolerance: sliders.risk_tolerance,
+describe("the shape of the curves", () => {
+  // Between completions AI advances against defenses that haven't finished,
+  // so campaign success can tick up a little (the race, not a scheduling gap;
+  // `ai-drift.test.ts`). Within that tolerance the two programmes' curves
+  // only improve. On campaign success against OC4 with the model served, what
+  // playback shows.
+  const HALF_YEAR_DRIFT = 0.02;
+  const MONTHLY_DRIFT = 0.01;
+  /** The most campaign success against OC4 a programme may lose in a year
+   * after 2030, while AI keeps rising (B5). See the test below. */
+  const YEARLY_LOSS_AFTER_2030 = 0.01;
+
+  for (const id of ["proactive-program", "crash-program"]) {
+    it(`${id}: campaign success against OC4 falls half-year on half-year, within ${HALF_YEAR_DRIFT * 100} points`, () => {
+      let prev = Infinity;
+      for (let year = STORY_START; year <= TIMELINE_END + 1e-9; year += 0.5) {
+        const p = storyAt(id, year).campaign;
+        expect(p - prev, `${year}: ${prev.toFixed(3)} → ${p.toFixed(3)}`).toBeLessThanOrEqual(HALF_YEAR_DRIFT);
+        prev = p;
+      }
     });
-    const sl = overallSlScore(
-      computeCategoryScores(blocks, effectiveStates, 2030, sliders, relevantBlockIds(chains, blocks))
-    );
-    expect(sl, `proactive SL at 2030 is ${sl.toFixed(2)}`).toBeGreaterThanOrEqual(3.5);
-    expect(sl, `proactive SL at 2030 is ${sl.toFixed(2)}`).toBeLessThanOrEqual(4.0);
+
+    it(`${id}: at playback's monthly resolution it never jumps; no year loses ground to 2030, or at all with AI flat after it`, () => {
+      // Until Dec 2026 no year lost ground to 2035: the AI curve stopped at
+      // its top in 2030. Since B5 (the 29 Nov batch) AI keeps rising after
+      // 2030 at half its earlier pace, and once a programme has little left
+      // to land the attackers gain a little each year. That loss is real and
+      // small: never more than a point of campaign success against OC4 in a
+      // year (in Dec 2026 at most 0.008), against the 0.02 a half-year is
+      // allowed above. With AI flat after 2030 (`ai_after_2030: "flat"`), the
+      // old world, no year loses ground at all.
+      const series = (over?: Partial<Sliders>) => {
+        const out: { year: number; p: number }[] = [];
+        for (let m = STORY_START * 12; m <= TIMELINE_END * 12; m++) out.push({ year: m / 12, p: storyAt(id, m / 12, true, over).campaign });
+        return out;
+      };
+      const rising = series();
+      for (let i = 1; i < rising.length; i++) {
+        expect(rising[i].p - rising[i - 1].p, `month to ${rising[i].year.toFixed(2)}`).toBeLessThanOrEqual(MONTHLY_DRIFT);
+      }
+      for (let i = 12; i < rising.length; i++) {
+        const lost = rising[i].p - rising[i - 12].p;
+        expect(lost, `the year to ${rising[i].year.toFixed(2)}`).toBeLessThanOrEqual(rising[i].year <= 2030 + 1e-9 ? 1e-9 : YEARLY_LOSS_AFTER_2030);
+      }
+      const flat = series({ ai_after_2030: "flat" });
+      for (let i = 12; i < flat.length; i++) {
+        expect(flat[i].p - flat[i - 12].p, `AI flat after 2030: the year to ${flat[i].year.toFixed(2)}`).toBeLessThanOrEqual(1e-9);
+      }
+    });
+
+    it(`${id}: once its first wave has landed (2028) it never gives back a level`, () => {
+      // Before that, AI's 2026–27 rise outruns any plan started in 2026: the
+      // lab's SL2 is only just held today, and both programmes dip to SL1
+      // for a while. Never by more than that one level.
+      const start = storyAt(id, STORY_START).sl.level;
+      for (let year = STORY_START; year < 2028; year += 0.5) expect(storyAt(id, year).sl.level, `${year}`).toBeGreaterThanOrEqual(start - 1);
+      let best = 0;
+      for (let year = 2028; year <= TIMELINE_END + 1e-9; year += 0.5) {
+        const level = storyAt(id, year).sl.level;
+        expect(level, `${id} drops a level at ${year}`).toBeGreaterThanOrEqual(best);
+        best = Math.max(best, level);
+      }
+    });
+  }
+
+  it("Do Nothing declines, moderately: today's SL2 slips but never below SL1", () => {
+    // A fixed posture decays as AI lifts the attackers, but defender AI and the
+    // controls labs already run keep it from collapsing.
+    const at = (year: number) => storyAt("do-nothing", year).sl;
+    expect(at(STORY_START).level).toBe(2);
+    expect(at(2030).value).toBeLessThan(at(STORY_START).value - 0.4);
+    expect(at(TIMELINE_END).level).toBeGreaterThanOrEqual(1);
+    for (let year = STORY_START + 0.5; year <= TIMELINE_END; year += 0.5) {
+      expect(at(year).value, `${year}`).toBeLessThanOrEqual(at(year - 0.5).value + 1e-9);
+    }
   });
 
-  it("never leave a scripted deployment stuck before deployed by 2030", () => {
-    // Guards the open-ended deploy-time sentinel (e.g. 999 months): a block a
-    // story deploys early should actually reach deployed within the horizon.
-    for (const script of SCRIPTS) {
-      if (script.type !== "scripted" || !script.deployments?.length) continue;
-      const states = computeScriptBlockStates(script, 2030, blocks);
-      for (const dep of script.deployments) {
-        if (dep.startYear <= 2026) {
-          const state = states[dep.blockId];
-          expect(
-            state === "deployed" || state === "mature",
-            `${script.id}: ${dep.blockId} started ${dep.startYear} but is only ${state} by 2030`
-          ).toBe(true);
-        }
+  it("the race view's story lines are these curves", () => {
+    for (const s of scripted) {
+      const series = storySlSeries(s, { blocks, model, world: { sliders: DEFAULT_SLIDERS } });
+      for (const sample of series.filter((x) => Number.isInteger(x.year))) {
+        expect(sample.value, `${s.id} ${sample.year}`).toBe(storyAt(s.id, sample.year).sl.value);
       }
     }
   });

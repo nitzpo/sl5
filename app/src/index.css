@@ -1,5 +1,117 @@
 @import "tailwindcss";
 
+/*
+ * The simulator's tokens (the calm pass, Nov 2026): warm paper and a soft
+ * ink, one signal red reserved for the adversary, and the defense types in
+ * v1's colours as a quiet tint. Both themes define every role; nothing in the
+ * components names a colour directly.
+ *
+ *   paper, ink, ink-2, ink-3   ground and three text weights (all ≥ 4.5:1 on
+ *                              paper; ink-3 is never set on tint)
+ *   rule, rule-2, tint, mid    hairlines, control borders, washes, AI area
+ *   signal, signal-ink         the adversary: large marks / small red text
+ *   select, on-select          a selected control (never a white box in dark)
+ *   weights, on-weights        the model weights
+ *   type-{hard,prob,hyb}       defense type: edges and glyphs (validated as a
+ *                              set with the dataviz validator, light and dark:
+ *                              lightness, chroma, CVD and contrast all pass)
+ *   type-*-fill                a built block: the type at 40% over paper; text
+ *                              on it stays ink (≥ 6:1 in both themes)
+ *   relation                   the map's requires / enhances lines
+ *
+ * Signal is not a fourth type colour: it never fills a block and always comes
+ * with a ring shape, a line or a word (path marks, band words). Under deutan
+ * it sits close to the probabilistic orange, so on the map it is only ever a
+ * ring outside a block or a line between blocks, never an edge or a fill; a
+ * block's type is its edge colour, and is said in words on hover.
+ *
+ * The introduction has its own stylesheet (intro/intro.css).
+ */
+:root {
+  --paper: #f6f5f1;
+  --ink: #1f1f1d;
+  --ink-2: #55544f;
+  --ink-3: #6b6a64;
+  --rule: #e1e0da;
+  --rule-2: #cbcac3;
+  --tint: #ecebe5;
+  --mid: #b3b2ab;
+  --signal: #dc4428;
+  --signal-ink: #b02e16;
+  --signal-wash: rgb(220 68 40 / 0.08);
+  /* Text set on an ink fill. */
+  --on-ink: #f6f5f1;
+  --on-ink-2: #cbcac3;
+  --select: #2e2e2b;
+  --on-select: #f6f5f1;
+  --weights: #34342f;
+  --on-weights: #f6f5f1;
+  --type-hard: #2f62b0;
+  --type-prob: #b8650c;
+  --type-hyb: #008a7d;
+  --type-hard-fill: #a6bad7;
+  --type-prob-fill: #ddbb95;
+  --type-hyb-fill: #94cac3;
+  --relation: #6a55c2;
+  --on-fill: var(--ink);
+  --on-fill-2: var(--ink-2);
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1e1f22;
+    --ink: #e7e5df;
+    --ink-2: #b2b0aa;
+    --ink-3: #9a9893;
+    --rule: #33343a;
+    --rule-2: #4a4b52;
+    --tint: #292a2f;
+    --mid: #5c5d64;
+    --signal: #e2603f;
+    --signal-ink: #f0805f;
+    --signal-wash: rgb(226 96 63 / 0.12);
+    --on-ink: #1e1f22;
+    --on-ink-2: #4a4b52;
+    --select: #4a4b52;
+    --on-select: #ecebe6;
+    --weights: #3b3c43;
+    --on-weights: #ecebe6;
+    --type-hard: #6496e4;
+    --type-prob: #d4843a;
+    --type-hyb: #22b09d;
+    --type-hard-fill: #3a4f70;
+    --type-prob-fill: #67472c;
+    --type-hyb-fill: #205953;
+    --relation: #a594f0;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-rule-2: var(--rule-2);
+  --color-tint: var(--tint);
+  --color-mid: var(--mid);
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
+  --color-signal-wash: var(--signal-wash);
+  --color-on-ink: var(--on-ink);
+  --color-on-ink-2: var(--on-ink-2);
+  --color-select: var(--select);
+  --color-on-select: var(--on-select);
+  --color-on-fill: var(--on-fill);
+  --color-weights: var(--weights);
+  --color-on-weights: var(--on-weights);
+  --color-relation: var(--relation);
+  --font-archivo: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-plex: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
 body {
   margin: 0;
   font-family: system-ui, -apple-system, sans-serif;
@@ -23,4 +135,138 @@ body {
 }
 .animate-fade-in {
   animation: fade-in 0.3s ease-out;
+}
+
+/* ---- The app (v2) ------------------------------------------------------ */
+
+.sl5 {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+/* Emphasis is a weight step, not a shout. */
+.sl5 b,
+.sl5 strong {
+  font-weight: 600;
+}
+.sl5 :focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+.sl5 ::selection {
+  background: var(--select);
+  color: var(--on-select);
+}
+
+/* A section label: sentence case, the body face, a quiet weight. */
+.cap {
+  font-family: var(--font-archivo);
+  font-size: 13px;
+  line-height: 18px;
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+
+/* A range input: a hairline track and a round thumb. */
+.sl5-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  height: 18px;
+  cursor: pointer;
+}
+.sl5-range::-webkit-slider-runnable-track {
+  height: 2px;
+  border-radius: 1px;
+  background: var(--rule-2);
+}
+.sl5-range::-moz-range-track {
+  height: 2px;
+  border-radius: 1px;
+  background: var(--rule-2);
+}
+.sl5-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -6px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2px solid var(--ink-2);
+}
+.sl5-range::-moz-range-thumb {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--paper);
+  border: 2px solid var(--ink-2);
+}
+.sl5-range:hover:not(:disabled)::-webkit-slider-thumb {
+  border-color: var(--ink);
+}
+.sl5-range:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Motion: a ripple from a clicked block to the verdict, and a short chip at
+ * the block when a click changes a tier. Nothing else moves. */
+@keyframes sl5-ripple {
+  from { opacity: 0.55; transform: scale(1); }
+  to { opacity: 0; transform: scale(1.35); }
+}
+.sl5-ripple {
+  animation: sl5-ripple 600ms ease-out forwards;
+}
+@keyframes sl5-chip {
+  0% { opacity: 0; transform: translateY(2px); }
+  5% { opacity: 1; transform: translateY(0); }
+  90% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-6px); }
+}
+/* Four seconds: long enough to read (ChangeChip's CHIP_MS). */
+.sl5-chip {
+  animation: sl5-chip 4000ms ease-out forwards;
+}
+@keyframes sl5-pulse-rail {
+  from { background-color: var(--tint); }
+  to { background-color: transparent; }
+}
+.sl5-pulse {
+  animation: sl5-pulse-rail 700ms ease-out;
+}
+@keyframes sl5-year {
+  from { opacity: 0.25; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.sl5-year {
+  animation: sl5-year 260ms ease-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sl5-ripple,
+  .sl5-chip,
+  .sl5-pulse,
+  .sl5-year,
+  .animate-fade-in {
+    animation: none !important;
+  }
+  .sl5 * {
+    transition: none !important;
+  }
+}
+
+/* The map: a focus ring on the hexagon, a hover ring, and the fade when a
+   path or a trace is drawn (opacity eases, nothing moves). */
+.sl5-hex:focus-visible .sl5-focus,
+.sl5-hex:hover .sl5-focus {
+  stroke: var(--ink-2);
+}
+.sl5-hex:focus-visible .sl5-focus {
+  stroke: var(--ink);
+}
+.sl5-hex {
+  transition: opacity 160ms ease-out;
 }

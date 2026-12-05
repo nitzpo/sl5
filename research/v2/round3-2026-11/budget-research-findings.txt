@@ -1,0 +1,357 @@
+SL5 EXPLORABLE v2: DEFAULT SECURITY BUDGET FOR "TODAY'S TYPICAL FRONTIER AI LAB"
+Research findings, 1 Dec 2026. Repo read at /home/user/sl5 (branch ccr-b3d0e506-skjj99, head 69a1df8). Nothing in the repo was edited.
+
+======================================================================
+0. SHORT ANSWER
+======================================================================
+
+- Recommended default: $1B, as the TOTAL for new security programmes over five years (2026-2030), beyond what the lab already runs.
+  How it was built: about $200M a year of new programme money for a lab of today's size, times five years.
+  Range of the estimate: about $0.5B-$2B.
+  Slider: $0 up to the catalogue at its conservative cost end (about $10B), ideally on a log scale.
+- Framing: keep it a total (the engine is a one-off pot with no years) and SAY so in the copy.
+  A yearly budget is the more natural way to talk about money, but it needs engine work: per-year funding plus running costs. That is a post-talk job (section 4).
+- Read as yearly, the current $200M is about right. Read as a one-off total, which is how the engine spends it, $200M is about $20M a year over the 2026-2035 timeline. That is a small lab's budget, not today's typical frontier lab's.
+- Stories: Proactive ($4B) and Crash ($5B, spends $4.84B) are already totals, and they fit the same framing.
+  - Proactive is about $500M a year, roughly 2.5x a typical lab's new-programme money.
+  - Crash is about $600-650M a year. Its limit is capacity and lead time, not money.
+  - The $200M Budget-Constrained story becomes "a fifth of typical".
+- Newcomer check (a check only; the number was not chosen for it): at $1B, following the app's next-defense ranking still leaves the lab at SL2 (2.32 -> 2.86 in 2026). What the newcomer does see:
+  - OC3 drops from 0.60 to 0.25.
+  - The lab holds SL2 through 2030, instead of sliding to SL1 as it does at $200M.
+  The level can't move for less than about $2-3B, because in the engine SL3 waits on the $0.8-2.5B SCIF-grade facility (PHY-01) through a prerequisite. That is a model question, not a budget one (section 6).
+- Confidence:
+  - Framing (total, labelled): high.
+  - The $1B number: low-moderate. No lab publishes a security budget, so the yearly figure is triangulated, and the "new programmes" share of it is my judgement.
+
+======================================================================
+1. WHAT THE REPO SAYS THE BUDGET IS TODAY
+======================================================================
+
+Engine (app/src/engine/budget.ts, applyBudgetConstraint):
+- It sums the UPFRONT cost (dimensions.cost.upfront_millions) of every block advanced past its real-world baseline, in the order advanced.
+  - Cost basis = min + (1 - risk_tolerance) x (max - min).
+  - A block past the line falls back to its baseline.
+  - Blocks at or below baseline are sunk cost ("a lab does not re-buy the controls it already runs").
+- There is no year in it: the same pot applies whether the selected year is 2026 or 2035.
+- The posture builder doesn't apply lead times (posture.ts: leadTimeMonths "not read here").
+- Running costs (dimensions.cost.annual_ongoing_millions) are in the data but never read by the engine; only BlockDrawer displays them. The 2026-11 review flagged this ("Not done: running costs", research/v2/2026-11-review.md L222-226, L408).
+- So the budget is effectively a ONE-OFF TOTAL for every new programme in the posture.
+- The rail says "$X of $Y" then "beyond today's posture" (VerdictRail.tsx L563-570).
+- The Parameters hint (model/settings.ts L74) is neutral: "The security budget. Blocks are funded in the order you advanced them; past it they are not built."
+- The unfunded-block hover says "...past the budget line, so it is not built beyond today." (model/names.ts L240)
+
+Default and range:
+- DEFAULT_SLIDERS.budget_millions = 200 (store/simulation.ts). It has been there since the first engine commit (4828302).
+- I found no source or decision for $200M in decisions.md, scoring-model.md, the v2 README or git history.
+- The original design docs call it an ANNUAL budget:
+  - research/simulation-structure.md L118: "Annual security budget ($50M - $2B)"
+  - research/unified-tool-concept.md L47: "Annual budget: [$50M ... $2B]"
+  So $200M was most likely born as a yearly figure and became a total when the engine treated it as a pot.
+- Slider: min $50M, step $50M. The top is max(3000, catalogue at risk_tolerance 0.5, story budgets), rounded up to $500M, which is now $6B (settings.ts L85-94; commit c92c793).
+
+Stories (app/src/timelapse/scripts.ts). All start in 2026 and play to 2035:
+- Proactive: $4,000M.
+  - Notion row 14, accepted by Nitzan: "about $4B in total".
+  - It leaves out HW-02, HW-03, PHY-02 and SC-07 at the 0.65 cost basis, where the catalogue costs $4,840M.
+- Crash: $5,000M, "enough for all of it ($4,840M)".
+  - Notion batch Q5, 29 Nov: "budgets stay; Crash's budget becomes the full catalogue's cost, so it still means 'money for everything'".
+- Reactive: $1,950M (its own plan costs about $1,880M).
+- Budget-Constrained: "$200M limit", buying the engine's own next-defense ranking (13 programmes, $193M).
+- All of these are totals for a 2026-2035 plan. plan.ts funds the whole queue against one total.
+
+Intro game (app/src/intro/posture-game.ts):
+- "BUDGET_MILLIONS = 150 ... One year's money"; the figure caption reads "$150M for 2028".
+- It's a yearly framing, internally consistent because the game is one year long. It is not consistent with the main app.
+
+Catalogue cost (computed from app/public/data/blocks-*.json, 59 blocks):
+- Upfront total:
+  - optimistic end (rt=1): $2,207M
+  - mid (rt=0.5): $5,968M
+  - at the stories' rt=0.65: $4,840M
+  - conservative end (rt=0): $9,729M
+- Running cost of the whole catalogue: $470M-$1,840M a year (mid about $1.16B a year). Not charged by the engine.
+- Running cost of today's posture, in the catalogue's own terms (deployed blocks at full, "implementing" at half): $116-480M a year. Counting the six deployed blocks only: $42-136M a year.
+
+======================================================================
+2. WHAT FRONTIER LABS SPEND ON SECURITY TODAY
+======================================================================
+
+No frontier lab publishes a security budget. The best hard data is Anthropic's.
+
+(a) Anthropic, "Activating AI Safety Level 3 Protections", May 2025, section 3.2.4 Resourcing (PDF fetched and read).
+    https://www.anthropic.com/activating-asl3-report
+    Quote: "The ASL-3 Security Standard anticipated that 5-10% of employees would need to be dedicated to security. As of this writing, 5.2% of Anthropic employees work on security and security-adjacent roles, fulfilling this commitment to resourcing."
+    STRENGTH: strong (primary, the lab's own statement). It's a share of staff, not dollars, and "security-adjacent" is broad.
+    Earlier figure: Anthropic, "Reflections on our Responsible Scaling Policy", 20 May 2024: "around 8% of all Anthropic employees are now working on security-adjacent areas".
+    https://www.anthropic.com/news/reflections-on-our-responsible-scaling-policy
+
+(b) Anthropic, Form S-1/A (Amendment 3), SEC, 17 Nov 2026, CIK 0002130357 (downloaded from EDGAR and read).
+    https://www.sec.gov/Archives/edgar/data/2130357/000162828026074338/anthropicpbc-sx1ax3.htm
+    - "As of September 30, 2026, we had approximately 5,300 employees worldwide". TTM revenue per employee "over $6.6 million".
+    - Statement of operations, $M:
+        Revenue:              2025: 4,585    9M 2026: 33,242
+        Compute and infra:    2025: 7,326    9M 2026: 18,808
+        Personnel:            2025: 1,839    9M 2026: 4,863  (stock comp $1.2B in 2025, $3.3B in 9M 2026)
+        Total opex:           2025: 12,645   9M 2026: 34,502
+    - Purchases of property and equipment, 9M 2026: $925M. Prepayments for leased assets and equipment: $1,955M.
+    - "our Run-Rate Revenue was approximately $81 billion as of October 31, 2026".
+    - On security: "certain aspects of our security program may not be sufficient to fully address the most sophisticated malicious actors, including well-resourced nation-state or state-sponsored groups". Also: "we have operated in the past, and may in the future operate, for periods of time with known limitations or gaps in our defenses".
+    STRENGTH: strong (a legal filing). It gives no security budget line.
+
+(c) OpenAI.
+    - Reuters, 3 Nov 2026, as reported by Unite.AI and others: "One person said he reassigned a quarter of OpenAI's production engineers to security-infrastructure work in August 2026."
+      Greg Brockman, quoted in coverage: the company "took 25% of our production engineers and said, 'Sorry, all your projects are on hold.'"
+      https://unite.ai/openai-employees-warned-for-years-about-internal-security-risks
+    - Headcount: about 4,500 in March 2026, with about 8,000 planned by year end (The Information / FT, via secondary sites).
+    - Revenue: 2025 about $13B; run-rate above $40B in Aug 2026 (Bloomberg, via secondary sites).
+    STRENGTH: moderate for the reassignment (several outlets, named executive). Weak-moderate for headcount and revenue (secondary).
+
+(d) Counterintelligence hiring, Revelio Labs via the FT, 24 Nov 2026: Anthropic 33 CI hires in 2026 (14 in 2025, 9 in 2024); OpenAI 22 (up from 9).
+    https://aiweekly.co/alerts/frontier-ai-labs-hire-ex-cia-officers-to-fend-off-state-spies
+    STRENGTH: moderate. It counts hires, not team size.
+
+(e) Google DeepMind, xAI, Meta: I found no public security headcount or budget.
+
+ESTIMATE, headcount x cost (my arithmetic; low-moderate confidence):
+- Anthropic's security staff: 5,300 x 5.2% = about 275 people (265-530 at the 5-10% the ASL-3 standard expects).
+- Cost per head, from the S-1:
+  - Cash personnel cost about $1.56B in 9M 2026, so about $2.1B a year.
+  - Over an average of about 4,500 staff, that's about $460K cash per head, or about $1.4M including stock comp.
+  - For security staff, take $0.5-1.0M fully loaded. (An OpenAI insider-threat engineer posting shows $230-385K base plus equity.)
+- People cost: about $140-275M a year at 5.2%, or about $210-425M at 8%.
+- Staff are 39% of a typical enterprise security budget (IANS 2025, below). Assuming labs are more people-heavy (40-60%), the total is about $250-700M a year. Central: about $400M a year.
+- Cross-check against revenue:
+  - Anthropic's 2026 revenue is about $50B+ (9M $33.2B, plus Q4 at an $81B run-rate).
+  - $400M is about 0.8% of that: between JPMorgan (about 0.55%) and Bank of America (about 1.1%), and near the IANS cross-industry average (0.69%).
+  - It's about 0.9% of 2026 opex (about $46B).
+- => TODAY'S TYPICAL FRONTIER LAB SPENDS ROUGHLY $250-600M A YEAR ON ALL SECURITY, central about $400M.
+  - That covers more than weight security: product security, corporate IT, executive protection (the S-1 describes a board-approved security programme for the founders), GRC and so on.
+  - Not all of it is "beyond today's posture". Running what the lab already has eats much of it. In the catalogue's own terms that's $116-480M a year, or $42-136M for deployed blocks only.
+  - My judgement: about half of it, ~$200M a year (range $100-400M), is new weight-security programme money.
+  - This split is NOT sourced. It is the weakest link in the chain.
+
+RAND's own staffing benchmarks (RR-A2849-1, 2024; research/rand_full.txt):
+- SL3 (L4990-4993): "The team has a capacity of at least two dozen people or 5 percent of organization headcount, whichever is larger."
+- SL4 (L5215-5217): "The security team has a capacity of about 100 people or more", with at least ten people with hands-on state-actor APT experience.
+- SL4 (L5233-5237): "The organization dedicates a nonnegligible portion of its annual budget to information security; the security team has veto ..."
+- So by headcount, today's leading labs already meet RAND's SL3/SL4 staffing bars. The gap to higher levels is capital programmes and organisation, not team size.
+STRENGTH: strong as a benchmark. RAND gives no dollar costs for any level.
+
+======================================================================
+3. WHAT SL3 / SL4 / SL5 COST: OUTSIDE ESTIMATES
+======================================================================
+
+None of these gives a credible lab-wide dollar figure per level.
+
+- RAND RR-A2849-1 (2024): no defender costs. "the cost and effort required rise significantly as the security levels increase" (rand_full.txt L2691).
+  Its dollar figures ($1M, $10M, $1B) are ATTACKER budgets for OC3-OC5.
+
+- RAND RR-A4827-1, Highly Secure Inference Data Centers, 4 Aug 2026.
+  https://www.rand.org/pubs/research_reports/RRA4827-1.html
+  - "$37 million to $50 million for a proof-of-concept facility and $277 million to $345 million for a larger, enterprise-scale version".
+  - The facility is 3 MW, about 400 accelerators. Per the repo's round-2 notes, the $277-345M includes $150-200M of compute.
+  - "in as few as 14 months" as a national priority.
+  STRENGTH: strong for that facility. Narrow scope: inference for cleared users. It doesn't use the SL5 label.
+
+- IFP, "A Sprint Toward Security Level 5" (S. Nevo), 11 Aug 2025.
+  https://ifp.org/a-sprint-toward-security-level-5/
+  - A full-scale SL5 facility "would require tens of billions in funding" (government-owned, DOE-lab-style).
+  - On why labs underinvest: "Companies currently experience only a fraction of the potential harm from AI system compromise."
+  STRENGTH: weak for a number (no derivation; whole facility, not a security premium).
+
+- RAND/Irregular et al., AI Security Priorities, arXiv 2607.26069, 23 Jun 2026: "AI labs can reasonably achieve SL-3 ... within approximately one year and SL-4 ... within 2-3 years through private investment. However, achieving SL-5 ... requires an estimated minimum of five years and necessitates active support from national security communities." (quote verified in research/v2/round2-2026-11/A-serving-findings.md)
+  Its "cost" means effort, not dollars.
+  STRENGTH: moderate for timing; none for money.
+
+- "Rethinking Priorities for Frontier AI Security", Mar 2026 (UChicago-hosted policy paper, author not shown in the PDF).
+  https://bpb-us-w2.wpmucdn.com/voices.uchicago.edu/dist/9/3887/files/2026/03/Rethinking-Priorities-for-Frontier-AI-Security.pdf
+  - SL5 "could cost hundreds of billions of dollars". The footnote cites Gladstone's "America's Superintelligence Project" (Apr 2025). That figure is the WHOLE superintelligence project (about $300B+ a year including compute), not a security premium. I checked the Gladstone text: it gives no SL5 security cost.
+  - SL4 costs it does give:
+    - confidential computing at "a 12-22% increase in effective cost per operation" (on $500M of compute, "an extra $60-110 million");
+    - clearance-related productivity loss of "$80M to $500M ... in the first year" for 100 cleared researchers at a $10M/yr loaded cost.
+  STRENGTH: weak-moderate (unknown author, back-of-envelope). Useful because these are OPPORTUNITY costs the catalogue doesn't price.
+
+- AI 2027 Security Forecast (Dean, Apr 2025): no defender costs. A poll found 63% agree that "No AI company will voluntarily and successfully implement SL5". STRENGTH: weak for this question.
+
+- IAPS, "Accelerating AI Data Center Security" (Grunewald, Brass Gershovich): no dollar or percentage figures; "it is simpler, more cost-effective ... to implement security features at the outset".
+  IAPS, "Priorities for Frontier AI Policy": proposes funding a $37-50M proof-of-concept SL5 inference data centre (RAND's figure).
+  Epoch: nothing on security spend.
+  SL5 Task Force / SL5 Standard v0.1.3 (repo copy): no cost figures.
+
+- The repo's own facility pricing (PHY-01 note): about a $20M/MW premium for classified-grade construction (AWS's classified build implies about $38M/MW vs $15-20M/MW commercial). For a 50-100 MW weight enclave: $0.8-2.5B.
+
+======================================================================
+4. COMPARABLE SECURITY BUDGETS
+======================================================================
+
+- JPMorgan: "spends around $600 million every year on its security efforts" and "employs around 3,000 people involved with cybersecurity". That's about 0.55% of its ~$109B 2018 revenue.
+  Source: 2018 shareholder letter, via SecurityWeek, 8 Apr 2019. https://www.securityweek.com/600-million-cybersecurity-budget-jpmorgan-chief-endorses-ai-and-cloud/
+  STRENGTH: moderate (CEO letter, dated). The often-quoted "$15B" is total technology spend, not security.
+- Bank of America: Moynihan said cyber spending was "over $1 billion a year", up from "three to $400 million". That's about 1.1% of revenue.
+  Source: CNBC, 14 Jun 2021. https://www.cnbc.com/2021/06/14/bank-of-america-spends-over-1-billion-per-year-on-cybersecurity.html
+  STRENGTH: moderate (dated).
+- Microsoft: "$20 billion over five years" (about $4B a year). Google: "$10 billion over five years" (about $2B a year).
+  Source: White House cyber summit, 25 Aug 2021. https://www.csoonline.com/article/3631369/tech-giants-pledge-at-least-30-billion-to-improve-cybersecurity-following-white-house-meeting.html
+  Microsoft's Secure Future Initiative: "the equivalent of 34,000 full-time engineers" (Sep 2024), later 35,000 (Nov 2025).
+  STRENGTH: moderate. These pledges are the precedent for stating big security programmes as FIVE-YEAR TOTALS.
+- Cross-industry benchmark, IANS Research / Artico Search 2025 (587 CISOs, Apr-Aug 2025): security is 0.69% of revenue on average and 10.9% of IT spend; staff and compensation are 39% of the security budget. Large enterprises in the earlier dataset: about 0.35% of revenue.
+  https://www.ians.com/insights/ciso-leadership/2025-security-budget-benchmark-report
+  STRENGTH: moderate (survey of ordinary enterprises, not AI labs).
+- Nuclear weapons complex: NNSA "Defense Nuclear Security" was $1,245.42M enacted in FY2026 ($1,305.79M FY2027 request); "Secure Transportation Asset" was $448.79M.
+  Source: CRS R48946, 14 May 2026. https://www.everycrsreport.com/files/2026-05-14_R48946_c655100c635663c38282d1def4482e5f4024a611.html
+  STRENGTH: strong for the figure. It's a distant comparable: what a national programme spends each year just on guarding the most sensitive sites.
+
+======================================================================
+5. FRONTIER LAB REVENUE AND CAPEX, 2026 (for scale)
+======================================================================
+
+Anthropic (S-1/A, strong):
+- 2026 revenue: about $50B+ (9M 2026 $33.2B; run-rate $81B on 31 Oct 2026).
+- Compute and infrastructure: about $25B a year (9M 2026 $18.8B).
+- Total opex: about $46B a year.
+- Staff: about 5,300.
+
+OpenAI (secondary, weak-moderate):
+- Revenue: 2025 about $13B; run-rate above $40B in Aug 2026.
+- Compute: about $600B through 2030 (reported Feb 2026, several outlets).
+- Staff: about 4,500 in Mar 2026, 8,000 planned.
+
+Hyperscalers, 2026 capex guidance (spring 2026, secondary; e.g. https://www.tomshardware.com/tech-industry/big-tech/big-techs-ai-spending-plans-reach-725-billion):
+- Alphabet $180-190B, Microsoft about $190B (calendar 2026), Meta $125-145B, Amazon about $200B.
+
+What the budgets above are as a share of a leading lab's 2026 scale (Anthropic):
+- About $400M a year of security: about 0.8% of revenue, about 1.6% of compute spend.
+- About $200M a year of new programmes: about 0.4% of revenue.
+- Proactive's $4B over about 8 years (about $500M a year): about 1% of 2026 revenue a year.
+- The full catalogue's running cost at maturity (mid about $1.16B a year): about 2.3% of 2026 revenue.
+- PHY-01 ($0.8-2.5B, once): 3-10% of one year's compute at Anthropic; under 1.5% of any hyperscaler's 2026 capex.
+- Money is not what binds a frontier lab's security programme. Willingness, organisation, lead times and talent are, and the stories already say so.
+
+======================================================================
+6. RECOMMENDATION
+======================================================================
+
+A. Framing: TOTAL over the programme, stated in the copy (recommended now, before the talk)
+- The engine is a one-off pot with no years.
+- The builder shows a posture "as of" a year without lead times, so the money it needs is the build-out total.
+- The stories are totals.
+- The rail already says "beyond today's posture". Keep all of that.
+- Fix the label so nobody reads it as yearly. Plain wording, for example:
+    Parameters label: "New security money, 2026-2030"
+    Hint: "Money for new programmes on top of what the lab already runs, over five years. Blocks are funded in the order you advanced them; past the line they are not built."
+    Rail: "$X of $Y for new programmes".
+- The intro game's "$150M for 2028" can stay (it is one year by design), but nothing should imply the app's budget is per year.
+
+B. Default: $1B. The arithmetic, with the weak link named:
+- A typical frontier lab spends about $250-600M a year on all security (section 2; central about $400M).
+- About half of that, ~$200M a year, is new weight-security programme money (my judgement, range $100-400M).
+- Times five years (2026-2030) gives $1B. Range of the estimate: $0.5-2B.
+- Why five years:
+  - RAND and the field agenda put SL3 at about 1 year, SL4 at 2-3 years and SL5 at at least 5 years, so five years covers the ladder.
+  - Large company security commitments are stated as five-year totals (Microsoft, Google 2021).
+  - The SL5 Task Force's goal date (2028/29) falls inside it.
+- If Nitzan prefers the whole timeline (2026-2035, ten years), the same arithmetic gives $2B. That doesn't change the newcomer picture below.
+- Growth is an upside risk: Anthropic's staff grew 940 -> 5,300 in 21 months, and both labs stepped up security in 2026. "Today's typical lab" here means today's rate, not a growth projection.
+
+C. Slider range:
+- Bottom: $0, meaning "no new money", which is what Do Nothing does. The current $50M floor can't show that.
+- Top: the catalogue at the CONSERVATIVE cost end, rounded: about $10B.
+  Today's top uses mid prices ($6B). A risk-averse planner (rt=0) then can't fund the catalogue, so "money for everything" isn't reachable at every risk setting.
+- A log scale, or finer steps below $1B, so the realistic range ($0.2-2B) isn't squeezed into the first sixth of the track.
+
+D. If it should be YEARLY instead (post-talk), here is what changes:
+1. Engine:
+   - The simplest version: budget = a rate, and the pot at the scored year = rate x (year - 2025). That is $200M in 2026 and $1B in 2030, so the year slider starts to matter for affordability.
+   - The honest version is cash flow: upfront cost paid over each block's lead time, running costs (annual_ongoing_millions) charged every year after deployment, and blocks waiting in the queue until money accrues.
+   - Either way, running costs should come in. Without them a yearly budget is meaningless.
+   - The catalogue's full running cost ($0.47-1.84B a year) is more than today's typical total security budget. A $200M-a-year lab could not run the whole catalogue. That's realistic, and a strong talk point.
+2. Default: $200M a year for new programmes, or about $400M a year if the slider means the whole security budget and today's posture's running cost is charged against it.
+3. Stories: plan.ts funds against one total, so it would need per-year funding. Converted:
+   - Proactive: about $500M a year.
+   - Crash: about $600-650M a year.
+   - Reactive: about $250M a year (about typical; its failure is lateness, not money).
+   - Budget-Constrained: $200M total is about $20M a year. Either keep it as a small-lab story or redefine it.
+4. Copy and tests: the rail, Parameters, story captions ("$4.8B in all"), and the tests that check story affordability, the intro game and the budget.
+5. It does nothing for a newcomer in 2026 (still $200M) unless they move the year.
+
+E. Do the stories' budgets fit the total framing? Yes.
+- Proactive $4B is "about $4B in total" (Notion row 14). About $500M a year over 2026-2033 is about 2.5x a typical lab's new-programme money, or a typical lab's WHOLE security budget turned to new building. Plausible for a lab that decides to prioritise; about 1% of a leading lab's 2026 revenue a year.
+- Crash $5B (spends $4.84B, the catalogue at the 0.65 basis) means "money for everything" (Q5). Against outside comparables it's modest:
+  - Microsoft pledged about $4B a year;
+  - NNSA spends $1.25B a year on nuclear-site security alone;
+  - IFP says "tens of billions" for a government SL5 facility.
+  That's fine because Crash's limits are capacity, lead times and government help, not cash. Say so if anyone asks.
+- Caveat for both: the catalogue prices security line items only. It omits:
+  - compute overhead (confidential computing, 12-22% by one weak estimate, on a lab spending about $25B a year on compute);
+  - researcher productivity under SL4/SL5 controls;
+  - running costs.
+  The true economic cost of Proactive and Crash is several times their budgets.
+- Budget-Constrained at $200M total is now well below typical. Its description ("$200M limit") should say it's a small fraction of what a frontier lab spends, or it should become "half of typical" ($500M) by the same logic. That's Nitzan's call.
+
+======================================================================
+7. NEWCOMER CHECK (engine probe; a check only, not used to pick the number)
+======================================================================
+
+Method:
+- A probe in the scratchpad (budget-research/probe/budget-probe.ts, run with app/scripts/run-ts.mjs) repeats greedy-plan.ts's rule:
+  - the rail's next-defense ranking, aimed at the tier above the current level;
+  - each pick set to deployed;
+  - from the 2026 baseline;
+  - default sliders with the budget varied, model served;
+  - stop when nothing affordable moves a number.
+- The posture is scored in 2026 and again in 2030.
+- Baseline: SL 2.32 in 2026, 1.60 in 2030.
+
+  Budget  moves  spent   SL 2026        SL 2030
+  $200M    10    $188M   2.71 (L2)      1.92 (L1)     (matches the review's "$189M, still SL2")
+  $500M    17    $493M   2.78 (L2)      2.72 (L2)
+  $1B      19    $999M   2.86 (L2)      2.79 (L2)
+  $2B      26   $1,626M  2.86 (L2)      2.82 (L2)     (the ranking never reaches the facility)
+  $3B      27   $2,969M  3.90 (L3, marginal)  3.77 (L3)
+  $4B      29   $3,829M  3.90           3.77
+  $6B      30   $4,129M  3.90           3.78
+
+- What a newcomer sees at $1B:
+  - OC3 campaign success: 0.60 -> 0.25. OC4: 0.66 -> 0.33.
+  - The lab holds SL2 through 2030, where at $200M it slips to SL1.
+  - The level itself doesn't move.
+  So "reach the next level by buying the top few recommended controls" is NOT realistic at $1B (or $2B).
+
+- Why: the binding path at every budget below the facility is insider -> V-HUM-1 > V-X-1 > V-X-4 (physical carry-out of media).
+  - The only strong counter to V-X-4 is PHY-08 ("No Unapproved Devices or Ports", tagged first_recommended SL3). Its data has requires: [PHY-01].
+  - PHY-01 is the ICD 705 SCIF-grade facility: $800-2,500M, 18-48 months, tagged first_recommended SL4.
+  - PHY-04 (first_required SL3) also requires PHY-01.
+  - Adding PHY-01 + PHY-08 to the $1B set gives SL 3.82 for about $2.67B.
+  - In this engine the SL2 -> SL3 step therefore costs about $2-3B and needs a SCIF.
+
+- Sources point the other way:
+  - RAND's SL3 benchmark asks for policy enforced in code, e.g. "USB ports are disabled for non-approved devices" (rand_full.txt about L4889-4890), with no special facility.
+  - The 2026 field agenda says SL3 takes "approximately one year ... through private investment".
+  - Anthropic says it met its ASL-3 security standard (non-state attackers) with about 5% of staff. Its report describes no SCIF-grade facility; it mentions egress bandwidth controls and two-party control.
+- This is a question for Nitzan and an independent reviewer, NOT a budget fix: should port and device control (or a lighter version of PHY-08) depend on the SCIF-grade build?
+- Per D28/D29, any change here needs a source, a second reviewer and Nitzan's OK. The budget default shouldn't be raised to paper over it.
+
+======================================================================
+8. CONFIDENCE AND STRONGEST SOURCES
+======================================================================
+
+Confidence:
+- High: the budget is a total today, the copy is ambiguous, and $200M reads as a yearly figure.
+- Moderate: today's typical lab spends a few hundred million dollars a year on all security.
+- Low: the $200M-a-year new-programme share, so the $1B default inherits low-moderate confidence. Treat it as "about $1B, plausibly $0.5-2B".
+
+Strongest sources:
+1. Anthropic, Activating ASL-3 Protections (May 2025), section 3.2.4: 5.2% of employees in security and security-adjacent roles; 5-10% expected. Primary.
+2. Anthropic Form S-1/A (SEC, 17 Nov 2026): about 5,300 staff; personnel, compute, revenue and opex lines; the admission that its security may not suffice against nation-states. Primary, legal filing.
+3. RAND RR-A2849-1 (2024): security-team benchmarks of at least 5% of headcount at SL3 and about 100+ people at SL4; "nonnegligible portion of its annual budget". Primary benchmark; no dollar costs.
+4. IANS/Artico 2025 Security Budget Benchmark: 0.69% of revenue, 10.9% of IT, staff 39%. Survey; moderate.
+5. Bank and big-tech comparables: JPMorgan about $600M a year with about 3,000 people (2018 letter); BofA over $1B a year (2021); Microsoft $20B and Google $10B over five years (2021). Moderate; dated.
+Secondary: RAND RR-A4827-1 (facility costs; narrow scope), CRS R48946 (NNSA security $1.25B a year), Reuters (OpenAI's 25% engineer reassignment), FT/Revelio (CI hires).
+Weak: IFP's "tens of billions", the UChicago paper's "hundreds of billions" (it traces back to a whole-project figure, not a security cost), the AI 2027 forecast.
+
+What I could not find: any frontier lab's security budget in dollars; any per-level (SL3/SL4/SL5) dollar estimate for a whole lab; Google DeepMind, xAI or Meta security headcount.
+
+Notes:
+- The Notion question page (https://app.notion.com/p/42658933bf32812195c2d7883dc94810) was searched for budget passages, not read in full. Rows 14 and Q5 are quoted above.
+- Probe files are in the scratchpad: budget-research/probe/ (budget-probe.ts, limit-probe.ts, out*.txt).

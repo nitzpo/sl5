@@ -1,0 +1,51 @@
+PHY-08's COMPANIONS: CHOSEN BY MECHANISM, WRITTEN DOWN BEFORE MEASURING
+5 Dec 2026. Committed before any measurement of the change on this branch; the numbers are in D33.
+
+THE CHANGE
+PHY-08 (No Unapproved Devices or Ports, the hardware version) no longer hard-requires PHY-01 (the SCIF).
+It gets a soft dependency instead: completed_by, standalone_share 0.7.
+- 0.7 is authored, not fitted: v1's PHY-06 value and the catalogue's most common share. The review found no tuning.
+- The owner said "A yes" to the proposal and its review, with every amendment.
+
+THE TEST (from the review, pending-end02-phy08-review.txt section 3)
+A device ban needs a boundary with no unscreened way out.
+PHY-08 brings its own screening at the exits. What it lacks is the boundary: somewhere the ban applies that
+holds every machine that can reach the weights, and no way across it except the screened exits.
+
+THE CANDIDATES (the physical blocks, plus the one data block that touches the same exits)
+- PHY-01, ICD 705 SCIF-grade construction. IN.
+  Walls, floor and ceiling as one continuous barrier, no windows, every penetration sealed. Its only ways
+  out are its doors, which is where PHY-08 screens. This is the "no unscreened way out" half.
+- PHY-06, Red/black zones. IN.
+  PHY-08 is written over red zones ("personal electronics excluded from red zones"), and PHY-06 is what
+  draws them: every machine that can reach the weights sits inside a red zone (its V-BYP-2 link). Without
+  it, a host outside the banned space can hold a copy, and that copy leaves without passing any screen.
+  This is RAND SL4's "protected setup" and "at least a separate room" (rand_full.txt L5009-5016, L5030-5031), the
+  "where" half. PHY-06's own why says a zone is a line on a floor plan until something enforces the
+  crossing; PHY-08's screening is one such thing.
+- PHY-03, mantraps. OUT. They check who crosses, not what they carry (the review's correction).
+- PHY-10, guard posts. OUT, for the same reason: they decide who enters, independently of the electronic
+  systems. RAND SL4 does ask for guarded routes (L5057-5058), but PHY-08's exit screening is already
+  staffed, and PHY-10's own completed_by says guards cover every route only when PHY-01 leaves few routes.
+- PHY-07, hardware inspection. OUT. It inspects hardware coming in for implants; it does not close a way out.
+- PHY-04, intrusion detection. OUT. Its door and perimeter alarms would flag a forced exit, but it detects
+  and answers forced entry, and it hard-requires PHY-01, so it adds nothing to the boundary PHY-01 does not.
+- PHY-02, PHY-09, PHY-11, PHY-12 (TEMPEST, side channels, protective force, government response). OUT.
+  None of them is about what leaves through the boundary.
+- NET-08, the isolated network's transfer regime. OUT. It meters the sanctioned media route, but it already
+  names PHY-08 as its own companion; making them each other's companion would count the pairing twice.
+
+THE CHOICE
+completed_by [PHY-06, PHY-01], standalone_share 0.7. With neither, the ban still holds where it is screened.
+
+DISCLOSURE
+The review's table (on 392ca75, an earlier snapshot) already listed newcomer numbers for several pairings,
+so this choice was not made blind. It is made on the mechanism above. In that table [PHY-06, PHY-01] and the
+proposal's [PHY-03, PHY-01] gave the $1B newcomer 3.04 / 2.93 and 3.04 / 2.94 (2026 / 2030), so this
+choice does not move that headline; [PHY-06, PHY-03], which drops the shell, gave 3.26 / 2.97.
+
+RAND, quoted in full (the review's correction): at SL4, "Note that this level does not require full
+protection from TEMPEST attacks (e.g., a Sensitive Compartmented Information Facility [SCIF]-like solution;
+see more details and requirements in the description of SL5)" (L5021-5031). That sentence is about TEMPEST.
+RAND's ICD 705 requirement is SL5's (L5340-5343). At SL4 it asks for the device ban (L5061-5062), removed or
+epoxied ports (L5037-5040), guarded access routes (L5057-5058) and at least a separate room (L5030-5031).

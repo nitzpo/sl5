@@ -1,0 +1,263 @@
+/*
+ * The introduction's own stylesheet. The intro is a separate Vite entry, so it
+ * loads this instead of the app's index.css (whose rules are for the
+ * simulator's one screen).
+ *
+ * The calm look the simulator has had since Nov 2026, with the same token
+ * names and values (`src/index.css`): warm paper and a soft ink, one signal
+ * red reserved for the adversary, hairlines rather than heavy rules, a
+ * selected control in `select` (never a white box in dark mode), sentence-case
+ * labels in the body face, and a dark grey dark mode. Checked pairings (WCAG,
+ * ≥ 4.5:1 for text): ink, ink-2 and ink-3 on paper in both themes; ink-3 is
+ * never set on tint. `--signal` is for large marks only; small red text uses
+ * `--signal-ink`.
+ */
+@import "tailwindcss" source(none);
+@source "./";
+
+:root {
+  --paper: #f6f5f1;
+  --ink: #1f1f1d;
+  --ink-2: #55544f;
+  --ink-3: #6b6a64;
+  --rule: #e1e0da;
+  --rule-2: #cbcac3;
+  --tint: #ecebe5;
+  --mid: #b3b2ab;
+  --signal: #dc4428;
+  --signal-ink: #b02e16;
+  --signal-wash: rgb(220 68 40 / 0.08);
+  --on-ink: #f6f5f1;
+  --select: #2e2e2b;
+  --on-select: #f6f5f1;
+  --type-hard: #2f62b0;
+  --type-prob: #b8650c;
+  --type-hyb: #008a7d;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --paper: #1e1f22;
+    --ink: #e7e5df;
+    --ink-2: #b2b0aa;
+    --ink-3: #9a9893;
+    --rule: #33343a;
+    --rule-2: #4a4b52;
+    --tint: #292a2f;
+    --mid: #5c5d64;
+    --signal: #e2603f;
+    --signal-ink: #f0805f;
+    --signal-wash: rgb(226 96 63 / 0.12);
+    --on-ink: #1e1f22;
+    --select: #4a4b52;
+    --on-select: #ecebe6;
+    --type-hard: #6496e4;
+    --type-prob: #d4843a;
+    --type-hyb: #22b09d;
+    color-scheme: dark;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-rule-2: var(--rule-2);
+  --color-tint: var(--tint);
+  --color-mid: var(--mid);
+  --color-signal: var(--signal);
+  --color-signal-ink: var(--signal-ink);
+  --color-signal-wash: var(--signal-wash);
+  --color-on-ink: var(--on-ink);
+  --color-select: var(--select);
+  --color-on-select: var(--on-select);
+  --font-archivo: "Archivo", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-plex: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  html,
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+  }
+
+  body {
+    font-family: var(--font-archivo);
+    font-size: 16px;
+    line-height: 1.5;
+    font-variant-numeric: tabular-nums;
+    font-feature-settings: "tnum" 1;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  #root {
+    min-height: 100svh;
+  }
+
+  ::selection {
+    background: var(--select);
+    color: var(--on-select);
+  }
+
+  /* One focus style everywhere: an ink outline, never a glow. */
+  :focus-visible {
+    outline: 2px solid var(--ink);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+
+  /* Emphasis is a weight step, not a shout. */
+  b,
+  strong {
+    font-weight: 600;
+  }
+}
+
+@layer components {
+  /* ---- Type --------------------------------------------------------------- */
+
+  /* A label: sentence case, the body face, a quiet weight (the app's `.cap`).
+   * 12px is the floor; nothing in the intro is set smaller. */
+  .cap {
+    font-family: var(--font-archivo);
+    font-size: 13px;
+    line-height: 18px;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: var(--ink-2);
+  }
+
+  /* Figures and codes: the body face with even-width digits. (It was a
+   * monospace face; the calm pass keeps one face.) */
+  .mono {
+    font-family: var(--font-archivo);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* Headings: lighter than before, still large. */
+  .display {
+    font-family: var(--font-archivo);
+    font-weight: 500;
+    letter-spacing: -0.015em;
+    line-height: 1.08;
+  }
+
+  /* ---- Marks -------------------------------------------------------------- */
+
+  /* The adversary's hatch: OC5's bar, the attacker's lift, "not covered" cells. */
+  .hatch-signal {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--signal) 0 1.5px,
+      transparent 1.5px 6px
+    );
+  }
+
+  /* AI capability: a soft hatch, never a hue of its own. */
+  .hatch-ink {
+    background-image: repeating-linear-gradient(
+      -45deg,
+      var(--ink-3) 0 1px,
+      transparent 1px 5px
+    );
+  }
+
+  /* A range input: a hairline track and a round thumb, as in the app. */
+  .intro-range {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 24px;
+    background: transparent;
+    cursor: pointer;
+  }
+  .intro-range::-webkit-slider-runnable-track {
+    height: 2px;
+    border-radius: 1px;
+    background: var(--rule-2);
+  }
+  .intro-range::-moz-range-track {
+    height: 2px;
+    border-radius: 1px;
+    background: var(--rule-2);
+  }
+  .intro-range::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    margin-top: -7px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 2px solid var(--ink-2);
+  }
+  .intro-range::-moz-range-thumb {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--paper);
+    border: 2px solid var(--ink-2);
+  }
+  .intro-range:hover::-webkit-slider-thumb {
+    border-color: var(--ink);
+  }
+}
+
+/* ---- Motion ------------------------------------------------------------- */
+
+@keyframes intro-enter {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.intro-enter {
+  animation: intro-enter 0.28s ease-out;
+}
+
+/* The "−1 band" chip: appears at a tier that just changed, then fades. */
+@keyframes intro-chip {
+  0% {
+    opacity: 0;
+    transform: translateX(-4px);
+  }
+  12% {
+    opacity: 1;
+    transform: none;
+  }
+  80% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+.intro-chip {
+  animation: intro-chip 1.8s ease-out forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+    scroll-behavior: auto !important;
+  }
+  /* A chip that faded in a millisecond would never be seen: hold it instead. */
+  .intro-chip {
+    animation: none;
+    opacity: 1;
+  }
+}

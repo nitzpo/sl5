@@ -1,0 +1,18 @@
+--- snap/app/src/model/names.ts	2026-12-01 00:38:44.000000000 +0000
++++ snap-main/app/src/model/names.ts	2026-12-01 01:11:16.176558478 +0000
+@@ -23,6 +23,7 @@
+   "DET-01": "Security ops|& response",
+   "DEC-01": "Deception|& decoys",
+   "END-01": "Patching &|endpoints",
++  "END-02": "Media &|port control",
+   "CFG-01": "Config|integrity",
+   "HW-01": "Root of|trust",
+   "HW-02": "Memory|isolation",
+@@ -96,6 +97,7 @@
+   "DET-01": "Sec ops",
+   "DEC-01": "Decoys",
+   "END-01": "Patching",
++  "END-02": "Media/ports",
+   "CFG-01": "Config",
+   "HW-01": "Root trust",
+   "HW-02": "Isolation",

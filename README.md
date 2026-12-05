@@ -1,6 +1,6 @@
 # SL5 Explorable
 
-**An interactive instrument for planning how a frontier AI lab defends its model weights against nation-state attackers.**
+**An interactive simulator for planning how a frontier AI lab defends its model weights against nation-state attackers.**
 
 **[Live →](https://nitzpo.github.io/sl5/)** (choose a version) · **[v2, current →](https://nitzpo.github.io/sl5/v2/)** · **[v1, original →](https://nitzpo.github.io/sl5/v1/)** · **[Start with the v2 introduction →](https://nitzpo.github.io/sl5/v2/intro/)**
 
@@ -46,7 +46,7 @@ New to the problem? [`/sl5/v2/intro/`](https://nitzpo.github.io/sl5/v2/intro/) i
 14-slide introduction (about six minutes), written for defenders and linked from the app's
 `Intro` button and its first-run modal. Act I, *what you're up against*: why the weights are a
 target, why AI makes it worse, the OC1–OC5 ladder, what "secure" means here, the lab's own
-model as an insider, and the sources. Act II, *how to use the instrument*: the catalogue,
+model as an insider, and the sources. Act II, *how to use the simulator*: the catalogue,
 attack vectors and the three stages, approaches and the easiest path, why weak defenses don't
 add up, your security level, lead times against the threat front, and a budget game where you
 spend $150M on a year of defenses in 2028, with today's posture slipping, and see which

@@ -820,13 +820,19 @@
       "exploit_narrative": "Wireless devices are covert exfiltration channels. A compromised phone can record audio, photograph screens, or relay data. Wireless implants (keyboard loggers, RF beacons) can be planted and transmit to nearby receivers. RF emissions from wireless devices can interfere with TEMPEST countermeasures. Without port and media control, weights leave on a drive or a phone and implants arrive on a USB stick."
     },
     "dependencies": {
-      "requires": [
-        "PHY-01"
-      ],
+      "requires": [],
       "enhances": [
         "PHY-02"
       ],
-      "enabled_by": []
+      "enabled_by": [],
+      "completed_by": {
+        "blocks": [
+          "PHY-06",
+          "PHY-01"
+        ],
+        "standalone_share": 0.7,
+        "why": "A device ban holds only inside a boundary with no unscreened way out. PHY-08 screens its own exits, so mantraps (PHY-03), which check who crosses and not what they carry, are not what it lacks. It lacks the boundary: red zones (PHY-06) that hold every machine that can reach the weights, so no copy sits outside the ban, and a continuous shell (PHY-01) whose only ways out are the screened exits. Without either, the ban still holds where it is screened. RAND asks for the ban and removed or epoxied ports at SL4 (rand_full.txt L5037-5040, L5061-5062), around a protected setup in at least a separate room, and says that level \"does not require full protection from TEMPEST attacks (e.g., a Sensitive Compartmented Information Facility [SCIF]-like solution; see more details and requirements in the description of SL5)\" (L5030); its ICD 705 requirement is SL5's (L5340-5343). So the SCIF completes the ban rather than gating it. Companions chosen by mechanism and written down before measuring (Dec 2026, D33; research/v2/round3-2026-11/phy08-companions.txt). Share 0.7 is authored: v1's PHY-06 value and the catalogue's most common share, not fitted."
+      }
     },
     "defense_in_depth": {
       "layer_contributions": [

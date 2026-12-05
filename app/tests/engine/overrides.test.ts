@@ -674,7 +674,7 @@ describe("storySlOutcome: a story's level by half-year, for the deck", () => {
     // The two programmes: the Crash Program holds SL3 first and holds SL4;
     // Proactive, on its $4B, holds SL3 and never SL4 (until Dec 2026 it held
     // SL4 too, later than the Crash Program: the 29 Nov batch grew the
-    // catalogue and its budget now leaves seventeen controls out). With the
+    // catalogue and its budget now leaves eighteen controls out). With the
     // top model on the public API neither reaches SL5 by 2035.
     const pro = storySlOutcome({ blocks, model, storyId: "proactive-program", world }).heldFrom;
     const crash = storySlOutcome({ blocks, model, storyId: "crash-program", world }).heldFrom;
@@ -692,9 +692,12 @@ describe("storySlOutcome: a story's level by half-year, for the deck", () => {
     expect(fastEnd.heldFrom[3]!).toBeLessThan(base.heldFrom[3]!);
     // Fewer programmes at once delay it. (More at once no longer bring it
     // forward: its SL3 waits on distillation-resistant serving, research,
-    // which takes no place in the capacity.)
+    // which takes no place in the capacity.) At 6 at once it held SL3 only
+    // from 2035, on the line (3.00); since END-02 took a place in the waves
+    // (Dec 2026, D33) it ends at 2.96 and does not hold SL3 by 2035, which is
+    // later still: null is "never by 2035".
     const fewerAtOnce = storySlOutcome({ blocks, model, storyId: "proactive-program", world, overrides: { waveCapacity: 6 } });
-    expect(fewerAtOnce.heldFrom[3]!).toBeGreaterThan(base.heldFrom[3]!);
+    expect(fewerAtOnce.heldFrom[3] ?? Infinity).toBeGreaterThan(base.heldFrom[3]!);
     const strong = storySlOutcome({ blocks, model, storyId: "proactive-program", world, overrides: { strongMultiplier: 0.1 } });
     expect(strong.samples[strong.samples.length - 1].value).toBeGreaterThan(base.samples[base.samples.length - 1].value);
   });

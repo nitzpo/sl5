@@ -1,6 +1,6 @@
 # Round 3 (29 Nov – 1 Dec 2026): the batch, SRV-03, the budget, the calm UI
 
-The sources behind D32 in [`../decisions.md`](../decisions.md), copied from the agents'
+The sources behind D32 and D33 in [`../decisions.md`](../decisions.md), copied from the agents'
 scratch folders so they survive. They are records of the time: the shipped code and
 data, and [`../../scoring-model.md`](../../scoring-model.md), win over any number here.
 
@@ -11,7 +11,8 @@ data, and [`../../scoring-model.md`](../../scoring-model.md), win over any numbe
 | `budget-research-findings.txt` | The web research behind the $1B five-year default budget | "ok" to $1B over 2026–2030 |
 | `ux-review-short.txt` | Short version of the independent usability review of 30 Nov (the short answer, the 15 problems by heading, the interaction model) | the usability pass |
 | `v1-v2-inventory-short.txt` | Short version of the v1/v2 feature inventory of 30 Nov (its conclusions) | the usability pass |
-| `pending-end02-phy08-*.txt`, `pending-*.json`, `pending-names-ts.diff` | END-02 (software port control) and PHY-08 no longer hard-requiring the SCIF: the proposal, its review, the drafted blocks and the names diff | **pending** the owner |
+| `pending-end02-phy08-*.txt`, `pending-*.json`, `pending-names-ts.diff` | END-02 (software port control) and PHY-08 no longer hard-requiring the SCIF: the proposal, its review, the drafted blocks and the names diff (the file names keep "pending" from before the owner's answer) | "A yes"; applied in D33 |
+| `phy08-companions.txt` | PHY-08's soft-gate companions, chosen by mechanism and committed before measuring | D33 |
 
 The owner's answers to the 59 questions of 29 Nov are on the Notion page "SL5 Explorable
 v2: questions to align on (Nov 2026)",

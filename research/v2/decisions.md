@@ -1,6 +1,6 @@
 # v2 decision log
 
-A chronological record of the decisions behind SL5 Explorable v2, made between 26 November and 1 December 2026. It expands the orchestrating agent's working log. For each decision it gives the options that were on the table, what was chosen, why, who decided, and what was rejected.
+A chronological record of the decisions behind SL5 Explorable v2, made between 26 November and 5 December 2026. It expands the orchestrating agent's working log. For each decision it gives the options that were on the table, what was chosen, why, who decided, and what was rejected.
 
 - **User** means the repository owner. **Agent** means the orchestrating Claude session or one of the subagents it ran (reviewers, designers, implementers).
 - Quotes are the user's own words, verbatim, typos included.
@@ -44,7 +44,8 @@ The review pages linked below are claude.ai artifacts. They are **private to the
 | [D29](#d29-close-what-the-sources-close-the-gap-review) | 28 Nov | The gap review: NET-08, PHY-09, the double count | User | Active |
 | [D30](#d30-the-timeline-runs-to-2035-engine-overrides-for-the-talk) | 28–29 Nov | Timeline to 2035; overrides for the talk | User | Active; AI after 2030 changed by D32 |
 | [D31](#d31-research-round-2-serving-the-own-model-the-ai-curve-standard-v013) | 29 Nov | Research round 2: SRV-01, PHY-10, Standard v0.1.3 | User | Active |
-| [D32](#d32-the-29-november-walkthrough-the-batch-srv-03-the-budget-and-the-calm-ui) | 29 Nov – 1 Dec | The walkthrough, the batch, SRV-03, the budget, the calm UI | User | Active; END-02 / PHY-08 pending |
+| [D32](#d32-the-29-november-walkthrough-the-batch-srv-03-the-budget-and-the-calm-ui) | 29 Nov – 1 Dec | The walkthrough, the batch, SRV-03, the budget, the calm UI | User | Active; END-02 / PHY-08 applied in D33 |
+| [D33](#d33-end-02-phy-08s-soft-gate-and-four-small-ui-decisions) | 5 Dec | END-02, PHY-08's soft gate, four small UI decisions | User | Active |
 
 ---
 
@@ -597,5 +598,33 @@ These came out of D23 and D24, and are waiting for the user:
   - Crash Program: SL3 from 2031, SL4 (only just) from Apr 2033. Off the public API from 2028: SL5 from mid-2029.
   - Reactive CISO, Budget-Constrained, Do Nothing: SL1 from 2026 to 2035, held by the served model, later remote intrusion or distillation.
 - **Captions and tests.** Captions recomputed from the engine (`npm run story-trace` prints each story's arc and checks each caption); the caption check now also reads the way in, money and landed blocks, and every pinned beat names its way in. Each failing number test was either updated as a regression pin, with the change that moved it, or rewritten to what is now true (`calibration`, `overrides`, `scripts`, `scoring`, the intro). Intro figures and claims updated.
-- **Pending, not applied:** END-02, a software port-control block, and PHY-08 no longer hard-requiring the SCIF. Proposal, review and drafted blocks: `round3-2026-11/pending-end02-phy08-*.txt`, `pending-*.json`. Awaiting the user.
-- **Status:** active. END-02 / PHY-08 pending.
+- **Pending, not applied:** END-02, a software port-control block, and PHY-08 no longer hard-requiring the SCIF. Proposal, review and drafted blocks: `round3-2026-11/pending-end02-phy08-*.txt`, `pending-*.json`. Awaiting the user. (Applied 5 Dec 2026: D33.)
+- **Status:** active. END-02 / PHY-08 applied in D33.
+
+## 5 December: END-02, PHY-08's soft gate, four small UI decisions
+
+### D33. END-02, PHY-08's soft gate and four small UI decisions
+
+- **User:** "A yes" to the END-02 / PHY-08 proposal and its independent review, with every amendment the review asked for (`round3-2026-11/pending-end02-phy08-proposal.txt`, `pending-end02-phy08-review.txt`). Asked whether labs already block USB drives on the machines that can reach weights: "idk, assume yes because it's not hard".
+- **Applied, part (a): END-02**, "Removable Media and Port Control (Endpoint)", from the drafted block: RAND SL3's software port control ("USB ports are disabled for non-approved devices", rand_full.txt L4888-4890), hybrid, SL3/3, partial on V-X-4 at every tier, no prerequisite.
+  - It starts **partially deployed** at the 2026 baseline (`implementing`, the baseline's convention for partly built controls), on the owner's "assume yes"; its `current_state` and open question say it is the owner's assumption, not public evidence.
+  - Review amendments: END-01's V-PHYS-2 why drops "device control" and keeps "binary allowlisting" (text only); END-02's V-X-4 note discloses its overlap with PHY-08; RAND's SL4 SCIF sentence is quoted in full wherever it is used, because it is about TEMPEST: "does not require full protection from TEMPEST attacks (e.g., a Sensitive Compartmented Information Facility [SCIF]-like solution; see more details and requirements in the description of SL5)" (L5030).
+  - PHY-08's text: "the hardware version"; its strength, cost and links are unchanged.
+- **Applied, part (b): PHY-08 no longer hard-requires PHY-01.** It gets `completed_by` at 0.7 (authored: v1's PHY-06 value and the catalogue's most common share; the review found no tuning).
+  - **Companions, chosen by mechanism and committed before any measurement** (`b422fe4`; `round3-2026-11/phy08-companions.txt`): **[PHY-06, PHY-01]**. The review's test: a device ban needs a boundary with no unscreened way out, and PHY-08 brings its own exit screening. Red zones (PHY-06) put every machine that can reach the weights inside the banned space, so no copy leaves without passing a screen; the shell (PHY-01) leaves no way out but the screened exits. Out: PHY-03 and PHY-10 (they check who crosses, not what they carry), PHY-07 (inbound hardware), PHY-04 (forced entry; it requires PHY-01 anyway), and NET-08 (it already names PHY-08 as its companion).
+  - Disclosed: the review's table had already measured several pairings on an earlier snapshot, so the choice was not blind. There, [PHY-06, PHY-01] and the proposal's [PHY-03, PHY-01] gave the same newcomer result to 0.01.
+- **Measured effect** (default world, model served, against `677d2fb`; `scoring-model.md` Part 11 and Part 12):
+  - 2026 baseline: 2.23 → 2.24 (OC3 0.609 → 0.599, from END-02's partial baseline).
+  - A newcomer with $1B buying the rail's next defense from the 2026 baseline: 2.76 → **3.04** in 2026 (SL3 only just: OC3 0.198 against the 0.200 bar), 2.73 → 2.96 in 2028, 2.71 → 2.93 in 2030, 2.38 → 2.65 in 2035. PHY-08 becomes its second pick ($18M), PHY-06 its fourteenth.
+  - **Reading, as the review asked:** at the SL3 line in 2026 and below it by 2028. Whether 2026 reads SL3 or SL2 depends on authored numbers (the share, the companions), so this is not "a $1B newcomer reaches SL3".
+  - Full catalogue: within 0.02. Served 4.86 (2026), 4.28 → 4.29 (2030), 3.95 (2035). Not served 4.99 in 2026, still SL4 (OC5 0.202 → 0.201), now limited at OC5 by physical intrusion rather than an insider.
+  - Stories, first half-year held for good (SL3 / SL4 / SL5), the model never leaving the public API: Proactive 2033 / – / –; Crash **2031 → 2031.5** / 2033.5 / –; Reactive, Budget-Constrained and Do Nothing none. Leaving it in 2028: Proactive 2029 / – / –; Crash 2028 / 2028.5 / 2029.5; the rest none. Only the Crash date moves, a queue effect of one more cheap first-wave programme (END-02 alone does it). Reactive off the API from 2028 falls 0.04 in 2032–2035: it builds the facility but not the zones, so PHY-08 counts 0.85 there, where the hard gate gave it 1.0.
+  - Budget-Constrained's rule now buys PHY-08 second (thirteen programmes, $195M). Proactive's $4B leaves eighteen controls out (PER-09 joins).
+- **UI (the owner's decisions, Dec 2026):**
+  - C. The marker reads "SL5 possible from <date> if everything starts now, with government help"; the "not possible by 2035" variant names the same assumption.
+  - D. The no-change reason keeps naming the tier the level bar measures toward and says so: "No change for OC3, the next tier: …".
+  - E. What's next keeps its "would these be enough" line, in one clause ("With all three, OC3 would still be contested.").
+  - F. SRV-02's short map name is "Safe serving" (was "Public API"). The short-name test now measures width, not characters.
+- **Captions and tests.** Captions recomputed with `npm run story-trace` (Budget-Constrained's list and money, Proactive's left-out count and money, the Crash Program's SL3 beat at 2031.25, Budget-Constrained's mid-2030 way in); every caption matches the rail and `KNOWN_STALE` is empty. One test claim restated (Proactive at six programmes at once now ends just under SL3 in 2035, so "later" includes "not by 2035"). Intro: 66 blocks.
+- **Tuning.** Nothing was chosen for the level or date it gives: the share is authored, and the companions were committed before measuring.
+- **Status:** active.

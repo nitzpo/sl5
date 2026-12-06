@@ -85,7 +85,8 @@ export const BLOCK_NAMES: Readonly<Record<string, string>> = {
  * hexagon at the map's 10px floor. Narrow letters (i, l, f, t, r, j), the
  * space and light punctuation count half, so "Safe serving" (12 characters)
  * is no wider than "Signed code" (11): both about 5.56 em in Helvetica's
- * metrics. The full name is always on hover and in the drawer.
+ * metrics. The full name is always on the status line under the map (on
+ * hover or focus) and in the details panel.
  */
 export const BLOCK_SHORT: Readonly<Record<string, string>> = {
   "NET-01": "Air gap",
@@ -163,7 +164,7 @@ export function blockShort(id: string, fallback?: string): string {
 
 /**
  * Who runs a control today (`current_state.deployed_by` in the block data),
- * in plain words for the drawer. `tests/ui/model.test.ts` checks every id in
+ * in plain words for the details panel. `tests/ui/model.test.ts` checks every id in
  * the data has one, so a raw id never reaches the reader.
  */
 export const DEPLOYER_NAMES: Readonly<Record<string, string>> = {
@@ -265,7 +266,8 @@ export function constraintWords(c: BlockConstraint): string {
 }
 
 /** "Counters an attack on the easiest path of N ways in": a block that sits on
- * three or more ways in, said in words (hover and drawer), not drawn. */
+ * three or more ways in, said in words (its label and the details panel),
+ * not drawn. */
 export function chokeWords(n: number): string | null {
   return n >= 3 ? `Counters an attack on the easiest path of ${n} ways in` : null;
 }
@@ -283,7 +285,7 @@ export function blockLines(id: string, fallback?: string): string[] {
 }
 
 /** Attack vectors, in the defender's words. RAND's own phrasing is the
- * vector's `name`, shown in the block drawer's hover. */
+ * vector's `name`, shown on hover in the details panel's counters. */
 export const VECTOR_NAMES: Readonly<Record<string, string>> = {
   "V-CODE-1": "Unpatched software",
   "V-CODE-2": "Known, unfixed flaws",
@@ -441,7 +443,7 @@ export function isOperational(state: BlockState | undefined): boolean {
  * A block's "what it is" in one line: the first sentence of its description,
  * cut at its first colon or semicolon when it runs long, and at a comma
  * (with an ellipsis) when it still does. The whole description is in the
- * block's full details.
+ * details panel's "What it is, in full".
  */
 export function firstSentence(text: string, max = 150): string {
   const t = text.trim();

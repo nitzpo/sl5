@@ -32,8 +32,9 @@ browser, see [`.claude/skills/run-sl5-app/SKILL.md`](.claude/skills/run-sl5-app/
 
 - **Catalogue**, the main screen, in two views: the **stage matrix** (attack stage ×
   category) and **clusters** (categories around the weights). The easiest attack path is
-  drawn through both. Click a block to advance it, right-click to step it back,
-  Shift-click for its drawer.
+  drawn through both. Click a block to open its details in a panel beside the map (never
+  over it: the map narrows and re-fits), where Fund one step and Step back are; right-click
+  funds one step. The block under the pointer is named on a status line under the map.
 - **Approaches**: one lane per broad way in, along its easiest path, with your defenses at
   each stage.
 - **Race**: long-lead defenses against the year AI lifts the attacker a tier, and your SL
@@ -56,7 +57,7 @@ src/
 │   ├── approaches/        # approach lanes
 │   ├── race/              # the race view
 │   ├── rail/              # the verdict rail
-│   ├── detail/            # the block drawer
+│   ├── detail/            # the block's details panel, docked beside the rail
 │   ├── params/            # the parameters drawer
 │   ├── timelapse/         # story transport and caption
 │   ├── layout/            # header, view bar, shared-link banner, scenarios menu

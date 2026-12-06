@@ -455,10 +455,14 @@ function NextDefense({ mode }: { mode: ScoringMode }) {
                   <button
                     type="button"
                     aria-label={`Details for ${blockName(c.block.id)}`}
-                    className="mt-0.5 px-1 font-plex text-[12px] text-ink-2 hover:text-ink"
-                    onClick={() => openDetail(c.block.id)}
+                    title="Open its details beside the map"
+                    className="mt-0.5 px-1 text-[12px] text-ink-2 underline decoration-rule-2 underline-offset-2 hover:text-ink hover:decoration-ink"
+                    onClick={() => {
+                      setTab("catalogue");
+                      openDetail(c.block.id);
+                    }}
                   >
-                    ⋯
+                    Details
                   </button>
                 </div>
               </li>

@@ -9,7 +9,7 @@ const STEPS = [
   {
     n: 2,
     title: "Build your posture",
-    body: "The map holds every defense, grouped by kind around the model weights, in rows by the stage of an attack it acts at. Click a defense to read what it does, what it costs and how long it takes, and fund it a step; right-click funds a step too. The attacker's easiest path can be shown on it when you want it.",
+    body: "The map holds every defense, grouped by kind around the model weights, in rows by the stage of an attack it acts at. Point at a defense and the line under the map names it, with its cost. Click it and its details open beside the map: what it does, what it costs and how long it takes, and Fund one step; right-click funds a step too. The attacker's easiest path can be shown on it when you want it.",
   },
   {
     n: 3,

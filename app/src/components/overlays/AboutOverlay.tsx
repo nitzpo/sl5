@@ -54,7 +54,7 @@ export function AboutOverlay({ onClose }: { onClose: () => void }) {
 
         <h2 className="mt-6 text-[16px] font-semibold">How to use it</h2>
         <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-[15px] leading-relaxed text-ink-2">
-          <li>The map shows every defense, grouped by kind, in rows from the outside in: getting in, reaching the weights, getting them out. Click one to read what it does and what it costs, and Fund one step in its card; right-click funds a step too.</li>
+          <li>The map shows every defense, grouped by kind, in rows from the outside in: getting in, reaching the weights, getting them out. Point at one and the line under the map names it, with its cost. Click it and its details open beside the map, with Fund one step; right-click funds a step too.</li>
           <li>On the right: your security level, which attackers get through, and their easiest way in. Each “?” there opens what its words mean.</li>
           <li>Under the map, the timeline shows your level over the years, the stories in your world, and the earliest SL5 if everything started now. Click it for the full chart.</li>
           <li>Parameters sets the world you plan for: how fast AI improves, government and vendor help, your budget, and whether your top model is on a public API.</li>

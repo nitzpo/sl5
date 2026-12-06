@@ -114,7 +114,7 @@ export function Legend() {
               </svg>
             }
             name="Requires"
-            def="on hover or in a card: it cannot be deployed before the block the arrow comes from"
+            def="on hover, or while its details are open: it cannot be deployed before the block the arrow comes from"
           />
           <KeyRow
             glyph={
@@ -123,7 +123,7 @@ export function Legend() {
               </svg>
             }
             name="Enhances"
-            def="on hover or in a card: it makes the other block stronger"
+            def="on hover, or while its details are open: it makes the other block stronger"
           />
           <span className="col-span-3 mt-1 text-[12px] font-semibold text-ink">The easiest attack path (when shown)</span>
           <span className="col-span-3">

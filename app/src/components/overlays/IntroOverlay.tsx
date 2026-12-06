@@ -96,7 +96,7 @@ export function IntroOverlay({ onClose }: IntroOverlayProps) {
 
         <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-rule pt-3 text-[13px] leading-snug">
           <dt className="font-semibold">Click a block</dt>
-          <dd className="text-ink-2">to read it: what it is, what it costs, and Fund one step. Right-click funds it one step too.</dd>
+          <dd className="text-ink-2">to open its details beside the map: what it is, what it costs, and Fund one step. Right-click funds it one step too.</dd>
           <dt className="font-semibold">Read your level</dt>
           <dd className="text-ink-2">on the right: your security level, who still gets through, and what still gets through. A “?” there explains its words; the rest is under More.</dd>
           <dt className="font-semibold">The easiest path</dt>

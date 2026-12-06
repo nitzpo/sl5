@@ -33,8 +33,8 @@ The tool is built around **two simultaneous races**:
 
 ### What's on screen (v2)
 
-- **The catalogue** is the main screen, in two views. The **stage matrix** lays the blocks out by attack stage (get in, reach the weights, get them out, detect and respond) and category; **clusters** groups them by category around the model weights. The easiest attack path is drawn through both, with break marks where a deployed block holds and badges on choke points. Click a block to advance it (not started → investing → implementing → deployed → mature), right-click to step it back, Shift-click for its detail drawer.
-- **The verdict rail** gives the security level as a level plus a progress bar toward the next, flagged *marginal* when it only just holds; a ladder of attacker tiers OC1–OC5, each in words (*usually fails*, *contested*, *usually succeeds*); a note while the model is served on a public API (SL5 then needs research on serving at public scale); what still gets through; the engine-ranked next defense to fund; programme completeness; the budget; and meters outside the SL, led by the **rogue-AI meter**: the lab's own model, if it is misaligned, and overall this year. Controls that also counter rogue AI say so in their label and drawer. There are no percentages in the UI; the exact estimative word is on hover.
+- **The catalogue** is the main screen, in two views. The **stage matrix** lays the blocks out by attack stage (get in, reach the weights, get them out, detect and respond) and category; **clusters** groups them by category around the model weights. The easiest attack path is drawn through both, with break marks where a deployed block holds and badges on choke points. Click a block to open its details in a panel docked beside the rail, never over the map (the map narrows and re-fits), where Fund one step and Step back move it along not started → investing → implementing → deployed → mature; right-click funds one step. The block under the pointer is named on a status line under the map.
+- **The verdict rail** gives the security level as a level plus a progress bar toward the next, flagged *marginal* when it only just holds; a ladder of attacker tiers OC1–OC5, each in words (*usually fails*, *contested*, *usually succeeds*); a note while the model is served on a public API (SL5 then needs research on serving at public scale); what still gets through; the engine-ranked next defense to fund; programme completeness; the budget; and meters outside the SL, led by the **rogue-AI meter**: the lab's own model, if it is misaligned, and overall this year. Controls that also counter rogue AI say so in their label and details panel. There are no percentages in the UI; the exact estimative word is on hover.
 - **Approaches** shows one lane per broad way in (remote intrusion, insider, physical, supply chain, the served model, the lab's own model) along the attacker's easiest path, with your defenses at each stage. **Race** sets long-lead defenses against the moment AI lifts the attacker to the next tier, and plots your SL over the years beside the five scripted stories.
 - **Scoring mode**: the rail's *Scored by* switch (also at the top of Parameters) chooses how the headline level is scored, by attack-path analysis (the default) or by v1's control coverage, and the rail always notes what the other method gives.
 - **Parameters** holds the advanced settings: the scoring mode, how strict "stops" is (strict, standard, lenient), the adversary, model serving, how likely your model is misaligned, and the world sliders.
@@ -210,7 +210,7 @@ Ideas the research docs argue for that the simulation does not implement — lis
 
 - **Cross-approach compounds** — an external prompt injection that steers the lab's own
   model, for instance. The campaign is a union over approaches and misses them.
-- **Uncertainty bands** on scores (a block's `open_questions` are listed in its detail drawer, not turned into error bars).
+- **Uncertainty bands** on scores (a block's `open_questions` are listed in its details panel, not turned into error bars).
 - **Split SL** for the same model (weights-at-rest vs served externally) — the serving
   toggle and the capability-leakage meter carry that story instead.
 
@@ -251,7 +251,7 @@ thumbnails, see [`site/README.md`](site/README.md).
 │   ├── intro/index.html       # second page entry → /sl5/intro/
 │   ├── src/
 │   │   ├── components/        # catalogue (stage matrix, clusters), rail, approaches, race,
-│   │   │                      #   detail and parameters drawers, layout, story playback
+│   │   │                      #   details panel, parameters drawer, layout, story playback
 │   │   ├── engine/            # vector model, threat-relative SL, budget, AI curve, distillation
 │   │   ├── model/             # view models: catalogue and cluster layout, names, words, race
 │   │   ├── intro/             # the standalone introduction: slides + its own demos

@@ -246,13 +246,21 @@ npx vitest run tests/engine tests/utils
 - **Set `PLAYWRIGHT_DIR`, not `NODE_PATH`.** Node ignores `NODE_PATH` for ESM `import`,
   so the driver resolves Playwright with `createRequire`. It tries `PLAYWRIGHT_DIR`, then
   the skill dir, then `process.cwd()`.
-- **A click on a block opens its card; it does not fund it.** Right-click funds one step
-  (as v1), and so does the card's "Fund one step". A flow that used to click to advance a
-  block must use one of those.
+- **A click on a block opens its details panel; it does not fund it.** The panel
+  (`[data-testid="block-panel"]`, `components/detail/BlockPanel.tsx`) docks between the map
+  and the rail (at the map region's right edge while the rail is folded), never over the
+  map: the map's area narrows and the map re-fits, so hexagons move when it opens or
+  closes. Read positions after it is open. Right-click funds one step (as v1), and so does
+  the panel's "Fund one step". A flow that used to click to advance a block must use one of
+  those. Its folds ("What it is, in full", "Where labs are today", …) start folded; their
+  text is in the DOM but `hidden`, so `innerText` skips it until you click the fold.
 - **Hover with `page.mouse.move`, not `locator.hover()`, on a hexagon.** The `<g>` is the
   button and Playwright's actionability check can time out on it; the driver's `hoverAt`
-  moves the pointer to the middle of its `[data-hex]` outline. The quick tip shows after
-  ~120ms, the paths through the block after ~280ms (only while no path is shown).
+  moves the pointer to the middle of its `[data-hex]` outline. Nothing floats over the
+  map: the status line under it (`[data-testid="map-status"]`) names the block at once (and
+  lets go ~120ms after the pointer leaves), its relation lines show after ~120ms, the
+  paths through it after ~280ms (only while no path is shown). Keyboard focus on a block
+  names it on the status line too.
 - **The first-run modal covers the app** on a fresh profile. The driver closes it with
   "Explore freely" (Escape as a fallback). If clicks mysteriously do nothing, that label
   changed.

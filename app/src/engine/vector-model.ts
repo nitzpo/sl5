@@ -443,6 +443,59 @@ export interface EvalContext {
   aiCap: number;
   sliders: Sliders;
   opts: ModelOptions;
+  /** Vector evaluations kept across calls (`VectorMemo`). Omitted: none. */
+  memo?: VectorMemo;
+}
+
+/**
+ * Vector evaluations kept across scoring calls, for code that scores many
+ * near-identical postures (the threat-first story order, `timelapse/plan.ts`,
+ * scores hundreds of candidates a wave, each one programme away from the
+ * last). It changes no number: an entry is reused only when everything
+ * `evaluateVector` reads is the same — the vector object, the tier, the AI
+ * capability, the government partnership, the options and the counters in
+ * force on the vector, field for field — and is recomputed otherwise.
+ * `tests/engine/posture.test.ts` checks a memoised run against fresh ones.
+ */
+export type VectorMemo = Map<number, Map<string, VectorMemoEntry[]>>;
+
+/** Entries kept per vector and tier: the posture a batch of candidates
+ * starts from, and the last few candidates'. */
+const MEMO_ENTRIES = 4;
+
+interface VectorMemoEntry {
+  vector: AttackVector;
+  aiCap: number;
+  gov: number;
+  opts: ModelOptions;
+  counters: CounterInForce[] | undefined;
+  e: VectorEval;
+}
+
+const MODEL_OPTION_KEYS = ["scoreToP", "erosion", "aiCapability", "detection", "designTierRelief", "defenderAi", "idealCounters", "overrides"] as const satisfies readonly (keyof ModelOptions)[];
+
+function sameOptions(a: ModelOptions, b: ModelOptions): boolean {
+  return MODEL_OPTION_KEYS.every((k) => a[k] === b[k]);
+}
+
+function sameCounters(a: CounterInForce[] | undefined, b: CounterInForce[] | undefined): boolean {
+  if (a === b) return true;
+  if (!a || !b || a.length !== b.length) return false;
+  for (let i = 0; i < a.length; i++) {
+    const x = a[i];
+    const y = b[i];
+    if (
+      x.blockId !== y.blockId ||
+      x.strength !== y.strength ||
+      x.type !== y.type ||
+      x.effectiveness !== y.effectiveness ||
+      x.designTier !== y.designTier ||
+      x.defenderAi !== y.defenderAi ||
+      x.strongShare !== y.strongShare
+    )
+      return false;
+  }
+  return true;
 }
 
 /** The part of a vector's effective tier that AI added: for a human attacker
@@ -753,15 +806,37 @@ export function aiCapabilityFor(year: number, sliders: Sliders, opts: ModelOptio
   return opts.aiCapability ?? getAiCapability(year, sliders.ai_timeline, undefined, aiAfterTopRateFor(sliders, opts));
 }
 
-/** A memoising vector evaluator at one tier. */
+/** A memoising vector evaluator at one tier (and through `ctx.memo`, across
+ * calls). */
 export function vectorEvaluator(ctx: EvalContext, tier: number) {
   const cache = new Map<string, VectorEval>();
+  const memo = ctx.memo;
   return (vectorId: string): VectorEval | undefined => {
     let e = cache.get(vectorId);
     if (!e) {
       const v = ctx.vectorsById.get(vectorId);
       if (!v) return undefined;
-      e = evaluateVector(ctx, v, tier);
+      if (memo) {
+        let atTier = memo.get(tier);
+        if (!atTier) memo.set(tier, (atTier = new Map()));
+        let entries = atTier.get(vectorId);
+        if (!entries) atTier.set(vectorId, (entries = []));
+        const counters = ctx.counters.get(vectorId);
+        const gov = ctx.sliders.gov_cooperation;
+        const i = entries.findIndex(
+          (h) => h.vector === v && h.aiCap === ctx.aiCap && h.gov === gov && sameOptions(h.opts, ctx.opts) && sameCounters(h.counters, counters)
+        );
+        if (i >= 0) {
+          e = entries[i].e;
+          if (i > 0) entries.unshift(entries.splice(i, 1)[0]);
+        } else {
+          e = evaluateVector(ctx, v, tier);
+          entries.unshift({ vector: v, aiCap: ctx.aiCap, gov, opts: ctx.opts, counters, e });
+          if (entries.length > MEMO_ENTRIES) entries.pop();
+        }
+      } else {
+        e = evaluateVector(ctx, v, tier);
+      }
       cache.set(vectorId, e);
     }
     return e;

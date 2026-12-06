@@ -191,6 +191,41 @@ describe("scoreTiers: the tiers and the rogue-AI meter alone", () => {
     }
   }
 
+  it("a memo shared across calls changes no number, whatever changes between them", () => {
+    // The planner keeps vector evaluations across hundreds of near-identical
+    // postures (`VectorMemo`). Here one memo sees postures a block apart, other
+    // years, another partnership, other what-ifs and both servings, in a
+    // shuffled order, and every result must equal a fresh scorePosture.
+    const memo = new Map();
+    const base = awkwardPosture();
+    const ids = ["PHY-08", "AI-04", "NET-01", "HW-01", "HW-07", "PER-03", "DET-01", "SRV-01"];
+    const cases: { label: string; input: Omit<PostureInput, "adversaryOc"> }[] = [];
+    for (const [i, id] of ids.entries()) {
+      const o = OVERRIDES[i % OVERRIDES.length].o;
+      cases.push({
+        label: `${id} ${OVERRIDES[i % OVERRIDES.length].label}`,
+        input: {
+          ...base,
+          blockStates: { ...base.blockStates, [id]: "deployed" },
+          year: [2026, 2030, 2035][i % 3],
+          sliders: { ...base.sliders, gov_cooperation: i % 2 ? 0.9 : 0.5 },
+          modelServedExternally: i % 4 !== 3,
+          overrides: o,
+        },
+      });
+    }
+    for (const round of [0, 1]) {
+      for (const c of round ? [...cases].reverse() : cases) {
+        const fast = scoreTiers(c.input, [1, 2, 3, 4, 5], memo);
+        const ref = scorePosture({ ...c.input, adversaryOc: 4 });
+        expect(fast.tiers.map((t) => t.p), c.label).toEqual(ref.tiers.map((t) => t.p));
+        expect(fast.rogueAi.p, c.label).toBe(ref.rogueAi.p);
+        expect(fast.rogueAi.overall, c.label).toBe(ref.rogueAi.overall);
+      }
+    }
+    expect(memo.size).toBeGreaterThan(0);
+  });
+
   it("evaluates only the tiers asked for, in that order", () => {
     const input = { ...awkwardPosture() };
     const all = scoreTiers(input);

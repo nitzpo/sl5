@@ -29,6 +29,7 @@ import {
   type PathStep,
   type TierEval,
   type VectorEval,
+  type VectorMemo,
 } from "./vector-model";
 import { distillationProgress } from "./distillation";
 import { applyLinkOverrides, applyStructuralP, applyVectorAiShift, type EngineOverrides } from "./overrides";
@@ -353,7 +354,7 @@ function scenarioSuccess(s: Scenario, evalV: (id: string) => VectorEval | undefi
  * detection). `scorePosture` and `scoreTiers` both start here, so a what-if
  * reads the same in both.
  */
-function engineFor(input: Omit<PostureInput, "adversaryOc">) {
+function engineFor(input: Omit<PostureInput, "adversaryOc">, memo?: VectorMemo) {
   const overrides = input.overrides ?? input.options?.overrides;
   // Per-vector AI shifts (`overrides.vectorAiShift`) and structural base ps
   // (`overrides.structuralExitP`) edit the vectors every evaluation below
@@ -387,7 +388,7 @@ function engineFor(input: Omit<PostureInput, "adversaryOc">) {
 
   // The vector model.
   const counters: CounterIndex = buildCounterIndex(catalogue, effectiveStates, input.year, sliders, opts);
-  const ctx: EvalContext = { model, vectorsById, counters, aiCap, sliders, opts };
+  const ctx: EvalContext = { model, vectorsById, counters, aiCap, sliders, opts, ...(memo ? { memo } : {}) };
   const q = detectionQ(catalogue, effectiveStates, input.year, sliders, aiCap, opts);
   return { overrides, model, vectorsById, blocks, posture, opts, sliders, served, aiCap, ctx, q };
 }
@@ -423,10 +424,15 @@ export interface TiersScore {
  * relevance or the other readouts. A tenth of the time for one tier, for code
  * that runs the engine on many candidate postures (the threat-first story
  * order, `timelapse/plan.ts`). `tests/engine/posture.test.ts` checks it
- * matches `scorePosture` number for number.
+ * matches `scorePosture` number for number. `memo` keeps vector evaluations
+ * across calls (`VectorMemo`); it changes no number.
  */
-export function scoreTiers(input: Omit<PostureInput, "adversaryOc">, tiers: readonly number[] = [1, 2, 3, 4, 5]): TiersScore {
-  const e = engineFor(input);
+export function scoreTiers(
+  input: Omit<PostureInput, "adversaryOc">,
+  tiers: readonly number[] = [1, 2, 3, 4, 5],
+  memo?: VectorMemo
+): TiersScore {
+  const e = engineFor(input, memo);
   const misalignment = e.sliders.ai_propensity ?? DEFAULT_AI_PROPENSITY;
   const own = ownModelEval(e.ctx, e.aiCap);
   return {

@@ -6,7 +6,7 @@ import { scoreTiers, type TiersScore } from "../engine/posture";
 import { servedInYear, type ServingTrigger } from "../engine/serving";
 import { DEFAULT_SL_BAR } from "../engine/threat-sl";
 import type { Block, BlockState, Sliders, ThreatModel } from "../engine/types";
-import { engineConstants } from "../engine/vector-model";
+import { engineConstants, type VectorMemo } from "../engine/vector-model";
 import type { EngineOverrides } from "../engine/overrides";
 import { buildPaceOf, DEFAULT_BUILD_PACE, schedulableDeployMonths, type LeadTimeMonths } from "../utils/decision-windows";
 import { TIMELINE_START } from "../utils/timeline";
@@ -484,6 +484,9 @@ function threatOrder(input: {
     for (const id of extra) states[id] = atLeast("deployed", states[id]);
     return states;
   };
+  // Candidates a wave apart differ in a programme or two: most vectors'
+  // evaluations carry over (`VectorMemo`, exact).
+  const memo: VectorMemo = new Map();
   const score = (year: number, extra: readonly string[], tiers: readonly number[]): TiersScore =>
     scoreTiers(
       {
@@ -496,7 +499,8 @@ function threatOrder(input: {
         modelServedExternally: servedAt(year),
         overrides: world.overrides,
       },
-      tiers
+      tiers,
+      memo
     );
 
   /** The blocks that can change a number on these vectors' paths. */

@@ -17,7 +17,7 @@ import { ClusterMap } from "./components/catalogue/ClusterMap";
 import { ApproachLanes } from "./components/approaches/ApproachLanes";
 import { RaceView } from "./components/race/RaceView";
 import { VerdictRail } from "./components/rail/VerdictRail";
-import { BlockDrawer } from "./components/detail/BlockDrawer";
+import { BlockPanel } from "./components/detail/BlockPanel";
 import { ParametersDrawer } from "./components/params/ParametersDrawer";
 import { BottomDock } from "./components/dock/BottomDock";
 import { SCRIPTS } from "./timelapse/scripts";
@@ -231,8 +231,15 @@ function App() {
       <div className="relative flex min-h-0 flex-1">
         <main className="flex min-w-0 flex-1 flex-col px-4 min-[1200px]:px-6">
           {!present && <ViewBar />}
-          <div id="main-view" role="tabpanel" className={`min-h-0 flex-1 ${fill ? "overflow-hidden" : "overflow-auto"} ${present ? "pt-2" : ""}`}>
-            <MainView />
+          {/* The map region: the main view and, when a block is selected, its
+              details panel beside it, between the map and the rail (at the
+              region's right edge while the rail is folded). The panel never
+              covers the map: the map's area narrows and the map re-fits. */}
+          <div className={`flex min-h-0 flex-1 ${present ? "pt-2" : ""}`} data-testid="map-region">
+            <div id="main-view" role="tabpanel" className={`min-h-0 min-w-0 flex-1 ${fill ? "overflow-hidden" : "overflow-auto"}`}>
+              <MainView />
+            </div>
+            <BlockPanel />
           </div>
           <BottomDock />
         </main>
@@ -243,7 +250,6 @@ function App() {
         >
           <VerdictRail present={present} />
         </aside>
-        <BlockDrawer />
         <ParametersDrawer />
       </div>
     </div>

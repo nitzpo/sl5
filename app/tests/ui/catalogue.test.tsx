@@ -19,7 +19,7 @@ import { Header } from "../../src/components/layout/Header";
 import { ViewBar } from "../../src/components/layout/ViewBar";
 import { ApproachLanes } from "../../src/components/approaches/ApproachLanes";
 import { RaceView } from "../../src/components/race/RaceView";
-import { BlockDrawer } from "../../src/components/detail/BlockDrawer";
+import { BlockPanel } from "../../src/components/detail/BlockPanel";
 import { ParametersDrawer } from "../../src/components/params/ParametersDrawer";
 import { BottomDock } from "../../src/components/dock/BottomDock";
 import { Legend } from "../../src/components/catalogue/Legend";
@@ -50,7 +50,7 @@ beforeEach(() => {
   useSimulationStore.getState().loadData(blocks, model, loadWorldState().oc_definitions);
   // The meters, the served note and the ranking sit under the rail's "More"
   // fold; most tests read them with it open (the fold has its own test).
-  useUiStore.setState({ detailId: null, paramsOpen: false, focusApproach: null, highlightIds: [], moreOpen: true, showPath: false, cardId: null, tab: "catalogue", catalogueView: "clusters" });
+  useUiStore.setState({ detailId: null, paramsOpen: false, focusApproach: null, highlightIds: [], moreOpen: true, showPath: false, tab: "catalogue", catalogueView: "clusters" });
 });
 afterEach(() => cleanup());
 
@@ -73,7 +73,7 @@ describe("the stage matrix", () => {
     }
   });
 
-  it("names the controls that also counter rogue AI, read from their links, in the label and the drawer", () => {
+  it("names the controls that also counter rogue AI, read from their links, in the label and the details panel", () => {
     const own = ownModelVectorIds(model.approaches);
     const { container } = render(<StageMatrix />);
     for (const b of blocks) {
@@ -88,23 +88,23 @@ describe("the stage matrix", () => {
       ["KEY-01", /Also counters rogue AI/],
     ] as const) {
       useUiStore.setState({ detailId: id });
-      const drawer = render(<BlockDrawer />);
-      expect(drawer.getByTestId("drawer-rogue-ai").textContent, id).toMatch(text);
-      drawer.unmount();
+      const panel = render(<BlockPanel />);
+      expect(panel.getByTestId("panel-rogue-ai").textContent, id).toMatch(text);
+      panel.unmount();
     }
     useUiStore.setState({ detailId: "PHY-01" });
-    const plain = render(<BlockDrawer />);
-    expect(plain.queryByTestId("drawer-rogue-ai")).toBeNull();
+    const plain = render(<BlockPanel />);
+    expect(plain.queryByTestId("panel-rogue-ai")).toBeNull();
   });
 
-  it("clicking a tile opens its card and spends nothing; right-click funds one step", () => {
+  it("clicking a tile opens its details and spends nothing; right-click funds one step", () => {
     const { container } = render(<StageMatrix />);
     const id = "PER-04";
     const before = useSimulationStore.getState().blockStates[id] ?? "not_started";
     const tile = container.querySelector(`[data-block-id="${id}"] button`)!;
     fireEvent.click(tile);
     expect(useSimulationStore.getState().blockStates[id] ?? "not_started").toBe(before);
-    expect(useUiStore.getState().cardId).toBe(id);
+    expect(useUiStore.getState().detailId).toBe(id);
     fireEvent.contextMenu(tile);
     expect(useSimulationStore.getState().blockStates[id]).not.toBe(before);
   });
@@ -216,46 +216,91 @@ describe("the easiest attack path", () => {
   });
 });
 
-describe("a block's card", () => {
+describe("a block's details panel", () => {
+  function MapAndPanel() {
+    return (
+      <div>
+        <ClusterMap />
+        <BlockPanel />
+      </div>
+    );
+  }
+
   it("opens on click (spending nothing) with what it is, cost, lead time, state, counters, requires and enhances", () => {
-    const { container, getByTestId } = render(<ClusterMap />);
+    const { container, getByTestId } = render(<MapAndPanel />);
     const id = "NET-01";
     const before = { ...useSimulationStore.getState().blockStates };
     fireEvent.click(container.querySelector(`[data-block-id="${id}"]`)!);
     expect(useSimulationStore.getState().blockStates).toEqual(before);
-    const card = getByTestId("block-card");
-    expect(card.textContent).toContain("Air gap");
-    expect(getByTestId("card-what").textContent).toBe("Complete network isolation from external networks.");
+    expect(useUiStore.getState().detailId).toBe(id);
+    const panel = getByTestId("block-panel");
+    expect(panel.getAttribute("aria-label")).toBe("Details: Air gap");
+    expect(getByTestId("panel-what").textContent).toBe("Complete network isolation from external networks.");
     for (const w of ["Cost", "$50–150M upfront", "Lead time", "12–24 mo", "State", "Counters", "Remote intrusion", "Requires", "Enhances", "Weight enclave"])
-      expect(card.textContent, w).toContain(w);
-    for (const b of ["Fund one step", "Step back", "Full details"]) expect(within(card).getByRole("button", { name: b })).toBeTruthy();
+      expect(panel.textContent, w).toContain(w);
+    for (const b of ["Fund one step", "Step back", "Close"]) expect(within(panel).getByRole("button", { name: b })).toBeTruthy();
+    // Nothing floats over the map: no card, no tip.
+    expect(container.querySelector('[role="dialog"], [role="tooltip"]')).toBeNull();
   });
 
-  it("funds one step and steps back from its buttons; Full details opens the drawer; Escape closes it", () => {
-    const { container, getByTestId, queryByTestId } = render(
-      <div>
-        <ClusterMap />
-        <BlockDrawer />
-      </div>
-    );
+  it("holds the rest of the old drawer in folds, folded at first, that stay open from block to block", () => {
+    useUiStore.setState({ detailId: "NET-01" });
+    const { getByTestId, getByRole } = render(<BlockPanel />);
+    const panel = getByTestId("block-panel");
+    const folds = Array.from(panel.querySelectorAll("[data-fold]")).map((f) => f.getAttribute("data-fold"));
+    expect(folds).toEqual(["what", "state", "cost", "needs", "enhances", "counters", "work", "today", "questions"].filter((f) => folds.includes(f)));
+    for (const f of ["what", "state", "cost", "counters", "work", "today"]) expect(folds, f).toContain(f);
+    // Folded: the heading says so and the body is hidden (still in the page).
+    const today = getByRole("button", { name: /Where labs are today/ });
+    expect(today.getAttribute("aria-expanded")).toBe("false");
+    const body = document.getElementById(today.getAttribute("aria-controls")!)!;
+    expect(body.hidden).toBe(true);
+    expect(body.textContent).toMatch(/Deployed by: /);
+    fireEvent.click(today);
+    expect(today.getAttribute("aria-expanded")).toBe("true");
+    expect(body.hidden).toBe(false);
+    // Another block keeps the fold open.
+    act(() => useUiStore.getState().openDetail("PER-04"));
+    expect(getByRole("button", { name: /Where labs are today/ }).getAttribute("aria-expanded")).toBe("true");
+    expect(getByTestId("block-panel").getAttribute("aria-label")).toBe("Details: Deep vetting");
+  });
+
+  it("funds one step and steps back from its buttons; a link switches it; Escape and Close close it, focus back on the block", () => {
+    const { container, getByTestId, queryByTestId } = render(<MapAndPanel />);
     const id = "PER-04";
     const before = useSimulationStore.getState().blockStates[id] ?? "not_started";
-    const hex = container.querySelector(`[data-block-id="${id}"]`)!;
+    const hex = container.querySelector<SVGGElement>(`[data-block-id="${id}"]`)!;
     fireEvent.keyDown(hex, { key: "Enter" });
-    const card = getByTestId("block-card");
-    fireEvent.click(within(card).getByRole("button", { name: "Fund one step" }));
+    const panel = getByTestId("block-panel");
+    expect(document.activeElement).toBe(panel);
+    fireEvent.click(within(panel).getByRole("button", { name: "Fund one step" }));
     expect(useSimulationStore.getState().blockStates[id]).not.toBe(before);
-    fireEvent.click(within(getByTestId("block-card")).getByRole("button", { name: "Step back" }));
+    fireEvent.click(within(getByTestId("block-panel")).getByRole("button", { name: "Step back" }));
     expect(useSimulationStore.getState().blockStates[id] ?? "not_started").toBe(before);
     fireEvent.keyDown(window, { key: "Escape" });
-    expect(queryByTestId("block-card")).toBeNull();
+    expect(queryByTestId("block-panel")).toBeNull();
+    expect(document.activeElement).toBe(hex);
+    // Another block switches it; Close closes it.
     fireEvent.click(hex);
-    fireEvent.click(within(getByTestId("block-card")).getByRole("button", { name: "Full details" }));
-    expect(useUiStore.getState().detailId).toBe(id);
-    expect(queryByTestId("block-card")).toBeNull();
-    // The drawer leads with what the block is.
-    const drawer = getByTestId("block-drawer");
-    expect(drawer.querySelector("section")!.getAttribute("data-testid")).toBe("drawer-what");
+    fireEvent.click(container.querySelector(`[data-block-id="NET-01"]`)!);
+    expect(useUiStore.getState().detailId).toBe("NET-01");
+    fireEvent.click(within(getByTestId("block-panel")).getByRole("button", { name: "Weight enclave" }));
+    expect(getByTestId("block-panel").getAttribute("aria-label")).toMatch(/^Details: /);
+    expect(useUiStore.getState().detailId).not.toBe("NET-01");
+    const shown = useUiStore.getState().detailId!;
+    fireEvent.click(within(getByTestId("block-panel")).getByRole("button", { name: "Close" }));
+    expect(queryByTestId("block-panel")).toBeNull();
+    expect(document.activeElement).toBe(container.querySelector(`[data-block-id="${shown}"]`));
+  });
+
+  it("rings the selected block and draws its requires and enhances lines", () => {
+    const { container } = render(<ClusterMap />);
+    const rings = () => container.querySelectorAll('[data-block-id="NET-01"] > path[stroke="var(--ink)"]:not([stroke-dasharray])').length;
+    const plain = rings();
+    expect(container.querySelectorAll("[data-relation]")).toHaveLength(0);
+    act(() => useUiStore.getState().openDetail("NET-01"));
+    expect(rings()).toBe(plain + 1);
+    expect(container.querySelectorAll("[data-relation]").length).toBeGreaterThan(0);
   });
 
   it("right-click funds one step, as in v1, and there is no ⋯ on any block", () => {
@@ -274,9 +319,9 @@ describe("a block's card", () => {
 
   it("warns before a step would land past the budget", () => {
     act(() => useSimulationStore.getState().setSlider("budget_millions", 1));
-    useUiStore.setState({ cardId: "PHY-01" });
-    const { getByTestId } = render(<ClusterMap />);
-    expect(getByTestId("card-past-budget").textContent).toMatch(/Past your budget/);
+    useUiStore.setState({ detailId: "PHY-01" });
+    const { getByTestId } = render(<BlockPanel />);
+    expect(getByTestId("panel-past-budget").textContent).toMatch(/Past your budget/);
   });
 });
 
@@ -318,7 +363,7 @@ describe("blocks past the budget line", () => {
 });
 
 describe("choke points", () => {
-  it("are said in words on hover, in the label and in the drawer, not drawn", () => {
+  it("are said in words, in the label and in the details panel, not drawn", () => {
     const score = deriveScore(useSimulationStore.getState());
     const chokes = blocks.filter((b) => chokeCount(score, b.id) >= 3);
     expect(chokes.length).toBeGreaterThan(0);
@@ -332,8 +377,8 @@ describe("choke points", () => {
     expect(container.querySelectorAll(".border-signal.text-signal-ink")).toHaveLength(0);
     cleanup();
     useUiStore.setState({ detailId: chokes[0].id });
-    const drawer = render(<BlockDrawer />);
-    expect(drawer.getByTestId("drawer-choke").textContent).toBe(`Counters an attack on the easiest path of ${chokeCount(score, chokes[0].id)} ways in.`);
+    const panel = render(<BlockPanel />);
+    expect(panel.getByTestId("panel-choke").textContent).toBe(`Counters an attack on the easiest path of ${chokeCount(score, chokes[0].id)} ways in.`);
   });
 });
 
@@ -349,7 +394,7 @@ describe("the legend", () => {
     expect(getByTestId("legend-start-now").querySelector("svg path")).not.toBeNull();
     // Hatching is on the line only while a block is set but not built.
     expect(queryByTestId("legend-planned")).toBeNull();
-    // Choke points are said in words (hover, drawer), not drawn or keyed.
+    // Choke points are said in words (label, details panel), not drawn or keyed.
     expect(legend.textContent).not.toMatch(/choke/i);
     expect(queryByTestId("legend-key")).toBeNull();
     fireEvent.click(getByRole("button", { name: "Key" }));
@@ -521,7 +566,7 @@ describe("next defense to fund", () => {
 });
 
 /** All reader-facing text: content, plus hover and screen-reader attributes.
- * Research prose quoted from the data (`data-prose`, in the block drawer) is
+ * Research prose quoted from the data (`data-prose`, in the details panel) is
  * allowed to cite measured figures; the model's own numbers never are. With
  * `exemptCoverageShares`, the coverage-mode shares of controls built
  * (`data-coverage-share`) are left out too: shares of controls, not
@@ -547,7 +592,7 @@ describe("no percentages", () => {
         <RaceView />
         <VerdictRail />
         <BottomDock />
-        <BlockDrawer />
+        <BlockPanel />
         <ParametersDrawer />
       </div>
     );
@@ -559,7 +604,7 @@ describe("no percentages", () => {
     const { container, rerender } = render(<Screen />);
     expect(container.querySelector("[data-coverage-share]")).toBeNull();
     expect(readerText(container)).not.toMatch(/%/);
-    // The advanced settings drawer replaces the block drawer.
+    // The advanced settings drawer replaces the details panel.
     act(() => useUiStore.getState().setParamsOpen(true));
     rerender(<Screen />);
     expect(readerText(container)).not.toMatch(/%/);
@@ -574,10 +619,10 @@ describe("no percentages", () => {
     rerender(<Screen />);
     expect(readerText(container), "story").not.toMatch(/%/);
     act(() => usePlaybackStore.getState().stop());
-    // Every block's drawer, research-required blocks included.
+    // Every block's details, folds included, research-required blocks too.
     for (const b of blocks) {
       act(() => useUiStore.getState().openDetail(b.id));
-      rerender(<BlockDrawer />);
+      rerender(<BlockPanel />);
       expect(readerText(container), b.id).not.toMatch(/%/);
     }
   }, 30_000); // renders the whole screen several times; slow on CI runners

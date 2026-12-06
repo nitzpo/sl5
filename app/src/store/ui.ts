@@ -53,7 +53,8 @@ export interface BlockChange {
 interface UiStore {
   tab: MainTab;
   catalogueView: CatalogueView;
-  /** The block whose detail drawer is open. */
+  /** The block whose details panel is open, docked between the map and the
+   * rail (a click on a block, or Enter). One block at a time. */
   detailId: string | null;
   /** The Advanced settings drawer. */
   paramsOpen: boolean;
@@ -77,8 +78,6 @@ interface UiStore {
    * tier. Off by default; `?path=1` turns it on. A pinned approach
    * (`focusApproach`) shows too. */
   showPath: boolean;
-  /** The block whose card is open on the catalogue (a click, or Enter). */
-  cardId: string | null;
   lastChange: BlockChange | null;
   /** Present mode, for a talk: large type, the map, the level and the
    * timeline only (`?present=1`, or the header's Present). */
@@ -101,7 +100,6 @@ interface UiStore {
   setGhostLever: (lever: GhostLever | null) => void;
   setFocusApproach: (id: string | null) => void;
   setShowPath: (on: boolean) => void;
-  openCard: (id: string | null) => void;
   noteChange: (blockId: string, chip: string | null) => void;
   setPresent: (present: boolean) => void;
   setRailOpen: (open: boolean) => void;
@@ -120,15 +118,14 @@ export const useUiStore = create<UiStore>((set) => ({
   ghostLever: null,
   focusApproach: null,
   showPath: false,
-  cardId: null,
   lastChange: null,
   present: false,
   railOpen: false,
 
   setTab: (tab) => set({ tab }),
   setCatalogueView: (catalogueView) => set({ catalogueView, tab: "catalogue" }),
-  // The full details replace the block's card.
-  openDetail: (detailId) => set(detailId ? { detailId, paramsOpen: false, cardId: null } : { detailId }),
+  // The details panel and the Advanced settings drawer take turns.
+  openDetail: (detailId) => set(detailId ? { detailId, paramsOpen: false } : { detailId }),
   setParamsOpen: (paramsOpen) => set(paramsOpen ? { paramsOpen, detailId: null } : { paramsOpen }),
   setPanel: (panel) => set({ panel }),
   togglePanel: (panel) => set((s) => ({ panel: s.panel === panel ? null : panel })),
@@ -142,16 +139,15 @@ export const useUiStore = create<UiStore>((set) => ({
   setGhostLever: (ghostLever) => set({ ghostLever }),
   setFocusApproach: (focusApproach) => set({ focusApproach }),
   setShowPath: (showPath) => set({ showPath }),
-  openCard: (cardId) => set({ cardId }),
   noteChange: (blockId, chip) =>
     set((s) => ({ lastChange: { blockId, chip, seq: (s.lastChange?.seq ?? 0) + 1 } })),
   // Presenting shows the map (not By stage or the other screens) with the
   // bottom panel closed, so the strip and the map have the screen; the
-  // drawers and a block's card close.
+  // drawer and a block's details panel close.
   setPresent: (present) =>
     set(
       present
-        ? { present, tab: "catalogue", catalogueView: "clusters", panel: null, detailId: null, paramsOpen: false, cardId: null }
+        ? { present, tab: "catalogue", catalogueView: "clusters", panel: null, detailId: null, paramsOpen: false }
         : { present }
     ),
   setRailOpen: (railOpen) => set({ railOpen }),

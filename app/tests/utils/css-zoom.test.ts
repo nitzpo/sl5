@@ -1,5 +1,5 @@
-// Present mode zooms the app with CSS zoom; the map's wheel, drag and card
-// placement divide rendered pixels by it (`src/utils/css-zoom.ts`).
+// Present mode zooms the app with CSS zoom; the map's wheel, drag and
+// scroll-into-view divide rendered pixels by it (`src/utils/css-zoom.ts`).
 // @vitest-environment jsdom
 import { describe, it, expect } from "vitest";
 import { renderHook } from "@testing-library/react";

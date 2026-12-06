@@ -17,17 +17,16 @@ export function changeChip(before: PostureScore, after: PostureScore, adversaryO
 
 /**
  * What a block does when you use it, in both views:
- *   click (or Enter)   opens its card: what it is, what it costs, and Fund
- *                      one step / Step back / Full details;
+ *   click (or Enter)   opens its details panel, docked beside the rail:
+ *                      what it is, what it costs, and Fund one step /
+ *                      Step back / Close;
  *   right-click        funds it one step, as in v1;
- *   Backspace          steps it back;
- *   Shift-click, or I  opens the full details.
+ *   Backspace          steps it back.
  * A click never spends money by itself.
  */
 export function useBlockActions() {
   const stepBlockState = useSimulationStore((s) => s.stepBlockState);
   const openDetail = useUiStore((s) => s.openDetail);
-  const openCard = useUiStore((s) => s.openCard);
   const noteChange = useUiStore((s) => s.noteChange);
   return useMemo(
     () => ({
@@ -40,14 +39,11 @@ export function useBlockActions() {
         const after = cachedScore(postureInput(useSimulationStore.getState()));
         noteChange(blockId, changeChip(before, after, sim.adversaryOc));
       },
-      open(blockId: string) {
+      open(blockId: string | null) {
         openDetail(blockId);
       },
-      card(blockId: string | null) {
-        openCard(blockId);
-      },
     }),
-    [stepBlockState, openDetail, openCard, noteChange]
+    [stepBlockState, openDetail, noteChange]
   );
 }
 
@@ -62,15 +58,12 @@ export function blockHandlers(
   onMouseDown: (e: MouseEvent) => void;
 } {
   return {
-    // Shift-click opens the drawer; without this it would also extend a text
-    // selection across the neighbouring labels.
+    // A click with Shift would also extend a text selection across the
+    // neighbouring labels.
     onMouseDown: (e) => {
       if (e.shiftKey) e.preventDefault();
     },
-    onClick: (e) => {
-      if (e.shiftKey || e.altKey || e.metaKey || e.ctrlKey) actions.open(id);
-      else actions.card(id);
-    },
+    onClick: () => actions.open(id),
     onContextMenu: (e) => {
       e.preventDefault();
       actions.step(id, 1);
@@ -78,18 +71,14 @@ export function blockHandlers(
     onKeyDown: (e) => {
       if (e.key === "Enter" || e.key === " ") {
         e.preventDefault();
-        if (e.shiftKey || e.altKey) actions.open(id);
-        else actions.card(id);
+        actions.open(id);
       } else if (e.key === "Backspace" || e.key === "Delete") {
         e.preventDefault();
         actions.step(id, -1);
-      } else if (e.key === "i" || e.key === "d") {
-        e.preventDefault();
-        actions.open(id);
       }
     },
   };
 }
 
 /** What the keyboard does on a block, for its label. */
-export const BLOCK_KEYS = "Enter opens its card, Backspace steps it back, I opens the full details.";
+export const BLOCK_KEYS = "Enter opens its details beside the map, Backspace steps it back.";

@@ -35,6 +35,6 @@ describe("the default screen", () => {
     expect(s.catalogueView).toBe("clusters");
     expect(s.panel).toBeNull();
     expect(s.showPath).toBe(false);
-    expect(s.cardId).toBeNull();
+    expect(s.detailId).toBeNull();
   });
 });

@@ -56,8 +56,8 @@ const PATH_RING: Record<PathRole, string> = {
 /**
  * One block in the stage matrix. The left bar's colour is the defense type;
  * the body fills from the bottom as the block is built, and is hatched where
- * it is set further than built. Click opens its card, right-click funds it one
- * step, Shift-click opens its full details.
+ * it is set further than built. Click opens its details beside the matrix,
+ * right-click funds it one step.
  */
 export const BlockTile = memo(function BlockTile({
   block,

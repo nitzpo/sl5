@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { Category } from "../../engine/types";
 import { CATEGORY_NAMES, CATEGORY_ORDER, STAGE_LABELS, isOperational } from "../../model/names";
 import { MATRIX_COLUMNS, constraintFor, type MatrixColumn } from "../../model/catalogue-layout";
@@ -6,7 +6,6 @@ import { coverageLevel, coverageShareText, type CategoryCoverage } from "../../m
 import { useSimulationStore } from "../../store/simulation";
 import { useUiStore } from "../../store/ui";
 import { BlockTile, type TileFlags } from "./BlockTile";
-import { BlockCard, HoverTip, TIP_DELAY_MS } from "./BlockCard";
 import { useBlockActions } from "./block-actions";
 import { pathRoleWords, useCatalogueModel, type CatalogueModel } from "./use-catalogue";
 
@@ -60,22 +59,20 @@ export function StageMatrix() {
   const model = useCatalogueModel();
   const actions = useBlockActions();
   const detailId = useUiStore((s) => s.detailId);
-  const cardId = useUiStore((s) => s.cardId);
-  const openCard = useUiStore((s) => s.openCard);
   const highlightIds = useUiStore((s) => s.highlightIds);
   const lastChange = useUiStore((s) => s.lastChange);
   const blockStates = useSimulationStore((s) => s.blockStates);
   const coverageMode = useSimulationStore((s) => s.scoringMode === "coverage");
   const shares = coverageMode ? coverageLevel(model.score).categories : null;
   const root = useRef<HTMLDivElement>(null);
-  const [tipId, setTipId] = useState<string | null>(null);
-  const timer = useRef<number | undefined>(undefined);
-  const onHover = useCallback((id: string | null) => {
-    window.clearTimeout(timer.current);
-    if (!id) setTipId(null);
-    else timer.current = window.setTimeout(() => setTipId(id), TIP_DELAY_MS);
-  }, []);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  // The selected tile stays in view when the details panel opens beside the
+  // matrix and narrows it (the matrix then scrolls sideways).
+  useEffect(() => {
+    if (!detailId) return;
+    const tile = root.current?.querySelector<HTMLElement>(`[data-block-id="${detailId}"]`);
+    tile?.scrollIntoView?.({ block: "nearest", inline: "nearest" });
+  }, [detailId]);
 
   const flagsFor = (id: string): TileFlags => {
     // Drawn as built (the effective state): past the budget line or waiting
@@ -88,11 +85,11 @@ export function StageMatrix() {
       state,
       planned: constraint ? (blockStates[id] ?? "not_started") : null,
       path: mark ? { role: mark.role, words: pathRoleWords(mark.role, mark.steps) } : null,
-      dim: !!model.path && !mark && cardId !== id,
+      dim: !!model.path && !mark && detailId !== id,
       choke: model.choke.get(id) ?? 0,
       startNow: model.startNow.has(id),
       constraint,
-      selected: detailId === id || cardId === id,
+      selected: detailId === id,
       highlighted: highlightIds.includes(id),
       chip: lastChange?.blockId === id ? { seq: lastChange.seq, text: lastChange.chip } : null,
       rogueAi: model.rogueAi.get(id) ?? null,
@@ -104,9 +101,6 @@ export function StageMatrix() {
       ref={root}
       className="relative min-w-[880px] pt-3 pb-4"
       data-path-shown={model.path ? model.path.approach.id : undefined}
-      onClick={(e) => {
-        if (!(e.target as Element).closest?.("[data-block-id], [data-testid='block-card']")) openCard(null);
-      }}
     >
       <StageHeader model={model} />
       <div className="relative" data-matrix-body>
@@ -117,7 +111,6 @@ export function StageMatrix() {
             model={model}
             flagsFor={flagsFor}
             actions={actions}
-            onHover={onHover}
             coverage={shares?.find((c) => c.category === cat) ?? null}
           />
         ))}
@@ -136,8 +129,6 @@ export function StageMatrix() {
         that stops it (solid), else the one that would stop it if built (dashed red), else, when nothing stops it
         outright, the one doing the most (thin red). Blocks already slowing a step get a light grey mark.
       </p>
-      <HoverTip id={tipId} container={root} />
-      <BlockCard container={root} />
     </div>
   );
 }
@@ -147,14 +138,12 @@ function CategoryRow({
   model,
   flagsFor,
   actions,
-  onHover,
   coverage,
 }: {
   cat: Category;
   model: CatalogueModel;
   flagsFor: (id: string) => TileFlags;
   actions: ReturnType<typeof useBlockActions>;
-  onHover: (id: string | null) => void;
   /** The category's coverage share, shown only in coverage scoring mode. */
   coverage: CategoryCoverage | null;
 }) {
@@ -191,7 +180,7 @@ function CategoryRow({
           className={`relative z-10 grid content-start gap-x-2 gap-y-[6px] ${SUBCOLS[col] === 2 ? "grid-cols-2" : "grid-cols-1"}`}
         >
           {cells[col].map((b) => (
-            <BlockTile key={b.id} block={b} flags={flagsFor(b.id)} actions={actions} onHover={onHover} />
+            <BlockTile key={b.id} block={b} flags={flagsFor(b.id)} actions={actions} />
           ))}
         </div>
       ))}

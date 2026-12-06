@@ -36,7 +36,6 @@ import { HexGlyph, Hourglass } from "../marks/Marks";
 import { hexPath } from "../marks/geometry";
 import { ChangeChip } from "./ChangeChip";
 import { BLOCK_KEYS, blockHandlers, useBlockActions } from "./block-actions";
-import { BlockCard, HoverTip, TIP_DELAY_MS } from "./BlockCard";
 import { pathRoleWords, useCatalogueModel, type PathRole } from "./use-catalogue";
 import { ROGUE_AI_WORDS, type RogueAiRole } from "../../model/rogue-ai";
 
@@ -56,6 +55,9 @@ const MIN_SCALE = 0.5;
 /** The largest a two-line name may grow, in viewBox units, before it no
  * longer fits a hexagon and the short name takes over. */
 const MAX_NAME_UNITS = 15.5;
+/** How long the pointer rests on a block before its requires and enhances
+ * lines are drawn. */
+export const RELATION_DELAY_MS = 120;
 /** How long the pointer rests on a block before the map traces the paths
  * through it, so sweeping across the map does not flash lines. */
 export const TRACE_DELAY_MS = 280;
@@ -205,7 +207,7 @@ const HexBlock = memo(function HexBlock({
   choke: number;
   startNow: boolean;
   constraint: BlockConstraint | null;
-  /** Its card or drawer is open (solid), or a story beat points at it (dashed). */
+  /** Its details panel is open (solid), or a story beat points at it (dashed). */
   ring: "selected" | "highlighted" | null;
   /** Faded while a path or a trace is drawn elsewhere. */
   opacity: number;
@@ -449,7 +451,7 @@ function arc(from: Pt, to: Pt): string {
  * A block's relations, as v1 drew them: a solid line with an arrow from each
  * block it requires (it cannot be deployed before them), and a dashed line to
  * each block it enhances. Drawn for the block under the pointer and the one
- * whose card is open.
+ * whose details panel is open.
  */
 function Relations({ ids, byId, layout, s, arrow }: { ids: string[]; byId: Map<string, Block>; layout: ClusterLayout; s: number; arrow: string }) {
   const seen = new Set<string>();
@@ -480,8 +482,6 @@ export function ClusterMap() {
   const model = useCatalogueModel();
   const actions = useBlockActions();
   const detailId = useUiStore((s) => s.detailId);
-  const cardId = useUiStore((s) => s.cardId);
-  const openCard = useUiStore((s) => s.openCard);
   const highlightIds = useUiStore((s) => s.highlightIds);
   const lastChange = useUiStore((s) => s.lastChange);
   // Present mode hides the view bar, and its zoom with it: the map carries
@@ -493,7 +493,6 @@ export function ClusterMap() {
   const W = layout.weights;
   const homes = useMemo(() => [...layout.pos.values()], [layout]);
   const byId = useMemo(() => new Map(model.blocks.map((b) => [b.id, b])), [model.blocks]);
-  const outer = useRef<HTMLDivElement>(null);
   const ref = useRef<HTMLDivElement>(null);
   const fit = useFitScale(ref, VIEW_W, VIEW_H);
   // The zoom buttons sit in the view bar, off the map; the wheel zooms around
@@ -515,26 +514,26 @@ export function ClusterMap() {
   const ids = useId().replace(/:/g, "");
   const arrow = (name: string) => `${ids}-${name}`;
 
-  // Hover: the quick tip and the relations after a beat, the paths through
-  // the block after a longer one (only while no path is drawn).
-  const [tipId, setTipId] = useState<string | null>(null);
+  // Hover: the block's relations after a beat, the paths through it after a
+  // longer one (only while no path is drawn). Nothing floats over the map.
+  const [relId, setRelId] = useState<string | null>(null);
   const [traceId, setTraceId] = useState<string | null>(null);
-  const timers = useRef<{ tip?: number; trace?: number }>({});
+  const timers = useRef<{ rel?: number; trace?: number }>({});
   const onHover = useCallback((id: string | null) => {
-    window.clearTimeout(timers.current.tip);
+    window.clearTimeout(timers.current.rel);
     window.clearTimeout(timers.current.trace);
     if (!id) {
-      setTipId(null);
+      setRelId(null);
       setTraceId(null);
       return;
     }
-    timers.current.tip = window.setTimeout(() => setTipId(id), TIP_DELAY_MS);
+    timers.current.rel = window.setTimeout(() => setRelId(id), RELATION_DELAY_MS);
     timers.current.trace = window.setTimeout(() => setTraceId(id), TRACE_DELAY_MS);
   }, []);
   useEffect(() => {
     const t = timers.current;
     return () => {
-      window.clearTimeout(t.tip);
+      window.clearTimeout(t.rel);
       window.clearTimeout(t.trace);
     };
   }, []);
@@ -592,8 +591,8 @@ export function ClusterMap() {
   }, []);
 
   // A story beat's block, or the selected one, scrolls into view when the
-  // map is larger than its area.
-  const focusId = highlightIds[0] ?? cardId ?? detailId;
+  // map is larger than its area (as it can be beside the details panel).
+  const focusId = highlightIds[0] ?? detailId;
   useEffect(() => {
     const el = ref.current;
     if (!el || !focusId || !overflows) return;
@@ -617,8 +616,8 @@ export function ClusterMap() {
   const pathPts = useMemo(() => (shown ? stationsFor(shown.approach, shown.marks, layout, homes) : null), [shown, layout, homes]);
   const traced = useMemo(() => {
     // Not while a path is drawn (the map stays still while you build), and not
-    // for the block whose card is open (the card says where it works).
-    if (shown || !traceId || traceId === cardId) return [];
+    // for the block whose details are open (the panel says where it works).
+    if (shown || !traceId || traceId === detailId) return [];
     const b = byId.get(traceId);
     if (!b) return [];
     return pathsThrough(model.score, b)
@@ -627,30 +626,27 @@ export function ClusterMap() {
         const marks = stepMarks(t.approach, model.score.catalogue, model.score.effectiveStates, model.columnOf);
         return { approach: t.approach, marks, pts: stationsFor(t.approach, marks, layout, homes) };
       });
-  }, [shown, traceId, cardId, byId, model.score, model.columnOf, layout, homes]);
+  }, [shown, traceId, detailId, byId, model.score, model.columnOf, layout, homes]);
   const lit = useMemo(() => {
-    if (shown) return new Set([...model.onPath.keys(), ...(cardId ? [cardId] : [])]);
+    if (shown) return new Set([...model.onPath.keys(), ...(detailId ? [detailId] : [])]);
     if (traced.length && traceId) {
       const set = new Set<string>([traceId]);
       for (const t of traced) for (const m of t.marks) if (m.markId) set.add(m.markId);
       return set;
     }
     return null;
-  }, [shown, model.onPath, cardId, traced, traceId]);
+  }, [shown, model.onPath, detailId, traced, traceId]);
   const fade = shown ? FADE_PATH : FADE_TRACE;
-  const relationIds = [...new Set([tipId, cardId].filter((x): x is string => !!x))];
+  const relationIds = [...new Set([relId, detailId].filter((x): x is string => !!x))];
   const labelSize = 13 * k;
   const name = (a: ApproachResult) => (a.adversary === "ai" ? "Own model" : approachName(a.id, a.name));
 
   return (
-    <div ref={outer} className="relative h-full w-full" data-label-mode={mode} data-path-shown={shown ? shown.approach.id : undefined}>
+    <div className="relative h-full w-full" data-label-mode={mode} data-path-shown={shown ? shown.approach.id : undefined}>
       <div
         ref={ref}
         className={`h-full w-full overflow-auto select-none ${overflows ? "cursor-grab active:cursor-grabbing" : ""}`}
         data-testid="map-scroll"
-        onClick={(e) => {
-          if (!(e.target as Element).closest?.("[data-block-id]")) openCard(null);
-        }}
         {...pan}
       >
         <div className="flex min-h-full min-w-full items-center justify-center" style={{ width: "max-content", height: "max-content" }}>
@@ -724,7 +720,7 @@ export function ClusterMap() {
                   choke={model.choke.get(b.id) ?? 0}
                   startNow={model.startNow.has(b.id)}
                   constraint={constraint}
-                  ring={detailId === b.id || cardId === b.id ? "selected" : highlightIds.includes(b.id) ? "highlighted" : null}
+                  ring={detailId === b.id ? "selected" : highlightIds.includes(b.id) ? "highlighted" : null}
                   opacity={lit && !lit.has(b.id) ? fade : 1}
                   path={mark ? pathRoleWords(mark.role, mark.steps) : null}
                   chip={lastChange?.blockId === b.id ? { seq: lastChange.seq, text: lastChange.chip } : null}
@@ -757,8 +753,6 @@ export function ClusterMap() {
           <MapZoom />
         </div>
       )}
-      <HoverTip id={tipId} container={outer} version={scale} />
-      <BlockCard container={outer} version={scale} />
     </div>
   );
 }

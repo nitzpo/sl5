@@ -31,7 +31,7 @@ import { constraintFor, pathsThrough, stepMarks, type StepMark } from "../../mod
 import { HEX_LAYOUT_R, HEX_R, MARGIN_L, clusterLayout, type ClusterLayout } from "../../model/cluster-layout";
 import { useSimulationStore } from "../../store/simulation";
 import { cssZoom } from "../../utils/css-zoom";
-import { MAP_ZOOM_MAX, MAP_ZOOM_MIN, MAP_ZOOM_STEP, useUiStore } from "../../store/ui";
+import { MAP_ZOOM_MAX, MAP_ZOOM_MIN, MAP_ZOOM_STEP, pointAt, useUiStore } from "../../store/ui";
 import { HexGlyph, Hourglass } from "../marks/Marks";
 import { hexPath } from "../marks/geometry";
 import { ChangeChip } from "./ChangeChip";
@@ -514,12 +514,14 @@ export function ClusterMap() {
   const ids = useId().replace(/:/g, "");
   const arrow = (name: string) => `${ids}-${name}`;
 
-  // Hover: the block's relations after a beat, the paths through it after a
-  // longer one (only while no path is drawn). Nothing floats over the map.
+  // Hover: the block on the status line under the map at once, its relations
+  // after a beat, the paths through it after a longer one (only while no
+  // path is drawn). Nothing floats over the map.
   const [relId, setRelId] = useState<string | null>(null);
   const [traceId, setTraceId] = useState<string | null>(null);
   const timers = useRef<{ rel?: number; trace?: number }>({});
   const onHover = useCallback((id: string | null) => {
+    pointAt(id);
     window.clearTimeout(timers.current.rel);
     window.clearTimeout(timers.current.trace);
     if (!id) {

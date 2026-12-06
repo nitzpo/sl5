@@ -47,7 +47,8 @@ export function useBlockActions() {
   );
 }
 
-/** Shared pointer/keyboard handlers for a block element. */
+/** Shared pointer/keyboard handlers for a block element. Keyboard focus on
+ * a block puts it on the map's status line, as the pointer does. */
 export function blockHandlers(
   id: string,
   actions: ReturnType<typeof useBlockActions>
@@ -56,6 +57,8 @@ export function blockHandlers(
   onContextMenu: (e: MouseEvent) => void;
   onKeyDown: (e: KeyboardEvent) => void;
   onMouseDown: (e: MouseEvent) => void;
+  onFocus: () => void;
+  onBlur: () => void;
 } {
   return {
     // A click with Shift would also extend a text selection across the
@@ -76,6 +79,10 @@ export function blockHandlers(
         e.preventDefault();
         actions.step(id, -1);
       }
+    },
+    onFocus: () => useUiStore.getState().setFocusedId(id),
+    onBlur: () => {
+      if (useUiStore.getState().focusedId === id) useUiStore.getState().setFocusedId(null);
     },
   };
 }

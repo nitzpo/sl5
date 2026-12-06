@@ -4,7 +4,7 @@ import { CATEGORY_NAMES, CATEGORY_ORDER, STAGE_LABELS, isOperational } from "../
 import { MATRIX_COLUMNS, constraintFor, type MatrixColumn } from "../../model/catalogue-layout";
 import { coverageLevel, coverageShareText, type CategoryCoverage } from "../../model/scoring-mode";
 import { useSimulationStore } from "../../store/simulation";
-import { useUiStore } from "../../store/ui";
+import { pointAt, useUiStore } from "../../store/ui";
 import { BlockTile, type TileFlags } from "./BlockTile";
 import { useBlockActions } from "./block-actions";
 import { pathRoleWords, useCatalogueModel, type CatalogueModel } from "./use-catalogue";
@@ -180,7 +180,7 @@ function CategoryRow({
           className={`relative z-10 grid content-start gap-x-2 gap-y-[6px] ${SUBCOLS[col] === 2 ? "grid-cols-2" : "grid-cols-1"}`}
         >
           {cells[col].map((b) => (
-            <BlockTile key={b.id} block={b} flags={flagsFor(b.id)} actions={actions} />
+            <BlockTile key={b.id} block={b} flags={flagsFor(b.id)} actions={actions} onHover={pointAt} />
           ))}
         </div>
       ))}

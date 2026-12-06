@@ -8,12 +8,13 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach } from "vitest";
 import { render, cleanup, fireEvent, act, within } from "@testing-library/react";
 import { useSimulationStore } from "../../src/store/simulation";
-import { RAIL_MORE_KEY, useUiStore } from "../../src/store/ui";
+import { HOVER_LINGER_MS, RAIL_MORE_KEY, useUiStore } from "../../src/store/ui";
 import { deriveScore, postureInput } from "../../src/store/derived";
 import { recommendInvestments } from "../../src/utils/ciso-recommendations";
 import { STORAGE_KEY, SCENARIOS_KEY } from "../../src/store/persistence";
 import { StageMatrix } from "../../src/components/catalogue/StageMatrix";
 import { ClusterMap } from "../../src/components/catalogue/ClusterMap";
+import { MapStatus } from "../../src/components/catalogue/MapStatus";
 import { VerdictRail } from "../../src/components/rail/VerdictRail";
 import { Header } from "../../src/components/layout/Header";
 import { ViewBar } from "../../src/components/layout/ViewBar";
@@ -24,7 +25,7 @@ import { ParametersDrawer } from "../../src/components/params/ParametersDrawer";
 import { BottomDock } from "../../src/components/dock/BottomDock";
 import { Legend } from "../../src/components/catalogue/Legend";
 import { blockColumn, chokeCount, shownApproach, stepMarks } from "../../src/model/catalogue-layout";
-import { STATE_WORDS, approachName } from "../../src/model/names";
+import { STATE_WORDS, approachName, blockName } from "../../src/model/names";
 import { BAND_WORDS, levelSentence } from "../../src/model/words";
 import { ownModelVectorIds, rogueAiRole } from "../../src/model/rogue-ai";
 import { usePlaybackStore } from "../../src/timelapse/playback-store";
@@ -50,7 +51,7 @@ beforeEach(() => {
   useSimulationStore.getState().loadData(blocks, model, loadWorldState().oc_definitions);
   // The meters, the served note and the ranking sit under the rail's "More"
   // fold; most tests read them with it open (the fold has its own test).
-  useUiStore.setState({ detailId: null, paramsOpen: false, focusApproach: null, highlightIds: [], moreOpen: true, showPath: false, tab: "catalogue", catalogueView: "clusters" });
+  useUiStore.setState({ detailId: null, paramsOpen: false, focusApproach: null, highlightIds: [], moreOpen: true, showPath: false, tab: "catalogue", catalogueView: "clusters", hoverId: null, focusedId: null });
 });
 afterEach(() => cleanup());
 
@@ -325,6 +326,48 @@ describe("a block's details panel", () => {
   });
 });
 
+describe("the status line under the map", () => {
+  const line = (root: ParentNode) => root.querySelector('[data-testid="map-status"]')!.textContent ?? "";
+
+  it("names the block under the pointer: name, what it is, cost and state; with none, how to use one", async () => {
+    const { container } = render(
+      <div>
+        <ClusterMap />
+        <MapStatus />
+      </div>
+    );
+    expect(line(container)).toMatch(/^Point at a block to see it here\. Click it for its details beside the map; right-click funds one step\.$/);
+    const hex = container.querySelector(`[data-block-id="NET-01"]`)!;
+    fireEvent.pointerEnter(hex);
+    const said = line(container);
+    for (const w of ["Air gap", "Complete network isolation from external networks.", "$50–150M", STATE_WORDS[useSimulationStore.getState().blockStates["NET-01"] ?? "not_started"]])
+      expect(said, w).toContain(w);
+    // Nothing floats over the map.
+    expect(container.querySelector('[role="tooltip"], [role="dialog"]')).toBeNull();
+    fireEvent.pointerLeave(hex);
+    await act(() => new Promise((r) => setTimeout(r, HOVER_LINGER_MS + 30)));
+    expect(line(container)).toMatch(/^Point at a block/);
+  });
+
+  it("names the block with the keyboard focus too, on the map and By stage", () => {
+    const { container } = render(
+      <div>
+        <ClusterMap />
+        <StageMatrix />
+        <MapStatus />
+      </div>
+    );
+    act(() => container.querySelector<SVGGElement>(`svg [data-block-id="PER-04"]`)!.focus());
+    expect(line(container)).toMatch(/^Deep vetting/);
+    act(() => container.querySelector<HTMLElement>(`[data-matrix-body] [data-block-id="NET-01"] button`)!.focus());
+    expect(line(container)).toMatch(/^Air gap/);
+    act(() => (document.activeElement as HTMLElement).blur());
+    expect(line(container)).toMatch(/^Point at a block/);
+    fireEvent.pointerEnter(container.querySelector(`[data-matrix-body] [data-block-id="PHY-01"]`)!);
+    expect(line(container).startsWith(blockName("PHY-01", blocks.find((b) => b.id === "PHY-01")!.name))).toBe(true);
+  });
+});
+
 describe("the clusters", () => {
   it("render the same blocks", () => {
     const { container } = render(<ClusterMap />);
@@ -588,6 +631,7 @@ describe("no percentages", () => {
         <ViewBar />
         <StageMatrix />
         <ClusterMap />
+        <MapStatus />
         <ApproachLanes />
         <RaceView />
         <VerdictRail />

@@ -85,6 +85,12 @@ interface UiStore {
   /** Below 1200px the rail folds into a summary bar over the map; this opens
    * the full rail beside it. */
   railOpen: boolean;
+  /** The block under the pointer, on the Map or By stage: the status line at
+   * the bottom of the map area names it (`pointAt` sets it). */
+  hoverId: string | null;
+  /** The block with the keyboard focus: the status line names it too while
+   * the pointer is on no block. */
+  focusedId: string | null;
 
   setTab: (tab: MainTab) => void;
   setCatalogueView: (view: CatalogueView) => void;
@@ -103,6 +109,7 @@ interface UiStore {
   noteChange: (blockId: string, chip: string | null) => void;
   setPresent: (present: boolean) => void;
   setRailOpen: (open: boolean) => void;
+  setFocusedId: (id: string | null) => void;
 }
 
 export const useUiStore = create<UiStore>((set) => ({
@@ -121,9 +128,12 @@ export const useUiStore = create<UiStore>((set) => ({
   lastChange: null,
   present: false,
   railOpen: false,
+  hoverId: null,
+  focusedId: null,
 
-  setTab: (tab) => set({ tab }),
-  setCatalogueView: (catalogueView) => set({ catalogueView, tab: "catalogue" }),
+  // A block under the pointer in the old view leaves no pointer-leave behind.
+  setTab: (tab) => set({ tab, hoverId: null, focusedId: null }),
+  setCatalogueView: (catalogueView) => set({ catalogueView, tab: "catalogue", hoverId: null, focusedId: null }),
   // The details panel and the Advanced settings drawer take turns.
   openDetail: (detailId) => set(detailId ? { detailId, paramsOpen: false } : { detailId }),
   setParamsOpen: (paramsOpen) => set(paramsOpen ? { paramsOpen, detailId: null } : { paramsOpen }),
@@ -151,7 +161,21 @@ export const useUiStore = create<UiStore>((set) => ({
         : { present }
     ),
   setRailOpen: (railOpen) => set({ railOpen }),
+  setFocusedId: (focusedId) => set({ focusedId }),
 }));
+
+/** How long the status line keeps naming a block after the pointer leaves
+ * it, so moving from one hexagon to the next doesn't flash the hint. */
+export const HOVER_LINGER_MS = 120;
+let hoverClear: ReturnType<typeof setTimeout> | undefined;
+
+/** The pointer entered a block (its id) or left one (null): the status line
+ * names it at once, and lets go a beat after it leaves. */
+export function pointAt(id: string | null): void {
+  clearTimeout(hoverClear);
+  if (id) useUiStore.setState({ hoverId: id });
+  else hoverClear = setTimeout(() => useUiStore.setState({ hoverId: null }), HOVER_LINGER_MS);
+}
 
 /** The lever hovered in "What would help", or null: what the timeline reads
  * to draw its "with this lever" line (`useUiStore(selectGhostLever)`). */

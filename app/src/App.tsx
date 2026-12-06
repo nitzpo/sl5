@@ -14,6 +14,7 @@ import { AboutOverlay } from "./components/overlays/AboutOverlay";
 import { IntroOverlay } from "./components/overlays/IntroOverlay";
 import { StageMatrix } from "./components/catalogue/StageMatrix";
 import { ClusterMap } from "./components/catalogue/ClusterMap";
+import { MapStatus } from "./components/catalogue/MapStatus";
 import { ApproachLanes } from "./components/approaches/ApproachLanes";
 import { RaceView } from "./components/race/RaceView";
 import { VerdictRail } from "./components/rail/VerdictRail";
@@ -236,8 +237,13 @@ function App() {
               region's right edge while the rail is folded). The panel never
               covers the map: the map's area narrows and the map re-fits. */}
           <div className={`flex min-h-0 flex-1 ${present ? "pt-2" : ""}`} data-testid="map-region">
-            <div id="main-view" role="tabpanel" className={`min-h-0 min-w-0 flex-1 ${fill ? "overflow-hidden" : "overflow-auto"}`}>
-              <MainView />
+            {/* The main view, and under the Map and By stage the status line
+                naming the block under the pointer, in its own reserved row. */}
+            <div id="main-view" role="tabpanel" className="flex min-h-0 min-w-0 flex-1 flex-col">
+              <div className={`min-h-0 flex-1 ${fill ? "overflow-hidden" : "overflow-auto"}`} data-testid="main-view-area">
+                <MainView />
+              </div>
+              {tab === "catalogue" && <MapStatus />}
             </div>
             <BlockPanel />
           </div>

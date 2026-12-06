@@ -37,7 +37,9 @@ export function BottomDock() {
   const short = useShortWindow();
   return (
     <section className="shrink-0 border-t border-rule" aria-label="Timeline and parameters" data-testid="bottom-dock">
-      <div className="flex min-h-[46px] items-center gap-4 py-1.5">
+      {/* A little tighter on a short window, where the map's rows and the
+          status line under them need every pixel. */}
+      <div className="flex min-h-[46px] items-center gap-4 py-1.5 [@media(max-height:820px)]:min-h-[40px] [@media(max-height:820px)]:py-1">
         <div className="min-w-0 flex-1">{playing ? <PlaybackBar /> : <PlayStoryButton />}</div>
         <div className="flex shrink-0 items-center gap-1" role="tablist" aria-label="Bottom panel">
           {!present &&

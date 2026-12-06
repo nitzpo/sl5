@@ -20,7 +20,7 @@ function ViewButton({ active, onClick, children }: { active: boolean; onClick: (
       role="radio"
       aria-checked={active}
       onClick={onClick}
-      className={`relative pt-2 pb-2 text-[15px] whitespace-nowrap ${active ? "font-semibold text-ink" : "text-ink-2 hover:text-ink"}`}
+      className={`relative py-2 text-[15px] whitespace-nowrap [@media(max-height:820px)]:py-1.5 ${active ? "font-semibold text-ink" : "text-ink-2 hover:text-ink"}`}
     >
       {children}
       {active && <span className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-ink-2" />}
@@ -55,7 +55,7 @@ function MoreViews() {
         aria-haspopup="menu"
         aria-expanded={open}
         onClick={() => setOpen(!open)}
-        className={`relative pt-2 pb-2 text-[15px] whitespace-nowrap ${current ? "font-semibold text-ink" : "text-ink-2 hover:text-ink"}`}
+        className={`relative py-2 text-[15px] whitespace-nowrap [@media(max-height:820px)]:py-1.5 ${current ? "font-semibold text-ink" : "text-ink-2 hover:text-ink"}`}
       >
         {current ? `More views: ${current.label}` : "More views"} <span aria-hidden="true">▾</span>
         {current && <span className="absolute right-0 bottom-0 left-0 h-[2px] rounded-full bg-ink-2" />}
@@ -155,7 +155,8 @@ function PathCaption() {
 }
 
 /** The views (Map | By stage | More views ▾), the path toggle, the zoom and
- * the legend. */
+ * the legend. A little tighter on a short window, where the map needs the
+ * room. */
 export function ViewBar() {
   const tab = useUiStore((s) => s.tab);
   const view = useUiStore((s) => s.catalogueView);
@@ -163,7 +164,7 @@ export function ViewBar() {
   const pathOn = useUiStore((s) => s.showPath || s.focusApproach !== null);
   const catalogue = tab === "catalogue";
   return (
-    <div className="flex flex-col gap-1.5 pb-2">
+    <div className="flex flex-col gap-1.5 pb-2 [@media(max-height:820px)]:pb-1">
       <div className="flex items-center gap-5">
         <div className="flex shrink-0 items-center gap-5" role="radiogroup" aria-label="Views">
           <ViewButton active={catalogue && view === "clusters"} onClick={() => setView("clusters")}>

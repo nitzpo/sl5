@@ -1,0 +1,70 @@
+SL5 EXPLORABLE: v1 vs v2 (calm build), feature by feature
+==========================================================
+Checked 30 Nov 2026 in Chromium (Playwright, 1440x900, deviceScaleFactor 1). No repo files edited.
+
+What was compared
+- v1: live https://nitzpo.github.io/sl5/ (commit ec5d9bd).
+- v2: the calm preview build. It was rebuilt at 08:19 UTC during this review, from commit c92c793
+  ("Names always on the map; choke points in words; stories at 1x; budget to the catalogue's cost").
+  Every v2 finding below was rechecked on that rebuild, except the two marked [6a74691 only].
+  Screenshots of the earlier build (6a74691) are kept in old-v2-build-6a74691/.
+- Screenshots: v1-*.png and v2-*.png in this folder. Plain-text dumps of panels: text/.
+
+Status key: KEPT / CHANGED / REMOVED / NEW.
+"Risk" means: what could go wrong, given that v1 was checked carefully and v2 was not.
+
+[... sections 1-13, feature by feature, omitted here ...]
+
+14. CONCLUSIONS
+---------------
+(a) v1 features worth bringing back, most important first
+  1. Something on screen that moves with every click. Options: an Approaches band, a "narrows
+     Insider" chip, or the SL decimal with a +0.1. Without it the simulator feels dead.
+  2. An easy way to read a block. Either make click open details, with a clear Fund control in the
+     drawer, or keep click-to-fund and bring back v1's hover card (state, cost, "incomplete on its
+     own"). Also bring back the hint line.
+  3. Dependency lines on the map (Requires / Enhances on hover, and "Show all relations"), and
+     Enhances in the drawer.
+  4. A way to answer "what does government help buy?": v1's Policy tab (impact per lever,
+     bottlenecks), or a comparison with and without it.
+  5. Budget always on the rail, your spend marked on the budget slider, and an over-budget look
+     that doesn't read as built.
+  6. The chain strip (step cards marked gap or blocked) for the easiest path. Nitzan already checked
+     it, and it could replace the 1-2-3 numbering in By stage.
+  7. Wheel zoom and drag-to-pan at any zoom.
+  8. Reset back in the header, and a "▶ Play story" button in the bottom bar.
+  9. In the drawer: "If absent", real-world parallels, and the description at the top.
+  10. A per-approach breakdown on the timeline, like v1's "+ Chains".
+
+(b) v2 additions that may confuse: move them off the first screen, or cut them
+  - Approaches tab: dense, with its own legend. Keep it as a "look closer" view, or cut it to a list
+    of approaches with one word each.
+  - By stage with the numbered path: Nitzan doubted the path display, and the view hasn't been
+    checked. Keep it second to the Map, or show the path as v1's strip instead.
+  - Race tab: two unrelated charts. Move the story comparison into Timeline, where stories already
+    live, and put the start-now list into the drawer or a CISO list.
+  - In More, "Scored by" and "Other method: SL1 by control coverage · lower" invite doubt about the
+    main number: move both to Advanced. "Outside the SL" shows three meters with squares; one line
+    would do.
+  - "Leaves the public API" in the main Parameters panel: niche; move it to Advanced.
+  - Dotted borders that mean two things ("probabilistic" and "not funded").
+  - The Scenarios menu mixing stories, saved postures and Reset; and the duplicate Parameters
+    button in the header.
+
+(c) Broken, or looks broken
+  15.1 Shift-click (to open details) also selects the label text of nearby hexagons. The dark
+       selection boxes stay after the drawer closes. Still in c92c793. (v2-37-shiftclick-selects-text.png)
+  15.2 Dragging on the map at "Fit" selects text, and the wheel doesn't zoom; panning works only
+       after you press +. (v2-20b-drag-at-fit-selects-text.png)
+  15.3 Over-budget blocks are drawn filled, as if built. Only a faint dashed ring and the category
+       count ("0 of 8 in place") show they aren't. (crop-v2-overbudget.png)
+  15.4 The drawer's "Deployed by" shows raw IDs ("government_clearance_system",
+       "government_scif, nuclear_facilities"). (text/v2-drawer-*.txt)
+  15.5 Intro slide 14 describes the layout before the calm pass. (v2-31-intro-ready.png)
+  15.6 [6a74691 only; fixed in c92c793, checked in the rebuild] With the bottom panel open, or during
+       a story, the map lost every block name; there was no zoom.
+       (old-v2-build-6a74691/v2-14-timeline.png, v2-25-story-12s.png)
+  15.7 [6a74691 only] For a few seconds, the first story caption said "today's typical lab, SL2"
+       while the rail already showed SL1 (October 2026). Not rechecked at 1x.
+  15.8 For reference, in v1 (nothing to carry over): the CISO tab's decision windows list past years
+       ("by 2024", "by 2025") in 2026 as if they were still open.

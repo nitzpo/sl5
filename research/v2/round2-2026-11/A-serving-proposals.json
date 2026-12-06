@@ -1,0 +1,169 @@
+{
+  "meta": {
+    "snapshot": "9d027aa (HEAD, worktree snapshot; repo not edited)",
+    "date": "2026-11-28",
+    "status": "proposals; need independent review (D28) and user approval before numbers change",
+    "artifacts": {
+      "engine_patch": "engine-patch.diff",
+      "data_patch": "data-patch.diff",
+      "probes": "probe/ (need engine-patch applied; run: node app/scripts/run-ts.mjs app/scripts/probe-serving/<file>.ts)"
+    },
+    "tests": {
+      "engine_patch_with_HEAD_data": "436/436 pass",
+      "engine_plus_data_patch": "183/186 engine tests pass; 3 expected failures listed under P2.tests_that_change"
+    }
+  },
+  "proposals": [
+    {
+      "id": "P1",
+      "title": "Serving mode: public | restricted | internal",
+      "recommended_for_dec2": true,
+      "engine": [
+        {"file": "app/src/engine/types.ts", "change": "add type ServingMode = 'public'|'restricted'|'internal'; Approach.serving_modes?: ServingMode[]; Approach.stages_by_mode?: Partial<Record<ServingMode, Stages | Stages[]>> (a list = alternatives, the attacker takes the easiest)"},
+        {"file": "app/src/engine/vector-model.ts", "change": "add approachActive(a, mode) (serving_modes, else requires_external_serving => public|restricted), approachVariants(a, mode), evaluateApproachInMode(a, mode, ...) = max over variants, servingModeOf(bool|mode); evaluateTier takes boolean|ServingMode"},
+        {"file": "app/src/engine/threat-sl.ts", "change": "securityLevel({..., maxLevel = 5}); loop to min(5,maxLevel); if next level > maxLevel, progress = min(progress, 0.99)"},
+        {"file": "app/src/engine/posture.ts", "change": "PostureInput.servingMode?: ServingMode (true->public, false->internal); maxLevel = 4 when public; sl.cappedBy = 'public_serving' | null; capability meter via evaluateApproachInMode; cumulative meter reads the V-ML-5 step"},
+        {"file": "app/src/engine/posture.ts (proposed, not in diff)", "change": "PostureInput.serving?: ServingMode | {from:number, mode:ServingMode}[] resolved at input.year inside scorePosture, so rail, Race view and next-defense stay one pipeline"}
+      ],
+      "data": [
+        {"file": "app/public/data/approaches.json", "path": "served.serving_modes", "value": ["public", "restricted"]},
+        {"file": "app/public/data/approaches.json", "path": "served.stages_by_mode.restricted", "value": [
+          {"entry": ["V-ML-3", "V-ML-1"], "reach": ["V-CRED-4", "V-ML-1", "V-BYP-1"], "exfil": ["V-X-3"]},
+          {"entry": ["V-HUM-1", "V-HUM-2", "V-HUM-3", "V-HUM-4", "V-HUM-5", "V-SUP-3"], "reach": ["V-ML-4"], "exfil": ["V-X-5"]}
+        ], "why": "footholds unchanged; extraction first needs a vetted user's access = the insider entry vectors, RAND-scored, existing counters, no new numbers"},
+        {"file": "app/public/data/approaches.json", "path": "capability_copy.serving_modes", "value": ["public", "restricted"]},
+        {"file": "app/public/data/approaches.json", "path": "capability_copy.stages_by_mode.restricted", "value": {"entry": ["V-HUM-1", "V-HUM-2", "V-HUM-3", "V-HUM-4", "V-HUM-5", "V-SUP-3"], "reach": ["V-ML-5"], "exfil": []}}
+      ],
+      "mode_semantics": {
+        "public": "served approach as today; SL capped at 4 structurally (SL5 Standard v0.1.3 SC-7: 'SL5 Network contains no publicly accessible system components')",
+        "restricted": "only vetted users; serving-stack footholds unchanged; extraction (V-ML-4 -> V-X-5) and distillation (V-ML-5) gated by the insider entry vectors",
+        "internal": "today's 'not served': served approach and capability meter off; V-SELF-8 / V-SELF-1 remain in ai_insider; caption for 'indirect' serving of weaker distilled models (SL5 Novel Recs) - capability, not covered weights, outside SL"
+      },
+      "why_structural_for_public": [
+        "the source criterion is architectural, not probabilistic",
+        "a vector route needs an authored OC5 number for a design nobody has published",
+        "future link work on V-X-5 could otherwise make public-API SL5 reachable by accident (closing V-X-5 alone takes served to 0.095 at OC5)",
+        "D28: a visible authored global rule, not per-link tuning"
+      ],
+      "properties_checked": {
+        "random_postures": 1500,
+        "mode_order_violations": 0,
+        "public_reaching_SL5": 0,
+        "statement": "SL(public) <= SL(restricted) <= SL(internal); every tier's campaign ordered the other way; restricted served p <= public served p by construction"
+      },
+      "measured_effect_HEAD_SRV01": {
+        "proactive": {"public": {"sl4_from": 2032.5, "sl2030": 3.77}, "restricted": {"sl4_from": 2031, "sl2030": 3.99}, "internal": {"sl4_from": 2029, "sl2030": 4.66}},
+        "crash": {"public": {"sl4_from": 2029.5, "sl2030": 4.79}, "restricted": {"sl4_from": 2028, "sl2030": 4.92}, "internal": {"sl4_from": 2028, "sl2030": 4.95}},
+        "other_stories_and_calibration_public": "unchanged (cap never binds at HEAD)"
+      },
+      "robustness": "if the lab's personnel controls do not cover customer users (uncountered gate), restricted SL4 dates unchanged (Proactive 2029.5, Crash 2028); Proactive 2030 4.67 -> 4.64",
+      "ui": ["store.servingMode with boolean migration (persistence, share links)", "ParametersDrawer: three-way control + optional 'leaves the public API in [year]'", "RaceView passes the schedule", "rail copy for sl.cappedBy", "blockRelevance includes stages_by_mode vectors"],
+      "tests_to_add": ["mode order monotonicity", "public never reaches SL5", "restricted served p <= public served p", "old boolean saves/links map to public/internal"]
+    },
+    {
+      "id": "P2",
+      "title": "Rescope SRV-01 to the hardened inference interface (engineering)",
+      "recommended_for_dec2": true,
+      "needs_independent_review": ["SRV-01 -> V-X-1 strong -> partial"],
+      "data": {
+        "file": "app/public/data/blocks-machine.json",
+        "block": "SRV-01",
+        "changes": [
+          {"path": "name", "from": "Hardened Weight-Access & Serving Interface", "to": "Hardened Inference Interface"},
+          {"path": "description", "to": "fixed-function, formally verified interface (FPGA/ASIC channel controllers, one-way links, one message type per channel, sampled tokens only, fixed inspected serving software); not the ML-specific HSM", "source": "RAND RR-A2849-1 SL4 'Specialized hardware for all external interfaces'; RAND RR-A4827-1 channel controllers"},
+          {"path": "research_required", "from": true, "to": null, "source": "RAND RR-A4827-1: 'No fundamental research breakthroughs are required'; RR-A2849-1: 'Harden interfaces for model access' among priorities 'feasible to achieve within about a year given prioritization'"},
+          {"path": "research_note", "from": "RAND: more R&D is needed to serve production models at SL5, starting with an ML-specific HSM-like interface.", "to": null},
+          {"path": "dimensions.time_to_deploy_months", "from": {"min": 36, "max": 60}, "to": {"min": 18, "max": 36}, "source": "RR-A4827-1 App. B: controller prototype ~1 year + ~10 months scaling, partly overlapping; 6+6 months as national priority; 36 = fleet scale (authored)"},
+          {"path": "dimensions.cost.upfront_millions", "from": {"min": 30, "max": 100}, "to": "unchanged", "note": "RR-A4827-1: controllers $15-22.5M at 3 MW + $2-5M software inspection + diodes; the SIDC facility ($277-345M incl. $150-200M compute) is PHY-01 / not a security cost"},
+          {"path": "dimensions.technical_feasibility.value", "from": 55, "to": 70, "note": "display only; not used by the engine"},
+          {"path": "counters[V-X-1].strength", "from": "strong", "to": "partial", "why": "serving hosts expose weights only through the interface; training/research copies are reached otherwise; the strong form is RAND SL5 storage alternative B (ML-HSM), which this block no longer claims. D28 kept the strong only on that text.", "measured_effect": "no story date moves; <= 0.01 SL"},
+          {"path": "counters[V-ML-4]", "to": "keep strong (tokens only: signal per response)"},
+          {"path": "counters[V-X-5]", "to": "keep partial (per-tenant budgets: volume)"}
+        ],
+        "double_counting": "one SRV-01 mechanism per stage (D28); restricted gate is access policy + personnel, not SRV-01; pre-existing: served foothold path uses V-ML-1 at entry and reach (SRV-01 acts twice) - flagged for reviewer, unchanged"
+      },
+      "story_change": {"file": "app/src/timelapse/scripts.ts", "script": "crash-program", "block": "SRV-01", "startYear": {"from": 2024.5, "to": 2025.5}, "why": "restores the half-year monotone OC4 curve in public mode"},
+      "measured_effect_P1_P2": {
+        "proactive": {"public": {"sl4_from": 2031, "sl2030": 3.92}, "restricted_from_2028": {"sl4_from": 2029.5, "sl2030": 4.67}, "restricted": {"sl4_from": 2029.5, "sl2030": 4.67}, "internal": {"sl4_from": 2029, "sl2030": 4.68}, "sl5_from": ">2040 all modes"},
+        "crash": {"public": {"sl4_from": 2028.5, "sl2030": 4.85}, "restricted_from_2028": {"sl4_from": 2028, "sl2030": 4.93}, "internal": {"sl4_from": 2028, "sl2030": 4.96}, "sl5_from": ">2040 all modes (OC5 0.215-0.223, physical)"},
+        "crash_with_SRV01_2025_5": {"public": {"sl4_from": 2028.5, "sl2028": 3.79, "sl2030": 4.85, "started_2026_sl2030": 3.75, "monotone_to_2030": true}},
+        "unchanged": {"do_nothing_2030": 1.62, "budget_2030": 1.84, "reactive_2030": 2.96, "full_catalogue_public_2026_2030": [4.77, 3.95]},
+        "changed_calibration": {"full_no_research_app_2030_public": {"from": 3.64, "to": 3.89}, "full_no_research_fav_2030_not_served": {"from": 4.87, "to": 4.91}}
+      },
+      "tests_that_change": [
+        "data-integrity: seven research-required blocks -> six",
+        "scripts: Crash monotone curve (fixed by SRV-01 start 2025.5)",
+        "scripts: 'Crash without its research controls is not SL4' -> now SL 4.81 (target change; user question 5)"
+      ],
+      "copy_to_update": ["Crash caption 'SL4 only once the hardened serving interface lands'", "Proactive caption 'They start now, five to six years out'", "scoring-model.md Part 7 table", "decisions.md new entry"]
+    },
+    {
+      "id": "P3",
+      "title": "Each story picks a serving mode and a date",
+      "recommended_for_dec2": true,
+      "mechanism": "TimeLapseScript.serving?: ServingMode | {from:number, mode:ServingMode}[] (replaces modelServedExternally); storyWorld/playback pass it into PostureInput.serving",
+      "defaults": {
+        "do-nothing": "public", "budget-constrained": "public", "reactive-ciso": "public",
+        "proactive-program": "USER DECISION (Q2, Q3): 'public' or [{from:2024,mode:'public'},{from:2028,mode:'restricted'}]",
+        "crash-program": "[{from:2024,mode:'public'},{from:2028,mode:'restricted'}] (or from 2027.5 when SRV-01 lands); user to confirm (Q4)"
+      },
+      "sources": ["SL5 Standard v0.1.3 §1.1, §1.2, SC-7", "SL5 Novel Recs (Nov 2025): serve weaker models at SL4", "Anthropic Risk Report Aug 2026: Model 2 internal-only; Mythos 5 public as Fable 5", "Anthropic Glasswing expansion 2 Jun 2026", "RAND RR-A4827-1: 14 months as national priority"]
+    },
+    {
+      "id": "P4",
+      "title": "Capped response channel in restricted mode (NET-04 strong on a new exit V-X-6)",
+      "recommended_for_dec2": false,
+      "source": "SL5 Standard SC-7(10): bandwidth caps hold when covered models are substantially larger than outputs crossing the boundary",
+      "measured_effect": "Proactive 2030 OC4 0.182 -> 0.180; Crash OC5 0.223 -> 0.217; no date moves",
+      "why_not": "adds a vector and a link for almost no change"
+    },
+    {
+      "id": "P5",
+      "title": "SRV-02 ML-specific HSM (research) that could lift the public cap",
+      "recommended_for_dec2": false,
+      "source": "RAND RR-A2849-1 SL5 storage alternative B; 'We are unaware of an existing implementation'",
+      "note": "would hold the strong V-X-1 link; cannot be scheduled credibly before 2030, so no effect inside the horizon; depends on user question 1"
+    }
+  ],
+  "problem3": {
+    "agenda_quote_verified": "AI labs can reasonably achieve SL-3 (defending against moderately sophisticated attackers) within approximately one year and SL-4 (defending against highly sophisticated attackers) within 2-3 years through private investment. However, achieving SL-5 (defense against nation-state adversaries with billion-dollar budgets) requires an estimated minimum of five years and necessitates active support from national security communities.",
+    "agenda_source": "arXiv 2607.26069, submitted 23 Jun 2026, p.38; only citation fn16 = RAND RR-A2849-1, which gives no such durations",
+    "gates_HEAD": {
+      "proactive_public": {"sl4_from": 2032.5, "gate": "SRV-01 mature (research, 36-60 mo from 2026.5); sufficient alone", "binding": "served V-ML-4 x V-X-5"},
+      "proactive_not_served": {"sl4_from": 2029, "gate": "breadth: HW-07 + PHY-08 necessary, none sufficient", "binding": "physical V-PHYS-4 > V-X-2 > V-X-4"},
+      "crash_public": {"sl4_from": 2029.5, "gate": "SRV-01 deployed (60 mo from 2024.5)", "binding": "served"},
+      "crash_not_served": {"sl4_from": 2028, "gate": "HW-01 root of trust (48 mo) unlocking KEY-01", "binding": "physical"}
+    },
+    "gates_P1_P2": {
+      "proactive_public": "PHY-01 + PHY-02 (2027 start, 48 mo) -> 2031",
+      "proactive_restricted": "SRV-01 deployed (2026.5 + 36) -> 2029.5",
+      "proactive_internal": "HW-07 + PHY-08 -> 2029",
+      "crash_public": "HW-07 -> 2028.5",
+      "crash_restricted_internal": "HW-01 -> 2028"
+    },
+    "measure_set_dates_v2_data": {"definition": "every block with sl_requirement.first_required <= n deployed", "proactive": {"SL3": 2027, "SL4": 2033, "SL4_last": "HW-04 (48-72 mo, research)"}, "crash": {"SL3": 2028.5, "SL4": 2030, "SL4_last": "HW-04"}},
+    "sensitivity_first_SL4_P1_P2": {
+      "columns": "proactive public / proactive internal / crash public / crash internal",
+      "none": [2031, 2029, 2028.5, 2028],
+      "no_attacker_ai_uplift": [2029.5, 2028.75, 2028, 2028],
+      "lead_times_midpoint": [2030.25, 2028.75, 2027.5, 2027.5],
+      "lead_times_min": [2029, 2028.5, 2026.5, 2026.5],
+      "hardware_and_facility_at_min": [2030.5, 2028.75, 2027.5, 2027],
+      "no_12_month_maturing": [2031, 2029, 2028.5, 2028],
+      "bar_0_33": [2028, 2028, 2027.5, 2027],
+      "no_ai_min_lead_bar_0_33": [2026.5, 2026, 2025.5, 2025.5]
+    },
+    "sl5": "not reached by 2040 in any mode for either story; OC5 held by physical approach (V-PHYS-4 0.65 x V-NET-3 0.21) at 0.205-0.25 even with full cooperation"
+  },
+  "questions_for_user": [
+    {"id": "Q1", "q": "Can a lab whose top model is on a public API ever be SL5?", "for_cap": "SL5 Standard SC-7; RAND RR-A4827-1 'likely unacceptable in globally served ... environments'", "against": "RAND RR-A2849-1 expects public API on ML-HSMs after R&D", "changes": "permanent cap vs cap lifted by a future research block; rail copy; no numbers today"},
+    {"id": "Q2", "q": "Which model is 'the top model' when a near-peer is public?", "evidence": "Anthropic Aug 2026: Model 2 internal, Mythos 5 public as Fable 5", "changes": "Proactive SL4 2031 (public) vs 2029-2029.5"},
+    {"id": "Q3", "q": "When does a realistic proactive lab take its top model off the public API?", "early": "SL5 Standard premise; 2026 internal/partner-only practice", "late": "labs aim for general release; restricting raises theft incentive", "changes": "Proactive 2030: 3.92 (public) vs 4.67 (restricted by 2029.5)"},
+    {"id": "Q4", "q": "Crash Program restricted from 2028?", "changes": "SL4 2028.5 -> 2028; 2030 4.85 -> 4.93; SL5 still not reached"},
+    {"id": "Q5", "q": "Drop the target 'Crash without research controls is not SL4'?", "for": "RAND SL4 interface measure 'within about a year'; SIDC no research breakthroughs; agenda", "against": "RAND SL4 asks for physically protected GPU TEEs that did not exist in 2024", "changes": "one test, two captions"},
+    {"id": "Q6", "q": "Plan lead times at longest, middle or shortest?", "changes": "Crash SL4 2028 / 2027.5 / 2026.5; biggest timing lever"},
+    {"id": "Q7", "q": "Is Proactive's sequencing (research from 2026.5, facility 2027) realistic?", "changes": "keeps Proactive 2-3 years behind Crash"},
+    {"id": "Q8", "q": "On stage: SL4 as outcome (v2: Crash 2028) or as measures (v2 data: 2030/2033; is HW-04 SL4 or SL5)?"},
+    {"id": "Q9", "q": "SL5 never arrives before 2040; should B1 start with the physical gaps?", "reachable": "RAND SIDC OC5 for a small facility in 14 mo-3.5 yr; agenda >=5 yr with national security support; SL5 Standard 2028/29", "not": "RAND scored V-PHYS-5 assuming tamper protection; V-PHYS-4 residual", "changes": "whether SL5 appears on the timeline at all"}
+  ]
+}

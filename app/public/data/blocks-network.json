@@ -83,7 +83,7 @@
           "PER-08"
         ],
         "standalone_share": 0.55,
-        "why": "An air gap is only as good as how data crosses it. With no diode, transfers happen on hand-carried drives; with no bandwidth cap, one breach exfiltrates the weights at line rate; with remote management still live, the BMC is a route in that bypasses the perimeter entirely."
+        "why": "An air gap is only as good as how data crosses it. With no diode, inbound data has no controlled, one-way path, so crossings get improvised; with no bandwidth cap, one breach exfiltrates the weights at line rate; with remote management still live, the BMC is a route in that bypasses the perimeter entirely. Media carried across the gap are governed by the transfer regime (NET-08), which builds on this block."
       }
     },
     "defense_in_depth": {
@@ -114,6 +114,91 @@
         "description": "Iran's Natanz nuclear facility was air-gapped — Stuxnet had to bridge this gap via USB drives carried by unwitting personnel, demonstrating both the effectiveness of air gaps and that they're not absolute.",
         "source": "Stuxnet analysis",
         "year": 2010
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-CODE-1",
+        "strength": "strong",
+        "why": "Removes network reach; remote n-day exploitation cannot start"
+      },
+      {
+        "vector_id": "V-CODE-2",
+        "strength": "strong",
+        "why": "Removes network reach for exploits of unpatched software"
+      },
+      {
+        "vector_id": "V-CODE-3",
+        "strength": "strong",
+        "why": "Zero-days need delivery; residual route is V-NET-1"
+      },
+      {
+        "vector_id": "V-CODE-4",
+        "strength": "strong",
+        "why": "Even many zero-days need a path in; residual is V-NET-1"
+      },
+      {
+        "vector_id": "V-PHYS-3",
+        "strength": "strong",
+        "why": "Off-site laptops and phones are not on the isolated network"
+      },
+      {
+        "vector_id": "V-SELF-3",
+        "strength": "partial",
+        "why": "No internet to escape to; the escape that matters is into the lab"
+      },
+      {
+        "vector_id": "V-CRED-1",
+        "strength": "partial",
+        "why": "Phished credentials are useless without a network path"
+      },
+      {
+        "vector_id": "V-CRED-2",
+        "strength": "partial",
+        "why": "No remote login surface to brute-force"
+      },
+      {
+        "vector_id": "V-CRED-3",
+        "strength": "partial",
+        "why": "Leaked credentials cannot be used remotely"
+      },
+      {
+        "vector_id": "V-BYP-3",
+        "strength": "partial",
+        "why": "Removes remote VPN and legacy remote-access paths"
+      },
+      {
+        "vector_id": "V-SUP-1",
+        "strength": "partial",
+        "why": "SaaS and IT-vendor compromises cannot reach the isolated network"
+      },
+      {
+        "vector_id": "V-SUP-3",
+        "strength": "partial",
+        "why": "Remote vendor access to the isolated network is impossible"
+      },
+      {
+        "vector_id": "V-ML-3",
+        "strength": "partial",
+        "why": "External prompts cannot reach internal code-executing agents directly"
+      },
+      {
+        "vector_id": "V-SELF-1",
+        "strength": "partial",
+        "why": "No direct external path, but permitted output channels still cross",
+        "type_override": "hybrid",
+        "note": "A hard stop for network paths only; permitted transfers cross the gap by design."
+      },
+      {
+        "vector_id": "V-SELF-8",
+        "strength": "partial",
+        "why": "No direct external path, but permitted outputs cross by design",
+        "type_override": "hybrid"
+      },
+      {
+        "vector_id": "V-X-3",
+        "strength": "strong",
+        "why": "No external network path for bulk transfer"
       }
     ]
   },
@@ -224,6 +309,78 @@
         "source": "DOE/NNSA network architecture principles",
         "year": 2015
       }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-CODE-1",
+        "strength": "partial",
+        "why": "Allow-listed software still carries n-days; patching is primary"
+      },
+      {
+        "vector_id": "V-CODE-2",
+        "strength": "partial",
+        "why": "Allow-listed software still carries reported bugs; patching is primary"
+      },
+      {
+        "vector_id": "V-CRED-4",
+        "strength": "strong",
+        "why": "Lateral movement must breach a second, stricter perimeter"
+      },
+      {
+        "vector_id": "V-CODE-3",
+        "strength": "partial",
+        "why": "Smaller surface, but allow-listed software still has zero-days"
+      },
+      {
+        "vector_id": "V-CODE-4",
+        "strength": "partial",
+        "why": "Second perimeter; a large zero-day pool crosses it"
+      },
+      {
+        "vector_id": "V-ML-1",
+        "strength": "partial",
+        "why": "Only a reviewed, minimal ML stack runs beside the weights"
+      },
+      {
+        "vector_id": "V-BYP-2",
+        "strength": "partial",
+        "why": "Weight copies belong inside the enclave boundary"
+      },
+      {
+        "vector_id": "V-PHYS-3",
+        "strength": "partial",
+        "why": "Weight access only from one facility"
+      },
+      {
+        "vector_id": "V-SELF-2",
+        "strength": "partial",
+        "why": "No interactive coding where weights live"
+      },
+      {
+        "vector_id": "V-SELF-3",
+        "strength": "partial",
+        "why": "An escape into the wider network still faces the enclave"
+      },
+      {
+        "vector_id": "V-SELF-6",
+        "strength": "partial",
+        "why": "Unsanctioned code cannot run on weight-holding systems"
+      },
+      {
+        "vector_id": "V-NET-2",
+        "strength": "partial",
+        "why": "Dedicated weight hardware removes co-tenant cache and timing channels"
+      },
+      {
+        "vector_id": "V-X-1",
+        "strength": "partial",
+        "why": "Few staff can reach the enclave at all"
+      },
+      {
+        "vector_id": "V-X-3",
+        "strength": "partial",
+        "why": "Enclave boundary is a second egress checkpoint"
+      }
     ]
   },
   {
@@ -231,7 +388,7 @@
     "name": "Dual Inline Network Encryptors (Rule of Two)",
     "category": "network",
     "summary_group": "bandwidth_control",
-    "description": "Two inline network encryptors from different vendors deployed in series at each inter-facility connection. Implements NSA 'Rule of Two' — heterogeneous encryption ensures that a vulnerability in one vendor's implementation doesn't compromise the entire link.",
+    "description": "Two inline network encryptors from different vendors deployed in series at each inter-facility connection. Implements NSA 'Rule of Two' — heterogeneous encryption ensures that a vulnerability in one vendor's implementation doesn't compromise the entire link. Supplier diversity alone is not cryptographic diversity: the two layers must not share a hardness assumption, so each implements quantum-resistant protection from a different algorithm family (for example a lattice-based KEM in one and a symmetric pre-shared-key or code-based construction in the other), so that one cryptanalytic breakthrough cannot defeat both (SL5 Standard SC-29, v0.1.2). The Standard no longer prefers NSA Type 1 encryptors or requires FIPS validation (SC-13, v0.1.2); it requires post-quantum algorithms with Level 3-equivalent protections (SC-8(1)).",
     "current_state": {
       "summary": "Standard practice for government classified networks (CSfC program). Not deployed by any known AI lab. Products exist (multiple NSA-certified and FIPS 140-3 Level 3 validated encryptors available).",
       "deployed_by": [
@@ -271,7 +428,7 @@
       },
       "supply_scarcity": {
         "value": 55,
-        "bottleneck": "Encryptors validated to FIPS 140-3 Level 3+ at sufficient bandwidth for AI workloads",
+        "bottleneck": "Post-quantum encryptors with Level 3-grade protections, from two algorithm families, at sufficient bandwidth for AI workloads",
         "notes": "Current products may not scale to future AI interconnect bandwidth needs. NSA Type 1 requires government relationship."
       },
       "organizational_readiness": {
@@ -320,11 +477,6 @@
         "question": "Can inline encryptors scale to the bandwidth needs of distributed frontier AI training (potentially 10-100 Tbps)?",
         "uncertainty_level": "medium",
         "impact_if_resolved_negatively": "Geographically distributed training may be infeasible at SL5, forcing single-site architectures"
-      },
-      {
-        "question": "Is FIPS 140-3 Level 3 sufficient against the stated threat model, or is NSA Type 1 required?",
-        "uncertainty_level": "medium",
-        "impact_if_resolved_negatively": "Type 1 requires government cooperation — availability constraint for private sector"
       }
     ],
     "real_world_parallels": [
@@ -332,6 +484,29 @@
         "description": "NSA Commercial Solutions for Classified (CSfC) program certifies layered commercial encryption products for protecting classified data in transit — the Rule of Two is its core architectural principle.",
         "source": "NSA CSfC Customer Handbook",
         "year": 2021
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-NET-3",
+        "strength": "strong",
+        "why": "Two heterogeneous encryptors protect tapped inter-facility links",
+        "note": "Shares its failure mode with NET-07."
+      },
+      {
+        "vector_id": "V-ACS-1",
+        "strength": "partial",
+        "why": "One vendor's crypto flaw does not expose the link"
+      },
+      {
+        "vector_id": "V-ACS-2",
+        "strength": "partial",
+        "why": "A backdoored encryptor is covered by the second vendor"
+      },
+      {
+        "vector_id": "V-ACS-4",
+        "strength": "partial",
+        "why": "A second vendor's keys still protect the link if one is stolen"
       }
     ]
   },
@@ -342,11 +517,12 @@
     "summary_group": "bandwidth_control",
     "description": "Hardware-enforced cap on total data throughput leaving the Weight Enclave. Calibrated so that model weights (e.g., 3.4TB) cannot be exfiltrated within any acceptable time window, even if all software controls are bypassed. The hard physics backstop.",
     "current_state": {
-      "summary": "The hardware-enforced physical cap this block specifies is not deployed at any AI lab. A software analogue is: Anthropic's ASL-3 protections include preliminary egress bandwidth controls that 'restrict the flow of data out of secure computing environments where AI model weights reside', reasoning explicitly from weight size. Those are network rate limits enforced in software, and the July 2026 Hugging Face incident showed an agent cycling through DNS rewrites, bundled binaries and a CORS relay to work around throttling - which is the difference the hardware version is meant to close. Physical bandwidth caps enforced at hardware level remain rare outside classified environments.",
+      "summary": "The hardware-enforced physical cap this block specifies is not deployed at any AI lab. A software analogue is: Anthropic's ASL-3 protections include preliminary egress bandwidth controls that 'restrict the flow of data out of secure computing environments where AI model weights reside', reasoning explicitly from weight size. Those are network rate limits enforced in software, and the July 2026 Hugging Face incident showed an agent cycling through DNS rewrites, bundled binaries and a CORS relay to work around throttling - which is the difference the hardware version is meant to close. Physical bandwidth caps enforced at hardware level remain rare outside classified environments. Counted as partially deployed from 2025 (Nov 2026 recalibration): the software egress limits in Anthropic’s ASL-3 protections are the partial version of this block; the hardware cap is not deployed anywhere.",
       "deployed_by": [
         "some_classified_environments"
       ],
-      "baseline_state": "not_started"
+      "baseline_state": "partially_deployed",
+      "baseline_since": 2025
     },
     "dimensions": {
       "technical_feasibility": {
@@ -412,7 +588,7 @@
       "completed_by": {
         "blocks": [
           "NET-05",
-          "PHY-05"
+          "PHY-08"
         ],
         "standalone_share": 0.75,
         "why": "A throughput cap only binds the channels it sits on. A wireless device in the room, or an uncontrolled crossing beside the metered one, is bandwidth the cap never counts."
@@ -441,6 +617,25 @@
         "description": "Air-gapped classified networks that allow one-way data diodes (e.g., from SECRET to UNCLASS) use hardware-enforced bandwidth caps and content filters. The principle: even if software is compromised, physics limits data flow.",
         "source": "Cross-domain solution architectures",
         "year": 2010
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-SELF-1",
+        "strength": "strong",
+        "why": "Hardware cap makes moving terabytes of weights take impractically long",
+        "note": "Weights only: keys, gradients and self-distilled data (V-SELF-8) fit under the cap."
+      },
+      {
+        "vector_id": "V-X-3",
+        "strength": "strong",
+        "why": "Hardware cap makes moving terabytes take impractically long"
+      },
+      {
+        "vector_id": "V-X-8",
+        "strength": "partial",
+        "why": "At public scale the physical cap can only be sized to legitimate serving traffic, more than the weights every few days, so it slows a bulk dump and makes it visible but cannot stop it (SL5 Standard SC-7(10): the cap assumes outputs much smaller than the model).",
+        "note": "Partial, against NET-04's strong link on V-X-3, where a cap below the weights' size can be set. A6-b, the public serving boundary (Nov 2026)."
       }
     ]
   },
@@ -553,6 +748,51 @@
         "source": "NSA Cross Domain Solution capabilities",
         "year": 2015
       }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-NET-1",
+        "strength": "partial",
+        "why": "The only sanctioned crossing is a one-way, content-inspected diode: nothing can be pushed out across it, and what comes in is filtered.",
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. RAND's vector bridges air gaps through USB media, manipulated insiders and induced emergency links, and cites about 300 unintended communication events a year on classified networks; a diode touches none of those paths."
+      },
+      {
+        "vector_id": "V-NET-1X",
+        "strength": "partial",
+        "why": "The only sanctioned crossing is a one-way, content-inspected diode: nothing can be pushed out across it, and what comes in is filtered.",
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. RAND's vector bridges air gaps through USB media, manipulated insiders and induced emergency links, and cites about 300 unintended communication events a year on classified networks; a diode touches none of those paths. Copied from V-NET-1 by the split (Nov 2026 gap review); no strength change."
+      },
+      {
+        "vector_id": "V-SELF-1",
+        "strength": "partial",
+        "why": "AI-monitored cross-domain transfers screen outbound artefacts"
+      },
+      {
+        "vector_id": "V-SELF-3",
+        "strength": "partial",
+        "why": "Escaped code cannot send data back across a diode"
+      },
+      {
+        "vector_id": "V-PHYS-2",
+        "strength": "partial",
+        "why": "Removes the operational need to plug in media"
+      },
+      {
+        "vector_id": "V-ML-3",
+        "strength": "partial",
+        "why": "Cross-domain AI monitor screens inbound content"
+      },
+      {
+        "vector_id": "V-SELF-8",
+        "strength": "partial",
+        "why": "AI-monitored cross-domain transfers screen outbound artefacts"
+      },
+      {
+        "vector_id": "V-X-3",
+        "strength": "partial",
+        "why": "A one-way diode on the enclave boundary passes data inward only, and the cross-domain guard inspects anything allowed out: bulk weights have no outbound path through it.",
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. Weight enclaves have permitted outbound flows (inference responses, results), and the SL5 Standard bounds them with physical bandwidth limits (NET-04, already a strong hard stop), not with the diode."
+      }
     ]
   },
   {
@@ -644,16 +884,30 @@
         "source": "CNSSI 7003",
         "year": 2015
       }
-    ]
+    ],
+    "counters": [
+      {
+        "vector_id": "V-NET-3",
+        "strength": "strong",
+        "why": "Alarmed, hardened conduit makes cable taps detectable"
+      },
+      {
+        "vector_id": "V-PHYS-1",
+        "strength": "partial",
+        "why": "Covers cable runs only, not the systems themselves"
+      }
+    ],
+    "gov_accelerable": true,
+    "gov_accelerable_note": "Facility build and accreditation: PDS is installed during construction and approved by the accrediting authority; its contractors are 'mostly government-focused'."
   },
   {
     "id": "NET-07",
     "name": "Inter-Facility Encrypted Links",
     "category": "network",
     "summary_group": "network_isolation",
-    "description": "Cryptographic protection for all network traffic between SL5 facilities using inline encryptors validated to FIPS 140-3 Level 3 minimum. This is the base encryption layer (NET-03 adds the Rule of Two redundancy on top).",
+    "description": "Cryptographic protection for all network traffic between SL5 facilities using inline encryptors that implement post-quantum (quantum-resistant) algorithms, chosen on current guidance from a national cryptographic authority (NIST's post-quantum standards or NSA's CNSA 2.0), with protections equivalent to the non-algorithm requirements of FIPS 140-3 Level 3 whether or not the module is FIPS-validated: tamper-resistant and tamper-evident hardware, identity-based operator authentication, self-tests and secure key zeroization (SL5 Standard SC-8(1), v0.1.2). This is the base encryption layer (NET-03 adds the Rule of Two redundancy on top).",
     "current_state": {
-      "summary": "Standard enterprise VPN/TLS exists but doesn't meet FIPS 140-3 Level 3 validation for inline encryptors. Government uses NSA Type 1 or CSfC-approved solutions. AI labs typically use standard TLS/IPsec without hardware validation.",
+      "summary": "Standard enterprise VPN/TLS exists but does not meet this bar: inline encryptors with post-quantum algorithms and Level 3-grade physical and operator protections. Government uses NSA Type 1 or CSfC-approved solutions. AI labs typically use standard TLS/IPsec on general-purpose hardware.",
       "deployed_by": [
         "government_networks",
         "some_financial_institutions"
@@ -663,7 +917,7 @@
     "dimensions": {
       "technical_feasibility": {
         "value": 95,
-        "notes": "Products exist. FIPS 140-3 Level 3 validated encryptors are commercially available. Just need to procure and deploy.",
+        "notes": "Products exist: FIPS 140-3 Level 3 inline encryptors are commercially available. Post-quantum algorithms at inline-encryptor grade are newer, so support has to be checked product by product. Mostly a procure-and-deploy job.",
         "trajectory": "stable"
       },
       "time_to_deploy_months": {
@@ -691,7 +945,7 @@
       },
       "supply_scarcity": {
         "value": 40,
-        "bottleneck": "FIPS 140-3 Level 3 validated products at sufficient bandwidth",
+        "bottleneck": "Post-quantum inline encryptors with Level 3-grade protections at sufficient bandwidth",
         "notes": "Market exists but not large. Bandwidth constraints may limit options."
       },
       "organizational_readiness": {
@@ -740,6 +994,1005 @@
         "description": "NSA/GCHQ MUSCULAR program (2013) tapped unencrypted links between Google and Yahoo data centers — demonstrating that inter-DC traffic without validated encryption is trivially intercepted by state actors.",
         "source": "Snowden documents / Washington Post",
         "year": 2013
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-NET-3",
+        "strength": "strong",
+        "why": "Post-quantum inline encryption makes tapped inter-facility traffic ciphertext"
+      },
+      {
+        "vector_id": "V-ACS-1",
+        "strength": "partial",
+        "why": "Assured cryptographic modules reduce implementation flaws"
+      }
+    ]
+  },
+  {
+    "id": "NET-08",
+    "name": "Isolated-Network Data Transfer Regime",
+    "category": "network",
+    "summary_group": "network_isolation",
+    "description": "Every outbound crossing of the air-gapped SL5 Network's outer boundary, and every inbound crossing on media, goes through a staffed transfer station. Transfers are rare, logged and approved by more than one person. They use encrypted, write-once media of limited capacity (at least two orders of magnitude smaller than the weights), against an aggregate outbound budget across all forms of transfer (RAND: no more than 50 GB a month), enforced by a metered writer. Inbound media are scanned and sanitised before they cross; inbound network data still comes only through the one-way diode (NET-05). No outage justifies connecting an outside device to the isolated network (RAND SL5: security is prioritised over availability). Weights leave the isolated network only inside an ML-specific HSM (SRV-01). Checkpoint moves between Weight Enclaves inside the SL5 Network are encrypted media under custody (KEY-01, CUS-01), not this channel. Very strong on paper, and operationally harsh: research results, incoming data and every outage fix all go through one small, slow, staffed channel.",
+    "current_state": {
+      "summary": "Two-person-controlled removable-media transfer with designated transfer officers is standard on classified networks. The DoD banned USB media after agent.btz reached classified networks in 2008, and restricted write-capable drives on classified computers after the 2010 SIPRNet disclosures. No frontier lab runs an isolated network, so none runs this regime. No network is publicly known to enforce an aggregate monthly budget sized against a single multi-terabyte asset.",
+      "deployed_by": [
+        "government_scif"
+      ],
+      "baseline_state": "not_started"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 85,
+        "notes": "Procedures, staffed transfer stations, write-once optical media and a metered writer are established technology; the hard part is living with the budget.",
+        "trajectory": "stable"
+      },
+      "time_to_deploy_months": {
+        "min": 6,
+        "max": 18,
+        "notes": "Covers the transfer stations, vetting and staffing transfer agents, media and sanitisation tooling, and defining which transfers are allowed. In practice it cannot finish before the isolated network (NET-01) and hardware port removal (PHY-08) exist. Comparable to PHY-08 (6-12) and NET-05 (9-18)."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 5,
+          "max": 25
+        },
+        "annual_ongoing_millions": {
+          "min": 5,
+          "max": 20
+        },
+        "notes": "Upfront: a transfer station per SL5 facility with a metered optical writer and a sanitisation kiosk (about $1-3M each with engineering, for a few facilities), plus workflow and audit tooling. Ongoing: 24/7 transfer agents and approvers (roughly 15-50 FTE across facilities at about $300k loaded), media, destruction and audits. Not counted: research output that cannot leave, and outages that must be fixed without outside devices."
+      },
+      "vendor_dependency": {
+        "value": 15,
+        "key_vendors": [
+          "optical_media",
+          "cross_domain_solution_vendor"
+        ],
+        "notes": "Commodity write-once media and writers; sanitisation tools from CDS vendors; the metered writer is simple custom hardware."
+      },
+      "supply_scarcity": {
+        "value": 30,
+        "bottleneck": "Transfer agents trusted with SenL-5 access",
+        "notes": "Staff with classified-network transfer experience exist but are few."
+      },
+      "organizational_readiness": {
+        "value": 10,
+        "barriers": [
+          "researcher_productivity_impact",
+          "outage_response_constraints",
+          "cultural_resistance",
+          "transfer_latency"
+        ],
+        "notes": "Very strong on paper, but it may not be plausible at a frontier lab, because it is operationally harsh. Results and logs that need to leave, datasets and tools that come in on media, and every outage fix all go through one small, slow, staffed channel, and nobody can plug in a debugger when the cluster is down. Researchers cannot move results out at will. It is NET-01's cultural problem, only sharper, so it gets NET-01's score, the lowest in the catalogue. The engine reads it through organisational transformation: a reluctant organisation gets less out of the block (about a fifth less at the app's default), a committed one gets all of it. Its counter links are judged on mechanism and are not lowered for this."
+      }
+    },
+    "defense_type": "hybrid",
+    "sl_requirement": {
+      "first_recommended": 4,
+      "first_required": 5
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 4,
+      "ai_oc_shift": 0.5,
+      "exploit_narrative": "Without a transfer regime, an air gap is crossed whenever someone needs to cross it: drives carry results out and tools in, and an outage invites a debugging laptop. That is the system RAND scored at 4 for OC5, 'not ethernet-connected but [with] lots of communications (e.g., via USB sticks)'. Stuxnet and agent.btz crossed exactly these paths."
+    },
+    "dependencies": {
+      "requires": [
+        "NET-01"
+      ],
+      "enhances": [
+        "NET-01",
+        "CUS-01"
+      ],
+      "enabled_by": [],
+      "completed_by": {
+        "blocks": [
+          "PHY-08",
+          "NET-04",
+          "PHY-02"
+        ],
+        "standalone_share": 0.6,
+        "why": "The regime governs the sanctioned crossing only. With ports and personal devices still live (PHY-08), media bypass the station; without the hardware cap on the enclave boundary (NET-04), an induced or unplanned network link carries what the station would have refused; without TEMPEST shielding (PHY-02), an implant with its own transmitter needs no media at all."
+      }
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "network_boundary",
+        "access_control"
+      ],
+      "shared_dependencies": []
+    },
+    "open_questions": [
+      {
+        "question": "Can frontier research live with it: results leaving at tens of gigabytes a month, datasets and tools arriving on sanitised media, and outages fixed without outside devices?",
+        "uncertainty_level": "high",
+        "impact_if_resolved_negatively": "The budget gets raised or exceptions appear, and every exception weakens the volume barrier against weight-scale transfer. This is why the block is scored as one of the hardest cultural changes in the catalogue."
+      },
+      {
+        "question": "How do distilled or released models leave, when they exceed the budget?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "RAND's answer is only inside an ML-specific HSM (SRV-01). Until one exists, a release path is a large sanctioned crossing."
+      },
+      {
+        "question": "What if the covered model is served without an ML-specific HSM (SRV-01)?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "Then deployment is a sanctioned weight-scale crossing outside this regime. The served approach already scores that production copy on its own, so no number is wrong, but this block does not protect it."
+      },
+      {
+        "question": "Can multi-person review recognise data hidden inside legitimate transfers?",
+        "uncertainty_level": "high",
+        "impact_if_resolved_negatively": "Review then bounds only volume, and low-volume payloads such as keys and self-distilled data pass."
+      },
+      {
+        "question": "The metered writer is the one place where data crosses. What stops it being compromised in the supply chain, or simply miscounting?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "A tampered writer lifts the budget without anyone noticing. It should be a simple device that can be scanned and verified (the Novel Recommendations' simple-device argument, sl5_novel.txt L1253-1265), and its counts cross-checked against the physical media issued and destroyed."
+      },
+      {
+        "question": "If a lab trains across facilities, checkpoints move between Weight Enclaves on encrypted media often. Is that the large sanctioned crossing?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "The SL5 Standard's network has no external connections but may span several facilities (sl5_standard.txt L1248-1250). Moves between its enclaves are outside this budget by design and rest on KEY-01 and CUS-01; if they are frequent and weight-scale, they are the obvious target."
+      }
+    ],
+    "real_world_parallels": [
+      {
+        "description": "After agent.btz spread from a USB drive into US classified networks (Operation Buckshot Yankee), the DoD banned removable media on its networks; after the 2010 SIPRNet disclosures it ordered write capability disabled on classified computers.",
+        "source": "Public reporting; W. Lynn, 'Defending a New Domain', Foreign Affairs, 2010",
+        "year": 2010
+      },
+      {
+        "description": "Stuxnet crossed the Natanz air gap on removable media carried by contractors, the sanctioned-crossing path a transfer regime controls.",
+        "source": "Stuxnet analysis",
+        "year": 2010
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-NET-1X",
+        "strength": "strong",
+        "why": "Every sanctioned crossing is rare, approved by several people and written to small encrypted media against an aggregate budget of tens of gigabytes a month, so weight-scale data cannot leave through it, even with approved access (RAND SL5 storage alternative A).",
+        "note": "Exit only: a volume budget does nothing against penetration. RAND SL5 storage alternative A (rand_full.txt L5258-5264); the SL5 Standard prohibits external connections (sl5_standard.txt L1248). Strong together with its companions: the device ban and hardware-removed ports (PHY-08) close the unsanctioned media route, the enclave cap (NET-04) bounds an induced network link, and shielding (PHY-02) closes RF channels. On covert channels (RAND L3757-3765): software-induced ones (CASPER's ultrasound, SATA and memory-bus radio) run at bits to kilobits per second, too slow for weights; a supply-chain implant with a purpose-built transmitter is not slow, and shielding, not this budget, closes it. This goes beyond what RAND scored, since RAND's V-NET-1 score describes an isolated system with 'lots of communications (e.g., via USB sticks)' (L3723-3724)."
+      },
+      {
+        "vector_id": "V-NET-1",
+        "strength": "partial",
+        "why": "Inbound crossings are rare, staffed, scanned and approved, and no outage justifies connecting an outside device, which removes the induced emergency link RAND describes.",
+        "note": "Partial at entry: an OC5 operation can ride a sanctioned import, as Stuxnet did, and imported software is the job of SW-01 and SC-07. Blue-dye exfiltration testing is credited to DET-01, not here."
+      },
+      {
+        "vector_id": "V-X-4",
+        "strength": "partial",
+        "why": "The only sanctioned way to carry data out is small, encrypted, logged media under a monthly budget enforced by a metered writer, so an approved insider cannot take weight-scale data out through it.",
+        "note": "Credited for the budget, the metered writer and the media's small capacity only, not for its multi-person approval: approvers can collude, and two-person integrity (PER-02) and dual authorisation (PER-06) already take that credit on the insider path. PHY-08 stays the primary barrier because it closes the unsanctioned routes; this block closes the sanctioned one."
+      },
+      {
+        "vector_id": "V-SELF-1",
+        "strength": "partial",
+        "why": "Weights cannot leave the isolated network through a crossing budgeted at tens of gigabytes a month.",
+        "note": "Weights only, like NET-04 on this vector. No link on self-distillation (V-SELF-8): 50 GB a month is about ten billion tokens, so the budget does not bound distillation data, and review cannot tell it from legitimate output (D28)."
+      }
+    ]
+  },
+  {
+    "id": "IAM-01",
+    "name": "Phishing-Resistant Identity & Privileged Access",
+    "category": "network",
+    "summary_group": "identity_access",
+    "description": "FIDO2/WebAuthn hardware authenticators for every human login with no SMS or OTP fallback; privileged access management with just-in-time, time-boxed elevation and no standing admin rights; identity proofing for help-desk and account-recovery requests; and short-lived workload identity (SPIFFE-style) instead of long-lived service credentials. Rescoped in Phase 2 to include help-desk recovery and workload identity.",
+    "current_state": {
+      "summary": "Hardware security keys are standard for staff at Google (since 2017) and widely adopted at frontier labs, and privileged-access tooling exists. Help-desk recovery and long-lived service tokens remain the common gaps: Uber (2022), MGM (2023) and the 2024 Snowflake customer breaches all went through them. Counted as deployed at baseline (Nov 2026 recalibration): hardware keys and SSO are standard staff practice at frontier labs; the recovery and service-token gaps are why it is not mature.",
+      "deployed_by": [
+        "google",
+        "cloudflare",
+        "partial_frontier_labs"
+      ],
+      "baseline_state": "deployed"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 90,
+        "notes": "Off-the-shelf for humans; workload identity and recovery proofing need integration work.",
+        "trajectory": "stable"
+      },
+      "time_to_deploy_months": {
+        "min": 6,
+        "max": 18,
+        "notes": "Keys roll out in months; removing standing privilege and every fallback path takes longer."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 10,
+          "max": 40
+        },
+        "annual_ongoing_millions": {
+          "min": 3,
+          "max": 10
+        },
+        "notes": "Authenticators, PAM platform, identity-proofing process and service-credential migration."
+      },
+      "vendor_dependency": {
+        "value": 40,
+        "key_vendors": [
+          "yubico",
+          "okta",
+          "cyberark"
+        ],
+        "notes": "Commodity products from several vendors."
+      },
+      "supply_scarcity": {
+        "value": 20,
+        "bottleneck": "Identity engineers",
+        "notes": "Not scarce."
+      },
+      "organizational_readiness": {
+        "value": 55,
+        "barriers": [
+          "break_glass_exceptions",
+          "legacy_service_accounts"
+        ],
+        "notes": "The hard part is deleting the fallbacks people rely on in an outage."
+      }
+    },
+    "defense_type": "hybrid",
+    "sl_requirement": {
+      "first_recommended": 2,
+      "first_required": 3
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 4,
+      "ai_oc_shift": 1.0,
+      "exploit_narrative": "Without phishing-resistant authentication and controlled recovery, an attacker phishes or vishes a session, or talks the help desk into resetting MFA, then escalates through standing admin rights."
+    },
+    "dependencies": {
+      "requires": [],
+      "enhances": [
+        "KEY-01",
+        "PER-06",
+        "AI-01"
+      ],
+      "enabled_by": []
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "access_control"
+      ],
+      "shared_dependencies": [
+        "identity_provider"
+      ]
+    },
+    "open_questions": [
+      {
+        "question": "Does a single identity platform become the one flaw that reopens every credential vector?",
+        "uncertainty_level": "moderate",
+        "impact_if_resolved_negatively": "IAM-01 is the only strong counter on five vectors; one platform bug reopens the whole category."
+      }
+    ],
+    "real_world_parallels": [
+      {
+        "description": "Google reported no successful phishing of its ~85,000 employees' work accounts after mandating security keys.",
+        "source": "KrebsOnSecurity",
+        "year": 2018
+      },
+      {
+        "description": "MGM Resorts compromised after a help-desk call reset an employee's credentials.",
+        "source": "MGM Resorts 8-K filing",
+        "year": 2023
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-CRED-1",
+        "strength": "strong",
+        "why": "FIDO2 plus proofed help-desk recovery defeats credential phishing; pretexting for code remains",
+        "note": "Strong only because IAM-01's scope now includes help-desk and recovery identity proofing (proposals.json rescope)."
+      },
+      {
+        "vector_id": "V-CRED-2",
+        "strength": "strong",
+        "why": "No crackable passwords; hardware-bound keys"
+      },
+      {
+        "vector_id": "V-CRED-3",
+        "strength": "strong",
+        "why": "Device-bound, short-lived, vaulted credentials are useless when leaked",
+        "note": "Needs secrets vaulting and workload identity for service credentials (in scope)."
+      },
+      {
+        "vector_id": "V-CRED-4",
+        "strength": "strong",
+        "why": "Zero standing privilege: nothing to escalate into without a fresh grant"
+      },
+      {
+        "vector_id": "V-BYP-3",
+        "strength": "strong",
+        "why": "FIDO2-only recovery and proofed break-glass close the fallback paths"
+      },
+      {
+        "vector_id": "V-ACS-4",
+        "strength": "partial",
+        "why": "Vaulted secrets narrow where signing material lives"
+      },
+      {
+        "vector_id": "V-SELF-2",
+        "strength": "partial",
+        "why": "Agents get just-in-time, scoped, short-lived credentials"
+      },
+      {
+        "vector_id": "V-PHYS-3",
+        "strength": "partial",
+        "why": "A stolen laptop without its bound key grants nothing"
+      },
+      {
+        "vector_id": "V-X-1",
+        "strength": "partial",
+        "why": "Zero standing privilege: no standing access to use"
+      }
+    ]
+  },
+  {
+    "id": "DET-01",
+    "name": "Security Operations & Incident Response",
+    "category": "network",
+    "summary_group": "detection_response",
+    "description": "24/7 security operations with weight-aware detection (checkpoint access, unusual egress, privilege changes, implant indicators), threat hunting against state-actor tradecraft, and an incident-response team that can contain within hours. In the model it acts twice: as a partial counter on the vectors it can see, and as the chance that a failed attempt is caught and the whole campaign stopped.",
+    "current_state": {
+      "summary": "Every frontier lab runs a security operations function and incident response. Weight-specific detection content, hunting against OC4-5 tradecraft and rapid containment are uneven: Microsoft found the 2023 Storm-0558 and 2024 Midnight Blizzard intrusions weeks to months after they began. Counted as deployed at baseline (Nov 2026 recalibration): a security operations function with incident response is universal at frontier labs; weight-specific detection against OC4-5 tradecraft is what maturity adds.",
+      "deployed_by": [
+        "all_frontier_labs_partial"
+      ],
+      "baseline_state": "deployed"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 85,
+        "notes": "Mature discipline; the gap is coverage and talent, not technology.",
+        "trajectory": "stable"
+      },
+      "time_to_deploy_months": {
+        "min": 12,
+        "max": 24,
+        "notes": "Telemetry coverage of the enclave and a hunting team take longer than buying the SIEM."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 20,
+          "max": 60
+        },
+        "annual_ongoing_millions": {
+          "min": 15,
+          "max": 40
+        },
+        "notes": "Telemetry, SIEM/EDR, a 24/7 team, hunting and retained IR capacity."
+      },
+      "vendor_dependency": {
+        "value": 40,
+        "key_vendors": [
+          "edr_vendors",
+          "siem_vendors",
+          "ir_retainers"
+        ],
+        "notes": "Tooling from several vendors."
+      },
+      "supply_scarcity": {
+        "value": 70,
+        "bottleneck": "Experienced detection engineers and hunters",
+        "notes": "Competes with every national-security employer."
+      },
+      "organizational_readiness": {
+        "value": 50,
+        "barriers": [
+          "alert_fatigue",
+          "telemetry_gaps"
+        ],
+        "notes": "Coverage of research clusters is politically hard."
+      }
+    },
+    "defense_type": "probabilistic",
+    "sl_requirement": {
+      "first_recommended": 2,
+      "first_required": 3
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 3,
+      "ai_oc_shift": 1.5,
+      "exploit_narrative": "Without detection and response, a failed attempt costs the attacker nothing: they retry quietly until a path works."
+    },
+    "dependencies": {
+      "requires": [],
+      "enhances": [
+        "DEC-01",
+        "PER-03",
+        "AI-10"
+      ],
+      "enabled_by": []
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "monitoring_detection"
+      ],
+      "shared_dependencies": [
+        "monitoring_infrastructure"
+      ]
+    },
+    "open_questions": [
+      {
+        "question": "How much does AI-assisted evasion erode detection of a failed attempt?",
+        "uncertainty_level": "significant",
+        "impact_if_resolved_negatively": "The campaign-level stop chance (q) would fall faster than assumed."
+      }
+    ],
+    "real_world_parallels": [
+      {
+        "description": "Midnight Blizzard's password spray into Microsoft corporate email was detected about two months later.",
+        "source": "Microsoft MSRC",
+        "year": 2024
+      },
+      {
+        "description": "FireEye detected the SolarWinds SUNBURST campaign roughly nine months after it began.",
+        "source": "FireEye / Mandiant",
+        "year": 2020
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-CODE-3",
+        "strength": "partial",
+        "why": "Threat hunting and telemetry catch exploitation mid-chain"
+      },
+      {
+        "vector_id": "V-CODE-4",
+        "strength": "partial",
+        "why": "Write-once logs survive; RAND warns many zero-days defeat monitoring"
+      },
+      {
+        "vector_id": "V-CRED-3",
+        "strength": "partial",
+        "why": "Anomalous use of valid credentials is investigated"
+      },
+      {
+        "vector_id": "V-CRED-4",
+        "strength": "partial",
+        "why": "Lateral movement in enclave telemetry is hunted"
+      },
+      {
+        "vector_id": "V-NET-1",
+        "strength": "partial",
+        "why": "Exfiltration testing finds unintended cross-gap communication"
+      },
+      {
+        "vector_id": "V-NET-1X",
+        "strength": "partial",
+        "why": "Exfiltration testing finds unintended cross-gap communication",
+        "note": "Copied from V-NET-1 by the split (Nov 2026 gap review); no strength change."
+      },
+      {
+        "vector_id": "V-BYP-1",
+        "strength": "partial",
+        "why": "Compromise assessment against gold images finds drift"
+      },
+      {
+        "vector_id": "V-HUM-3",
+        "strength": "partial",
+        "why": "Counter-intelligence liaison can flag known officers"
+      },
+      {
+        "vector_id": "V-HUM-4",
+        "strength": "partial",
+        "why": "Counter-intelligence liaison can flag hostile investors or partners",
+        "note": "Weak: counter-intelligence liaison is not a SOC function."
+      },
+      {
+        "vector_id": "V-SUP-1",
+        "strength": "partial",
+        "why": "SolarWinds was found by a victim's SOC"
+      },
+      {
+        "vector_id": "V-X-3",
+        "strength": "partial",
+        "why": "Egress telemetry flags bulk transfers"
+      },
+      {
+        "vector_id": "V-X-5",
+        "strength": "partial",
+        "why": "Security operations watch for the sustained, anomalous query volume weight-scale extraction needs.",
+        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28)."
+      },
+      {
+        "vector_id": "V-X-7",
+        "strength": "partial",
+        "why": "Security operations aggregate query behaviour across accounts and attribute campaigns to the organisation behind them (RAND SL3 monitoring: anomalies 'aggregated across a user's interactions … and across all users'; Anthropic Sep 2026), which stops some campaigns while they run.",
+        "note": "B1, distillation inside the SL (Nov 2026; accepted on the independent review). DET-01 also counts in detection q, the existing 'DET-01 acts twice' convention."
+      },
+      {
+        "vector_id": "V-X-8",
+        "strength": "partial",
+        "why": "The SOC can see a compromised serving host's anomalous output.",
+        "note": "A6-b, the public serving boundary (Nov 2026)."
+      }
+    ],
+    "defender_ai": true,
+    "defender_ai_note": "AI-assisted triage, hunting and response (Google Sec-Gemini, Microsoft Security Copilot) scale the SOC with the same progress that helps attackers."
+  },
+  {
+    "id": "DEC-01",
+    "name": "Deception & Attribution",
+    "category": "network",
+    "summary_group": "detection_response",
+    "description": "Honeytokens and canary credentials, decoy weight files and decoy hosts, and per-copy watermarked checkpoints that identify which copy leaked. Raises the chance that probing is noticed and attributed. Takes over the honeypot and canary role rescoped out of AI-05.",
+    "current_state": {
+      "summary": "Canary tokens are used by mature security teams, but decoy weights and per-copy watermarking are not reported at any lab.",
+      "deployed_by": [],
+      "baseline_state": "not_started"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 80,
+        "notes": "Cheap and proven in enterprise security; weight watermarking is newer.",
+        "trajectory": "improving"
+      },
+      "time_to_deploy_months": {
+        "min": 6,
+        "max": 12,
+        "notes": "Canaries in weeks; decoy infrastructure and watermarking in months."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 3,
+          "max": 10
+        },
+        "annual_ongoing_millions": {
+          "min": 1,
+          "max": 4
+        },
+        "notes": "Deception platform, decoy hosts, watermarking pipeline."
+      },
+      "vendor_dependency": {
+        "value": 25,
+        "key_vendors": [
+          "thinkst",
+          "deception_vendors"
+        ],
+        "notes": "Commodity."
+      },
+      "supply_scarcity": {
+        "value": 30,
+        "bottleneck": "Deception engineers",
+        "notes": "Small field."
+      },
+      "organizational_readiness": {
+        "value": 55,
+        "barriers": [
+          "alert_ownership"
+        ],
+        "notes": "Only works if someone answers the alert (requires DET-01)."
+      }
+    },
+    "defense_type": "probabilistic",
+    "sl_requirement": {
+      "first_recommended": 3,
+      "first_required": 4
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 4,
+      "ai_oc_shift": 1.5,
+      "exploit_narrative": "Without decoys, an intruder enumerating the network meets only real assets, and a leaked checkpoint cannot be traced to the copy it came from."
+    },
+    "dependencies": {
+      "requires": [
+        "DET-01"
+      ],
+      "enhances": [
+        "CUS-01"
+      ],
+      "enabled_by": []
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "monitoring_detection"
+      ],
+      "shared_dependencies": [
+        "monitoring_infrastructure"
+      ]
+    },
+    "open_questions": [],
+    "real_world_parallels": [
+      {
+        "description": "Clifford Stoll's decoy files kept a KGB-paid intruder online long enough to trace him.",
+        "source": "The Cuckoo's Egg",
+        "year": 1989
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-CRED-3",
+        "strength": "partial",
+        "why": "Honeytokens reveal stolen credentials when used"
+      },
+      {
+        "vector_id": "V-CRED-4",
+        "strength": "partial",
+        "why": "Lateral movement trips honeytokens"
+      },
+      {
+        "vector_id": "V-BYP-2",
+        "strength": "partial",
+        "why": "Per-copy fingerprints attribute any leaked copy"
+      },
+      {
+        "vector_id": "V-SELF-1",
+        "strength": "partial",
+        "why": "Canary weights expose exfiltration attempts"
+      },
+      {
+        "vector_id": "V-HUM-1",
+        "strength": "partial",
+        "why": "Attribution raises the insider's expected cost",
+        "note": "Weak: deterrence through attribution."
+      },
+      {
+        "vector_id": "V-X-1",
+        "strength": "partial",
+        "why": "Per-copy fingerprints attribute a leaked copy"
+      },
+      {
+        "vector_id": "V-X-3",
+        "strength": "partial",
+        "why": "Canary weights flag a transfer in progress"
+      }
+    ],
+    "defender_ai": true,
+    "defender_ai_note": "Generated decoys and automated canary analysis keep pace with automated reconnaissance."
+  },
+  {
+    "id": "END-01",
+    "name": "Patch & Endpoint Management",
+    "category": "network",
+    "summary_group": "host_hardening",
+    "description": "An inventory of every endpoint and server, patch deadlines measured in days for internet-facing and critical systems, removal of end-of-life software, endpoint detection on every host, and attack-surface reduction (RAND SL2-SL3 software update management, SL4 limiting the attack surface).",
+    "current_state": {
+      "summary": "Universal practice in some form, and uneven everywhere: RAND scores exploitation of already-patched vulnerabilities at 3-5 for every tier because the practice lags (Equifax 2017; state-actor exploitation of unpatched Ivanti appliances in 2024). Counted as deployed at baseline (Nov 2026 recalibration): every frontier lab patches and runs endpoint protection, and Anthropic’s ASL-3 standard (May 2025) adds binary allowlisting; the lag is why it is not mature.",
+      "deployed_by": [
+        "all_frontier_labs_partial"
+      ],
+      "baseline_state": "deployed"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 95,
+        "notes": "Mature tooling.",
+        "trajectory": "stable"
+      },
+      "time_to_deploy_months": {
+        "min": 6,
+        "max": 12,
+        "notes": "Inventory and SLAs quickly; removing end-of-life systems and exceptions takes a year."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 5,
+          "max": 20
+        },
+        "annual_ongoing_millions": {
+          "min": 5,
+          "max": 15
+        },
+        "notes": "Endpoint tooling, patch pipeline, asset inventory, the staff who chase exceptions."
+      },
+      "vendor_dependency": {
+        "value": 40,
+        "key_vendors": [
+          "edr_vendors",
+          "patch_management"
+        ],
+        "notes": "Commodity."
+      },
+      "supply_scarcity": {
+        "value": 20,
+        "bottleneck": "None significant",
+        "notes": "Ordinary IT security staff."
+      },
+      "organizational_readiness": {
+        "value": 60,
+        "barriers": [
+          "uptime_pressure"
+        ],
+        "notes": "Patching training clusters means scheduled downtime."
+      }
+    },
+    "defense_type": "hybrid",
+    "sl_requirement": {
+      "first_recommended": 2,
+      "first_required": 3
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 3,
+      "ai_oc_shift": 1.5,
+      "exploit_narrative": "Without disciplined patching, the attacker needs no zero-day: a months-old CVE on a forgotten host is the way in."
+    },
+    "dependencies": {
+      "requires": [],
+      "enhances": [
+        "CFG-01",
+        "DET-01"
+      ],
+      "enabled_by": []
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "host_security"
+      ],
+      "shared_dependencies": []
+    },
+    "open_questions": [],
+    "real_world_parallels": [
+      {
+        "description": "Equifax was breached through an Apache Struts flaw patched two months earlier.",
+        "source": "US GAO-18-559",
+        "year": 2017
+      },
+      {
+        "description": "State actors mass-exploited unpatched Ivanti Connect Secure appliances.",
+        "source": "CISA Emergency Directive 24-01",
+        "year": 2024
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-CODE-1",
+        "strength": "strong",
+        "why": "Fast patching and asset inventory remove the known-vulnerability target"
+      },
+      {
+        "vector_id": "V-CODE-2",
+        "strength": "strong",
+        "why": "Patch SLAs, virtual patching and hardening shrink the disclosure window"
+      },
+      {
+        "vector_id": "V-CODE-3",
+        "strength": "partial",
+        "why": "EDR and hardening raise exploitation cost"
+      },
+      {
+        "vector_id": "V-ML-1",
+        "strength": "partial",
+        "why": "ML-stack CVEs patched on the same cadence"
+      },
+      {
+        "vector_id": "V-PHYS-3",
+        "strength": "partial",
+        "why": "Managed, encrypted, EDR-equipped endpoints resist off-site tampering"
+      },
+      {
+        "vector_id": "V-PHYS-2",
+        "strength": "partial",
+        "why": "Endpoint control (binary allowlisting) keeps a planted device from running anything.",
+        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28). \"Device control\" left this why in Dec 2026 (D33): media and port control is END-02's, and binary allowlisting is what Anthropic's ASL-3 report sources. Text only; the strength is unchanged."
+      }
+    ],
+    "defender_ai": true,
+    "defender_ai_note": "AI vulnerability discovery and patch generation (Big Sleep 2024, DARPA AIxCC 2025) shorten the window a defender leaves open."
+  },
+  {
+    "id": "END-02",
+    "name": "Removable Media and Port Control (Endpoint)",
+    "category": "network",
+    "summary_group": "host_hardening",
+    "description": "Software-enforced control of removable media and external ports on every managed endpoint and server that can reach weights: USB mass storage, phones over USB, Thunderbolt and FireWire storage and optical writers are refused by policy unless the device is approved (issued by the organisation, encrypted, with a named owner); writes to approved media are logged; booting from external media is locked in firmware; unmanaged devices cannot join the network. RAND SL3: \"USB ports are disabled for non-approved devices\", as a policy enforced in code (rand_full.txt L4888-4890). NIST SP 800-171 Rev. 2 3.8.7-3.8.8, which RAND's SL3 adopts (L4814), and SP 800-53 MP-7 and SC-41 (\"logically\"). The hardware version (ports removed or epoxied, a device ban, screening at the exits) is PHY-08.",
+    "current_state": {
+      "summary": "Common practice where regulation asks for it: MP-7 is in every SP 800-53 baseline, Low included, and SP 800-171 3.8.7 binds defence contractors handling CUI; device control ships with mainstream EDR and MDM suites. No frontier lab says publicly that it blocks removable media on the systems that can reach weights: Anthropic's ASL-3 report (May 2025) lists \"managed laptop configurations\" and \"device authorization controls\", not media control. Counted as partially deployed at baseline on the owner's assumption (Dec 2026: \"assume yes because it's not hard\"), not on public evidence.",
+      "deployed_by": [
+        "defense_contractors",
+        "government_classified_networks"
+      ],
+      "baseline_state": "partially_deployed"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 95,
+        "notes": "Mature tooling: device-control policies in EDR and MDM (by device class, vendor and serial), usbguard and kernel-module blocklists on Linux servers, firmware boot-order locks. The work is coverage: every host that can reach weights, GPU servers and break-glass consoles included.",
+        "trajectory": "stable"
+      },
+      "time_to_deploy_months": {
+        "min": 3,
+        "max": 9,
+        "notes": "Authored. Policy rollout across a managed fleet is quick; the approved-device programme and server-console exceptions take longest."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 2,
+          "max": 8
+        },
+        "annual_ongoing_millions": {
+          "min": 1,
+          "max": 4
+        },
+        "notes": "Authored; no published figure. The licences usually come with the EDR/MDM suite END-01 already pays for; the cost is engineering time, issued encrypted drives and handling exceptions."
+      },
+      "vendor_dependency": {
+        "value": 30,
+        "key_vendors": [
+          "edr_vendors",
+          "mdm_vendors"
+        ],
+        "notes": "Commodity; several vendors, and open-source tools on Linux."
+      },
+      "supply_scarcity": {
+        "value": 5,
+        "bottleneck": "None",
+        "notes": "No supply constraint."
+      },
+      "organizational_readiness": {
+        "value": 60,
+        "barriers": [
+          "researcher_friction",
+          "exception_handling"
+        ],
+        "notes": "Familiar in regulated industries. Friction falls on researchers who move data on drives and on hardware staff who need console access; far less than a device ban (PHY-08, 15)."
+      }
+    },
+    "defense_type": "hybrid",
+    "sl_requirement": {
+      "first_recommended": 3,
+      "first_required": 3
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 3,
+      "ai_oc_shift": 0.0,
+      "exploit_narrative": "Without media control, an insider who can read the weights copies them to an external drive at a workstation and walks out with it: the cheapest carry-out there is. With it, the insider needs admin rights to change the policy (which is logged), a laptop that already holds a copy, or hands on a server's drives."
+    },
+    "dependencies": {
+      "requires": [],
+      "enhances": [
+        "PHY-08"
+      ],
+      "enabled_by": [
+        "END-01"
+      ]
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "host_security"
+      ],
+      "shared_dependencies": []
+    },
+    "open_questions": [
+      {
+        "question": "Do frontier labs already block removable media on the systems that can reach weights?",
+        "uncertainty_level": "medium",
+        "impact_if_resolved_negatively": "It starts partially deployed on the owner's assumption. If labs do not do this, its baseline should be not started, which lowers today's baseline a little (about 0.01 on the SL decimal when the proposal measured it). No public source says either way."
+      }
+    ],
+    "real_world_parallels": [
+      {
+        "description": "NIST SP 800-171 Rev. 2 asks contractors handling CUI to \"Control the use of removable media on system components\" (3.8.7) and to \"Prohibit the use of portable storage devices when such devices have no identifiable owner\" (3.8.8), for example by \"disabling or removing the ability to insert, read, or write to such devices\". RAND's SL3 benchmark adopts SP 800-171 Rev. 2.",
+        "source": "NIST SP 800-171 Rev. 2",
+        "year": 2020
+      },
+      {
+        "description": "The 2010 SIPRNet disclosures were burned to rewritable CDs on workstations inside a tactical SCIF, where write capability had been left on; the facility did not stop the media leaving. The fix was a configuration one: USCYBERCOM's CTO 10-133 (Nov 2010) had write capability disabled on SIPRNet machines by default, and DoD told the Senate in March 2011 it was off on most terminals.",
+        "source": "Court reporting (PBS Frontline, Courthouse News); FAS Secrecy News, 14 Mar 2011",
+        "year": 2010
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-X-4",
+        "strength": "partial",
+        "why": "Unapproved drives, phones and other storage cannot be mounted or written on any managed system that can reach weights, so the cheapest carry-out, copying to a drive and walking out, is closed. Partial: an insider with admin rights can change the policy (logged), a laptop that already holds a copy leaves as a laptop, and a drive pulled from a server never touches a port.",
+        "note": "Split from PHY-08 (Dec 2026, D33). RAND SL3 asks for this in software: \"USB ports are disabled for non-approved devices\", as a policy enforced in code (rand_full.txt L4888-4890), with no facility. RAND then hardens it: ports removed or epoxied at SL4 (L5037-5040), and at SL5 \"physically removed or disabled, rather than disabled by configuration or software\" (L5321-5323); NIST SC-41: \"Physically disabling or removing ports and/or devices is the stronger action.\" So the strong carry-out barrier stays PHY-08's, and this one is partial at every tier. A phone camera on a screen is a device route this block does not touch; PHY-08's device ban does. Overlap with PHY-08: where both are built, this block is partly redundant on the machines whose ports PHY-08 has removed, though it still covers the hosts outside the protected space that can reach weights. Both sit on V-X-4 and the engine's ladder bounds the double count (this link takes the 0.8, 0.9 or 0.95 rung, never the strong one), but it is not zero. It matters most for a newcomer on a tight budget that builds both: the independent review (Dec 2026) measured this link moving the $1B newcomer by about 0.04 on the SL decimal in 2026, once PHY-08 no longer hard-required the SCIF."
+      }
+    ]
+  },
+  {
+    "id": "CFG-01",
+    "name": "Configuration Integrity & Gold Image",
+    "category": "network",
+    "summary_group": "host_hardening",
+    "description": "Infrastructure as code with security policy enforced in code, gold images, continuous drift detection against the approved baseline, and integrity checks of security-relevant configuration (RAND SL3). Takes over the configuration-drift role rescoped out of AI-05.",
+    "current_state": {
+      "summary": "Infrastructure as code and CIS-benchmark hardening are common; continuous verification against a gold image and policy-as-code gates on security configuration are partial. Counted as deployed at baseline (Nov 2026 recalibration): infrastructure as code and benchmark hardening are common practice; continuous gold-image verification is what maturity adds.",
+      "deployed_by": [
+        "partial_frontier_labs"
+      ],
+      "baseline_state": "deployed"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 90,
+        "notes": "Mature tooling (policy as code, image pipelines).",
+        "trajectory": "stable"
+      },
+      "time_to_deploy_months": {
+        "min": 6,
+        "max": 12,
+        "notes": "Codifying policy is fast; retiring hand-built hosts is not."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 5,
+          "max": 20
+        },
+        "annual_ongoing_millions": {
+          "min": 2,
+          "max": 6
+        },
+        "notes": "Policy-as-code tooling, image pipeline, drift detection."
+      },
+      "vendor_dependency": {
+        "value": 30,
+        "key_vendors": [
+          "internal",
+          "policy_as_code_tools"
+        ],
+        "notes": "Open and commercial options."
+      },
+      "supply_scarcity": {
+        "value": 25,
+        "bottleneck": "Platform engineers",
+        "notes": "Available."
+      },
+      "organizational_readiness": {
+        "value": 55,
+        "barriers": [
+          "hand_built_research_hosts"
+        ],
+        "notes": "Research clusters drift fastest."
+      }
+    },
+    "defense_type": "hybrid",
+    "sl_requirement": {
+      "first_recommended": 2,
+      "first_required": 3
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 3,
+      "ai_oc_shift": 1.0,
+      "exploit_narrative": "Without configuration integrity, one mistaken bucket policy or a stale firewall rule opens a path no attacker had to build."
+    },
+    "dependencies": {
+      "requires": [],
+      "enhances": [
+        "END-01",
+        "DET-01"
+      ],
+      "enabled_by": []
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "host_security"
+      ],
+      "shared_dependencies": []
+    },
+    "open_questions": [],
+    "real_world_parallels": [
+      {
+        "description": "Capital One customer data was taken through a misconfigured web application firewall.",
+        "source": "US OCC consent order",
+        "year": 2019
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-BYP-1",
+        "strength": "strong",
+        "why": "Policy-as-code and gold-image drift checks catch misconfiguration (RAND SL3)"
+      },
+      {
+        "vector_id": "V-BYP-2",
+        "strength": "partial",
+        "why": "Drift scans find unexpected stores holding weights"
+      },
+      {
+        "vector_id": "V-BYP-3",
+        "strength": "partial",
+        "why": "Configuration audits find legacy and fallback access paths"
+      },
+      {
+        "vector_id": "V-CODE-1",
+        "strength": "partial",
+        "why": "Gold images keep systems at a known patched baseline"
       }
     ]
   }

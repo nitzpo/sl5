@@ -1,0 +1,240 @@
+INDEPENDENT REVIEW OF THE v2 BATCH (C1, B1, B4, B5, A6, A6-b, B2, B3, B6)
+SL5 Explorable v2, reviewed 29 Nov 2026 on HEAD 7506718 (A1-A5 in). Nothing in the repo was edited or committed.
+
+Every number below was re-measured on HEAD. I used a scratch worktree with the proposals' patches, with the
+reconciled IDs from section 2. The default world is the app's sliders (gov 0.2, vendor 0.3, org 0.3, build pace
+0.75, bar 0.2). The favourable world sets gov, vendor and org to 1. "Full catalogue" means every block mature,
+with the budget lifted. Stories run through storySlOutcome on DEFAULT_SLIDERS. "First held" means the
+half-year from which the level holds to 2035. "m" marks a marginal level. Method and files are in section 9.
+
+
+0. BOTTOM LINE
+--------------
+- The batch is mostly sound on mechanism. Two things need the user before the OK. Neither is a single link.
+  1. B1 (distillation inside the SL) decides every number for a model on the public API. No lab on a public
+     API gets past SL3, and with every control built OC3 sits on the bar:
+     - full catalogue in 2030: SL2.97, OC3 0.21, OC4 0.30;
+     - Proactive never reaches SL3 while it serves publicly;
+     - Crash reaches SL3 in 2031 and never SL4.
+     This conflicts with the user's row 18 ("SL5 with a public API is possible only after research"): SRV-02,
+     the research item A6 adds, does not touch distillation. It also conflicts with RAND's SL3 reports, which
+     count labs that serve publicly. The serving trigger becomes the main lever of the talk, which is "served
+     -> SL3 at best".
+  2. The batch adds about $470M of blocks (cost basis), $410M of it SRV-02 research. The ordering rule funds
+     research first. So Proactive's fixed $4B now leaves out the cheap tier-5 controls (budget): two-person
+     integrity, sensitive-position vetting, no remote maintenance, duress, the isolated network's transfer
+     regime and others. With the model off the API from 2028, Proactive used to hold SL4 from 2031.5. Now it
+     stalls just short: OC4 at 0.205-0.22 through the supply chain, to 2035. That is a budget effect, not a
+     security mechanism.
+- Off the public API, government help is what decides SL5. Crash (gov 0.9), with the model off the API in
+  2028, holds SL4 from 2028.5 and SL5 from 2029.5. C1's guards and pursuit, and B2's faster builds, bring that
+  forward from 2031.5. The research controls move the SL by 0.02 or less in every cell, so the intro's "SL5
+  needs research" no longer holds anywhere.
+- The ID collision is solved by renumbering:
+  - V-X-6: C1, getting seized hardware away;
+  - V-X-7: B1, the distillation corpus out through the API;
+  - V-X-8: A6-b, weights out through the public serving path;
+  - HW-11, not HW-10, for composition-attack prevention. HW-10 is a legacy id that old links map to HW-06.
+- What fits Dec 2: everything except B6. B6's engine diff targets 67b0f48 and collides with A5's serving
+  trigger, and distillation has no restricted variant yet. Defer B6, and say "restricted lands within about
+  half a year of internal".
+
+
+1. VERDICT TABLE
+----------------
+Item                                         Verdict                         Why, in one line
+C1 reach_by_entry (engine)                   ACCEPT                          Exact enumeration; neutral without pairing (HEAD data: byte-identical, 504/504 pass)
+C1 V-X-6 get-out stage + exit pairing        ACCEPT                          RAND Box 5.1 scores the break-in, not the getaway; neutral alone
+C1 PHY-11 protective force (needs gov)       ACCEPT, note the double count   Detection (PHY-04) x engaged force (PHY-11) is the standard split; PHY-04 drops to a ladder rung (<=0.015)
+C1 PHY-12 government pursuit (needs gov)     ACCEPT, label as inference      Only counter on V-X-6; state-only; no quantitative source for "strong"
+C1 KEY-02 on V-PHYS-5S only                  ACCEPT, AMEND the name          Passes D28's test (it removes keys from hardware that leaves; the envelope RAND assumed is unchanged)
+C1 V-NET-3 exit + KEY-01 -> V-NET-3 partial  ACCEPT                          An inside tap must be recovered or emptied (RAND: devices planted for later)
+C1 KEY-01/HW-04 off V-PHYS-7                 ACCEPT                          The same double count D29 removed from V-PHYS-6
+B1 distillation inside the SL                AMEND; USER DECIDES THE RESULT  Faithful to row 6 and RAND; the definition needs a "sooner than otherwise, while the target leads" clause; ID V-X-7
+B1 V-ML-5 ai_shift 1.0 -> 0.5                ACCEPT only with the amended    Load-bearing (Proactive public 2030 SL1.97 vs 1.80; baseline 2035 1.47 vs 0.92);
+                                             definition; USER CONFIRMS       proposed after a result was seen (disclosed)
+B1 AI-07 at two stages                       ACCEPT                          Two mechanisms; the same split as AI-07 on V-ML-4 -> V-X-5 at HEAD
+B4 OC5 speed uplift, a quarter               ACCEPT                          OC5 +0.002-0.003; the copy must also say OC5 already gains through detection
+B5 AI keeps rising after 2030 (1/12 a year)  ACCEPT                          Sourced, rate set before measuring; removes knife-edge post-2030 SL4 dates
+A6 SRV-02 research item                      AMEND                           Strong on V-X-5 by the user's decision, not evidence (say so); with B1 it moves no SL
+                                                                             but its $410M crowds Proactive's plan; decide its scope and plan membership (Q1, Q5)
+A6-b V-X-8 public serving exit               ACCEPT; USER OK (moves Reactive) Mechanism correction (RAND L2623 exempts production; SC-7(10)); Reactive public 2035 2.95 -> 1.90
+B2 government shortens construction leads    ACCEPT                          RR-A4827-1 61-67% -> 0.6, floor 1/3; add PHY-11/PHY-12; port to HEAD's build-pace code
+B3 ACA-01 rescoped to verified gates         ACCEPT                          Quotes check; V-ACS-3 strong rests on "sole path to the keys", which is the design
+B3 HW-06 split                               ACCEPT, AMEND the id            New block as HW-11 (HW-10 is in LEGACY_BLOCK_IDS); HW-1x strong on V-ML-1 is inert (<=0.001)
+B3 drop AI-10 -> V-ML-3                      ACCEPT                          The user's row 41; zero effect
+B6 restricted serving                        DEFER past Dec 4                Design is fine in principle; two amendments below; the engine needs a port onto A5
+New: the budget squeeze in story plans       USER DECIDES (Q5)               Not a proposal; a consequence of a bigger catalogue under fixed budgets
+
+
+
+[... sections 2-3, per-proposal notes, omitted here ...]
+
+4. COMBINED EFFECT ON HEAD (accepted set: C1 + B1 at 0.5 + A6 + A6-b + B2 + B3, with B4 and B5 on)
+---------------------------------------------------------------------------------------------------
+Full catalogue (mature), SL value; OC5 (or the tier that binds) in brackets:
+                                 2026                 2030                 2035
+HEAD   default, public API       4.77m (OC4 .16)      3.98 (OC4 .21)       3.98
+batch  default, public API       2.997 (OC3 .201)     2.97 (OC3 .21, OC4 .30)  2.94 (OC3 .22)   distillation binds
+HEAD   default, not served       4.85 (OC5 .25)       4.82 (.27 physical)  4.82
+batch  default, not served       4.99 (OC5 .202)      4.95 (.217 insider)  4.92 (.227)      bribery binds
+HEAD   favourable, public API    4.95                 4.91                 4.91
+batch  favourable, public API    3.97m                3.84m                3.77m            distillation binds
+HEAD   favourable, not served    5.00m (.18)          5.00m (.18)          5.00m
+batch  favourable, not served    5.00 (.09)           5.00 (.10)           5.00 (.10)
+batch, research controls not built: public 2.99/2.95/2.91m; not served 4.97/4.93/4.90m; favourable not served 5.00.
+2026 baseline held, public API: HEAD 2.32 / 1.60 / 1.60 -> batch 2.31 / 1.54 / 1.47.
+
+Stories (values in 2026/28/30/32/35; first held SL3 / SL4 / SL5):
+Top model on the public API throughout (trigger "never"):
+  Proactive  HEAD 2.33/2.67/3.56/3.73/4.79  2029.5/2034/-    batch 2.32/1.90/1.97/2.82/2.93  -/-/-
+  Crash      HEAD 2.36/2.96/3.82/4.87/4.87  2028.5/2030.5/-  batch 2.35/2.79/2.92/3.76/3.76  2031/-/-
+  Reactive   HEAD 2.32/1.72/1.68/2.93/2.95  -                batch 2.31/1.66/1.60/1.79/1.76  -
+  Budget-C.  HEAD 2035 2.70                                  batch 2035 1.77
+  Do Nothing HEAD 2035 1.60                                  batch 2035 1.47
+Top model leaves the public API in 2028:
+  Proactive  HEAD 2.33/2.69/3.82/4.69/4.91  2029.5/2031.5/-  batch 2.32/2.69/3.83/3.98/3.94  2029/-/-   (OC4 .205-.22, supply chain)
+  Crash      HEAD 2.36/3.72/4.95/5.00/5.00  2028/2029.5/2031.5  batch 2.35/3.99/5.00/5.00/5.00  2028/2028.5/2029.5 (OC5 .179 marginal, then .14-.11)
+  Reactive   HEAD 2035 3.61, SL3 2032.5                      batch 2035 2.91, never SL3
+In every case "first reached" equals "first held".
+
+Sensitivity of the batch:
+- Without B1:
+  - full catalogue on the public API 4.96 / 4.91 / 4.88m;
+  - Crash on the public API: SL4 2030.5, SL5 2031;
+  - Proactive on the public API: SL3 2030.5, never SL4 (3.92).
+- With V-ML-5 at ai_shift 1.0:
+  - Proactive on the public API 1.80 / 1.80 / 1.89 / 2.82;
+  - Crash on the public API never reaches SL3;
+  - Do Nothing 0.92 in 2035;
+  - favourable full catalogue on the public API 2.92 in 2035.
+- Without A6-b: Proactive on the public API 2.60 (2028), 2.81 (2030); Reactive 1.93 in 2035.
+- B5 flat: Proactive with the model off in 2028 holds SL4 from 2031.5 (4.75 in 2035).
+- Without SRV-02: Proactive with the model off in 2028 holds SL4 from 2032 (4.96 in 2035).
+- Proactive with $6B, model off in 2028: SL4 2032, SL5 2034 (marginal).
+- SRV-02 also strong on V-X-7:
+  - full catalogue on the public API 4.82m / 4.77m / 3.92;
+  - favourable on the public API: SL5;
+  - Crash on the public API: SL4 2033.5.
+- Research counting only from deployed: no date moves.
+
+Which changes dominate:
+  1. B1 decides every public-API number. With it, the serving trigger (A5, already on HEAD) is the lever.
+  2. Off the API, C1, B2 and the government setting decide SL5. Crash goes from 2031.5 to 2029.5. C1 alone is
+     worth 0.18 -> 0.09 at OC5 in the favourable world.
+  3. The budget squeeze in the story plans (Q5), together with B5, decides Proactive off the API: SL4 2031.5 ->
+     never, by a hair.
+  4. A6-b sets the low end on the public API: Reactive 2.95 -> about 1.8, which now ranks just below
+     Budget-Constrained.
+  5. B5 adds post-2030 drift: the baseline is 1.47 in 2035.
+  6. B3, B4 and, given B1, A6 do not move a level.
+
+Shape for the talk. Yes, B1 makes "served -> SL3 at best" the main story.
+  - On a public API, nothing in the catalogue holds OC4: distillation alone is about 1 in 4 to 1 in 3. With
+    every control built, OC3 is at the edge.
+  - Take the model off the API, and SL5 is about government help:
+    - an all-out programme with a national-security partner reaches SL5 about 3.5 years from 2026;
+    - a realistic $4B programme sits on the SL4 bar through 2035;
+    - in the default world even the full catalogue is OC5 0.20-0.23 (a bribed insider).
+  - "SL5 needs research" is gone. Research moves no cell by more than 0.02.
+  - Against Nitzan's "SL5 in a few years (3-8)" (a comparison, not a target): Crash off the API, 3.5 years (in
+    range); Proactive off the API, beyond 2035 (out of range); any public-API lab, never (out of range).
+
+
+
+[... section 5-6, what breaks and the order of work, omitted here ...]
+
+7. QUESTIONS FOR THE BATCH OK (plain language)
+----------------------------------------------
+Q1. Distillation and the public API.
+    Situation: counting distillation inside the SL means no lab with its top model on a public API gets past
+    SL3, whatever it builds:
+    - with every control built: SL3 only just in 2026, then OC3 on the edge;
+    - OC4 succeeds about 1 time in 3-4.
+    The research item for public serving (SRV-02) does not change this, because it bounds weight leakage, not
+    capability copying.
+    For: RAND lists distillation as one of its 38 attack vectors. The 2026 campaigns (16 to over 150 million
+    exchanges) were slowed, not stopped. The SL5 Standard keeps the covered model off public systems.
+    Against: your row 18 said a public API at SL5 is possible after research. RAND's 2026 SL3 report calls SL3
+    feasible for labs that serve today.
+    Options:
+    (a) accept "public API -> SL3 at best" as the main result;
+    (b) widen the public-serving research item to cover distillation too. A public-API lab with everything is
+        then SL4.8, and SL5 in a favourable world, once it lands around 2033. No source says how.
+    (c) keep distillation outside the SL for Dec 2 and flip it live in the talk.
+    What it changes: every public-API number, and the talk's main message.
+
+Q2. What counts as a successful distillation.
+    Proposed: "a copy, made while your model is still ahead of what the attacker could otherwise get, that
+    crosses the same capability thresholds you protect the weights for".
+    For: without "while it is still ahead", today's open-weight models (about 4 months behind) would already
+    count as successes.
+    Against: it needs a judgement on "ahead".
+    What it changes: no number. It decides whether RAND's scores fit.
+
+Q3. How fast AI helps distillation.
+    Proposed: half a tier at full AI, not one.
+    For: a distilled copy is bound by money, compute and the attacker's own base model, and AI does not give a
+    small attacker a frontier training run.
+    Against: RAND flags distillation as fast-changing, and the value was proposed after seeing a borderline
+    result.
+    What it changes: at one tier, Proactive on a public API is SL1 from 2027 to 2032, and a lab that adds
+    nothing falls below SL1 by 2035.
+
+Q4. A public serving host's way out.
+    Proposal: stop crediting the air gap and the byte cap on a compromised public serving host.
+    For: RAND exempts production serving from isolation, and the Standard's cap assumes outputs much smaller
+    than the model.
+    Against: it reverses a pairing the second review set.
+    What it changes: Reactive on a public API ends near SL1.8, not SL3, and ranks just below Budget-Constrained.
+
+Q5. Story budgets for a bigger catalogue.
+    Situation: the batch adds about $470M of controls, $410M of it public-serving research, and the rule pays
+    for research first.
+    Effect: Proactive's $4B then drops the cheap personnel controls (two-person rule, vetting, duress, no remote
+    maintenance) and the isolated network's transfer regime. With the model off the API from 2028 it then stops
+    just short of SL4 (OC4 about 1 in 5), against SL4 from 2031.5 today.
+    Options:
+    (a) keep it, and say so;
+    (b) leave the public-serving research out of story plans while distillation holds the public API anyway;
+    (c) fund the deployment track before research when money is short;
+    (d) raise the budget. At $6B, Proactive reaches SL4 in 2032 and SL5 in 2034.
+    Also: Crash was "the money for all of it", and the catalogue now costs $5.3B. Raise it to match?
+    What it changes: Proactive's dates off the API, and whether the ranking reads as security or as money.
+
+Q6. AI after 2030.
+    Proposed default: keeps rising, slower (1.4x by 2035).
+    For: compute growth slows after about 2030, and capability tracks it.
+    Against: it removes every borderline post-2030 SL4 date.
+    Also: should old share links load the new default or "flat"?
+    What it changes: every date after 2030.
+
+Q7. OC5's AI lift.
+    Proposed: a quarter, as speed only.
+    Effect: +1% on OC5, invisible on the SL. The full lift as speed would be +3-5%.
+    The rail would also say that OC5 already gets harder to catch as AI improves (+6-11% by 2030).
+    What it changes: the UI line, almost no number.
+
+Q8. Restricted serving (vetted customers).
+    Proposal: move it to after the talk, and say on Dec 4 that it lands within about half a year of fully
+    internal.
+    For: its code doesn't fit the new serving trigger yet, and distillation needs a vetted-customer version
+    first.
+    Against: you asked for three modes.
+    What it changes: the serving trigger offers "then internal" only on Dec 4.
+
+
+8. CHECK FOR TUNING TOWARD A TARGET (D28)
+-----------------------------------------
+- C1: none found. Its generous calls are listed, and each is worth 0.018 or less.
+- B1: the ai_shift cut came after a result was seen (disclosed; Q3). The two-stage structure favours the
+  defender, but it has a precedent.
+- B4 and B5: values set before measuring, or as asked.
+- A6: SRV-02's "strong" follows a user statement, not evidence. Label it so; Q1 is the honest place to decide.
+- A6-b: works against the defender. Not tuning.
+- B2 and B3: sourced, or inert.
+- B6: one link added to keep an ordering. It is the same mechanism.
+- None of the proposals moves toward the user's "SL5 in 3-8 years". The batch moves away from it on the public
+  API and toward it off the API, through the government setting.
+
+

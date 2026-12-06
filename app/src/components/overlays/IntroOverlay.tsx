@@ -1,150 +1,125 @@
-import { useEffect, useState } from "react";
-import { SCRIPTS } from "../../timelapse/scripts";
-import type { TimeLapseScript } from "../../timelapse/types";
+import { useEffect, useRef } from "react";
 import { usePlaybackStore } from "../../timelapse/playback-store";
-// One guarded writer for the seen flag: localStorage throws outright in some
-// private-browsing modes, and neither path here is worth failing over.
-import { markIntroSeen } from "../../intro/nav";
+import { firstStory } from "../../timelapse/first-story";
+import { markIntroSeen } from "../../store/intro-seen";
 
 interface IntroOverlayProps {
   onClose: () => void;
 }
 
-// First-time viewers pick from the authored stories only; "Your Current Config"
-// (a passthrough that just advances time on an existing posture) is an advanced
-// option that makes no sense before you've built anything.
-const STORY_CHOICES = SCRIPTS.filter((s) => s.type !== "passthrough");
-
+/** The first-run modal, written for the people this is for: defenders
+ * planning what to build. The introduction is the primary way in; a story
+ * and free exploration are secondary. "Watch the 1-min story" plays the
+ * Proactive Program at once: a second list to choose from was one step too
+ * many (the other stories are under "Play a story" and Stories). */
 export function IntroOverlay({ onClose }: IntroOverlayProps) {
   const startScript = usePlaybackStore((s) => s.startScript);
-  const [choosingStory, setChoosingStory] = useState(false);
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    dialogRef.current?.focus();
+  }, []);
 
   useEffect(() => {
     function handleKey(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        // First Escape backs out of the story chooser; a second closes the intro.
-        if (choosingStory) setChoosingStory(false);
-        else onClose();
-      }
+      if (e.key !== "Escape") return;
+      markIntroSeen();
+      onClose();
     }
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [onClose, choosingStory]);
+  }, [onClose]);
 
   function dismiss() {
     markIntroSeen();
     onClose();
   }
 
-  function playStory(script: TimeLapseScript) {
+  function playStory() {
     dismiss();
-    startScript(script);
+    startScript(firstStory());
   }
 
   return (
     <div
-      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/70 backdrop-blur-sm"
+      className="fixed inset-0 z-[200] flex items-center justify-center bg-black/45"
       onClick={dismiss}
+      data-testid="intro-overlay"
     >
       <div
-        className="bg-gray-900 border border-gray-700 rounded-xl shadow-2xl p-8 max-w-lg mx-4"
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="intro-title"
+        tabIndex={-1}
+        className="sl5 mx-4 w-full max-w-[620px] rounded-[8px] border border-rule-2 bg-paper p-8 shadow-[0_12px_40px_rgb(0_0_0/0.18)] font-archivo text-ink outline-none"
         onClick={(e) => e.stopPropagation()}
       >
-        <h1 className="text-2xl font-bold text-gray-100 mb-4">
-          SL5 Explorable
+        <div className="cap">SL5 Explorable</div>
+        <h1 id="intro-title" className="mt-2 text-[26px] leading-[1.15] font-semibold">
+          Plan the defenses that keep a frontier model's weights out of reach.
         </h1>
-
-        <p className="text-sm text-gray-300 leading-relaxed mb-6">
-          It's 2026. You're the CISO of a frontier AI lab building the world's
-          most capable model. Nation-states want your weights. Your job: build a
-          posture strong enough across every category to reach Security Level 5
-          before adversary capabilities outpace you.
+        <p className="mt-3 text-[16px] leading-relaxed text-ink-2">
+          You are planning security for a frontier AI lab. Pick the defenses to fund, watch which attacker tiers they
+          stop, and see what still gets through — against attackers from hobbyists to top-priority state operations,
+          as AI makes each of them stronger.
         </p>
 
-        {/* The primary path for a first-time reader: the long-form introduction
-            answers "why does any of this matter" before the instrument asks them
-            to make choices. Its own page (/sl5/intro/), so this is a real link —
-            and it marks the intro seen so coming back here isn't a loop. */}
+        {/* The primary path: the long-form introduction answers "why does any
+            of this matter" before the simulator asks for choices. */}
         <a
           href={`${import.meta.env.BASE_URL}intro/`}
           onClick={markIntroSeen}
-          className="mb-3 flex items-center justify-between gap-3 rounded-lg bg-violet-600 px-4 py-3 transition-colors hover:bg-violet-500"
+          data-primary="true"
+          className="mt-6 flex items-center justify-between gap-3 rounded-[4px] bg-select px-5 py-4 text-on-select hover:opacity-90"
         >
           <span>
-            <span className="block text-sm font-medium text-white">
-              Start with the 5-minute introduction
-            </span>
-            <span className="mt-0.5 block text-[11px] text-violet-200">
-              Why model weights are a target, and how to drive this tool
-            </span>
+            <span className="block text-[16px] font-semibold">Start with the six-minute introduction</span>
+            <span className="mt-0.5 block text-[13px] text-on-ink-2">Why model weights are a target, and how to read this tool</span>
           </span>
-          <span className="text-lg text-white">→</span>
+          <span className="text-[20px]">→</span>
         </a>
 
-        {choosingStory ? (
-          <div className="mb-5">
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs text-gray-400">Choose a story to watch</span>
-              <button
-                onClick={() => setChoosingStory(false)}
-                className="text-xs text-gray-500 hover:text-gray-300"
-              >
-                ← Back
-              </button>
-            </div>
-            <div className="space-y-1.5">
-              {STORY_CHOICES.map((script) => (
-                <button
-                  key={script.id}
-                  onClick={() => playStory(script)}
-                  className="w-full text-left px-3 py-2 rounded-lg bg-gray-800 hover:bg-gray-700 transition-colors group"
-                >
-                  <div className="text-sm text-gray-100 group-hover:text-white font-medium">
-                    ▶ {script.name}
-                  </div>
-                  <div className="text-[11px] text-gray-500 group-hover:text-gray-400">
-                    {script.description}
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        ) : (
-          /* Both secondary to the introduction above: same muted treatment, so
-             the violet button is the only thing competing for the first click. */
-          <div className="flex gap-2 mb-5">
-            <button
-              onClick={() => setChoosingStory(true)}
-              className="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-2 rounded-lg text-xs font-medium transition-colors"
-            >
-              ▶ Watch the 1-min story
-            </button>
-            <button
-              onClick={dismiss}
-              className="flex-1 bg-gray-800 hover:bg-gray-700 text-gray-300 px-3 py-2 rounded-lg text-xs font-medium transition-colors"
-            >
-              Explore freely
-            </button>
-          </div>
-        )}
-
-        <div className="text-xs text-gray-500 space-y-1 mb-5 border-l-2 border-gray-700 pl-3">
-          <p><span className="text-gray-300 font-medium">Click</span> a hexagon for details · <span className="text-gray-300 font-medium">right-click</span> to advance its state</p>
-          <p><span className="text-gray-300 font-medium">Scroll to zoom, drag to pan</span> the map · switch Clusters / Grid / Rings views</p>
-          <p><span className="text-gray-300 font-medium">Drag the year</span> to watch AI erode probabilistic defenses</p>
-          <p><span className="text-gray-300 font-medium">Sliders</span> set the world: budget, cooperation, AI timeline</p>
+        <div className="mt-3 grid grid-cols-2 gap-3">
+          <button
+            type="button"
+            onClick={playStory}
+            title={`${firstStory().name}: ${firstStory().description}`}
+            className="rounded-[3px] border border-rule-2 px-4 py-2.5 text-[14px] font-medium hover:border-ink-2"
+          >
+            ▶ Watch the 1-min story
+          </button>
+          <button type="button" onClick={dismiss} className="rounded-[3px] border border-rule-2 px-4 py-2.5 text-[14px] font-medium hover:border-ink-2">
+            Explore freely
+          </button>
         </div>
 
-        <div className="text-[10px] text-gray-500">
-          <span className="text-gray-600">Based on:</span>{" "}
-          <a href="https://www.rand.org/pubs/research_reports/RRA2849-1.html" target="_blank" rel="noopener" className="text-violet-400 hover:underline">RAND Securing AI Model Weights (2024)</a>
-          {" · "}
-          <a href="https://sl5.org/sl5-standard" target="_blank" rel="noopener" className="text-violet-400 hover:underline">SL5 Standard v0.1</a>
-          {" · "}
-          <a href="https://sl5.org/projects/sl5-novel-recommendations" target="_blank" rel="noopener" className="text-violet-400 hover:underline">SL5 Novel Recommendations</a>
-          {" · "}
-          <a href="https://ai-2027.com" target="_blank" rel="noopener" className="text-violet-400 hover:underline">AI 2027</a>
-        </div>
+        <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 border-t border-rule pt-3 text-[13px] leading-snug">
+          <dt className="font-semibold">Click a block</dt>
+          <dd className="text-ink-2">to open its details beside the map: what it is, what it costs, and Fund one step. Right-click funds it one step too.</dd>
+          <dt className="font-semibold">Read your level</dt>
+          <dd className="text-ink-2">on the right: your security level, who still gets through, and what still gets through. A “?” there explains its words; the rest is under More.</dd>
+          <dt className="font-semibold">The easiest path</dt>
+          <dd className="text-ink-2">"Show the easiest attack path" over the map draws how your adversary gets in, reaches the weights and gets out, and marks the block that would stop each step.</dd>
+          <dt className="font-semibold">Under the map</dt>
+          <dd className="text-ink-2">the timeline shows your level over the years as AI lifts attackers, and plays the stories; Parameters sets the world you plan for.</dd>
+        </dl>
+
+        <p className="mt-5 text-[12px] text-ink-2">
+          Based on{" "}
+          <a href="https://www.rand.org/pubs/research_reports/RRA2849-1.html" target="_blank" rel="noopener" className="underline">
+            RAND, Securing AI Model Weights
+          </a>
+          ,{" "}
+          <a href="https://sl5.org/sl5-standard" target="_blank" rel="noopener" className="underline">
+            the SL5 Standard
+          </a>{" "}
+          and{" "}
+          <a href="https://ai-2027.com" target="_blank" rel="noopener" className="underline">
+            AI 2027
+          </a>
+          . An illustrative model, not security guidance.
+        </p>
       </div>
     </div>
   );

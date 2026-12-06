@@ -1,0 +1,53 @@
+REVIEW: PHY-08 SPLIT (END-02) AND VARIANT B
+Independent reviewer, 1 Dec 2026. Nothing in the repo was edited. Re-measured on worktree agent-a67a441d9ff4fbfcd (392ca75).
+The snapshot's data is byte-identical to the worktree's. The engine differs only in two comments.
+Probe: phy08-prop/review-probe/remeasure.ts; outputs main.txt, current.txt, main-phy06.txt.
+
+1. QUOTES: ACCEPT, WITH ONE CORRECTION
+- All the RAND lines cited match research/rand_full.txt. That covers L4592, L4676, L4684-4689, L4740-4750, L4814, L4888-4890, L5021-5031, L5037-5040, L5057-5062, L5155-5157, L5258-5264, L5316-5323 and L5340-5343. Some line numbers are off by one (L610-612 is L611-613). RAND mentions a SCIF only at L5030 and L5341, as the proposal says.
+- Correction: the SL4 SCIF sentence is about TEMPEST. In full, SL4 "does not require full protection from TEMPEST attacks (e.g., a ... SCIF-like solution ...)". The ellipsis in the proposal drops that context. Quote it whole. The reading still holds, because RAND's ICD 705 line is SL5 only. SL4 asks for a guarded, separate room (L5019-5021, L5057).
+- NIST: I fetched these myself from NIST's OSCAL catalogue and the SP 800-171 Rev. 2 PDF. Both files are byte-identical to the author's copies in sources/.
+  - MP-7's text matches, including "physical cages". It is in the LOW, MODERATE and HIGH baselines.
+  - SC-41's text matches, including "Physically disabling or removing ports and/or devices is the stronger action". It is in no baseline.
+  - 800-171 Rev. 2 3.8.7 and 3.8.8 match word for word.
+
+2. MAIN CHANGE (END-02, PHY-08 text only): ACCEPT, WITH TWO SMALL AMENDMENTS
+- The split is right on mechanism. RAND SL3 asks for code-enforced port control. RAND SL4 and SL5 ask for hardware removal ("rather than ... software"), and SC-41 names the same two grades. PHY-08 as written is the hardware grade, and nothing in the catalogue held the software one.
+- "Partial at every tier" is right. Admin bypass, a laptop that already holds a copy, and a pulled drive all get past it. The engine has no per-tier strength, so "strong" would keep the credit at OC5, against RAND's SL5 sentence.
+- not_started at baseline is defensible. "Device authorization controls" in Anthropic's ASL-3 report sits in a zero-trust context ("access from approved devices"): it is about which devices may log in, not about media. S2 shows the choice is worth +0.01.
+- The authored values are sensible and labelled as authored: about a quarter of PHY-08's cost, and readiness 60, the same as END-01.
+- Amendment (a): END-01 is deployed at baseline, and its V-PHYS-2 "why" says "device control". END-02 now says that control is absent today. Drop "device control" from END-01's "why" and keep "binary allowlisting", which the ASL-3 report sources. This is a text-only change.
+- Amendment (b): put a note on END-02's V-X-4 link about the overlap with PHY-08. In variant B, END-02 is what takes the newcomer from 3.00 (Bonly) to 3.04.
+- The other effects are honest side effects, not errors. Crash first holds SL3 half a year later (queue capacity). The test set is unchanged: the same 18 failures in current, main and B, with none new.
+
+3. VARIANT B (PHY-08 requires [PHY-01] -> completed_by [PHY-03, PHY-01] at 0.7): AMEND, THEN ACCEPT AS ITS OWN CHANGE
+- The provenance claim is true.
+  - v1 (ec5d9bd) PHY-05 "No Wireless Devices in Red Zones" was SL 4/4, hard_stop, with requires [PHY-01].
+  - P-EXTEND-PHY05 (coverage.md L173 and L198; proposals_data.py) widened it and kept the gate.
+  - No review since has touched the gate. D28's link review examined links only.
+- RAND supports the hardware ban at SL4 without a SCIF. It asks for the ban and epoxied ports around a guarded protected room (SL4), and for device control in an isolated room as early as SL3 (interface C, L4740-4742).
+- The catalogue also contradicts itself. PHY-08 is required at SL4 but hard-requires PHY-01, which is required at SL5.
+- The shape is right. A soft dependency is the catalogue's standard tool, and "depends on nothing" is too generous: a ban leaks wherever a way out is unscreened. 0.7 is authored by analogy: it is v1's PHY-06 value, and the most common share in the catalogue (12 of 35).
+- Fix the "why": mantraps (PHY-03) check who crosses, not what they carry, and PHY-08 brings its own exit screening. What PHY-08 needs from companions is a boundary with no unscreened route. That is PHY-01's shell, or RAND SL4's guarded routes and separate room.
+- Choose the companions on that mechanism and record them before re-measuring. Possible pairings: PHY-03 or PHY-06 or PHY-10 with PHY-01.
+- Tuning: I found no evidence that 0.7 was fitted. All variants were built in one run at the same second, and the script holds only 0.7. But the headline sits on a knife edge (D29). Newcomer at $1B, 2026 / 2030:
+    hard gate (today)          2.78 / 2.72      share 0.5  [PHY-03,PHY-01]  2.98 / 2.91
+    share 0.6  [PHY-03,PHY-01] 2.99 / 2.92      share 0.7  [PHY-03,PHY-01]  3.04 / 2.94   (reproduces B exactly)
+    share 0.8  [PHY-03,PHY-01] 3.12 / 2.95      0.7 [PHY-01] alone          2.96 / 2.90
+    0.7 [PHY-03] alone         3.27 / 2.97      no gate at all              3.27 / 2.97
+    0.7 [PHY-06,PHY-03]        3.26 / 2.97      0.7 [PHY-06,PHY-01]         3.04 / 2.93
+  - So "reaches SL3 in 2026" flips between shares 0.6 and 0.7, and with the companion choice. Do not lead with it.
+  - The robust finding: once the gate is lifted, the $1B newcomer is at the SL3 line in 2026 and below it by 2030 in every shape. OC3 is 0.210-0.236 in 2030, against a 0.200 bar.
+
+4. RE-MEASURED
+- Baseline 2026: SL2.23 (OC3 .609), unchanged.
+- Newcomer at $1B:
+  - current: 2.76 / 2.71 (OC3 .292 / .318)
+  - main: 2.78 / 2.72 (.285 / .311)
+  - B: 3.04 / 2.94 (.198 / .221)
+- All three match the proposal.
+
+QUESTIONS FOR NITZAN
+1. The device ban (PHY-08) can't be bought today without a $0.8-2.5B SCIF. RAND only asks for the SCIF at SL5, and our own catalogue tags the ban as SL4. Should we drop that hard requirement as its own change, after END-02?
+2. Do you know whether labs already block USB drives on the machines that can reach weights? If they do, END-02 starts partly deployed. That moves today's level by about 0.01.
+3. Without the SCIF requirement, the $1B newcomer lands right on the SL3 line in 2026. Whether it is just above or just below depends on a number we made up. Should we say "at the line, and below it by 2030" rather than "reaches SL3"?

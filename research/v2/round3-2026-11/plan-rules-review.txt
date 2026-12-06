@@ -1,0 +1,95 @@
+REVIEW: threat-first start order (D34), commits 6a1bdc1..4cfad68 on 767bace
+Independent reviewer, 6 Dec 2026. I edited no code. 711 tests pass, tsc and eslint are clean.
+
+VERDICT: AMEND, then accept. The engine work is correct and the rule is a real improvement.
+Three things need fixing first: one wrong UI claim, an argument in D34 that over-claims, and
+the blind spot in the projection.
+
+1. CORRECTNESS: sound. I found no engine or planner bug.
+- scoreTiers is identical to scorePosture by construction. Both run the same preamble (engineFor),
+  the same ownModelEval and the same evaluateTier, and evaluation order doesn't matter (separate
+  per-tier caches). The test compares them number for number over 2 postures x 5 override sets
+  x 3 years x 2 servings.
+- VectorMemo is exact. Its key holds everything evaluateVector reads: the vector object, tier, aiCap,
+  gov_cooperation, every ModelOptions field (by reference) and the counters in force, field by
+  field. The memo lives only inside one plan, so no state carries between calls. One robustness
+  gap: MODEL_OPTION_KEYS isn't checked for completeness by type. Make it Record<keyof ModelOptions, true>.
+- The plan cache key holds everything planSchedule reads: the model (by identity), sliders merged
+  with defaults, serving, trigger, overrides, pace, capacity, budget, lead times and gov.
+  What-ifs do re-plan. The exhaustive prefilter test passes.
+- BUG (copy): app/src/components/params/ParametersDrawer.tsx:219 says misalignment "never changes
+  the SL". It now does, for Proactive's line in the race view and in the timeline's story lines.
+  Measured half-year levels at misalignment 0 / 0.5 / 1: 2121222.. / 2121122.. / 2121112..
+  The same claim is in the Sliders.ai_propensity doc (engine/types.ts ~383). Played stories are
+  unaffected because they pin the slider. Either reword the hint, or pin ai_propensity for planning.
+
+2. THE RULE
+- Weight 1 on rogueAi.overall: defensible, but the "same footing" argument doesn't hold.
+  p(n) is conditional: it assumes an OC-n campaign is certain. overall = misalignment x p is
+  unconditional. So weight 1 on overall means "the bar's attacker certainly tries; the own model
+  tries with the misalignment probability". In other words the slider IS the own model's weight
+  (half, by default). On the SL's own "if they try" convention the comparable number would be
+  rogueAi.p. Say that in D34, plan.ts and scoring-model.md, and let the owner decide.
+  Measured afterwards, for information only (Proactive, on the API), at weight 0 / 1 / 2:
+  1.08 / 1.67 / 2.00 years at SL1, SL2 held Oct 2027 / May 2028 / Sep 2028, and rogue-AI in 2030
+  0.59 / 0.43 / 0.44.
+- Controls already deployed at baseline: a real flaw in the projection, not in the ranking.
+  "Started = deployed" gives these programmes a value of exactly zero, so only the fallback ever
+  starts them. D34's suggested fix (count it mature only when its control is already deployed) is
+  lopsided: these programmes would get their end state while new builds get only "deployed".
+  The consistent fix, which I reasoned out before measuring: count EVERY started programme at the
+  state it builds to (mature). Playback takes every programme to mature, and the projection
+  already ignores lead time.
+  Measured (I ran both variants, against the committed rule):
+    every programme as mature: no milestone later anywhere. Proactive on the API: 1.50 years at
+      SL1 (committed 1.67). Off the API: SL3 Oct 2028, the same as today's order (committed Nov).
+      Crash off the API: SL4 Jan 2028 (committed Feb). No month below today's order in any of
+      the 4 cases (committed: 2), though Proactive and Crash on the API each get one more one-month
+      dip. AI-08 starts 2028 for Proactive on the API (committed 2030.5; off the API it is still
+      2030.5) and 2026.5 for Crash (2029). CFG-01 and SW-01 stay around 2030: their cut is small, so they're now
+      ranked low on their merits instead of being invisible.
+    D34's version: Proactive SL2 Sep 2028 (4 months later); Crash off the API SL5 Sep 2029 (5 later).
+
+3. RESULTS: plausible and not tuned. With weight 0 I reproduce D34's figures for R3 on today's
+  data (1.08 years, Oct 2027, 0.589). In every variant I ran, Proactive spends 1.1-2.0 years at SL1, against 4.1
+  in today's order, so the direction holds. The exact months don't: unforced projection choices
+  move them by 4-5 months, so keep the captions' dates coarse.
+  - Note: SRV-01 starts on day one for an OC3 cut. The Jan 2026 wave can't see OC2, which
+    only opens in Jul 2026.
+  - The flicker is a genuine knife edge at the bar.
+  - The rogue reading +0.012 (Crash off the API, 2030) comes from the blind spot. It is +0.003
+    with the fix.
+  - Two oddities worth knowing about for what-ifs: more capacity can be briefly worse (at 6 at
+    once Proactive holds SL2 in early 2028, at 12 it doesn't), and a shorter build can delay
+    other starts. Both come from the greedy one-wave look.
+
+4. SPEED: acceptable. Per plan, cold: 97 ms (Proactive) and 191 ms (Crash). scoreTiers: 0.18 ms
+  fresh, 0.07 ms with a warm memo. The real cost is when a reader moves the AI pace, bar, build
+  pace, misalignment or AI after 2030: the race and the timeline re-plan two stories, about
+  0.3 s on the main thread per new value (before: about 0.12 s for all five lines).
+  Easy wins:
+  (a) Leave sl_progress, which is display only, out of the plan key. Today, switching the
+      decimal style re-plans both stories.
+  (b) Precompute the two default-world plans, or plan them in an idle callback, at startup.
+  Lazy greedy wouldn't be exact (controls interact), so skip it.
+
+5. CAPTIONS AND TESTS: the captions match the rail. One phrase over-simplifies: "whatever best
+  closes the way in attackers are using now". The rule targets the ways in that will still be
+  open once what's being built lands: in Jan 2027 it works on OC3 distillation while OC2 is
+  getting in through the served model. The end-caption counterfactuals hold at half-year grain.
+  Every test restatement is justified and none hides a regression:
+  - The flat-AI year spanning 2030 is a property of the old schedule. Its allowance (0.01)
+    could be pinned tighter (observed 0.0013).
+  - Lead-time monotonicity now holds only in today's order. That is a real change in behaviour.
+  - "Six at once" was weakened to "most half-years". That is honest, but it hides the capacity
+    oddity above; say so in D34.
+
+FOR THE OWNER (plain):
+1. By default the plan counts your own model going rogue at half the weight of the human
+   attacker at the bar, because the misalignment setting is 50%. That costs Proactive about seven
+   months of SL2 and lowers the rogue-AI reading in 2030 from 0.59 to 0.43. Is half the right weight?
+2. The plan can't see the value of improving defenses labs already run (identity, patching,
+   config, inbound filtering), so it does those last. I'd have it count every programme it
+   starts as finished (mature); measured, that costs nothing elsewhere.
+
+Scripts and outputs: plan-rules/variant/app/scripts/review-*.ts, plan-rules/variant/out-*.json

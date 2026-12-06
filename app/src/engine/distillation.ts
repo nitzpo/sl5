@@ -30,14 +30,16 @@ export function distillationDefenseReduction(flags: {
  * Compute cumulative extraction progress for a model served externally.
  * Integrates monthly extraction rate from start_year to target year.
  * `defenseReduction` is the fraction (0–1) shaved off the extraction rate by
- * deployed defenses — see distillationDefenseReduction.
+ * deployed defenses — see distillationDefenseReduction. `aiAfterTopRate` is
+ * the world's AI rise after the curve's top (`aiAfterTopRateOf`; 0 = flat).
  */
 export function distillationProgress(
   targetYear: number,
   startYear: number = 2026,
   defenseReduction: number = 0,
   aiTimelineSlider: number = 0.5,
-  params: DistillationParams = {}
+  params: DistillationParams = {},
+  aiAfterTopRate: number = 0
 ): number {
   const baseRate = params.baseRate ?? DEFAULT_BASE_RATE;
   const aiMultAtFull = params.aiMultiplierAtFull ?? DEFAULT_AI_MULTIPLIER_AT_FULL;
@@ -49,7 +51,7 @@ export function distillationProgress(
 
   for (let m = 0; m < months; m++) {
     const fracYear = startYear + m / 12.0;
-    const aiCap = getAiCapability(fracYear, aiTimelineSlider);
+    const aiCap = getAiCapability(fracYear, aiTimelineSlider, undefined, aiAfterTopRate);
     const aiMult = 1.0 + aiMultAtFull * aiCap;
     progress += baseRate * aiMult * (1 - defenseReduction);
   }
@@ -64,12 +66,13 @@ export function monthlyExtractionRate(
   year: number,
   defenseReduction: number = 0,
   aiTimelineSlider: number = 0.5,
-  params: DistillationParams = {}
+  params: DistillationParams = {},
+  aiAfterTopRate: number = 0
 ): number {
   const baseRate = params.baseRate ?? DEFAULT_BASE_RATE;
   const aiMultAtFull = params.aiMultiplierAtFull ?? DEFAULT_AI_MULTIPLIER_AT_FULL;
 
-  const aiCap = getAiCapability(year, aiTimelineSlider);
+  const aiCap = getAiCapability(year, aiTimelineSlider, undefined, aiAfterTopRate);
   const aiMult = 1.0 + aiMultAtFull * aiCap;
   return baseRate * aiMult * (1 - defenseReduction);
 }

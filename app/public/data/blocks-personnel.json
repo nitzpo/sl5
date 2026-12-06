@@ -1,12 +1,12 @@
 [
   {
     "id": "PER-01",
-    "name": "Sensitivity Levels Framework (SenL-1 through SenL-5)",
+    "name": "Position Risk Designation (by access)",
     "category": "personnel",
     "summary_group": "personnel_program",
-    "description": "Five-tier framework for categorizing positions by access to covered models and critical infrastructure. Each tier has corresponding vetting depth, monitoring intensity, and access obligations. Private-sector adaptation of government clearance tiers.",
+    "description": "Every position is designated by risk, based on its access to covered models and security-critical infrastructure; positions with custody of covered weights or of the keys that protect them get the most sensitive designation (SL5 Standard PS-2, v0.1.3). Vetting depth, monitoring intensity and access obligations follow the designation. How positions below the top are graded depends on the vetting path (PS-3): a government partnership, or the five-level Sensitivity Levels (SenL) Framework, a private-sector adaptation of government clearance tiers.",
     "current_state": {
-      "summary": "No AI lab has implemented a formal tiered sensitivity framework. Most have basic access control groups but not graduated vetting or monitoring intensity. The SenL Framework Document (SL5 Task Force) provides the blueprint.",
+      "summary": "No AI lab has implemented formal position risk designations. Most have basic access-control groups but not graduated vetting or monitoring intensity. The SL5 Standard no longer cites a finished SenL Framework Document (v0.1.3): Security Level 5 is still developing SenL as one of two vetting paths.",
       "deployed_by": [
         "government_clearance_system"
       ],
@@ -15,13 +15,13 @@
     "dimensions": {
       "technical_feasibility": {
         "value": 85,
-        "notes": "Framework is well-defined conceptually. Challenge is legal implementation in private sector (privacy laws, employment law, jurisdictional variation) and the inherent limitation that private-sector vetting cannot match government clearance depth.",
+        "notes": "Designation by access is well-defined conceptually. Challenge is legal implementation in private sector (privacy laws, employment law, jurisdictional variation) and the inherent limitation that private-sector vetting cannot match government clearance depth.",
         "trajectory": "stable"
       },
       "time_to_deploy_months": {
         "min": 12,
         "max": 24,
-        "notes": "Policy design, legal review, HR integration, IT access control integration, initial vetting pipeline build-out. Lower tiers faster; SenL-5 takes longest to establish."
+        "notes": "Policy design, legal review, HR integration, IT access control integration, initial vetting pipeline build-out. Lower designations faster; the most sensitive takes longest to establish."
       },
       "cost": {
         "upfront_millions": {
@@ -74,7 +74,6 @@
         "PER-02",
         "PER-03",
         "PER-04",
-        "PER-05",
         "PER-06"
       ],
       "enabled_by": []
@@ -103,9 +102,26 @@
     ],
     "real_world_parallels": [
       {
-        "description": "The US government clearance system (Confidential → Secret → Top Secret → TS/SCI) takes 249 days for TS processing on average. The SenL framework attempts to achieve similar assurance faster and without citizenship constraints.",
+        "description": "The US government clearance system (Confidential → Secret → Top Secret → TS/SCI) takes 249 days for TS processing on average. The SenL Framework, one of the Standard's two vetting paths, attempts to achieve similar assurance faster and without citizenship constraints.",
         "source": "ODNI clearance processing statistics",
         "year": 2024
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-HUM-1",
+        "strength": "partial",
+        "why": "Directs scrutiny to the roles worth recruiting; an enabler"
+      },
+      {
+        "vector_id": "V-HUM-3",
+        "strength": "partial",
+        "why": "Deepest vetting lands on the most sensitive positions"
+      },
+      {
+        "vector_id": "V-X-1",
+        "strength": "partial",
+        "why": "Only positions with the most sensitive designation hold weight access"
       }
     ]
   },
@@ -114,7 +130,7 @@
     "name": "Two-Person Integrity (TPI)",
     "category": "personnel",
     "summary_group": "personnel_program",
-    "description": "All maintenance and critical operations on Weight Enclave systems require two authorized personnel present simultaneously. Pair assignments unpredictable to prevent collusion. Eliminates single-actor insider threat for physical operations.",
+    "description": "All maintenance and critical operations on Weight Enclave systems require two authorized personnel present simultaneously. Pair assignments unpredictable to prevent collusion. Eliminates single-actor insider threat for physical operations. Its evidence mechanism (absorbs PER-07): body-worn cameras with obstruction detection for physical maintenance outside SCIF-equivalent space.",
     "current_state": {
       "summary": "Standard in nuclear weapons programs and financial vaults. No AI lab implements TPI. Organizational culture in tech strongly resists this level of constraint.",
       "deployed_by": [
@@ -137,12 +153,12 @@
       },
       "cost": {
         "upfront_millions": {
-          "min": 2,
-          "max": 10
+          "min": 3,
+          "max": 15
         },
         "annual_ongoing_millions": {
-          "min": 5,
-          "max": 15
+          "min": 6,
+          "max": 18
         },
         "notes": "Roughly doubles maintenance staffing cost. Scheduling overhead. Maintenance windows may take longer (coordination). Per-facility cost."
       },
@@ -188,8 +204,7 @@
       "enabled_by": [],
       "completed_by": {
         "blocks": [
-          "PHY-04",
-          "PER-07"
+          "PHY-04"
         ],
         "standalone_share": 0.7,
         "why": "Two-person integrity is a rule about who was in the room, so it needs something that can tell. Without intrusion detection or body-worn cameras, a solo maintenance window on a quiet night leaves no trace."
@@ -207,6 +222,45 @@
         "description": "Nuclear missile launch requires two-person control (two keys turned simultaneously). This has been the gold standard for preventing single-actor catastrophic actions since the Cold War.",
         "source": "US nuclear launch procedures",
         "year": 1962
+      },
+      {
+        "description": "Nuclear facilities use CCTV monitoring of all maintenance activities in sensitive areas. Body cameras add the mobile/personal dimension that fixed CCTV misses.",
+        "source": "Nuclear facility security",
+        "year": 2010
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-PHYS-1",
+        "strength": "strong",
+        "why": "A second person present stops solo implants during maintenance"
+      },
+      {
+        "vector_id": "V-PHYS-2",
+        "strength": "partial",
+        "why": "Device placement must happen in front of a second person"
+      },
+      {
+        "vector_id": "V-SUP-3",
+        "strength": "partial",
+        "why": "Vendor technicians are paired with staff"
+      },
+      {
+        "vector_id": "V-X-1",
+        "strength": "partial",
+        "why": "Physical weight operations need a second person present"
+      },
+      {
+        "vector_id": "V-X-4",
+        "strength": "partial",
+        "why": "Two-person integrity means nobody is ever alone with media or hardware, and exits are paired: carrying weights out needs two colluding people.",
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. RAND SL5 'supervised access for everyone' supports TPI, but the standing barrier to carry-out is keeping media out and screening exits, which is PHY-08 (already strong)."
+      },
+      {
+        "vector_id": "V-PHYS-4",
+        "strength": "partial",
+        "why": "Under two-person integrity nobody works alone inside the red zone, so an intruder who spoofed the badge system is still out of place.",
+        "note": "Added or strengthened in the Nov 2026 recalibration; kept by the second review (Nov 2026, D28)."
       }
     ]
   },
@@ -215,9 +269,9 @@
     "name": "Continuous Behavioral Monitoring",
     "category": "personnel",
     "summary_group": "personnel_program",
-    "description": "Ongoing monitoring of personnel behavior scaled by sensitivity level. From periodic account auditing (SenL-1/2) through intensive monitoring of compartmented system interactions (SenL-5). Combines rule-based detection, AI-assisted pattern analysis, and human oversight.",
+    "description": "Ongoing monitoring of personnel behavior that gets more intensive as a position's access grows: from account auditing and, where the law allows, periodic criminal checks for the least sensitive positions to intensive monitoring of compartmented system interactions for the most sensitive (SL5 Standard PM-12, v0.1.3). Under a government partnership the lab keeps its own monitoring, and government vetting adds to it. Combines rule-based detection, AI-assisted pattern analysis, and human oversight. Includes departure-window monitoring (absorbs PER-05): heightened monitoring and access reduction around resignation, sabbaticals and post-employment obligations.",
     "current_state": {
-      "summary": "Some AI labs have basic DLP and access logging. None have the graduated monitoring intensity tied to sensitivity levels, AI-assisted behavioral analytics, or the insider threat detection capabilities described in SL5 standards.",
+      "summary": "Some AI labs have basic DLP and access logging. None have the graduated monitoring intensity tied to position designations, AI-assisted behavioral analytics, or the insider threat detection capabilities described in SL5 standards.",
       "deployed_by": [
         "government_insider_threat_programs",
         "financial_institutions"
@@ -237,12 +291,12 @@
       },
       "cost": {
         "upfront_millions": {
-          "min": 10,
-          "max": 30
+          "min": 12,
+          "max": 38
         },
         "annual_ongoing_millions": {
-          "min": 8,
-          "max": 25
+          "min": 11,
+          "max": 35
         },
         "notes": "UEBA tooling + security analytics team + legal counsel + investigation capacity. Ongoing cost scales with org size."
       },
@@ -311,17 +365,68 @@
         "description": "The Snowden case (2013) demonstrated failure of insider threat monitoring — NSA's systems were insufficient to detect a system administrator copying classified material over months. This drove Executive Order 13587 mandating insider threat programs.",
         "source": "Post-Snowden reforms",
         "year": 2013
+      },
+      {
+        "description": "Multiple Thousand Talents Program cases (2018-2023) involved researchers taking sabbaticals at Chinese institutions while retaining access to sensitive US research. Post-employment restrictions specifically target this vector.",
+        "source": "DOJ China Initiative cases",
+        "year": 2020
       }
-    ]
+    ],
+    "counters": [
+      {
+        "vector_id": "V-HUM-1",
+        "strength": "strong",
+        "why": "A continuous insider-threat programme (financial and behavioural indicators, access anomalies) is the standing counter to an employee who has been paid.",
+        "note": "Strong only with a national-security partnership (gov_cooperation); partial without. RAND SL5: a Personnel Reliability Program-grade programme 'and, if possible, support from counterintelligence agencies'. Without that partnership it is detection that misses a paid insider for years (Montes, Hanssen), so partial; with it, the standing counter. (Second review, Nov 2026, D28.) The SL5 Standard v0.1.3 says the same (PM-12): under a government partnership, 'government vetting adds to' the organization's own monitoring.",
+        "strong_needs_government": true
+      },
+      {
+        "vector_id": "V-HUM-2",
+        "strength": "partial",
+        "why": "Behavioural change under coercion can surface"
+      },
+      {
+        "vector_id": "V-HUM-3",
+        "strength": "partial",
+        "why": "Placed agents' collection behaviour can surface over time"
+      },
+      {
+        "vector_id": "V-CRED-3",
+        "strength": "partial",
+        "why": "Anomalous use of a legitimate account is flagged"
+      },
+      {
+        "vector_id": "V-CRED-4",
+        "strength": "partial",
+        "why": "Privilege escalation patterns are flagged"
+      },
+      {
+        "vector_id": "V-SELF-2",
+        "strength": "partial",
+        "why": "Same monitoring applied to AI agents' account activity"
+      },
+      {
+        "vector_id": "V-X-1",
+        "strength": "partial",
+        "why": "Access-pattern monitoring flags unusual weight access"
+      },
+      {
+        "vector_id": "V-X-4",
+        "strength": "partial",
+        "why": "Departure-window monitoring catches pre-resignation copying"
+      }
+    ],
+    "defender_ai": true,
+    "defender_ai_note": "Behavioural analytics is already ML; better models flag anomalous access and staging sooner."
   },
   {
     "id": "PER-04",
-    "name": "Private SF-86 Equivalent Vetting",
+    "name": "Vetting for Sensitive Positions (Government Partnership or SenL)",
     "category": "personnel",
     "summary_group": "personnel_program",
-    "description": "Comprehensive background disclosure form modeled on the government SF-86 (Standard Form 86). Covers personal history, foreign contacts, financial status, drug use, mental health. Higher tiers (SenL-4/5) add verified subject and reference interviews.",
+    "description": "Vetting in proportion to what a position can reach, deepest for the positions with custody of covered weights or of the keys that protect them: personal history, foreign contacts, finances and the like, with verified subject and reference interviews at the top. The SL5 Standard calls vetting for the most sensitive positions 'an active area of research' and names two paths (PS-3): a formal government partnership using existing government investigation and adjudication, which 'provides the strongest assurance' but needs the government and may need new legal authority; or the Sensitivity Levels (SenL) Framework, an industry model a lab can run without the government, though it gains a lot from government information-sharing. The Standard's v0.1 asked for a private SF-86-style disclosure packet; v0.1.1 removed it, because the private process it assumed does not yet exist.",
     "current_state": {
-      "summary": "No AI lab performs SF-86-equivalent background checks; standard tech hiring involves a basic criminal check and reference calls. The government model this block mirrors has itself moved: SF-86/e-QIP are being replaced by the Personnel Vetting Questionnaire on eApp/NBIS, and DCSA dropped periodic reinvestigations for contractor personnel in April 2026 in favour of continuous vetting plus a five-year questionnaire. The gulf between tech hiring standards and government clearance standards remains enormous.",
+      "summary": "No AI lab vets its most sensitive positions to anything like a government background investigation; standard tech hiring involves a basic criminal check and reference calls. The government model this block mirrors has itself moved: SF-86/e-QIP are being replaced by the Personnel Vetting Questionnaire on eApp/NBIS, and DCSA dropped periodic reinvestigations for contractor personnel in April 2026 in favour of continuous vetting plus a five-year questionnaire. The gulf between tech hiring standards and government clearance standards remains enormous.",
       "deployed_by": [
         "government_clearance_system"
       ],
@@ -330,13 +435,13 @@
     "dimensions": {
       "technical_feasibility": {
         "value": 80,
-        "notes": "Government SF-86 process works but has limitations in private sector: no subpoena power, no access to classified databases, no polygraph authority. 'Private SF-86' is inherently weaker but still far better than standard background checks.",
+        "notes": "The government path works but needs the government: a private lab has no subpoena power, no access to classified databases and no polygraph authority. The SenL path is weaker for that reason but still far better than standard background checks. The Standard says a private process equivalent to a government background investigation does not yet exist (v0.1.1 changelog).",
         "trajectory": "stable"
       },
       "time_to_deploy_months": {
         "min": 12,
         "max": 24,
-        "notes": "Legal framework design + investigator hiring/contracting + process development + initial vetting pipeline. SenL-5 vetting takes 6-12 months per person once pipeline exists."
+        "notes": "Legal framework design + investigator hiring/contracting + process development + initial vetting pipeline. Vetting for the most sensitive positions takes 6-12 months per person once the pipeline exists."
       },
       "cost": {
         "upfront_millions": {
@@ -359,7 +464,7 @@
       "supply_scarcity": {
         "value": 50,
         "bottleneck": "Experienced personnel security adjudicators (most work for government)",
-        "notes": "The people who know how to evaluate SF-86 disclosures are mostly in DCSA/IC. Need to recruit from government or train new staff."
+        "notes": "The people who know how to adjudicate background investigations are mostly in DCSA and the intelligence community. Need to recruit from government or train new staff."
       },
       "organizational_readiness": {
         "value": 15,
@@ -388,8 +493,7 @@
         "PER-01"
       ],
       "enhances": [
-        "PER-03",
-        "PER-05"
+        "PER-03"
       ],
       "enabled_by": [],
       "completed_by": {
@@ -419,115 +523,44 @@
     ],
     "real_world_parallels": [
       {
-        "description": "Manhattan Project infiltration rate was ~0.5% despite wartime security measures (Klaus Fuchs, Ted Hall). The SenL framework aims to achieve similar or better detection in peacetime private sector — an unprecedented goal.",
+        "description": "Wartime vetting did not stop Soviet intelligence penetrating the Manhattan Project (Klaus Fuchs, Ted Hall and others), even under the strictest security measures of the era. The SenL framework aims for detection at least that good in a peacetime private-sector setting — an unprecedented goal.",
         "source": "Manhattan Project espionage history",
         "year": 1945
       }
-    ]
-  },
-  {
-    "id": "PER-05",
-    "name": "Post-Employment Restrictions",
-    "category": "personnel",
-    "summary_group": "personnel_program",
-    "description": "Obligations that continue after employment ends: non-compete for competitors, reporting requirements for foreign contacts, restrictions on sabbaticals at foreign-affiliated institutions. Scaled by SenL tier — SenL-5 has most restrictive post-employment obligations.",
-    "current_state": {
-      "summary": "Some labs have basic NDAs and non-competes where legal. None have the graduated post-employment framework with foreign contact reporting or sabbatical restrictions. The binding constraint is state law rather than federal: California SB 699 and AB 1076 (effective 2024) void non-competes even where the employment and the agreement were out of state, and add a private right of action. The FTC's federal non-compete rule was vacated and never took effect. Since most major labs are California-based, garden leave and foreign-contact reporting are the workable levers, not enforceable non-competes.",
-      "deployed_by": [
-        "government_clearance_holders",
-        "some_defense_contractors"
-      ],
-      "baseline_state": "partially_deployed"
-    },
-    "dimensions": {
-      "technical_feasibility": {
-        "value": 70,
-        "notes": "Legal frameworks exist for non-competes and post-employment restrictions. Challenge: California ban on non-competes, FTC restrictions, enforceability across jurisdictions. 'Foreign contact reporting' post-employment is novel for private sector.",
-        "trajectory": "stable"
-      },
-      "time_to_deploy_months": {
-        "min": 6,
-        "max": 12,
-        "notes": "Legal framework development + employment agreement revision + enforcement mechanisms. Applies to new hires immediately; existing employees need renegotiation."
-      },
-      "cost": {
-        "upfront_millions": {
-          "min": 2,
-          "max": 8
-        },
-        "annual_ongoing_millions": {
-          "min": 3,
-          "max": 10
-        },
-        "notes": "Legal counsel + enforcement + exit process. Ongoing = monitoring compliance, legal actions against violators, garden-leave compensation."
-      },
-      "vendor_dependency": {
-        "value": 10,
-        "key_vendors": [
-          "legal_counsel"
-        ],
-        "notes": "Primarily internal policy with external legal advice."
-      },
-      "supply_scarcity": {
-        "value": 20,
-        "bottleneck": "Employment lawyers experienced in security-cleared workforce restrictions",
-        "notes": "Exists in defense contractor legal community. Adapting to tech sector is novel."
-      },
-      "organizational_readiness": {
-        "value": 30,
-        "barriers": [
-          "legal_enforceability",
-          "talent_retention_impact",
-          "california_law",
-          "cultural_resistance"
-        ],
-        "notes": "AI researchers value mobility and academic collaboration. Post-employment restrictions conflict with this deeply. May need to compensate with higher salaries (garden leave)."
-      }
-    },
-    "defense_type": "probabilistic",
-    "sl_requirement": {
-      "first_recommended": 4,
-      "first_required": 5
-    },
-    "adversary_exploitation": {
-      "oc_threshold_to_exploit": 4,
-      "ai_oc_shift": 0.5,
-      "exploit_narrative": "Without post-employment restrictions, intelligence agencies recruit former employees who retain knowledge of security architecture, access procedures, and potentially residual access. Sabbaticals at foreign-affiliated institutions provide recruitment opportunities. Former employees aren't monitored for foreign contacts."
-    },
-    "dependencies": {
-      "requires": [
-        "PER-01"
-      ],
-      "enhances": [
-        "PER-04"
-      ],
-      "enabled_by": []
-    },
-    "defense_in_depth": {
-      "layer_contributions": [
-        "personnel_trust"
-      ],
-      "shared_dependencies": [
-        "legal_framework"
-      ]
-    },
-    "open_questions": [],
-    "real_world_parallels": [
+    ],
+    "counters": [
       {
-        "description": "Multiple Thousand Talents Program cases (2018-2023) involved researchers taking sabbaticals at Chinese institutions while retaining access to sensitive US research. Post-employment restrictions specifically target this vector.",
-        "source": "DOJ China Initiative cases",
-        "year": 2020
+        "vector_id": "V-HUM-3",
+        "strength": "strong",
+        "why": "Vetting for the most sensitive positions, with interviews, is the primary filter for placed candidates"
+      },
+      {
+        "vector_id": "V-HUM-1",
+        "strength": "partial",
+        "why": "Surfaces financial or ideological vulnerabilities to recruitment"
+      },
+      {
+        "vector_id": "V-HUM-2",
+        "strength": "partial",
+        "why": "Surfaces foreign family and debt that enable coercion"
+      },
+      {
+        "vector_id": "V-SUP-3",
+        "strength": "partial",
+        "why": "Vetting extends to contractors with access"
       }
-    ]
+    ],
+    "gov_accelerable": true,
+    "gov_accelerable_note": "Clearances and vetting: with a government partnership, existing government investigation and adjudication replace building a private pipeline (RR-A4827-1: clearances 'expedited or staff are drawn from existing cleared personnel, eliminating this as a potential bottleneck')."
   },
   {
     "id": "PER-06",
     "name": "Dual Authorization for Critical Operations",
     "category": "personnel",
     "summary_group": "personnel_program",
-    "description": "Two authorized individuals required to execute privileged commands involving covered models or their cryptographic keys. Technical enforcement via cryptographic split-knowledge or multi-party authorization workflows. At least one SenL-5 custodian must participate.",
+    "description": "Two authorized individuals required to execute privileged commands involving covered models or their cryptographic keys. Technical enforcement via cryptographic split-knowledge or multi-party authorization workflows. At least one person with the most sensitive designation (PS-2) must take part.",
     "current_state": {
-      "summary": "At least one frontier lab has deployed the mechanism: Anthropic's ASL-3 Standard includes two-party authorization for model weight access, alongside binary allowlisting and enhanced change management. What remains absent is dual authorization tied to a defined sensitivity tier and covering the full set of critical operations. Anthropic states that sophisticated insiders and nation-state attackers remain out of scope for ASL-3, which is precisely the threat this block exists to address.",
+      "summary": "At least one frontier lab has deployed the mechanism: Anthropic's ASL-3 Standard includes two-party authorization for model weight access, alongside binary allowlisting and enhanced change management. What remains absent is dual authorization tied to the most sensitive designation and covering the full set of critical operations. Anthropic states that sophisticated insiders and nation-state attackers remain out of scope for ASL-3, which is precisely the threat this block exists to address.",
       "deployed_by": [
         "nuclear_launch",
         "banking_wire_transfers",
@@ -616,97 +649,44 @@
         "source": "SWIFT security controls",
         "year": 2016
       }
-    ]
-  },
-  {
-    "id": "PER-07",
-    "name": "Body-Worn Cameras with Obstruction Detection",
-    "category": "personnel",
-    "summary_group": "personnel_program",
-    "description": "All personnel performing physical maintenance in non-SCIF areas wear cameras with tamper-evident features and automatic obstruction detection. Provides evidence trail and deters unauthorized physical actions. Prohibited inside SCIF-equivalent spaces due to EM constraints.",
-    "current_state": {
-      "summary": "Used in law enforcement and some industrial settings. Not deployed in tech/AI datacenter context. The intersection with SCIF EM restrictions creates a gap where cameras can't be used in the most sensitive areas.",
-      "deployed_by": [
-        "law_enforcement",
-        "some_industrial"
-      ],
-      "baseline_state": "not_started"
-    },
-    "dimensions": {
-      "technical_feasibility": {
-        "value": 85,
-        "notes": "Cameras exist. Obstruction detection AI exists. Challenge: cannot use wireless cameras in Red Zones (PHY-05 conflict). Must use hardwired or store-and-forward with shielded devices. Limited applicability in most sensitive areas.",
-        "trajectory": "improving"
-      },
-      "time_to_deploy_months": {
-        "min": 4,
-        "max": 9,
-        "notes": "Equipment procurement + policy + training. Fast to deploy technically. Legal review needed for employee recording consent."
-      },
-      "cost": {
-        "upfront_millions": {
-          "min": 1,
-          "max": 5
-        },
-        "annual_ongoing_millions": {
-          "min": 1,
-          "max": 3
-        },
-        "notes": "Camera hardware + storage + review infrastructure. Relatively low cost."
-      },
-      "vendor_dependency": {
-        "value": 25,
-        "key_vendors": [
-          "body_camera_vendor"
-        ],
-        "notes": "Multiple vendors. May need custom shielded variants for near-SCIF use."
-      },
-      "supply_scarcity": {
-        "value": 10,
-        "bottleneck": "None — commodity equipment",
-        "notes": "No supply constraint"
-      },
-      "organizational_readiness": {
-        "value": 35,
-        "barriers": [
-          "employee_surveillance_perception",
-          "union_concerns",
-          "legal_consent",
-          "scif_incompatibility"
-        ],
-        "notes": "Being recorded constantly is uncomfortable. Plus the limitation that cameras can't be used in the most sensitive areas reduces the value."
-      }
-    },
-    "defense_type": "probabilistic",
-    "sl_requirement": {
-      "first_recommended": 3,
-      "first_required": 4
-    },
-    "adversary_exploitation": {
-      "oc_threshold_to_exploit": 3,
-      "ai_oc_shift": 0.0,
-      "exploit_narrative": "Without body cameras, a maintenance worker's physical actions during solo access are unobserved and unrecorded. Any claims about what happened during maintenance windows are unverifiable. An insider can deny installing an implant with no evidence either way."
-    },
-    "dependencies": {
-      "requires": [],
-      "enhances": [
-        "PER-02"
-      ],
-      "enabled_by": []
-    },
-    "defense_in_depth": {
-      "layer_contributions": [
-        "monitoring_detection",
-        "personnel_trust"
-      ],
-      "shared_dependencies": []
-    },
-    "open_questions": [],
-    "real_world_parallels": [
+    ],
+    "counters": [
       {
-        "description": "Nuclear facilities use CCTV monitoring of all maintenance activities in sensitive areas. Body cameras add the mobile/personal dimension that fixed CCTV misses.",
-        "source": "Nuclear facility security",
-        "year": 2010
+        "vector_id": "V-CRED-4",
+        "strength": "partial",
+        "why": "Escalated single account still lacks a co-signer"
+      },
+      {
+        "vector_id": "V-BYP-3",
+        "strength": "partial",
+        "why": "Break-glass paths also require two parties"
+      },
+      {
+        "vector_id": "V-ACS-3",
+        "strength": "partial",
+        "why": "Human co-sign is independent of the software access-control system",
+        "note": "Only if co-sign is enforced out-of-band, not inside the ACS software."
+      },
+      {
+        "vector_id": "V-SELF-2",
+        "strength": "partial",
+        "why": "AI-initiated weight operations need human co-signature"
+      },
+      {
+        "vector_id": "V-SELF-7",
+        "strength": "partial",
+        "why": "A persuaded operator still needs a second approver"
+      },
+      {
+        "vector_id": "V-HUM-5",
+        "strength": "partial",
+        "why": "Releasing weights needs more than one authoriser, with the most sensitive designation, so leadership approval alone does not hand them over; only compulsion from outside overrules that, which is the needs-government part.",
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. V-HUM-5 is access approved by leadership, the authority that appoints the authorisers and sets the release policy, and dual authorisation assumes that authority is honest."
+      },
+      {
+        "vector_id": "V-X-1",
+        "strength": "strong",
+        "why": "Two-person authorisation: one insider's access is not enough"
       }
     ]
   },
@@ -805,6 +785,39 @@
         "description": "CVE-2019-6260 (Pantsdown) — BMC vulnerability allowing arbitrary read/write of BMC flash affecting multiple vendors. AMT vulnerabilities (CVE-2017-5689) allowed remote unauthenticated access to Intel management engine. These are recurring, structural vulnerabilities in remote management.",
         "source": "BMC/AMT vulnerability history",
         "year": 2019
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-BYP-3",
+        "strength": "partial",
+        "why": "Removes BMC and vendor remote paths; RAND's main examples are identity fallbacks"
+      },
+      {
+        "vector_id": "V-SUP-3",
+        "strength": "partial",
+        "why": "With no remote access and no out-of-facility maintenance, a vendor has no channel into the systems that hold the weights.",
+        "note": "Second review (Nov 2026, D28): revert, strong → partial. RAND's vector covers vendors with standing access to data and systems (GitHub, security tools, MSSPs, IBM staff configuring servers), and its examples are an on-site mechanic at Natanz and a subcontractor credential at OPM."
+      },
+      {
+        "vector_id": "V-CODE-1",
+        "strength": "partial",
+        "why": "Removes perennially unpatched BMC interfaces"
+      },
+      {
+        "vector_id": "V-CODE-2",
+        "strength": "partial",
+        "why": "Removes management firmware with slow patch cycles"
+      },
+      {
+        "vector_id": "V-CRED-3",
+        "strength": "partial",
+        "why": "No remote interface to use leaked credentials on"
+      },
+      {
+        "vector_id": "V-PHYS-3",
+        "strength": "partial",
+        "why": "Hardware never leaves for off-site maintenance"
       }
     ]
   },
@@ -925,6 +938,129 @@
         "description": "Financial-sector duress codes and silent-alarm protocols for coerced staff",
         "source": "Banking physical security practice",
         "year": 1968
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-HUM-2",
+        "strength": "strong",
+        "why": "Duress signalling, counter-intelligence support and protection target coercion directly"
+      },
+      {
+        "vector_id": "V-HUM-1",
+        "strength": "partial",
+        "why": "Financial-distress support removes a recruitment lever"
+      },
+      {
+        "vector_id": "V-PHYS-3",
+        "strength": "partial",
+        "why": "Travel briefings reduce device compromise abroad"
+      }
+    ]
+  },
+  {
+    "id": "GOV-01",
+    "name": "Governance & Investor Vetting",
+    "category": "personnel",
+    "summary_group": "governance",
+    "description": "Vetting of investors, board members and anyone with leverage over the security programme; a security function with authority to block decisions; foreign-investment review and conflict-of-interest disclosure for positions of influence (RAND SL4).",
+    "current_state": {
+      "summary": "CFIUS reviews some foreign investment, and labs have board-level safety and security committees (2024), but none publishes vetting of investors or of influence over security decisions.",
+      "deployed_by": [],
+      "baseline_state": "not_started"
+    },
+    "dimensions": {
+      "technical_feasibility": {
+        "value": 80,
+        "notes": "Legal and governance process; no technology.",
+        "trajectory": "stable"
+      },
+      "time_to_deploy_months": {
+        "min": 6,
+        "max": 18,
+        "notes": "Board and investor agreements change slowly."
+      },
+      "cost": {
+        "upfront_millions": {
+          "min": 1,
+          "max": 5
+        },
+        "annual_ongoing_millions": {
+          "min": 1,
+          "max": 3
+        },
+        "notes": "Legal counsel, investigations, governance staff."
+      },
+      "vendor_dependency": {
+        "value": 10,
+        "key_vendors": [
+          "legal_counsel"
+        ],
+        "notes": "Advisory only."
+      },
+      "supply_scarcity": {
+        "value": 20,
+        "bottleneck": "Investigators with counter-intelligence experience",
+        "notes": "Small but available."
+      },
+      "organizational_readiness": {
+        "value": 25,
+        "barriers": [
+          "fundraising_pressure",
+          "board_independence"
+        ],
+        "notes": "Labs raise money from whoever will fund the compute."
+      }
+    },
+    "defense_type": "probabilistic",
+    "sl_requirement": {
+      "first_recommended": 4,
+      "first_required": 4
+    },
+    "adversary_exploitation": {
+      "oc_threshold_to_exploit": 4,
+      "ai_oc_shift": 0.3,
+      "exploit_narrative": "Without governance vetting, an adversary buys or pressures its way to influence and has security decisions relaxed from above."
+    },
+    "dependencies": {
+      "requires": [],
+      "enhances": [
+        "PER-01",
+        "PER-06"
+      ],
+      "enabled_by": []
+    },
+    "defense_in_depth": {
+      "layer_contributions": [
+        "personnel_trust"
+      ],
+      "shared_dependencies": [
+        "legal_framework"
+      ]
+    },
+    "open_questions": [],
+    "real_world_parallels": [
+      {
+        "description": "CFIUS forced Beijing Kunlun to divest Grindr over access to US users' data.",
+        "source": "Reuters",
+        "year": 2019
+      }
+    ],
+    "counters": [
+      {
+        "vector_id": "V-HUM-4",
+        "strength": "strong",
+        "why": "Vets investors, partners and positions of influence (RAND SL4)"
+      },
+      {
+        "vector_id": "V-HUM-5",
+        "strength": "partial",
+        "why": "Board-level security authority resists covert executive-approved access"
+      },
+      {
+        "vector_id": "V-SUP-3",
+        "strength": "partial",
+        "why": "Partners and vendors with access are vetted too"
       }
     ]
   }

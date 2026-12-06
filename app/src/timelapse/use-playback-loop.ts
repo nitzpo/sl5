@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { usePlaybackStore } from "./playback-store";
+import { playbackScheduleOptions, usePlaybackStore } from "./playback-store";
 import { useSimulationStore } from "../store/simulation";
 import { computeScriptBlockStates } from "./compute-script-state";
 import { TIMELINE_START, TIMELINE_END, quantizeYear } from "../utils/timeline";
@@ -65,8 +65,8 @@ export function usePlaybackLoop() {
         lastUpdateRef.current = timestamp;
 
         if (script.type === "scripted") {
-          const blocks = useSimulationStore.getState().blocks;
-          const newStates = computeScriptBlockStates(script, currentYear, blocks);
+          const sim = useSimulationStore.getState();
+          const newStates = computeScriptBlockStates(script, currentYear, sim.blocks, playbackScheduleOptions(sim, sim.sliders));
           const json = JSON.stringify(newStates);
           if (json !== lastBlockStatesJson) {
             lastBlockStatesJson = json;

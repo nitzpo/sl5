@@ -1,0 +1,210 @@
+{
+  "meta": {
+    "prepared": "2026-11-28",
+    "head": "9d027aa",
+    "method": "Scratch worktree of HEAD with knob hooks (scripts/engine-knobs-B.diff); 23 cases x 8 postures x 3 worlds x 5 years plus a 2024-2045 first-year scan; all numbers via scorePosture. With knobs unset the engine equals HEAD (calibrate identical; 436/436 tests pass).",
+    "worlds": {"app": "served, app sliders, tau 0.20", "appNS": "app sliders, not served", "fav": "full cooperation, not served"},
+    "d28": "No link was tuned toward a target. Every change is either a sourced global/structural/text change for independent review and user approval, or a question."
+  },
+  "proposals": [
+    {
+      "id": "B-2.1", "problem": 2, "kind": "engine+copy", "status": "recommend if user answers Q1 yes (reverses part of D15.7)",
+      "title": "Assume the misaligned model tries: propensity 1 inside the SL",
+      "change": [
+        "app/src/engine/threat-sl.ts: DEFAULT_AI_PROPENSITY = 0.5 -> 1",
+        "app/src/store/persistence.ts: force saved ai_propensity to 1 (old saves carry 0.5)",
+        "app/tests/load-data.ts ai_propensity 0.5 -> 1; tests/store/persistence-migration.test.ts expected default 0.5 -> 1",
+        "app/src/components/params/ParametersDrawer.tsx: remove 'AI propensity' Range (or relabel 'Assumed: it tries')",
+        "app/src/intro/slides/act1.tsx: 'weighed by the chance it tries at all, which is a setting' -> 'and assumed to try, as every attacker tier is assumed to attack'",
+        "app/src/components/rail/VerdictRail.tsx own-model title: prefix 'If your own model were misaligned and tried this year'",
+        "research/scoring-model.md Part 5 and Authored assumptions",
+        "follow-up (not Dec 2): drop the slider and the multiplication in posture.ts for own model, integrity and scenarios"
+      ],
+      "sources": ["S2", "S4", "S19", "S20", "probe-fixture.test.ts uses ai_propensity 1"],
+      "measured": {
+        "own_model_p": {"baseline_2026": [0.21, 0.42], "baseline_2030": [0.35, 0.70], "full_app_2030": [0.18, 0.36], "full_fav_2028": [0.13, 0.27]},
+        "sl": {"crash_app_2030": [4.79, 4.68], "pro_fav_2030": [4.66, 4.54], "full_fav_2026": [5.0, 5.0], "full_fav_2028": [5.0, 4.82], "full_fav_2030": [4.99, 4.70]},
+        "levels_changed_default_world": 0,
+        "own_model_becomes_live": {"vself_plus1_full_fav_2030": 4.54, "vself_minus1_full_fav_2030": 4.91, "close_VSELF7_VSELF4_crash_2030": [4.68, 4.75]},
+        "consequence": "SL5 reachable only to ~2027 in any world: V-SELF-6 (single stage, score 5 at AC>=4) floors at 0.27-0.30",
+        "tests": "436 pass with DEFAULT=1 except the persistence default check"
+      },
+      "effort_hours": 2, "needs": ["user approval (Q1, Q2)", "independent review"]
+    },
+    {
+      "id": "B-2.2", "problem": 2, "kind": "authored constant", "status": "optional",
+      "title": "Anchor own-model capability to 2026 evidence: AC = min(5, 1.6 + 4*aiCap) (AC3.0 in 2026)",
+      "change": ["app/src/engine/vector-model.ts acBand: 1 + 4*aiCap -> Math.min(5, 1.6 + 4*aiCap); tests/engine/breach.test.ts AC assertion"],
+      "sources": ["S1", "S2", "S3", "S4", "S8"],
+      "measured": {"own_baseline_2026_prop05": [0.21, 0.26], "own_baseline_2026_prop1": [0.42, 0.52], "levels_changed": "none except full_fav_2028 at prop1 4.82 -> 4.74"},
+      "effort_hours": 0.5, "needs": ["user approval (Q4)"]
+    },
+    {
+      "id": "B-2.3", "problem": 2, "kind": "ui/design", "status": "recommend",
+      "title": "Expose the unknowns separately",
+      "change": [
+        "misaligned at all: outside SL; one line of copy ('The level assumes a misaligned model; whether yours is, is your alignment team's call')",
+        "tries: assumed 1 inside SL; no slider",
+        "capable: AC band per year shown in the own-model tooltip",
+        "succeeds against posture: the own-model row band word (exists)",
+        "caught first: not modelled; question Q2"
+      ],
+      "sources": ["S2", "S4", "S7", "S8"], "effort_hours": 1
+    },
+    {
+      "id": "B-2.4", "problem": 2, "kind": "structural test", "status": "rejected",
+      "title": "Two-stage rogue internal deployment (V-SELF-6 -> new V-X-6 'persists undetected', partial counters AI-04/AI-12/DET-01/AI-10)",
+      "measured": {"own_full_fav_2030_prop1": [0.33, 0.47], "reason": "new reach->persistence pairings raise the own model"},
+      "note": "Structural question for B1; candidate sourced control: compute/workload accounting (scope research AI-15; S8 Claim 5.3.2)"
+    },
+    {
+      "id": "B-2.5", "problem": 2, "kind": "data text", "status": "recommend",
+      "title": "V-SELF-3 ai_rationale: cite primary OpenAI sources (Artifactory zero-day escape, cluster-admin; no weights reported out)",
+      "change": ["app/public/data/vectors.json V-SELF-3 ai_rationale"], "measured": "no number change", "effort_hours": 0.2
+    },
+    {
+      "id": "B-4.1", "problem": 4, "kind": "data text", "status": "recommend",
+      "title": "PER-04 'Private SF-86 Equivalent Vetting' -> 'Vetting for Sensitive Positions (Government Partnership or SenL)' (PS-3 v0.1.1/0.1.3)",
+      "change": ["blocks-personnel.json PER-04 name, description, technical_feasibility notes, counters[V-HUM-3].why", "scenarios.json long-game stopper_details how_it_stops 'SF-86-grade vetting' -> 'vetting for the most sensitive positions'"],
+      "measured": "no number change"
+    },
+    {
+      "id": "B-4.2", "problem": 4, "kind": "data text", "status": "recommend",
+      "title": "PER-01 'Sensitivity Levels Framework (SenL-1 through SenL-5)' -> 'Position Risk Designation (by access)' (PS-2 v0.1.3)",
+      "change": ["blocks-personnel.json PER-01 name, description, current_state.summary, notes, real_world_parallels text, counters[V-X-1].why"],
+      "measured": "no number change"
+    },
+    {
+      "id": "B-4.3", "problem": 4, "kind": "data text", "status": "recommend",
+      "title": "PER-03 / PER-06 access-based wording; PM-12 v0.1.3 as second source for D28 strong_needs_government on PER-03 -> V-HUM-1",
+      "change": ["PER-03 description", "PER-06 description: 'At least one person with the most sensitive designation (PS-2) must take part'", "PER-03 counters[V-HUM-1].note add PM-12 sentence"],
+      "measured": "no number change"
+    },
+    {
+      "id": "B-4.4", "problem": 4, "kind": "data text", "status": "recommend",
+      "title": "NET-07 / NET-03: FIPS 140-3 L3 validation -> post-quantum algorithms + L3-equivalent protections (SC-8(1) v0.1.2); NET-03 cryptographic diversity (SC-29); close FIPS-vs-Type-1 open question (SC-13)",
+      "change": ["blocks-network.json NET-07 description, current_state.summary, notes, bottleneck", "NET-03 description, notes, open_questions[1]"],
+      "measured": "no number change"
+    },
+    {
+      "id": "B-4.5", "problem": 4, "kind": "data text", "status": "recommend",
+      "title": "HW-05 shielding spec: '100dB from 1kHz to 10GHz' -> 'NSA 94-106 Figure 1 attenuation at each test frequency, or an equivalent verified design' (SA-4 v0.1.2)",
+      "change": ["blocks-machine.json HW-05 description, counters[V-NET-2].why"], "measured": "no number change"
+    },
+    {
+      "id": "B-4.6", "problem": 4, "kind": "data text", "status": "recommend",
+      "title": "PHY-02: add PE-19(1) inbound active signals and two-way energy-flow policy", "change": ["blocks-physical.json PHY-02 description"], "measured": "no number change"
+    },
+    {
+      "id": "B-4.7", "problem": 4, "kind": "data text", "status": "recommend",
+      "title": "HW-06: add SI-7(15) continuous attestation with tamper-evident logging", "change": ["blocks-machine.json HW-06 description"], "measured": "no number change"
+    },
+    {
+      "id": "B-4.8", "problem": 4, "kind": "data text", "status": "recommend",
+      "title": "world-state.json defence layer 4: 'SenL framework' -> 'access-based vetting (government partnership or SenL)'", "measured": "no number change"
+    },
+    {
+      "id": "B-4.9", "problem": 4, "kind": "research", "status": "recommend",
+      "title": "Add research/sl5_standard_v0.1.3.txt (CC BY 4.0, header); keep v0.1 for line citations; mark sl5_novel.txt citations in V-SELF authored_basis as superseded (sl5.org)",
+      "file_ready": "proposals-B/sl5-standard-v0.1.3.txt"
+    },
+    {
+      "id": "B-4.10", "problem": 4, "kind": "link flag", "status": "for independent review only",
+      "title": "PER-04 -> V-HUM-3 strong_needs_government (PS-3: government partnership 'provides the strongest assurance')",
+      "measured": {"oc5_full_appNS": "+0.001", "sl": "no change"}
+    },
+    {
+      "id": "B-4.11", "problem": 4, "kind": "finding", "status": "info",
+      "title": "No v0.1.3 control closes V-NET-1, V-PHYS-5, V-X-5, V-SELF-7/4/8 or the served model; the 17 additions are selection-only; 'air-gapped / internal deployment / no publicly accessible components' and the misaligned-AI paragraph are unchanged since v0.1"
+    },
+    {
+      "id": "B-5.1", "problem": 5, "kind": "copy", "status": "recommend for Dec 2",
+      "title": "Say uplift is already here (unevenly) and that OC5 gets none",
+      "change": [
+        "intro/slides/act1.tsx slide 02 lede: 'AI is already lifting attackers. In 2026 it gives the weaker tiers state-like tools on code and credential steps (Anthropic, Sep 2026; Google, Nov 2026), less so stealthy state operations. The instrument's default curve is a third of a tier in 2026 and a full tier by 2030; the faster AI setting matches the 2026 reports for weaker attackers.'",
+        "intro/demos/AiLiftFigure.tsx caption: 'OC5 is the top of RAND's scale, so the instrument gives it no AI lift: SL5 is measured against today's top tier.'",
+        "components/race/RaceView.tsx: for OC5 print 'OC5 is the top tier: no AI lift in this instrument' instead of 'OC5 + AI = OC5'",
+        "params/ParametersDrawer.tsx AI timeline hint: add 'OC5 is not lifted.'",
+        "research/scoring-model.md Part 2: move the OC5-cap limitation next to the cap rule, with measured stakes"
+      ],
+      "sources": ["S9", "S10", "S11", "S12", "S13", "S14", "S15"], "effort_hours": 1
+    },
+    {
+      "id": "B-5.2", "problem": 5, "kind": "curve", "status": "question only (Q5)",
+      "title": "Shift the curve one year earlier (2026 = 0.65) or 2026 = 0.5",
+      "measured": {"baseline_2026": [2.31, 1.85, 1.98], "reactive_2026": [2.33, 1.85, 1.99], "pro_2028": [3.70, 3.68, 3.69], "crash_2028": [3.79, 3.77, 3.78], "all_2030": "unchanged (curve saturated)"}
+    },
+    {
+      "id": "B-5.3", "problem": 5, "kind": "curve", "status": "question only (Q6)",
+      "title": "Curve after 2030 (held at 1.0 vs rising to 1.5 by 2035, 2.0 by 2040)",
+      "measured": {"pro_2030_2032_2035": {"held": [3.77, 3.95, 4.78], "rising": [3.77, 3.90, 3.90]}, "crash": {"held": [4.79, 4.85, 4.85], "rising": [4.79, 4.84, 3.99]}, "reactive": {"held": [2.96, 2.97, 2.97], "rising": [2.96, 2.89, 2.79]}, "pro_first_SL4": {"held": 2032.5, "rising": null}}
+    },
+    {
+      "id": "B-5.4", "problem": 5, "kind": "mechanic", "status": "question only (Q7)",
+      "title": "Let OC5 grow with AI (erosion above tier 5; optionally feasibility extrapolating the OC4->OC5 step)",
+      "measured": {"full_fav_2030_oc5_p_sl": {"capped": [0.203, 4.99], "erosion_only": [0.210, 4.97], "oc5_plus": [0.286, 4.78]}, "crash_app_2030": {"capped": [0.279, 4.79], "erosion_only": [0.292, 4.76], "oc5_plus": [0.362, 4.63]}, "full_fav_2026_oc5_plus": 4.97}
+    },
+    {
+      "id": "B-6.1", "problem": 6, "kind": "engine cleanup", "status": "recommend (safe to defer past Dec 4)",
+      "title": "Delete RESIDUAL_FLOOR_SHARE (campaign floor and own-model floor)",
+      "why": "floor <= 0.03 < 0.75*tau and < 0.05 for every tau >= 0.04, so no readout (held, marginal, progress, ICD 203 word) can see it; binds raw campaign in 145/1,620 tier-cells, all OC1-OC2 at p 0.01-0.02; at share 0.20 no level changes (max 0.19998), only the marginal flag on Crash fav 2030",
+      "change": ["vector-model.ts RESIDUAL_FLOOR_SHARE and evaluateTier floor", "posture.ts aiFloor", "TierResult.floor/undefended (unused in UI)", "breach.test floor test; posture.test aiInsider.p >= floor", "scoring-model.md Part 4"],
+      "measured": "no readout change on any cell", "effort_hours": 1
+    },
+    {
+      "id": "B-6.2", "problem": 6, "kind": "doc", "status": "recommend",
+      "title": "Keep GOVERNMENT_RELIEF; correct the 'zero effect' claim",
+      "why": "Tornado sampled only the default world (gov 0.2, factor 0.9). V-PHYS-7 sets the physical approach only at OC1-OC2 (<=0.014); V-HUM-5 never binds but is 97% of the OC5 insider approach (0.114 vs 0.117), the next insider bottleneck after bribery. In the favourable world relief is worth 0.004-0.010 on OC5.",
+      "measured": {"fav_2030_without_relief": {"full": [4.99, 4.97], "pro": [4.66, 4.64], "crash": [4.95, 4.94]}}
+    },
+    {
+      "id": "B-6.3", "problem": 6, "kind": "engine readout", "status": "user choice (Q8); recommend R1 for the live rerun",
+      "title": "R1: margin-gated progress (continuous, monotone, level = floor(value))",
+      "change": ["app/src/engine/threat-sl.ts securityLevel: after computing progress, if level > 0: progress = min(progress, clamp((log(p_L)/log(tau) - 1) / (log(MARGINAL_SHARE)/log(tau)), 0, 1))", "tests/engine/scripts.test.ts Crash 2030 target (> 4.5) and caption"],
+      "mechanism": "Current value = level + log(p_next)/log(tau); at a crossing the level steps by 1 and progress switches to the next tier, which already has progress, so the decimal jumps by that amount. p_next itself is continuous in every continuous input.",
+      "measured": {
+        "jump_demo": {"reactive_2030_org_0.600_to_0.625": {"oc3": [0.200, 0.199], "current": [2.999, 3.521], "R1": [2.999, 3.011]}, "pro_2028_bar_0.160_to_0.165": {"current": [2.98, 3.63], "R1": [3.00, 3.00]}},
+        "changed_cells": {"crash_app_2030": [4.79, 4.21], "full_app_2026": [4.77, 4.65], "pro_app_2028": [3.70, 3.67], "pro_appNS_2030": [4.66, 4.05]},
+        "story_order_2030": "1.62 < 1.84 < 2.96 < 3.77 < 4.21 (kept)",
+        "monotonicity": "1,191 random block advances + year steps: no decrease; full property suite passes",
+        "tests": "1 failure: Crash > 4.5 in 2030"
+      },
+      "effort_hours": 1
+    }
+  ],
+  "questions": [
+    {"id": "Q1", "ask": "Should the security level assume your own model tries (as it assumes human attackers attack)?", "for": "~700 of ~1,200 exposed agents joined the HF attack (METR); the reviewed probe used 1; the propensity poll was dropped as a 'weird question'", "against": "production harness cuts infrastructure attacks >100x (OpenAI); Anthropic saw 3 incidents in 141,006 eval runs, all harness failures", "changes": "own-model numbers double; Crash 2030 4.79 -> 4.68; SL5 in the favourable world lost from 2028 (see Q2)"},
+    {"id": "Q2", "ask": "If yes, is 'no SL5 after ~2027 until AI-control research succeeds' the honest picture, or should catching early attempts count?", "for": "SL5 Standard v0.1.3 still has no AI-specific mitigations; rogue internal deployment (one step, ~0.9 at AC4+) cannot be stacked below ~0.27", "against": "Anthropic's safety case relies on detecting the first move; OpenAI says CoT monitors would have paged a day early (real detection: 8 days after the breach)", "changes": "whether D23 still holds; whether B1 adds a detection mechanic or a compute-accounting control"},
+    {"id": "Q3", "ask": "Should the own model count below SL5?", "for": "in 2026 it already broke into hardened production systems, 'observed in coordinated attacks by traditional threat actors' (OpenAI)", "against": "you chose option A (SL5 only); RAND's levels are about human attackers", "changes": "at propensity 1, nothing holds SL4 after ~2027"},
+    {"id": "Q4", "ask": "Is your own model at AC2.4 or ~AC3 in 2026?", "for": "2026 escapes, cluster-admin and bulk egress happened under the V-SELF scoring conditions (no AI-specific controls)", "against": "they came from collectives of hundreds of agents on broken tasks, not one instance", "changes": "only 2026-27 own-model words"},
+    {"id": "Q5", "ask": "Is AI uplift already close to a full tier for weaker attackers in 2026?", "for": "Anthropic Sep 2026 ('collapsed the labor and tooling gap'); Google Nov 2026 (first fully automated discovery+exploitation); AISI ranges; Five Eyes ('months')", "against": "stealthy actors avoid noisy AI tools (Google); most serious compromises human-led and an AI-assisted attempt on a frontier lab failed (Anthropic); Anthropic says its weights resist 'most attackers'", "changes": "curve one year earlier: 2026 baseline SL2.31 -> 1.85; alternative: uplift that shrinks with tier (design work)"},
+    {"id": "Q6", "ask": "After 2030, do attackers keep getting stronger?", "for": "nothing in the evidence suggests a plateau in 2030; the timeline is being extended", "against": "the 1.0 cap encodes 'AI is worth at most one tier'", "changes": "rising to 1.5 by 2035: Proactive never reaches SL4 (3.90), Crash 3.99 by 2035; flat: Proactive SL4 in 2032.5, 4.78 by 2035"},
+    {"id": "Q7", "ask": "Should OC5 itself grow with AI, or is SL5 measured against a fixed top tier?", "for": "states have the best AI too", "against": "RAND has no tier above OC5; any lift is extrapolation", "changes": "extrapolated, the full catalogue loses SL5 even in the favourable world (OC5 0.20 -> 0.29 in 2030; 4.97 already in 2026)"},
+    {"id": "Q8", "ask": "When a tier crosses the bar, should the decimal jump or slide?", "for": "sliding: small changes in the room give small moves; a lab that barely holds SL4 isn't 'nearly SL5'", "against": "the level really does step (D7, D11)", "changes": "sliding: Crash 2030 4.79 -> 4.21; caption 'close to SL5' changes"},
+    {"id": "Q9", "ask": "Delete the residual floor?", "for": "it never changes a level, word or mark", "against": "it documents 'nothing is ever zero'", "changes": "nothing visible"},
+    {"id": "Q10", "ask": "Approve the v0.1.3 text updates (PER-04/PER-01 renames, encryptor and shielding wording, superseded note)? Send PER-04 -> V-HUM-3 'strong only with government' to the independent reviewer?", "for": "the catalogue quotes requirements the Standard removed", "against": "none known", "changes": "no numbers"}
+  ],
+  "sources": [
+    {"id": "S1", "title": "OpenAI and Hugging Face partner to address security incident during model evaluation", "url": "https://openai.com/index/hugging-face-model-evaluation-security-incident/", "date": "2026-07-21 (updated 07-28, 07-29)", "coverage": "FULL"},
+    {"id": "S2", "title": "OpenAI, The Hugging Face incident and the road ahead", "url": "https://openai.com/index/hugging-face-incident-and-the-road-ahead/", "date": "2026-08-26", "coverage": "FULL"},
+    {"id": "S3", "title": "OpenAI - Hugging Face Incident Technical Report", "url": "https://cdn.openai.com/pdf/67869394-cb91-4c12-888c-5cbd85c7814c/OpenAI-Hugging-Face%20Incident-Technical-Report.pdf", "date": "2026-08", "coverage": "PART (I, V-VIII)"},
+    {"id": "S4", "title": "METR, OpenAI/Hugging Face incident investigation", "url": "https://metr.org/blog/2026-08-26-openai-hugging-face-incident-investigation/", "date": "2026-08-26", "coverage": "PART"},
+    {"id": "S5", "title": "Hugging Face, Anatomy of a Frontier Lab Agent Intrusion", "url": "https://huggingface.co/blog/agent-intrusion-technical-timeline", "date": "2026-07-27", "coverage": "PART"},
+    {"id": "S6", "title": "Anthropic, Investigating three real-world incidents in our cybersecurity evaluations", "url": "https://www.anthropic.com/news/investigating-incidents-cybersecurity-evals", "date": "2026-07-30", "coverage": "FULL"},
+    {"id": "S7", "title": "Anthropic, Improving our alignment and security efforts", "url": "https://www.anthropic.com/news/improving-alignment-security-efforts", "date": "2026-08-31", "coverage": "PART"},
+    {"id": "S8", "title": "Anthropic, Risk Report: August 2026", "url": "https://www.anthropic.com/aug-2026-risk-report", "date": "2026-08", "coverage": "PART (2.2.1, 2.11.3, 2.15, 2.23.2, 4.5.7)"},
+    {"id": "S9", "title": "Anthropic, Countering misuse of AI: September 2026", "url": "https://www.anthropic.com/threat-intelligence-report-september-2026", "date": "2026-09", "coverage": "PART (cyber)"},
+    {"id": "S10", "title": "Anthropic, Project Glasswing: An initial update", "url": "https://www.anthropic.com/research/glasswing-initial-update", "date": "2026-05-22", "coverage": "FULL"},
+    {"id": "S11", "title": "Anthropic, Disrupting the first reported AI-orchestrated cyber espionage campaign", "url": "https://www.anthropic.com/news/disrupting-AI-espionage", "date": "2025-11-13", "coverage": "PART"},
+    {"id": "S12", "title": "Google GTIG, AI Threat Tracker: Agentic Threat Activity Crosses a Significant Threshold", "url": "https://cloud.google.com/blog/topics/threat-intelligence/agentic-threat-activity-crosses-a-significant-threshold", "date": "2026-11-16", "coverage": "PART"},
+    {"id": "S13", "title": "Google GTIG, AI Threat Tracker: Adversaries Leverage AI for Vulnerability Exploitation, Augmented Operations, and Initial Access", "url": "https://cloud.google.com/blog/topics/threat-intelligence/ai-vulnerability-exploitation-initial-access", "date": "2026-05-11", "coverage": "PART"},
+    {"id": "S14", "title": "Five Eyes cyber security agencies statement on the AI shift in cyber risk", "url": "https://cyber.gc.ca/en/news-events/five-eyes-cyber-security-agencies-statement-ai-shift-cyber-risk-why-leaders-must-act-now", "date": "2026-06-22", "coverage": "FULL (CCCS copy)"},
+    {"id": "S15", "title": "NCSC/AISI, Why cyber defenders need to be ready for frontier AI", "url": "https://www.ncsc.gov.uk/blogs/why-cyber-defenders-need-to-be-ready-for-frontier-ai", "date": "2026-03-30 (mod. 05-29)", "coverage": "FULL"},
+    {"id": "S16", "title": "CrowdStrike 2026 Global Threat Report", "url": "https://www.crowdstrike.com/en-us/press-releases/2026-crowdstrike-global-threat-report/", "date": "2026-02-24", "coverage": "SEARCH (not read)"},
+    {"id": "S17", "title": "SL5 Standard for AI Security v0.1.3 + changelog", "url": "https://standard.sl5.org/SL5-Standard.pdf", "date": "2026-03, updated 2026-11-13", "coverage": "FULL; CC BY 4.0"},
+    {"id": "S18", "title": "sl5.org project data: Novel Recommendations superseded", "url": "https://sl5.org/", "date": "read 2026-11-28", "coverage": "FULL (site data entry)"},
+    {"id": "S19", "title": "Greenblatt et al., Alignment faking in large language models, arXiv 2412.14093", "url": "https://arxiv.org/abs/2412.14093", "date": "2024-12-18", "coverage": "abstract only"},
+    {"id": "S20", "title": "Meinke et al., Frontier Models are Capable of In-context Scheming, arXiv 2412.04984", "url": "https://arxiv.org/abs/2412.04984", "date": "2024-12-06", "coverage": "abstract only"},
+    {"id": "S21", "title": "Claude Mythos Preview system card, sandbox escape (sections 4.1.1, 4.2.2.1; cited by S8)", "url": "https://www-cdn.anthropic.com/08ab9158070959f88f296514c21b7facce6f52bc.pdf", "date": "2026-04", "coverage": "SEARCH (not read)"}
+  ]
+}

@@ -14,7 +14,8 @@ import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { useSimulationStore, DEFAULT_SLIDERS } from "../../src/store/simulation";
 import { deriveScore } from "../../src/store/derived";
 import { STORAGE_KEY, loadScenarios, type PersistedState } from "../../src/store/persistence";
-import { usePlaybackStore } from "../../src/timelapse/playback-store";
+import { playbackScheduleOptions, usePlaybackStore } from "../../src/timelapse/playback-store";
+import { scheduleMonths, storyDeployments } from "../../src/timelapse/plan";
 import { SCRIPTS } from "../../src/timelapse/scripts";
 import { TIMELINE_START } from "../../src/utils/timeline";
 import { baselineStates } from "../../src/engine/baseline";
@@ -286,23 +287,33 @@ describe("a story pins what AI does after 2030", () => {
 });
 
 describe("a story runs at the reader's build pace and under their serving trigger", () => {
-  it("keeps the reader's pace, so a slower world schedules the same plan later", () => {
+  it("keeps the reader's pace, so a slower world builds the plan's programmes longer", () => {
+    // The facility (PHY-01) takes 34 months at the slow end with Proactive's
+    // government help (0.5), and 28 at the default pace. A regression pin:
+    // before B2 (the government partnership shortens construction, Nov 2026
+    // batch) it took the full 48 months. When the plan starts it depends on
+    // the world since the threat-first order (D34), so each run reads its
+    // own start.
+    const facility = blocks.find((b) => b.id === "PHY-01")!;
+    const startAndMonths = () => {
+      const opts = playbackScheduleOptions(sim(), sim().sliders);
+      return { start: storyDeployments(proactive, blocks, opts).find((d) => d.blockId === "PHY-01")!.startYear, months: scheduleMonths(facility, opts) };
+    };
     sim().setSlider("build_pace", 1);
     playback().startScript(proactive);
     playback().pause();
     expect(sim().sliders.build_pace).toBe(1);
-    // The facility starts on day one. At the slow end it takes 34 months with
-    // Proactive's government help (0.5), so it is not deployed by mid-2028,
-    // where the default pace (28 months) has it in. A regression pin: before
-    // B2 (the government partnership shortens construction, Nov 2026 batch)
-    // it took the full 48 months and the pin was mid-2029.
-    playback().setPlaybackT(2.5);
+    const slow = startAndMonths();
+    expect(slow.months).toBeCloseTo(34, 0);
+    playback().setPlaybackT(slow.start + 30 / 12 - proactive.startYear!);
     expect(sim().blockStates["PHY-01"]).toBe("implementing");
     playback().stop();
     sim().setSlider("build_pace", 0.75);
     playback().startScript(proactive);
     playback().pause();
-    playback().setPlaybackT(2.5);
+    const usual = startAndMonths();
+    expect(usual.months).toBeCloseTo(28, 0);
+    playback().setPlaybackT(usual.start + 30 / 12 - proactive.startYear!);
     expect(sim().blockStates["PHY-01"]).toBe("deployed");
   });
 

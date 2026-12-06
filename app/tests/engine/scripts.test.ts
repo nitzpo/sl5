@@ -21,7 +21,8 @@ import { scorePosture } from "../../src/engine/posture";
 import { storySlSeries } from "../../src/model/race";
 import { DEFAULT_SLIDERS } from "../../src/store/simulation";
 import type { Block, Sliders } from "../../src/engine/types";
-import type { TimeLapseScript } from "../../src/timelapse/types";
+import type { TimeLapseDeployment, TimeLapseScript } from "../../src/timelapse/types";
+import type { ServingTrigger } from "../../src/engine/serving";
 import { loadBlocks, loadModel } from "../load-data";
 import { TIMELINE_END } from "../../src/utils/timeline";
 
@@ -36,14 +37,18 @@ const planned = scripted.filter((s) => s.plan);
 // The story's own overrides as this catalogue resolves them (the Crash Program's budget is
 // its plan's cost, `storySliderOverrides`).
 const sliders = (s: TimeLapseScript, over: Partial<Sliders> = {}): Sliders => ({ ...DEFAULT_SLIDERS, ...over, ...storySliderOverrides(s, blocks) }) as Sliders;
-const optionsFor = (s: TimeLapseScript, over: Partial<Sliders> = {}, o?: Parameters<typeof scheduleOptionsFor>[1]): ScheduleOptions =>
-  scheduleOptionsFor(sliders(s, over), o);
+/** The schedule options a story plays with: its sliders, and the world it
+ * is scored in (a threat-ordered plan reads it). `served` false: the lab does
+ * not serve its model at all. */
+const optionsFor = (s: TimeLapseScript, over: Partial<Sliders> = {}, o?: Parameters<typeof scheduleOptionsFor>[1], served = true): ScheduleOptions =>
+  scheduleOptionsFor(sliders(s, over), o, { model, modelServedExternally: served });
 
 /** A story at one year, scored as playback scores it (OC4, model served), in
- * the default world or with `over` set on it. */
+ * the default world or with `over` set on it. Off the API (`served` false),
+ * its plan is the one for that world. */
 function storyAt(id: string, year: number, served = true, over: Partial<Sliders> = {}) {
   const s = script(id);
-  const opts = optionsFor(s, over);
+  const opts = optionsFor(s, over, undefined, served);
   return scorePosture({
     blocks,
     model,
@@ -144,7 +149,13 @@ describe("the ordering rule (planned stories)", () => {
   });
 
   it("queues by tier, quick wins first, with every prerequisite ahead of what requires it", () => {
-    for (const s of planned.filter((x) => x.plan!.order === "tier")) {
+    // Today's order: the queue the budget funds in. A threat-ordered plan
+    // (Proactive, Crash) funds in it too and falls back to it; its start
+    // order is tested below. Either way a programme never starts before what
+    // it requires.
+    const tiered = planned.filter((x) => x.plan!.order !== "listed");
+    expect(tiered.map((x) => x.id).sort()).toEqual(["crash-program", "proactive-program"]);
+    for (const s of tiered) {
       const opts = optionsFor(s);
       const sched = storySchedule(s, blocks, opts)!;
       const start = new Map(sched.deployments.map((d) => [d.blockId, d.startYear]));
@@ -174,6 +185,159 @@ describe("the ordering rule (planned stories)", () => {
           if (sched.tier[a] !== sched.tier[b] || prerequisites.has(a) || prerequisites.has(b)) continue;
           expect(months(a), `${s.id}: ${a} (${months(a)}) ahead of quicker ${b} (${months(b)})`).toBeLessThanOrEqual(months(b) + 1e-9);
         }
+      }
+    }
+  });
+});
+
+describe("the threat-first start order (Proactive and the Crash Program, D34)", () => {
+  // The budget decides WHAT is bought, in today's order; the threat decides
+  // WHEN each bought programme starts (`threatOrder` in plan.ts). These pin
+  // the rule's structure; the last two pin findings, so a change to them is
+  // seen.
+  const threatPlanned = planned.filter((x) => x.plan!.order === "threat");
+  const TRIGGERS: { label: string; trigger: ServingTrigger }[] = [
+    { label: "on the public API", trigger: { kind: "never" } },
+    { label: "off it from 2028", trigger: { kind: "year", year: 2028 } },
+  ];
+  const optionsIn = (s: TimeLapseScript, trigger: ServingTrigger, over: Partial<Sliders> = {}): ScheduleOptions =>
+    scheduleOptionsFor(sliders(s, over), undefined, { model, servingTrigger: trigger });
+  /** The same plan in today's order, in the same world. */
+  const todays = (s: TimeLapseScript, opts: ScheduleOptions) =>
+    planSchedule({ ...s.plan!, order: "tier" }, STORY_START, blocks, {
+      ...opts,
+      budgetMillions: storySliderOverrides(s, blocks).budget_millions!,
+      riskTolerance: 0.65,
+    });
+  /** The story with these start years written out, in the same world. */
+  const handSet = (s: TimeLapseScript, deployments: TimeLapseDeployment[]): TimeLapseScript => ({
+    ...s,
+    plan: undefined,
+    deployments,
+    sliderOverrides: storySliderOverrides(s, blocks),
+  });
+
+  it("is what Proactive and the Crash Program follow; Budget-Constrained keeps its own list", () => {
+    expect(threatPlanned.map((x) => x.id).sort()).toEqual(["crash-program", "proactive-program"]);
+    // Its list has no research, and research first would spend most of its
+    // $200M (the Dec 2026 study): it keeps its engine-ranked list.
+    expect(script("budget-constrained").plan!.order).toBe("listed");
+  });
+
+  it("buys exactly what today's order buys, leaves out the same, and starts research on day one", () => {
+    for (const s of threatPlanned) {
+      for (const opts of [...WORLDS.map((w) => optionsFor(s, w.over, w.o)), ...TRIGGERS.map((t) => optionsIn(s, t.trigger))]) {
+        const threat = storySchedule(s, blocks, opts)!;
+        const tier = todays(s, opts);
+        expect(new Set(threat.deployments.map((d) => d.blockId)), s.id).toEqual(new Set(tier.deployments.map((d) => d.blockId)));
+        expect(threat.leftOut, s.id).toEqual(tier.leftOut);
+        expect(threat.costMillions, s.id).toBe(tier.costMillions);
+        expect(threat.research, s.id).toEqual(tier.research);
+        expect(threat.queue, s.id).toEqual(tier.queue);
+        for (const id of threat.research) expect(threat.track[id]).toBe("research");
+      }
+    }
+  });
+
+  it("starts against the threat while something waiting cuts it, then in today's order", () => {
+    for (const s of threatPlanned) {
+      for (const t of TRIGGERS) {
+        const sched = storySchedule(s, blocks, optionsIn(s, t.trigger))!;
+        const start = new Map(sched.deployments.map((d) => [d.blockId, d.startYear]));
+        expect(sched.waves.length, s.id).toBeGreaterThan(0);
+        for (const w of sched.waves) {
+          // Every pick against the threat cut something; once a wave falls
+          // back to today's order it stays there, in that order.
+          const firstOrder = w.picks.findIndex((p) => p.track === "order");
+          for (const [i, p] of w.picks.entries()) {
+            for (const id of p.ids) expect(start.get(id), id).toBe(w.year);
+            if (p.track === "threat") {
+              expect(firstOrder === -1 || i < firstOrder, `${s.id} ${w.year}: ${p.ids} after the fallback`).toBe(true);
+              expect(p.tierCut + p.rogueCut, `${s.id} ${w.year}: ${p.ids}`).toBeGreaterThan(1e-4);
+            }
+          }
+          const fallback = w.picks.filter((p) => p.track === "order").map((p) => sched.queue.indexOf(p.ids[0]));
+          expect(fallback, `${s.id} ${w.year}`).toEqual([...fallback].sort((a, b) => a - b));
+        }
+        // Each deployment-track programme is in exactly one pick.
+        const picked = sched.waves.flatMap((w) => w.picks.flatMap((p) => p.ids));
+        expect(picked.sort()).toEqual([...sched.queue].sort());
+      }
+    }
+  });
+
+  it("plans in the world the story is scored in, once per world", () => {
+    const s = script("proactive-program");
+    const served = storySchedule(s, blocks, optionsIn(s, { kind: "never" }))!;
+    // The same world asked again, its sliders in another key order: the cached plan.
+    const again = storySchedule(s, blocks, scheduleOptionsFor(Object.fromEntries(Object.entries(sliders(s)).reverse()), undefined, { model }))!;
+    expect(again).toBe(served);
+    // Another world, or a what-if on the scoring, re-plans.
+    const off = storySchedule(s, blocks, optionsIn(s, { kind: "year", year: 2028 }))!;
+    const strong = storySchedule(s, blocks, scheduleOptionsFor(sliders(s), { strongMultiplier: 0.2 }, { model }))!;
+    expect(off).not.toBe(served);
+    expect(strong).not.toBe(served);
+    expect(JSON.stringify(off.deployments)).not.toBe(JSON.stringify(served.deployments));
+    // Without the world, it cannot plan.
+    expect(() => storySchedule(s, blocks, { ...optionsFor(s), world: undefined })).toThrow(/scored in/);
+  });
+
+  it("with misalignment at 0 the own model weighs nothing: every pick is for a human tier", () => {
+    // The rule adds the cut in the rogue-AI meter's overall reading
+    // (misalignment × the own model's success) to the cut in the target
+    // tier. At misalignment 0 that term is 0 and the order is the study's R3.
+    for (const s of threatPlanned) {
+      const sched = storySchedule(s, blocks, optionsIn(s, { kind: "never" }, { ai_propensity: 0 }))!;
+      for (const w of sched.waves) {
+        expect(w.rogueAi).toBe(0);
+        for (const p of w.picks.filter((x) => x.track === "threat")) {
+          expect(p.rogueCut).toBe(0);
+          expect(p.tier, `${s.id} ${w.year}: ${p.ids}`).not.toBeNull();
+        }
+      }
+    }
+  });
+
+  it("tries only the programmes that can change a number, and finds the same plan as trying them all", () => {
+    // The prefilter (`threatOrder`): counters only ever lower a vector, so
+    // only a programme on an easiest path, a detection block, a companion or
+    // a prerequisite of one can cut a campaign.
+    const s = script("proactive-program");
+    const opts = optionsIn(s, { kind: "year", year: 2028 });
+    const all = planSchedule(s.plan!, STORY_START, blocks, { ...opts, budgetMillions: 4000, riskTolerance: 0.65 }, { exhaustive: true });
+    expect(all.deployments).toEqual(storySchedule(s, blocks, opts)!.deployments);
+  });
+
+  it("a finding: with the own model in the rule, the rogue-AI meter is never worse than without it", () => {
+    // What the own model's term is for (D34): the controls the rogue-AI meter
+    // depends on (AI-01, AI-04, AI-06, ...) no longer wait for the fallback.
+    // Without it the meter read 0.59 in 2030 for Proactive, against 0.43 in
+    // today's order (Dec 2026).
+    for (const s of threatPlanned) {
+      for (const t of TRIGGERS) {
+        const world = { sliders: DEFAULT_SLIDERS, servingTrigger: t.trigger };
+        const withIt = storySlSeries(s, { blocks, model, world });
+        const without = storySchedule(s, blocks, optionsIn(s, t.trigger, { ai_propensity: 0 }))!;
+        const plain = storySlSeries(handSet(s, without.deployments), { blocks, model, world });
+        for (const [i, x] of withIt.entries()) {
+          expect(x.rogueAi!.p, `${s.id} ${t.label} ${x.year}`).toBeLessThanOrEqual(plain[i].rogueAi!.p + 1e-9);
+        }
+      }
+    }
+  });
+
+  it("a finding: at every half-year it holds at least the level today's order holds, in both default worlds", () => {
+    // The study's check (Dec 2026), at half-years: the grain of the race and
+    // the deck. Monthly there are two single months below: Proactive off the
+    // API in Oct 2028 (SL3 from Nov, a month after today's order), and the
+    // Crash Program on it in Oct 2032, where today's order touches SL4 for a
+    // month.
+    for (const s of threatPlanned) {
+      for (const t of TRIGGERS) {
+        const world = { sliders: DEFAULT_SLIDERS, servingTrigger: t.trigger };
+        const threat = storySlSeries(s, { blocks, model, world });
+        const tier = storySlSeries({ ...s, plan: { ...s.plan!, order: "tier" } }, { blocks, model, world });
+        for (const [i, x] of threat.entries()) expect(x.level, `${s.id} ${t.label} ${x.year}`).toBeGreaterThanOrEqual(tier[i].level);
       }
     }
   });
@@ -286,7 +450,7 @@ describe("plan membership", () => {
     expect(sched.leftOut).toEqual([]);
     expect(sched.costMillions).toBeCloseTo(budget, 6);
     const bigger = [...blocks, { ...blocks.find((b) => b.id === "SRV-02")!, id: "ZZ-TEST" }];
-    const grown = storySchedule(crash, bigger, scheduleOptionsFor({ ...DEFAULT_SLIDERS, ...storySliderOverrides(crash, bigger) }))!;
+    const grown = storySchedule(crash, bigger, scheduleOptionsFor({ ...DEFAULT_SLIDERS, ...storySliderOverrides(crash, bigger) }, undefined, { model }))!;
     expect(grown.leftOut).toEqual([]);
     // Playback funds what the plan bought: nothing is past the budget line.
     const opts = optionsFor(crash);
@@ -420,7 +584,7 @@ describe("the shape of the curves", () => {
       }
     });
 
-    it(`${id}: at playback's monthly resolution it never jumps; no year loses ground to 2030, or at all with AI flat after it`, () => {
+    it(`${id}: at playback's monthly resolution it never jumps; no year loses ground to 2030, nor any year after 2030 with AI flat after it`, () => {
       // Until Dec 2026 no year lost ground to 2035: the AI curve stopped at
       // its top in 2030. Since B5 (the 29 Nov batch) AI keeps rising after
       // 2030 at half its earlier pace, and once a programme has little left
@@ -428,7 +592,11 @@ describe("the shape of the curves", () => {
       // small: never more than a point of campaign success against OC4 in a
       // year (in Dec 2026 at most 0.008), against the 0.02 a half-year is
       // allowed above. With AI flat after 2030 (`ai_after_2030: "flat"`), the
-      // old world, no year loses ground at all.
+      // old world, no year that starts in 2030 or later loses ground. A year
+      // that spans 2030 can lose a little to AI's last months of rise: since
+      // the threat-first order (D34), the Crash Program has landed most of
+      // what holds OC4 by mid-2029, so the year to Aug 2030 loses 0.0013
+      // (Dec 2026); it is held to the after-2030 allowance.
       const series = (over?: Partial<Sliders>) => {
         const out: { year: number; p: number }[] = [];
         for (let m = STORY_START * 12; m <= TIMELINE_END * 12; m++) out.push({ year: m / 12, p: storyAt(id, m / 12, true, over).campaign });
@@ -444,7 +612,10 @@ describe("the shape of the curves", () => {
       }
       const flat = series({ ai_after_2030: "flat" });
       for (let i = 12; i < flat.length; i++) {
-        expect(flat[i].p - flat[i - 12].p, `AI flat after 2030: the year to ${flat[i].year.toFixed(2)}`).toBeLessThanOrEqual(1e-9);
+        const startsAfter2030 = flat[i - 12].year >= 2030 - 1e-9;
+        expect(flat[i].p - flat[i - 12].p, `AI flat after 2030: the year to ${flat[i].year.toFixed(2)}`).toBeLessThanOrEqual(
+          flat[i].year <= 2030 + 1e-9 || startsAfter2030 ? 1e-9 : YEARLY_LOSS_AFTER_2030
+        );
       }
     });
 

@@ -4,12 +4,13 @@ import { storyEvents, storyStops, adjacentStop } from "../../src/timelapse/event
 import { resolveStory, scheduleOptionsFor, storySliderOverrides } from "../../src/timelapse/plan";
 import { TIMELINE_START, TIMELINE_END } from "../../src/utils/timeline";
 import type { TimeLapseScript } from "../../src/timelapse/types";
-import { APP_SLIDERS, loadBlocks } from "../load-data";
+import { APP_SLIDERS, loadBlocks, loadModel } from "../load-data";
 
 // Planned stories, with their deployments written out as playback steps
 // through them (the reader on the defaults).
 const blocks = loadBlocks();
-const RESOLVED = SCRIPTS.map((s) => resolveStory(s, blocks, scheduleOptionsFor({ ...APP_SLIDERS, ...storySliderOverrides(s, blocks) })));
+const model = loadModel();
+const RESOLVED = SCRIPTS.map((s) => resolveStory(s, blocks, scheduleOptionsFor({ ...APP_SLIDERS, ...storySliderOverrides(s, blocks) }, undefined, { model })));
 
 describe.each(RESOLVED.map((s) => [s.id, s] as const))("story events: %s", (_id, script) => {
   const start = script.startYear ?? TIMELINE_START;

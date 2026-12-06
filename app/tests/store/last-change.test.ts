@@ -11,10 +11,9 @@ import { cachedScore, deriveScore, postureInput } from "../../src/store/derived"
 import { COALESCE_MS, causeOf, reportChange, startChangeTracking, stopChangeTracking, useChangeStore } from "../../src/store/last-change";
 import { changeChip } from "../../src/components/catalogue/block-actions";
 import { chipText, diffScores, levelLine, progressWords, whyBlockNoChange } from "../../src/model/change";
-import { usePlaybackStore } from "../../src/timelapse/playback-store";
+import { playbackScheduleOptions, usePlaybackStore } from "../../src/timelapse/playback-store";
 import { SCRIPTS } from "../../src/timelapse/scripts";
 import { computeScriptBlockStates } from "../../src/timelapse/compute-script-state";
-import { scheduleOptionsFor } from "../../src/timelapse/plan";
 import { baselineStates } from "../../src/engine/baseline";
 import { scorePosture } from "../../src/engine/posture";
 import type { BlockState } from "../../src/engine/types";
@@ -194,7 +193,7 @@ describe("the last change line", () => {
     const script = SCRIPTS[0];
     usePlaybackStore.getState().startScript(script);
     // Before any tick: the story's posture at its start, as the ticks compute it.
-    const states = computeScriptBlockStates(script, script.startYear!, blocks, scheduleOptionsFor(sim().sliders));
+    const states = computeScriptBlockStates(script, script.startYear!, blocks, playbackScheduleOptions(sim(), sim().sliders));
     for (const b of blocks) expect(sim().blockStates[b.id] ?? "not_started", b.id).toBe(states[b.id] ?? "not_started");
     expect(deriveScore(sim()).sl.level).toBeGreaterThan(0);
     usePlaybackStore.getState().pause();

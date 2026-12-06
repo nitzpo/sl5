@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { SCRIPTS } from "../../src/timelapse/scripts";
 import { computeScriptBlockStates, scriptAdvanceOrder } from "../../src/timelapse/compute-script-state";
+import { scheduleOptionsFor } from "../../src/timelapse/plan";
 import { scorePosture } from "../../src/engine/posture";
 import { TIMELINE_START, TIMELINE_END } from "../../src/utils/timeline";
 import type { Block, BlockState, Sliders } from "../../src/engine/types";
@@ -27,8 +28,10 @@ import { loadBlocks, loadModel, NEUTRAL_SLIDERS } from "../load-data";
 const blocks = loadBlocks();
 const model = loadModel();
 const script = SCRIPTS.find((s) => s.id === "proactive-program")!;
-const order = scriptAdvanceOrder(script, blocks);
 const sliders: Sliders = { ...NEUTRAL_SLIDERS, ...(script.sliderOverrides ?? {}) } as Sliders;
+// Proactive's start order is chosen in the world it is scored in (D34).
+const schedule = scheduleOptionsFor(sliders, undefined, { model });
+const order = scriptAdvanceOrder(script, blocks, schedule);
 
 /** Campaign success against OC4 for a posture, scored at a given year. */
 function breachAt(states: Record<string, BlockState>, year: number, catalogue: Block[] = blocks): number {
@@ -63,7 +66,7 @@ describe("what makes campaign success drift up between completions", () => {
     // The rival explanation, and the one that would be a bug: block states
     // regressing under the `higherOf` clamp in compute-script-state.ts. Freeze
     // the year so the AI terms are constant, and only the posture moves.
-    const series = byMonth((year) => breachAt(computeScriptBlockStates(script, year, blocks), TIMELINE_START));
+    const series = byMonth((year) => breachAt(computeScriptBlockStates(script, year, blocks, schedule), TIMELINE_START));
     for (let i = 1; i < series.length; i++) {
       expect(
         series[i].p,
@@ -76,7 +79,7 @@ describe("what makes campaign success drift up between completions", () => {
     // The mirror image. Together with the test above this accounts for the
     // whole sawtooth: the posture can only help, the year can only hurt, and
     // between completions only the year is moving.
-    const frozen = computeScriptBlockStates(script, TIMELINE_START, blocks);
+    const frozen = computeScriptBlockStates(script, TIMELINE_START, blocks, schedule);
     const series = byMonth((year) => breachAt(frozen, year));
     for (let i = 1; i < series.length; i++) {
       expect(
@@ -112,7 +115,7 @@ describe("what makes campaign success drift up between completions", () => {
     // completeness uses. The vector model reads the attacker's tier instead, so
     // zeroing every block's ai_oc_shift must leave every campaign number alone.
     const zeroed = blocks.map((b) => ({ ...b, adversary_exploitation: { ...b.adversary_exploitation, ai_oc_shift: 0 } }));
-    const states = computeScriptBlockStates(script, 2028, blocks);
+    const states = computeScriptBlockStates(script, 2028, blocks, schedule);
     for (const year of [2026, 2028, 2030]) {
       expect(breachAt(states, year, zeroed)).toBeCloseTo(breachAt(states, year), 12);
     }

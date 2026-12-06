@@ -30,7 +30,7 @@ import { baselineStates } from "../../src/engine/baseline";
 import { SCRIPTS } from "../../src/timelapse/scripts";
 import { computeScriptBlockStates, scriptAdvanceOrder } from "../../src/timelapse/compute-script-state";
 import { planCapacity, scheduleOptionsFor, storyDeployments, storySchedule, storySliderOverrides } from "../../src/timelapse/plan";
-import { SERVING_NEVER, servedInYear, servingTriggerYear } from "../../src/engine/serving";
+import { SERVING_NEVER, servedInYear, servingTriggerYear, type ServingTrigger } from "../../src/engine/serving";
 import {
   DECISION_DEADLINE_YEAR,
   DEFAULT_BUILD_PACE,
@@ -47,11 +47,16 @@ import {
 } from "../../src/model/race";
 import { TIMELINE_END, TIMELINE_START } from "../../src/utils/timeline";
 import type { BlockState, Sliders } from "../../src/engine/types";
+import type { TimeLapseScript } from "../../src/timelapse/types";
 import { allAt, APP_SLIDERS, FAVOURABLE_SLIDERS, loadBlocks, loadModel, NEUTRAL_SLIDERS } from "../load-data";
 
 const blocks = loadBlocks();
 const model = loadModel();
 const script = (id: string) => SCRIPTS.find((s) => s.id === id)!;
+/** The schedule options a story plays with in the app's opening world, the
+ * scoring world included (a threat-ordered plan reads it), with `o` on top. */
+const playOptions = (s: TimeLapseScript, o?: EngineOverrides, over: Partial<Sliders> = {}, servingTrigger?: ServingTrigger) =>
+  scheduleOptionsFor({ ...APP_SLIDERS, ...storySliderOverrides(s, blocks), ...over }, o, { model, servingTrigger: o?.servingTrigger ?? servingTrigger });
 
 /** Every field at its shipped value. */
 const AT_DEFAULTS: EngineOverrides = {
@@ -97,7 +102,7 @@ function cases(): { label: string; input: PostureInput }[] {
         ["baseline", baselineStates(blocks, year), undefined],
         ["all mature", allAt(blocks, "mature"), undefined],
         ["mixed", mixed(), blocks.map((b) => b.id).reverse()],
-        ["Crash Program", computeScriptBlockStates(script("crash-program"), year, blocks), scriptAdvanceOrder(script("crash-program"), blocks)],
+        ["Crash Program", computeScriptBlockStates(script("crash-program"), year, blocks, playOptions(script("crash-program"))), scriptAdvanceOrder(script("crash-program"), blocks, playOptions(script("crash-program")))],
       ];
       for (const [p, blockStates, advanceOrder] of postures) {
         out.push({
@@ -120,9 +125,12 @@ describe("without overrides the engine is exactly as shipped", () => {
   });
 
   it("an empty overrides object leaves the story schedules alone", () => {
+    // A threat-ordered plan is planned again for `{}` (another cache key) and
+    // must come out the same.
     for (const s of SCRIPTS.filter((x) => x.type === "scripted")) {
       for (const year of [2025, 2028.5, TIMELINE_END]) {
-        expect(computeScriptBlockStates(s, year, blocks, {}), s.id).toEqual(computeScriptBlockStates(s, year, blocks));
+        expect(computeScriptBlockStates(s, year, blocks, playOptions(s, {})), s.id).toEqual(computeScriptBlockStates(s, year, blocks, playOptions(s)));
+        expect(computeScriptBlockStates(s, year, blocks, playOptions(s, AT_DEFAULTS)), s.id).toEqual(computeScriptBlockStates(s, year, blocks, playOptions(s)));
       }
     }
   });
@@ -412,14 +420,20 @@ describe("lead-time overrides shape the schedules", () => {
   });
 
   it("and in a planned one, where a shorter build frees its place sooner and the queue moves up", () => {
+    // In today's order (`order: "tier"`), where the queue is fixed: every
+    // programme starts no later. The threat-first order Proactive runs
+    // (D34) re-plans on the shorter build, so its order can change.
+    const tiered = { ...proactive, plan: { ...proactive.plan!, order: "tier" as const } };
     const start = (o: { leadTimeMonths?: Record<string, number> }) =>
-      new Map(storyDeployments(proactive, blocks, scheduleOptionsFor({ ...APP_SLIDERS, ...proactive.sliderOverrides }, o)).map((d) => [d.blockId, d.startYear]));
+      new Map(storyDeployments(tiered, blocks, playOptions(tiered, o)).map((d) => [d.blockId, d.startYear]));
     const shipped = start({});
     const quick = start({ leadTimeMonths: { "PHY-01": 6 } });
     expect(quick.get("PHY-01")).toBe(shipped.get("PHY-01"));
     for (const [id, year] of shipped) expect(quick.get(id)!, id).toBeLessThanOrEqual(year);
     expect([...shipped].some(([id, year]) => quick.get(id)! < year)).toBe(true);
-    expect(computeScriptBlockStates(proactive, 2027, blocks, { leadTimeMonths: { "PHY-01": 6 } })["PHY-01"]).toBe("deployed");
+    // Either way the build itself takes six months.
+    const starts = new Map(storyDeployments(proactive, blocks, playOptions(proactive, { leadTimeMonths: { "PHY-01": 6 } })).map((d) => [d.blockId, d.startYear]));
+    expect(computeScriptBlockStates(proactive, starts.get("PHY-01")! + 0.5, blocks, playOptions(proactive, { leadTimeMonths: { "PHY-01": 6 } }))["PHY-01"]).toBe("deployed");
   });
 
   it("and the decision windows, whose default deadline stays 2030", () => {
@@ -442,7 +456,7 @@ describe("lead-time overrides shape the schedules", () => {
     const sliders = { ...APP_SLIDERS, ...proactive.sliderOverrides, build_pace: 0, gov_cooperation: 0 };
     expect(scheduleOptionsFor(sliders).buildPace).toBe(0);
     expect(scheduleOptionsFor(sliders, { buildPace: 1 }).buildPace).toBe(1);
-    const at = (o: Parameters<typeof scheduleOptionsFor>[1]) => computeScriptBlockStates(proactive, 2029, blocks, scheduleOptionsFor(sliders, o))["PHY-01"];
+    const at = (o: Parameters<typeof scheduleOptionsFor>[1]) => computeScriptBlockStates(proactive, 2029, blocks, scheduleOptionsFor(sliders, o, { model }))["PHY-01"];
     expect(at({})).toBe("mature"); // 18 months at the fast end, from 2026
     expect(at({ buildPace: 1 })).toBe("implementing"); // 48 months at the slow end
     expect(at({ buildPace: 1, leadTimeMonths: { "PHY-01": 18 } })).toBe("mature");
@@ -452,7 +466,7 @@ describe("lead-time overrides shape the schedules", () => {
     const crash = script("crash-program");
     const order = ["not_started", "investing", "implementing", "deployed", "mature"];
     const at = (gov: number, o?: Parameters<typeof scheduleOptionsFor>[1]) =>
-      computeScriptBlockStates(crash, 2029, blocks, scheduleOptionsFor({ ...APP_SLIDERS, ...storySliderOverrides(crash, blocks), gov_cooperation: gov }, o))["PHY-01"];
+      computeScriptBlockStates(crash, 2029, blocks, scheduleOptionsFor({ ...APP_SLIDERS, ...storySliderOverrides(crash, blocks), gov_cooperation: gov }, o, { model }))["PHY-01"];
     expect(order.indexOf(at(0.9))).toBeGreaterThan(order.indexOf(at(0)));
     for (let g = 0; g <= 1.0001; g += 0.1) expect(order.indexOf(at(g + 0.1))).toBeGreaterThanOrEqual(order.indexOf(at(g)));
     expect(at(1, { leadTimeMonths: { "PHY-01": 48 } })).toBe(at(0, { leadTimeMonths: { "PHY-01": 48 } }));
@@ -462,7 +476,7 @@ describe("lead-time overrides shape the schedules", () => {
     const input: PostureInput = {
       blocks,
       model,
-      blockStates: computeScriptBlockStates(proactive, 2029, blocks),
+      blockStates: computeScriptBlockStates(proactive, 2029, blocks, playOptions(proactive)),
       year: 2029,
       sliders: { ...APP_SLIDERS, ...proactive.sliderOverrides },
       adversaryOc: 4,
@@ -477,7 +491,7 @@ describe("waveCapacityScale: management capacity as a multiple of each story's o
   const world = { sliders: APP_SLIDERS };
   const capacityOf = (id: string, o: Parameters<typeof scheduleOptionsFor>[1]) => {
     const s = script(id);
-    return storySchedule(s, blocks, scheduleOptionsFor({ ...APP_SLIDERS, ...storySliderOverrides(s, blocks) }, o))!.capacity;
+    return storySchedule(s, blocks, playOptions(s, o))!.capacity;
   };
 
   it("ships Proactive at 12, Crash at 24 and Budget-Constrained at 12", () => {
@@ -596,7 +610,7 @@ describe("storySlOutcome: a story's level by half-year, for the deck", () => {
     expect(out.samples.map((x) => x.year)).toEqual(RACE_YEARS.filter((y) => y >= 2026));
     expect(storyYears(s)[0]).toBe(2026);
     const sliders = { ...APP_SLIDERS, ...s.sliderOverrides };
-    const schedule = scheduleOptionsFor(sliders);
+    const schedule = scheduleOptionsFor(sliders, undefined, { model });
     for (const sample of out.samples) {
       const direct = scorePosture({
         blocks,
@@ -617,7 +631,7 @@ describe("storySlOutcome: a story's level by half-year, for the deck", () => {
   it("carries the rogue-AI meter in every sample, from the same scoring pass, and the story's peak SL", () => {
     const s = script("crash-program");
     const sliders = { ...APP_SLIDERS, ...storySliderOverrides(s, blocks) };
-    const schedule = scheduleOptionsFor(sliders);
+    const schedule = scheduleOptionsFor(sliders, undefined, { model });
     const out = storySlOutcome({ blocks, model, storyId: s.id, world });
     for (const sample of out.samples) {
       const direct = scorePosture({
@@ -644,13 +658,20 @@ describe("storySlOutcome: a story's level by half-year, for the deck", () => {
       expect(Object.keys(o).sort()).toEqual(["firstReached", "heldFrom", "peakSl", "peakYear", "samples", "storyId"]);
       for (const x of o.samples) expect(Object.keys(x).sort()).toEqual(["level", "marginal", "progress", "rogueAi", "tierP", "value", "year"]);
     }
-    // The meter moves with the world's misalignment; the SL does not.
-    const sure = storySlOutcome({ blocks, model, storyId: "crash-program", world: { sliders: { ...APP_SLIDERS, ai_propensity: 1 } } });
-    for (let i = 0; i < out.samples.length; i++) {
-      expect(sure.samples[i].value).toBe(out.samples[i].value);
-      expect(sure.samples[i].rogueAi!.p).toBe(out.samples[i].rogueAi!.p);
-      expect(sure.samples[i].rogueAi!.overall).toBeCloseTo(out.samples[i].rogueAi!.p, 12);
+    // For a fixed schedule the meter's overall reading moves with the world's
+    // misalignment; the SL and the meter's own p do not. (A threat-ordered
+    // plan weighs the own model by its overall reading, D34, so misalignment
+    // re-plans the Crash Program; the hand-set Reactive CISO shows the meter
+    // alone.)
+    const reactive = storySlOutcome({ blocks, model, storyId: "reactive-ciso", world });
+    const sure = storySlOutcome({ blocks, model, storyId: "reactive-ciso", world: { sliders: { ...APP_SLIDERS, ai_propensity: 1 } } });
+    for (let i = 0; i < reactive.samples.length; i++) {
+      expect(sure.samples[i].value).toBe(reactive.samples[i].value);
+      expect(sure.samples[i].rogueAi!.p).toBe(reactive.samples[i].rogueAi!.p);
+      expect(sure.samples[i].rogueAi!.overall).toBeCloseTo(reactive.samples[i].rogueAi!.p, 12);
     }
+    const crashSure = storySchedule(s, blocks, scheduleOptionsFor({ ...sliders, ai_propensity: 1 }, undefined, { model }))!;
+    expect(JSON.stringify(crashSure.deployments)).not.toBe(JSON.stringify(storySchedule(s, blocks, schedule)!.deployments));
   });
 
   it("gives the first half-year each level is held for good, and the first it is reached", () => {
@@ -690,23 +711,36 @@ describe("storySlOutcome: a story's level by half-year, for the deck", () => {
     const base = storySlOutcome({ blocks, model, storyId: "proactive-program", world });
     const fastEnd = storySlOutcome({ blocks, model, storyId: "proactive-program", world, overrides: { buildPace: 0 } });
     expect(fastEnd.heldFrom[3]!).toBeLessThan(base.heldFrom[3]!);
-    // Fewer programmes at once delay it. (More at once no longer bring it
-    // forward: its SL3 waits on distillation-resistant serving, research,
-    // which takes no place in the capacity.) At 6 at once it held SL3 only
-    // from 2035, on the line (3.00); since END-02 took a place in the waves
-    // (Dec 2026, D33) it ends at 2.96 and does not hold SL3 by 2035, which is
-    // later still: null is "never by 2035".
+    // Fewer programmes at once cost it ground. (More at once no longer bring
+    // its SL3 forward: SL3 waits on distillation-resistant serving, research,
+    // which takes no place in the capacity.) In today's order 6 at once never
+    // held SL3 by 2035 (Dec 2026, D33). Since the threat-first order (D34)
+    // the six places go to what the threat needs first, and it still holds
+    // SL3 when SRV-03 lands, so the cost shows on the way there: a lower
+    // value in most half-years. Not in all: at 12 at once the plan sits on
+    // the OC2 bar until mid-2028 and dips back to SL1 in early 2028, where
+    // the plan at 6 holds SL2.
     const fewerAtOnce = storySlOutcome({ blocks, model, storyId: "proactive-program", world, overrides: { waveCapacity: 6 } });
-    expect(fewerAtOnce.heldFrom[3] ?? Infinity).toBeGreaterThan(base.heldFrom[3]!);
+    expect(fewerAtOnce.heldFrom[3] ?? Infinity).toBeGreaterThanOrEqual(base.heldFrom[3]!);
+    const lower = fewerAtOnce.samples.filter((x, i) => x.value < base.samples[i].value).length;
+    expect(lower).toBeGreaterThan(fewerAtOnce.samples.length / 2);
     const strong = storySlOutcome({ blocks, model, storyId: "proactive-program", world, overrides: { strongMultiplier: 0.1 } });
     expect(strong.samples[strong.samples.length - 1].value).toBeGreaterThan(base.samples[base.samples.length - 1].value);
   });
 
   it("runs every year under the world's serving trigger, which the override replaces", () => {
+    const off2028 = { kind: "year", year: 2028 } as const;
     for (const id of ["proactive-program", "crash-program", "reactive-ciso"]) {
+      const s = script(id);
       const never = storySlOutcome({ blocks, model, storyId: id, world }).samples;
-      const leaves = storySlOutcome({ blocks, model, storyId: id, world: { ...world, servingTrigger: { kind: "year", year: 2028 } } }).samples;
-      const internal = storySlOutcome({ blocks, model, storyId: id, world: { ...world, modelServedExternally: false } }).samples;
+      const leaves = storySlOutcome({ blocks, model, storyId: id, world: { ...world, servingTrigger: off2028 } }).samples;
+      // From 2028 it is scored as internal. A threat-ordered plan (D34) is
+      // also planned in that world: up to 2028 it is the never-world's plan
+      // (it does not see the trigger coming), from 2028 its own. So from 2028
+      // it is that schedule scored with the model internal.
+      const schedule = s.plan ? storySchedule(s, blocks, playOptions(s, undefined, {}, off2028))!.deployments : s.deployments!;
+      const handSet: TimeLapseScript = { ...s, plan: undefined, deployments: schedule, sliderOverrides: storySliderOverrides(s, blocks) };
+      const internal = storySlSeries(handSet, { blocks, model, world: { ...world, modelServedExternally: false } });
       for (let i = 0; i < never.length; i++) {
         const expected = never[i].year < 2028 ? never[i] : internal[i];
         expect(leaves[i], `${id} ${never[i].year}`).toEqual(expected);

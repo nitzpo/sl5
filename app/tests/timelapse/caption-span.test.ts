@@ -36,7 +36,7 @@ describe("a story's caption holds while it is on screen", () => {
   for (const s of SCRIPTS.filter((x) => x.type === "scripted")) {
     it(`${s.id}: each level a caption states lasts until shortly before the next caption`, () => {
       const { sliders } = storyWorld(s, { sliders: DEFAULT_SLIDERS }, blocks);
-      const opts = scheduleOptionsFor(sliders);
+      const opts = scheduleOptionsFor(sliders, undefined, { model, modelServedExternally: true });
       const order = scriptAdvanceOrder(s, blocks, opts);
       const anns = s.annotations ?? [];
       anns.forEach((a, i) => {

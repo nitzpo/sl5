@@ -3,7 +3,7 @@ import { baselineStates } from "../engine/baseline";
 import { DEFAULT_SLIDERS } from "../engine/defaults";
 import { blockStateAtYear } from "../engine/maturation";
 import { scoreTiers, type TiersScore } from "../engine/posture";
-import { servedInYear, type ServingTrigger } from "../engine/serving";
+import { SERVING_NEVER, servedInYear, type ServingTrigger } from "../engine/serving";
 import { DEFAULT_SL_BAR } from "../engine/threat-sl";
 import type { Block, BlockState, Sliders, ThreatModel } from "../engine/types";
 import { engineConstants, type VectorMemo } from "../engine/vector-model";
@@ -663,7 +663,7 @@ export function storySchedule(script: TimeLapseScript, blocks: Block[], opts: Sc
           idOf(world.model),
           stableJson({ ...DEFAULT_SLIDERS, ...world.sliders }),
           world.modelServedExternally,
-          stableJson(world.overrides?.servingTrigger ?? world.servingTrigger ?? null),
+          stableJson(world.overrides?.servingTrigger ?? world.servingTrigger ?? SERVING_NEVER),
           stableJson(world.overrides ?? null),
         ]
       : null,

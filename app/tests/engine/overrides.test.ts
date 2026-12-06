@@ -717,13 +717,16 @@ describe("storySlOutcome: a story's level by half-year, for the deck", () => {
     // held SL3 by 2035 (Dec 2026, D33). Since the threat-first order (D34)
     // the six places go to what the threat needs first, and it still holds
     // SL3 when SRV-03 lands, so the cost shows on the way there: a lower
-    // value in most half-years. Not in all: at 12 at once the plan sits on
-    // the OC2 bar until mid-2028 and dips back to SL1 in early 2028, where
-    // the plan at 6 holds SL2.
+    // value in most half-years, and never a higher level. The rule looks one
+    // wave ahead only, so more capacity can be briefly worse in principle
+    // (D34): with the projection's first version (started = deployed) the
+    // plan at 12 dipped back to SL1 in early 2028 where the plan at 6 held
+    // SL2.
     const fewerAtOnce = storySlOutcome({ blocks, model, storyId: "proactive-program", world, overrides: { waveCapacity: 6 } });
     expect(fewerAtOnce.heldFrom[3] ?? Infinity).toBeGreaterThanOrEqual(base.heldFrom[3]!);
     const lower = fewerAtOnce.samples.filter((x, i) => x.value < base.samples[i].value).length;
     expect(lower).toBeGreaterThan(fewerAtOnce.samples.length / 2);
+    expect(fewerAtOnce.samples.every((x, i) => x.level <= base.samples[i].level)).toBe(true);
     const strong = storySlOutcome({ blocks, model, storyId: "proactive-program", world, overrides: { strongMultiplier: 0.1 } });
     expect(strong.samples[strong.samples.length - 1].value).toBeGreaterThan(base.samples[base.samples.length - 1].value);
   });

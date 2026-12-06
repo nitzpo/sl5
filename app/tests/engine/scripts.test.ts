@@ -326,17 +326,18 @@ describe("the threat-first start order (Proactive and the Crash Program, D34)", 
     }
   });
 
-  it("a finding: at every half-year it holds at least the level today's order holds, in both default worlds", () => {
-    // The study's check (Dec 2026), at half-years: the grain of the race and
-    // the deck. Monthly there are two single months below: Proactive off the
-    // API in Oct 2028 (SL3 from Nov, a month after today's order), and the
-    // Crash Program on it in Oct 2032, where today's order touches SL4 for a
-    // month.
+  it("a finding: every month it holds at least the level today's order holds, in both default worlds", () => {
+    // The study's check (Dec 2026), at playback's monthly grain. With a
+    // started programme counted as deployed rather than mature in the
+    // projection (the first version of D34) two single months fell below:
+    // Proactive off the API in Oct 2028 and the Crash Program on it in Oct
+    // 2032.
+    const months = Array.from({ length: (TIMELINE_END - STORY_START) * 12 + 1 }, (_, i) => (STORY_START * 12 + i) / 12);
     for (const s of threatPlanned) {
       for (const t of TRIGGERS) {
         const world = { sliders: DEFAULT_SLIDERS, servingTrigger: t.trigger };
-        const threat = storySlSeries(s, { blocks, model, world });
-        const tier = storySlSeries({ ...s, plan: { ...s.plan!, order: "tier" } }, { blocks, model, world });
+        const threat = storySlSeries(s, { blocks, model, world, years: months });
+        const tier = storySlSeries({ ...s, plan: { ...s.plan!, order: "tier" } }, { blocks, model, world, years: months });
         for (const [i, x] of threat.entries()) expect(x.level, `${s.id} ${t.label} ${x.year}`).toBeGreaterThanOrEqual(tier[i].level);
       }
     }
@@ -570,9 +571,13 @@ describe("the shape of the curves", () => {
   // playback shows.
   const HALF_YEAR_DRIFT = 0.02;
   const MONTHLY_DRIFT = 0.01;
-  /** The most campaign success against OC4 a programme may lose in a year
-   * after 2030, while AI keeps rising (B5). See the test below. */
-  const YEARLY_LOSS_AFTER_2030 = 0.01;
+  /** The most campaign success against OC4 a programme may lose in a year:
+   * AI keeps rising after 2030 (B5), and before it the threat-first order
+   * (D34) can be working on a lower tier while AI rises. See the test below. */
+  const YEARLY_LOSS = 0.01;
+  /** With AI flat after 2030, the most a year that spans 2030 may lose: only
+   * what AI's last months of rise before 2030 add. */
+  const YEARLY_LOSS_SPANNING_2030_FLAT = 0.002;
 
   for (const id of ["proactive-program", "crash-program"]) {
     it(`${id}: campaign success against OC4 falls half-year on half-year, within ${HALF_YEAR_DRIFT * 100} points`, () => {
@@ -584,19 +589,24 @@ describe("the shape of the curves", () => {
       }
     });
 
-    it(`${id}: at playback's monthly resolution it never jumps; no year loses ground to 2030, nor any year after 2030 with AI flat after it`, () => {
+    it(`${id}: at playback's monthly resolution it never jumps; no year loses more than a point of OC4, nor any year after 2030 with AI flat after it`, () => {
       // Until Dec 2026 no year lost ground to 2035: the AI curve stopped at
       // its top in 2030. Since B5 (the 29 Nov batch) AI keeps rising after
       // 2030 at half its earlier pace, and once a programme has little left
       // to land the attackers gain a little each year. That loss is real and
       // small: never more than a point of campaign success against OC4 in a
-      // year (in Dec 2026 at most 0.008), against the 0.02 a half-year is
-      // allowed above. With AI flat after 2030 (`ai_after_2030: "flat"`), the
-      // old world, no year that starts in 2030 or later loses ground. A year
-      // that spans 2030 can lose a little to AI's last months of rise: since
-      // the threat-first order (D34), the Crash Program has landed most of
-      // what holds OC4 by mid-2029, so the year to Aug 2030 loses 0.0013
-      // (Dec 2026); it is held to the after-2030 allowance.
+      // year (in Dec 2026 at most 0.0085), against the 0.02 a half-year is
+      // allowed above.
+      // Until the threat-first order (D34) no year lost ground to 2030 either:
+      // today's order builds the tiers bottom up and OC4's controls landed
+      // steadily. The threat-first order works on the lowest tier still
+      // getting through, so while that is OC2 or OC3, OC4 can lose a little
+      // to AI's rise: Proactive loses 0.0059 in the year to Dec 2027 (Dec
+      // 2026). It is held to the same point a year.
+      // With AI flat after 2030 (`ai_after_2030: "flat"`), the old world, no
+      // year that starts in 2030 or later loses ground, and a year that spans
+      // 2030 loses at most what AI's last months add (Proactive 0.0003 in the
+      // year to May 2030, Dec 2026).
       const series = (over?: Partial<Sliders>) => {
         const out: { year: number; p: number }[] = [];
         for (let m = STORY_START * 12; m <= TIMELINE_END * 12; m++) out.push({ year: m / 12, p: storyAt(id, m / 12, true, over).campaign });
@@ -608,13 +618,15 @@ describe("the shape of the curves", () => {
       }
       for (let i = 12; i < rising.length; i++) {
         const lost = rising[i].p - rising[i - 12].p;
-        expect(lost, `the year to ${rising[i].year.toFixed(2)}`).toBeLessThanOrEqual(rising[i].year <= 2030 + 1e-9 ? 1e-9 : YEARLY_LOSS_AFTER_2030);
+        expect(lost, `the year to ${rising[i].year.toFixed(2)}`).toBeLessThanOrEqual(YEARLY_LOSS);
       }
       const flat = series({ ai_after_2030: "flat" });
       for (let i = 12; i < flat.length; i++) {
+        const lost = flat[i].p - flat[i - 12].p;
         const startsAfter2030 = flat[i - 12].year >= 2030 - 1e-9;
-        expect(flat[i].p - flat[i - 12].p, `AI flat after 2030: the year to ${flat[i].year.toFixed(2)}`).toBeLessThanOrEqual(
-          flat[i].year <= 2030 + 1e-9 || startsAfter2030 ? 1e-9 : YEARLY_LOSS_AFTER_2030
+        const spans2030 = !startsAfter2030 && flat[i].year > 2030 + 1e-9;
+        expect(lost, `AI flat after 2030: the year to ${flat[i].year.toFixed(2)}`).toBeLessThanOrEqual(
+          startsAfter2030 ? 1e-9 : spans2030 ? YEARLY_LOSS_SPANNING_2030_FLAT : YEARLY_LOSS
         );
       }
     });

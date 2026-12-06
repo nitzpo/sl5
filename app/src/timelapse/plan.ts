@@ -408,8 +408,13 @@ const atLeast = (a: BlockState, b: BlockState | undefined): BlockState => (!b ||
  * - The threat is judged at the wave's date, in the world the story is
  *   scored in (`world`: its sliders, serving and what-ifs; a plan does not
  *   see the serving trigger coming), with every programme already started on
- *   the deployment track counted as done (deployed) and research as
- *   scheduled (D32: research counts once deployed).
+ *   the deployment track, and the candidate, counted as done: at the state
+ *   it builds to, mature, as playback takes it (the projection already looks
+ *   past lead times). Research counts as scheduled (D32: research counts
+ *   once deployed). Until the independent review (Dec 2026) "done" was
+ *   "deployed", which gave a programme on a control labs already run at
+ *   baseline (IAM-01, END-01, CFG-01, SW-01, AI-08, all deployed in 2026)
+ *   a value of exactly zero, so only the fallback ever started it.
  * - THE RULE, fixed before measuring:
  *     value(move) = [cut in p_n + cut in r] / places
  *   where p_n is the campaign success of the lowest human tier still getting
@@ -426,9 +431,7 @@ const atLeast = (a: BlockState, b: BlockState | undefined): BlockState => (!b ||
  *   reason behind it. At misalignment 0 the rule is the study's R3 exactly.
  *   (The orchestrating session's addition to the study's R3, Dec 2026: the
  *   lab's own model going rogue counts as a threat too, so the controls the
- *   rogue-AI meter depends on do not slip behind. A control already deployed
- *   at baseline gains nothing in this projection by being started, so its
- *   maturing still waits for the fallback; D34 records it.)
+ *   rogue-AI meter depends on do not slip behind.)
  * - The target tier is chosen by the human tiers alone. A tier no waiting
  *   programme can cut is passed over for the rest of the wave and the next
  *   one up is targeted; with no human tier left to cut (all held, or none
@@ -481,9 +484,9 @@ function threatOrder(input: {
     const states = { ...base };
     for (const [id, from] of started) {
       const b = byId.get(id)!;
-      states[id] = atLeast(b.research_required ? blockStateAtYear(from, year, months(b)) : "deployed", states[id]);
+      states[id] = atLeast(b.research_required ? blockStateAtYear(from, year, months(b)) : "mature", states[id]);
     }
-    for (const id of extra) states[id] = atLeast("deployed", states[id]);
+    for (const id of extra) states[id] = atLeast("mature", states[id]);
     return states;
   };
   // Candidates a wave apart differ in a programme or two: most vectors'

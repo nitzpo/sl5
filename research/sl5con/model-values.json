@@ -1,8 +1,8 @@
 {
   "generatedBy": "app/scripts/model-values.ts (node scripts/run-ts.mjs scripts/model-values.ts, from app/)",
-  "engineCommit": "b283d5f7176719a53041556b220512a16fe2e369",
-  "engineCommitSubject": "scoring-model.md: calibration regenerated for END-02 and PHY-08's soft gate",
-  "engineCommitDate": "2026-12-05",
+  "engineCommit": "0810d08c03256ea2b7c3339a46a034c7a2f198bf",
+  "engineCommitSubject": "scoring-model.md: the threat-first plan rule (D34), calibration regenerated",
+  "engineCommitDate": "2026-12-06",
   "uncommittedEngineChanges": false,
   "defaultWorld": {
     "sliders": {
@@ -380,13 +380,13 @@
             "4": null,
             "5": null
           },
-          "peakSl": 3.8573,
+          "peakSl": 3.8557,
           "peakYear": 2034,
-          "sl2030": 1.9768,
+          "sl2030": 2.9208,
           "sl2035": 3.8368,
           "rogueAi2030": {
-            "p": 0.4328,
-            "overall": 0.2164
+            "p": 0.4256,
+            "overall": 0.2128
           },
           "rogueAi2035": {
             "p": 0.3489,
@@ -404,13 +404,13 @@
             "4": null,
             "5": null
           },
-          "peakSl": 3.9801,
+          "peakSl": 3.9809,
           "peakYear": 2032,
-          "sl2030": 3.8128,
+          "sl2030": 3.8472,
           "sl2035": 3.9162,
           "rogueAi2030": {
-            "p": 0.4328,
-            "overall": 0.2164
+            "p": 0.4256,
+            "overall": 0.2128
           },
           "rogueAi2035": {
             "p": 0.3489,
@@ -421,22 +421,22 @@
       "crash-program": {
         "never": {
           "heldFrom": {
-            "3": 2031.5,
+            "3": 2030,
             "4": 2033.5,
             "5": null
           },
           "firstReached": {
-            "3": 2031.5,
+            "3": 2030,
             "4": 2033.5,
             "5": null
           },
           "peakSl": 4.9613,
           "peakYear": 2034.5,
-          "sl2030": 2.9194,
+          "sl2030": 3.1564,
           "sl2035": 4.9004,
           "rogueAi2030": {
-            "p": 0.3773,
-            "overall": 0.1887
+            "p": 0.3733,
+            "overall": 0.1866
           },
           "rogueAi2035": {
             "p": 0.3309,
@@ -459,8 +459,8 @@
           "sl2030": 5,
           "sl2035": 5,
           "rogueAi2030": {
-            "p": 0.3773,
-            "overall": 0.1887
+            "p": 0.3891,
+            "overall": 0.1946
           },
           "rogueAi2035": {
             "p": 0.3309,

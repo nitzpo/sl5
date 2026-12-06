@@ -23,6 +23,7 @@ import { BottomDock } from "./components/dock/BottomDock";
 import { SCRIPTS } from "./timelapse/scripts";
 import { usePlaybackStore } from "./timelapse/playback-store";
 import { usePlaybackLoop } from "./timelapse/use-playback-loop";
+import { warmStoryPlans, whenIdle } from "./timelapse/warm-plans";
 import type { Block } from "./engine/types";
 
 const BLOCK_FILES = [
@@ -119,6 +120,22 @@ function App() {
     }
     load().catch((err: unknown) => setLoadError(err instanceof Error ? err.message : String(err)));
   }, [loadData, loadAttempt]);
+
+  // Plan the threat-ordered stories while the browser is idle (D34), so the
+  // race, the timeline's story lines and a story's start find them planned.
+  useEffect(() => {
+    if (!dataLoaded) return;
+    return whenIdle(() => {
+      const sim = useSimulationStore.getState();
+      warmStoryPlans({
+        blocks: sim.blocks,
+        model: sim.threatModel,
+        sliders: sim.sliders,
+        modelServedExternally: sim.modelServedExternally,
+        servingTrigger: sim.servingTrigger,
+      });
+    });
+  }, [dataLoaded]);
 
   // State in the query string (`store/url-params.ts`): `?story=<id>` is the
   // introduction's "Watch the 1-min story" hand-off; `view`, `panel`, `more`

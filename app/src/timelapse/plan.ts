@@ -646,6 +646,22 @@ function stableJson(value: unknown): string {
   );
 }
 
+/** The sliders a plan's scores read: all but the display-only decimal style
+ * (`sl_progress`), which changes how a level reads, never a tier's campaign
+ * or the rogue-AI meter. Switching it must not re-plan the stories. */
+function scoredSliders(sliders: Sliders): Partial<Sliders> {
+  const { sl_progress: _display, ...rest } = sliders;
+  void _display;
+  return rest;
+}
+
+/** The overrides a plan's scores read: all but `slProgress` (display only). */
+function scoredOverrides(overrides: EngineOverrides): EngineOverrides {
+  const { slProgress: _display, ...rest } = overrides;
+  void _display;
+  return rest;
+}
+
 /** The schedule a planned story runs in this world, memoised per catalogue and
  * options (playback asks for it every frame). A threat-ordered plan is
  * memoised per scoring world too (model, sliders, serving, what-ifs), so it is
@@ -674,10 +690,11 @@ export function storySchedule(script: TimeLapseScript, blocks: Block[], opts: Sc
     world
       ? [
           idOf(world.model),
-          stableJson({ ...DEFAULT_SLIDERS, ...world.sliders }),
+          stableJson(scoredSliders({ ...DEFAULT_SLIDERS, ...world.sliders })),
           world.modelServedExternally,
           stableJson(world.overrides?.servingTrigger ?? world.servingTrigger ?? SERVING_NEVER),
-          stableJson(world.overrides ?? null),
+          // No overrides, or none a score reads: the engine as shipped.
+          stableJson(world.overrides ? scoredOverrides(world.overrides) : null).replace(/^\{\}$/, "null"),
         ]
       : null,
   ]);

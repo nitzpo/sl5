@@ -272,6 +272,7 @@ const HexBlock = memo(function HexBlock({
       tabIndex={0}
       aria-label={label}
       data-block-id={block.id}
+      data-selected={ring === "selected" ? "" : undefined}
       className="sl5-hex cursor-pointer outline-none"
       style={{ opacity }}
       onPointerEnter={() => onHover(block.id)}

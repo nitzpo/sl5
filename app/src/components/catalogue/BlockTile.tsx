@@ -93,6 +93,7 @@ export const BlockTile = memo(function BlockTile({
       className="group relative select-none @container transition-opacity duration-150"
       style={flags.dim ? { opacity: 0.35 } : undefined}
       data-block-id={block.id}
+      data-selected={flags.selected ? "" : undefined}
       data-path-role={flags.path?.role}
       onPointerEnter={() => onHover?.(block.id)}
       onPointerLeave={() => onHover?.(null)}

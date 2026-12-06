@@ -4,7 +4,7 @@
 // `chromium-cli` is NOT available in this container, so this script is the
 // harness: it drives the real app in headless Chromium via Playwright and
 // asserts the things that unit tests structurally cannot reach — real layout
-// (the matrix's measured path overlay, the clusters' fit), the drawers, story
+// (the clusters' fit, the details panel beside the map), the drawers, story
 // playback end to end, dark mode, the desktop gate, and the intro page.
 //
 // Playwright is deliberately NOT a project dependency: it pulls a ~100MB browser
@@ -155,6 +155,99 @@ async function hoverAt(page, selector) {
   const b = await page.locator(selector).first().boundingBox();
   await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2, { steps: 2 });
 }
+
+/** Wait for the map to re-fit (the details panel opening or closing narrows
+ * or widens its area) and for any smooth scroll to the selected block to
+ * end: until two samples of its size and scroll, a beat apart, match. */
+async function mapSettled(page) {
+  const size = () =>
+    page.evaluate(() => {
+      const svg = document.querySelector('svg[aria-label^="Defense catalogue"]');
+      const el = document.querySelector('[data-testid="map-scroll"]');
+      const r = svg?.getBoundingClientRect();
+      return r ? `${Math.round(r.width)}×${Math.round(r.height)} @${el?.scrollLeft},${el?.scrollTop}` : "";
+    });
+  let prev = await size();
+  for (let i = 0; i < 20; i++) {
+    await page.waitForTimeout(60);
+    const next = await size();
+    if (next === prev) return;
+    prev = next;
+  }
+}
+
+/**
+ * The details panel against the map: where the panel sits (rendered px), the
+ * map's right edge and the edge it should dock at (the rail's left, or the
+ * window's while the rail is folded), the hexagons whose visible part is under
+ * the panel or the status line (`covered`), those the map's scroll cannot
+ * reach at its fitted size (`unreachable`), and those that need a scroll to
+ * see (`offscreen`). With the map in the By stage view, the tiles count.
+ */
+const panelLayout = (page) =>
+  page.evaluate(() => {
+    const rect = (el) => {
+      const r = el?.getBoundingClientRect();
+      return r && r.width && r.height ? r : null;
+    };
+    const panel = rect(document.querySelector('[data-testid="block-panel"]'));
+    const scroll = document.querySelector('[data-testid="map-scroll"]') ?? document.querySelector('[data-testid="main-view-area"]');
+    const sb = scroll.getBoundingClientRect();
+    const status = rect(document.querySelector('[data-testid="map-status"]'));
+    const railEl = document.getElementById("verdict-rail");
+    const rail = railEl && getComputedStyle(railEl).display !== "none" ? rect(railEl) : null;
+    // Rendered px per CSS px (present mode zooms the app).
+    const k = sb.width / scroll.offsetWidth || 1;
+    const hit = (a, b) => !!a && !!b && Math.min(a.right, b.right) - Math.max(a.left, b.left) > 0.5 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 0.5;
+    const covered = [];
+    const unreachable = [];
+    const offscreen = [];
+    const marks = [...document.querySelectorAll("svg [data-block-id] [data-hex]")];
+    const items = marks.length ? marks : [...document.querySelectorAll("[data-matrix-body] [data-block-id] button")];
+    for (const el of items) {
+      const id = el.closest("[data-block-id]").dataset.blockId;
+      const r = el.getBoundingClientRect();
+      const seen = { left: Math.max(r.left, sb.left), right: Math.min(r.right, sb.right), top: Math.max(r.top, sb.top), bottom: Math.min(r.bottom, sb.bottom) };
+      const visible = seen.right - seen.left > 0.5 && seen.bottom - seen.top > 0.5;
+      if (visible && (hit(seen, panel) || hit(seen, status))) covered.push(id);
+      // Where it sits in the scrolled content, in the area's CSS px.
+      const x0 = (r.left - sb.left) / k + scroll.scrollLeft;
+      const x1 = (r.right - sb.left) / k + scroll.scrollLeft;
+      const y0 = (r.top - sb.top) / k + scroll.scrollTop;
+      const y1 = (r.bottom - sb.top) / k + scroll.scrollTop;
+      if (x0 < -1 || y0 < -1 || x1 > scroll.scrollWidth + 1 || y1 > scroll.scrollHeight + 1) unreachable.push(id);
+      if (r.left < sb.left - 1 || r.right > sb.right + 1 || r.top < sb.top - 1 || r.bottom > sb.bottom + 1) offscreen.push(id);
+    }
+    const selected = document.querySelector("[data-block-id][data-selected]");
+    const s = (selected?.querySelector("[data-hex]") ?? selected?.querySelector("button"))?.getBoundingClientRect();
+    return {
+      panel: panel && { left: Math.round(panel.left), right: Math.round(panel.right), top: Math.round(panel.top), bottom: Math.round(panel.bottom) },
+      mapRight: Math.round(sb.right),
+      edge: Math.round(rail ? rail.left : document.documentElement.clientWidth),
+      k,
+      statusUnder: !!status && status.top >= sb.bottom - 1,
+      covered,
+      unreachable,
+      offscreen,
+      count: items.length,
+      scrolls: scroll.scrollWidth > scroll.clientWidth + 1 || scroll.scrollHeight > scroll.clientHeight + 1,
+      selectedVisible: !!s && s.left >= sb.left - 1 && s.right <= sb.right + 1 && s.top >= sb.top - 1 && s.bottom <= sb.bottom + 1,
+    };
+  });
+
+/** The panel check, in words for a check line. */
+const panelOk = (p, gutter) =>
+  !!p.panel &&
+  p.panel.left >= p.mapRight - 1 &&
+  p.panel.right <= p.edge + 1 &&
+  p.edge - p.panel.right <= gutter * p.k + 2 &&
+  p.statusUnder &&
+  p.covered.length === 0 &&
+  p.unreachable.length === 0 &&
+  (p.scrolls || p.offscreen.length === 0);
+const panelDetail = (p) =>
+  `panel ${p.panel?.left}–${p.panel?.right}, map to ${p.mapRight}, edge ${p.edge}; ${p.count} blocks, ${p.covered.length} covered, ${p.unreachable.length} unreachable, ` +
+  `${p.offscreen.length ? `${p.offscreen.length} reached by scrolling` : "all in view"}${p.covered.length ? ` (${p.covered.slice(0, 3).join(", ")})` : ""}`;
 
 const shownIds = (page) =>
   page.evaluate(() => [...document.querySelectorAll("[data-block-id]")].map((el) => el.dataset.blockId).sort());
@@ -333,56 +426,84 @@ async function views() {
   await page.closeAll();
 }
 
-/** Click opens a block's card, right-click funds a step, Shift-click opens
- * the drawer, the path toggle draws the path, the parameters drawer opens,
- * and its scoring method switches the rail. */
+/** Hovering names a block on the status line under the map; a click opens
+ * its details panel beside the map (never over it); right-click funds a step;
+ * the path toggle draws the path; the parameters drawer opens, and its
+ * scoring method switches the rail. */
 async function interact() {
-  console.log("\n[interact] blocks, drawers, toggles");
+  console.log("\n[interact] blocks, the details panel, toggles");
   const page = await newPage();
   await openApp(page);
-  // On the map, the hexagon itself is the button. A click opens its card and
-  // spends nothing; the card's buttons fund a step and step back.
+  // On the map, the hexagon itself is the button. A click opens its details
+  // panel and spends nothing; the panel's buttons fund a step and step back.
   const tile = page.locator('[data-block-id="PER-04"]').first();
   const label = () => tile.getAttribute("aria-label");
   const before = await label();
-  check("no native title on the blocks (the hover tip replaces it), and no ⋯", (await page.locator("svg [data-block-id] > title").count()) === 0 && !(await page.locator("main").innerText()).includes("⋯"));
+  const status = page.locator('[data-testid="map-status"]');
+  check("no native title on the blocks (the status line replaces it), and no ⋯", (await page.locator("svg [data-block-id] > title").count()) === 0 && !(await page.locator("main").innerText()).includes("⋯"));
+  check("with no block pointed at, the status line says how to use one", /^Point at a block to see it here/.test(await status.innerText()), await status.innerText());
   await hoverAt(page, '[data-block-id="PER-04"] [data-hex]');
-  await page.waitForTimeout(250);
-  const tip = await page.locator('[data-testid="hover-tip"]').innerText().catch(() => "");
-  check("hovering shows the quick tip: name, what it is, cost and state", /Deep vetting/.test(tip) && /\$/.test(tip) && /Not started|Investing|Implementing|Deployed|Mature/.test(tip), tip.split("\n")[0]);
+  await page.waitForTimeout(60);
+  const said = await status.innerText();
+  check(
+    "hovering names the block on the status line: name, what it is, cost and state",
+    /^Deep vetting/.test(said) && /Vetting in proportion/.test(said) && /\$/.test(said) && /Not started|Investing|Implementing|Deployed|Mature/.test(said),
+    said.slice(0, 70)
+  );
+  const line = await page.evaluate(() => {
+    const s = document.querySelector('[data-testid="map-status"]').getBoundingClientRect();
+    const m = document.querySelector('[data-testid="map-scroll"]').getBoundingClientRect();
+    const d = document.querySelector('[data-testid="bottom-dock"]').getBoundingClientRect();
+    const floating = document.querySelectorAll('[role="tooltip"], [data-testid="hover-tip"], [data-testid="block-card"]').length;
+    return { under: s.top >= m.bottom - 1 && s.bottom <= d.top + 1 && Math.round(s.height) <= 22, floating };
+  });
+  check("…a fixed line under the map, above the timeline strip; nothing floats over the map", line.under && line.floating === 0, JSON.stringify(line));
   await tile.click();
-  const card = page.locator('[data-testid="block-card"]');
-  await card.waitFor({ timeout: 3000 });
-  const ctext = await card.innerText();
-  check("click opens the block's card, and spends nothing", (await label()) === before && ["Deep vetting", "Cost", "Lead time", "State", "Counters", "Requires", "Enhances"].every((w) => ctext.includes(w)), ctext.split("\n").slice(1, 3).join(" · "));
-  check("…anchored beside the block, inside the map", await page.evaluate(() => {
-    const c = document.querySelector('[data-testid="block-card"]').getBoundingClientRect();
-    const m = document.getElementById("main-view").getBoundingClientRect();
-    return c.left >= m.left - 1 && c.right <= m.right + 1 && c.top >= m.top - 1 && c.bottom <= m.bottom + 1;
-  }));
-  check("…with relation lines to what it requires and enhances", (await page.locator("[data-relation]").count()) > 0, `${await page.locator("[data-relation]").count()} lines`);
-  await card.getByRole("button", { name: "Fund one step" }).click();
+  const details = page.locator('[data-testid="block-panel"]');
+  await details.waitFor({ timeout: 3000 });
+  await mapSettled(page);
+  const dtext = await details.innerText();
+  check("click opens the block's details panel, and spends nothing", (await label()) === before && ["Deep vetting", "Cost", "Lead time", "State", "Counters", "Requires", "Enhances"].every((w) => dtext.includes(w)), dtext.split("\n").slice(1, 3).join(" · "));
+  const docked = await panelLayout(page);
+  check(
+    "…docked between the map and the rail, over no hexagon",
+    !!docked.panel && docked.panel.left >= docked.mapRight - 1 && docked.panel.right <= docked.edge + 1 && docked.edge - docked.panel.right <= 26 && docked.covered.length === 0,
+    JSON.stringify({ panel: docked.panel, mapRight: docked.mapRight, rail: docked.edge, covered: docked.covered.slice(0, 3) })
+  );
+  check("…with the block ringed and relation lines to what it requires and enhances", (await page.locator("[data-relation]").count()) > 0 && docked.selectedVisible, `${await page.locator("[data-relation]").count()} lines`);
+  await details.getByRole("button", { name: "Fund one step" }).click();
   const funded = await label();
   check("Fund one step advances it", funded !== before, `${before?.split(".")[1]?.trim()} → ${funded?.split(".")[1]?.trim()}`);
-  await card.getByRole("button", { name: "Step back" }).click();
+  await details.getByRole("button", { name: "Step back" }).click();
   check("Step back steps it back", (await label()) === before);
+  // The pointer off the map, so the status line can only be the focus's.
+  await page.mouse.move(5, 5);
+  await page.waitForTimeout(200);
   await page.keyboard.press("Escape");
-  await card.waitFor({ state: "detached", timeout: 3000 });
-  check("Escape closes the card", true);
+  await details.waitFor({ state: "detached", timeout: 3000 });
+  const focusBack = await page.evaluate(() => document.activeElement?.closest?.("[data-block-id]")?.dataset.blockId ?? document.activeElement?.tagName);
+  check("Escape closes it, and the focus is back on the block", focusBack === "PER-04", focusBack);
+  check("…and the keyboard focus names it on the status line", /^Deep vetting/.test(await status.innerText()));
   const lastWhat = () => page.locator('[data-testid="last-change-what"]').innerText();
   await tile.click({ button: "right" });
   check("right-click funds one step, as in v1", (await label()) !== before);
   check("…and the rail's last change says what it did, with the money", /→ investing \(\$\d+M/.test(await lastWhat()), await lastWhat());
   await tile.click();
-  await card.getByRole("button", { name: "Step back" }).click();
-  check("…and the card steps it back again", (await label()) === before);
+  await details.getByRole("button", { name: "Step back" }).click();
+  check("…and the panel steps it back again", (await label()) === before);
   check("…and the last change says that too", /→ not started \(\$\d+M back\)/.test(await lastWhat()), await lastWhat());
-  await page.keyboard.press("Escape");
+  // Another block switches the panel; Close closes it.
+  await page.locator('[data-block-id="NET-01"]').first().click();
+  check("another block switches the panel", (await details.getAttribute("aria-label")) === "Details: Air gap");
+  await details.getByRole("button", { name: "Close", exact: true }).click();
+  await details.waitFor({ state: "detached", timeout: 3000 });
+  check("Close closes it", true);
   await tile.focus();
   await page.keyboard.press("Enter");
-  await card.waitFor({ timeout: 3000 });
-  check("Enter on a block opens its card", true);
+  await details.waitFor({ timeout: 3000 });
+  check("Enter on a block opens its details", (await details.getAttribute("aria-label")) === "Details: Deep vetting");
   await page.keyboard.press("Escape");
+  await details.waitFor({ state: "detached", timeout: 3000 });
 
   // A fund that moves nothing says why, in words, and leaves a chip.
   // Backspace on a focused block steps it back.
@@ -436,24 +557,35 @@ async function interact() {
   await page.screenshot({ path: `${OUT}/path.png` });
   await page.getByTestId("path-toggle").click();
 
+  // The rest of the old drawer is in the panel's folds: folded at first,
+  // opened in place, and still open on the next block.
   await page.locator('[data-block-id="NET-01"]').first().click({ modifiers: ["Shift"] });
-  const drawer = page.locator('[data-testid="block-drawer"]');
-  await drawer.waitFor({ timeout: 5000 });
-  const dtext = await drawer.innerText();
-  check("Shift-click opens the block drawer", /Air gap/.test(dtext) && /Counters/i.test(dtext));
-  check("…which leads with what the block is", /^What it is/.test((await drawer.locator("section").first().innerText()).trim()));
-  check("…and selects no text on the map", (await page.evaluate(() => window.getSelection()?.toString() ?? "")) === "");
+  await details.waitFor({ timeout: 5000 });
+  await mapSettled(page);
+  const folds = await details.locator("[data-fold]").evaluateAll((els) => els.map((el) => [el.dataset.fold, el.querySelector("button").getAttribute("aria-expanded")]));
+  check(
+    "the panel holds the rest in folds, all folded at first: what it is in full, state, cost, counters, where it works, where labs are today",
+    ["what", "state", "cost", "counters", "work", "today"].every((f) => folds.some(([id]) => id === f)) && folds.every(([, open]) => open === "false"),
+    folds.map(([id]) => id).join(", ")
+  );
+  check("…and a Shift-click selects no text on the map", (await page.evaluate(() => window.getSelection()?.toString() ?? "")) === "");
   const clear = await page.evaluate(() => {
-    const d = document.querySelector('[data-testid="block-drawer"]').getBoundingClientRect();
+    const d = document.querySelector('[data-testid="block-panel"]').getBoundingClientRect();
     const l = document.querySelector('[data-testid="sl-level"]').getBoundingClientRect();
     return d.right <= l.left + 1 || d.left >= l.right - 1;
   });
   check("…and leaves the rail's level in view", clear);
-  const deployedBy = await page.locator('[data-testid="drawer-deployed-by"]').innerText().catch(() => "");
-  check("the drawer says who deploys it in words, not ids", /Government SCIFs/.test(deployedBy) && !/_/.test(deployedBy), deployedBy);
-  await page.screenshot({ path: `${OUT}/drawer.png` });
+  await details.getByRole("button", { name: /What it is, in full/ }).click();
+  check("opening a fold shows the whole description", /Complete network isolation/.test(await details.locator("#block-panel-what").innerText()));
+  await details.getByRole("button", { name: /Where labs are today/ }).click();
+  const deployedBy = await page.locator('[data-testid="panel-deployed-by"]').innerText().catch(() => "");
+  check("the panel says who deploys it in words, not ids", /Government SCIFs/.test(deployedBy) && !/_/.test(deployedBy), deployedBy);
+  await page.screenshot({ path: `${OUT}/panel.png` });
+  await page.locator('[data-block-id="PER-04"]').first().click();
+  check("…and the folds opened stay open on the next block", (await details.getByRole("button", { name: /Where labs are today/ }).getAttribute("aria-expanded")) === "true");
+  for (const f of [/What it is, in full/, /Where labs are today/]) await details.getByRole("button", { name: f }).click();
   await page.keyboard.press("Escape");
-  await drawer.waitFor({ state: "detached", timeout: 3000 });
+  await details.waitFor({ state: "detached", timeout: 3000 });
   check("Escape closes it", true);
 
   // The header's Parameters opens the bottom panel's tab: the everyday settings
@@ -509,7 +641,7 @@ async function interact() {
   await page.waitForTimeout(300);
   check("and back to attack paths", (await rail.getAttribute("data-scoring-mode")) === "paths" && (await page.locator('[data-testid="tier-ladder"]').count()) === 1);
   check("no console errors", page.errors.length === 0, page.errors.join(" | ") || "clean");
-  console.log(`  screenshots → ${OUT}/{drawer,parameters}.png`);
+  console.log(`  screenshots → ${OUT}/{panel,parameters}.png`);
   await page.closeAll();
 }
 
@@ -641,7 +773,7 @@ async function story() {
   // The link is built from a real saved posture (the app saves on every click).
   const shared = await newPage();
   await openApp(shared);
-  // A right-click funds a step (a plain click only opens the block's card).
+  // A right-click funds a step (a plain click only opens the block's details).
   await shared.locator('[data-block-id="PER-04"]').first().click({ button: "right" });
   await shared.waitForTimeout(300);
   const link = await shared.evaluate(() => {
@@ -707,10 +839,11 @@ const barOverlaps = (page) =>
     return out;
   });
 
-/** Hexagons (their own outline) that are not wholly inside the visible map. */
+/** Hexagons (their own outline) that are not wholly inside the visible map
+ * (its scrolling area, above the status line). */
 const hexesOutside = (page) =>
   page.evaluate(() => {
-    const area = document.getElementById("main-view").getBoundingClientRect();
+    const area = document.querySelector('[data-testid="map-scroll"]').getBoundingClientRect();
     const out = [];
     document.querySelectorAll("[data-block-id] [data-hex]").forEach((p) => {
       const r = p.getBoundingClientRect();
@@ -805,45 +938,50 @@ async function fit() {
         check(`${size}: the selected tier is in ink, not red`, !header.red);
         const strip = await page.locator('[data-testid="timeline-strip"]').isVisible();
         check(`${size}: the timeline strip is on screen under the map`, strip);
-        // A block's card stays inside the map, clear of the rail or the
-        // summary bar; the drawer docks against the rail, or the window's
-        // edge when the rail is folded (340px / 392px from 1200px).
+        // The status line has its own row under the map: no hexagon under it.
+        const closed = await panelLayout(page);
+        check(`${size}: the status line is under the map, on no hexagon`, closed.statusUnder && closed.covered.length === 0, panelDetail(closed));
+        // A block's details panel docks between the map and the rail (at
+        // the map region's right edge while the rail is folded), with the
+        // rail folded and open below 1200px; the map re-fits beside it: no
+        // hexagon under the panel or the status line, every hexagon in view
+        // or reachable by the map's scroll at its fitted size, the selected
+        // one in view. Main's gutter is 16px, 24px from 1200px.
+        const gutter = narrow ? 16 : 24;
         for (const railOpen of narrow ? [false, true] : [true]) {
+          const where = narrow ? (railOpen ? ", rail open" : ", rail folded") : "";
           if (narrow && railOpen) await page.getByRole("button", { name: /Show the rail/ }).click();
           await page.waitForTimeout(150);
           await page.locator('[data-block-id="HW-07"]').first().click();
-          await page.locator('[data-testid="block-card"]').waitFor({ timeout: 3000 });
-          const card = await page.evaluate(() => {
-            const c = document.querySelector('[data-testid="block-card"]').getBoundingClientRect();
-            const m = document.getElementById("main-view").getBoundingClientRect();
-            const rail = document.getElementById("verdict-rail");
-            const r = rail && getComputedStyle(rail).display !== "none" ? rail.getBoundingClientRect() : null;
-            const s = document.querySelector('[data-testid="rail-summary"]');
-            const sb = s && s.getBoundingClientRect().height ? s.getBoundingClientRect() : null;
-            const inside = c.left >= m.left - 1 && c.right <= m.right + 1 && c.top >= m.top - 1 && c.bottom <= m.bottom + 1;
-            const clear = (!r || c.right <= r.left + 1) && (!sb || c.top >= sb.bottom - 1);
-            return { inside, clear };
-          });
-          check(`${size}${narrow ? (railOpen ? ", rail open" : ", rail folded") : ""}: a block's card stays inside the map, clear of the rail`, card.inside && card.clear);
-          await page.keyboard.press("Escape");
-          await page.locator('[data-block-id="HW-07"]').first().click({ modifiers: ["Shift"] });
-          await page.locator('[data-testid="block-drawer"]').waitFor({ timeout: 3000 });
-          const dock = await page.evaluate(() => {
-            const d = document.querySelector('[data-testid="block-drawer"]').getBoundingClientRect();
-            const rail = document.getElementById("verdict-rail");
-            const r = rail && getComputedStyle(rail).display !== "none" ? rail.getBoundingClientRect() : null;
-            const edge = r ? r.left : document.documentElement.clientWidth;
-            return { right: Math.round(d.right), edge: Math.round(edge), left: Math.round(d.left) };
-          });
+          await page.locator('[data-testid="block-panel"]').waitFor({ timeout: 3000 });
+          await mapSettled(page);
+          const p = await panelLayout(page);
           check(
-            `${size}${narrow ? (railOpen ? ", rail open" : ", rail folded") : ""}: the block drawer docks against ${narrow && !railOpen ? "the window's edge" : "the rail"}`,
-            Math.abs(dock.right - dock.edge) <= 2 && dock.left >= 0,
-            `drawer ${dock.left}–${dock.right}, edge ${dock.edge}`
+            `${size}${where}: the details panel docks ${narrow && !railOpen ? "at the map region's right edge" : "between the map and the rail"}; the map re-fits, every hexagon clear of it and of the status line, in view or reachable by scrolling`,
+            panelOk(p, gutter) && p.selectedVisible,
+            panelDetail(p)
           );
+          const tinyPanel = await tinyText(page);
+          check(`${size}${where}: nothing under 12px with the panel open`, tinyPanel.length === 0, tinyPanel.slice(0, 4).join(", ") || "clean");
+          if (!railOpen || !narrow) await page.screenshot({ path: `${OUT}/fit-details-${size}.png` });
           await page.keyboard.press("Escape");
-          await page.locator('[data-testid="block-drawer"]').waitFor({ state: "detached", timeout: 3000 });
+          await page.locator('[data-testid="block-panel"]').waitFor({ state: "detached", timeout: 3000 });
+          await mapSettled(page);
           if (narrow && railOpen) await page.getByRole("button", { name: /Hide the rail/ }).click();
         }
+        // By stage: the same panel beside the matrix, which scrolls sideways
+        // under it; the selected tile stays in view.
+        await page.getByRole("radio", { name: "By stage", exact: true }).click();
+        await page.locator("[data-matrix-body]").waitFor();
+        await page.locator('[data-matrix-body] [data-block-id="DET-01"] button').click();
+        await page.locator('[data-testid="block-panel"]').waitFor({ timeout: 3000 });
+        await page.waitForTimeout(200);
+        const ps = await panelLayout(page);
+        check(`${size}: By stage, the panel docks beside the matrix; no tile under it, every tile reachable, the selected one in view`, panelOk(ps, gutter) && ps.selectedVisible, panelDetail(ps));
+        await page.keyboard.press("Escape");
+        await page.getByRole("radio", { name: "Map", exact: true }).click();
+        await page.locator('svg[aria-label^="Defense catalogue"]').waitFor();
+        await mapSettled(page);
       }
       const named = await unnamedHexes(page);
       check(`${size}, ${s.name}: every hexagon shows its name (≥10px)`, named.count > 0 && named.missing.length === 0, `${named.count} hexes, ${named.mode} labels${named.missing.length ? `; unnamed: ${named.missing.slice(0, 5).join(", ")}` : ""}`);
@@ -1040,7 +1178,7 @@ async function present() {
   // The map under the zoom: pointer positions and boxes are in rendered
   // pixels, the map's scroll in CSS pixels. The wheel keeps the hexagon under
   // the cursor, a drag moves the map with the pointer (not 1.35× faster), and
-  // a block's card opens beside its hexagon.
+  // a block's details dock beside the map, over no hexagon.
   const map = await newPage({ width: 1920, height: 1080 });
   await map.goto(`${APP}?present=1`, { waitUntil: "domcontentloaded" });
   await map.locator("[data-block-id]").first().waitFor({ timeout: 20000 });
@@ -1077,23 +1215,48 @@ async function present() {
     Math.abs(moved.x - dx) < 4 && Math.abs(moved.y - dy) < 4,
     `pointer ${dx},${dy}; map ${moved.x.toFixed(1)},${moved.y.toFixed(1)}`
   );
+  // A block's details: the same panel between the map and the rail, at Fit.
+  await map.locator('[data-testid="present-zoom"]').getByRole("button", { name: "Fit the map" }).click();
+  await mapSettled(map);
   await map.locator('[data-block-id="PER-04"]').first().click();
-  const card = map.locator('[data-testid="block-card"]');
-  await card.waitFor({ timeout: 3000 });
-  await map.waitForTimeout(150);
-  const beside = await map.evaluate(() => {
-    const c = document.querySelector('[data-testid="block-card"]').getBoundingClientRect();
-    const h = document.querySelector('[data-block-id="PER-04"] [data-hex]').getBoundingClientRect();
-    const gapX = Math.max(c.left - h.right, h.left - c.right, 0);
-    const gapY = Math.max(c.top - h.bottom, h.top - c.bottom, 0);
-    const overlaps = c.left < h.right - 1 && c.right > h.left + 1 && c.top < h.bottom - 1 && c.bottom > h.top + 1;
-    return { gap: Math.round(Math.hypot(gapX, gapY)), overlaps };
+  const details = map.locator('[data-testid="block-panel"]');
+  await details.waitFor({ timeout: 3000 });
+  await mapSettled(map);
+  const docked = await panelLayout(map);
+  check(
+    "present: a block's details dock between the map and the rail; the map re-fits, every hexagon clear of the panel and the status line, in view or reachable",
+    panelOk(docked, 24) && docked.selectedVisible,
+    panelDetail(docked)
+  );
+  const pz2 = await map.evaluate(() => {
+    const z = document.querySelector('[data-testid="present-zoom"]').getBoundingClientRect();
+    const p = document.querySelector('[data-testid="block-panel"]').getBoundingClientRect();
+    return z.right <= p.left + 1;
   });
-  check("present: a block's card opens beside its hexagon", !beside.overlaps && beside.gap <= 30, `${beside.gap}px away${beside.overlaps ? ", over it" : ""}`);
-  await map.screenshot({ path: `${OUT}/present-card.png` });
+  check("present: the map's −/Fit/+ stays on the map, clear of the panel", pz2);
+  await map.screenshot({ path: `${OUT}/present-panel.png` });
+  await map.keyboard.press("Escape");
+  await details.waitFor({ state: "detached", timeout: 3000 });
+  check("present: Escape closes the panel first, and stays in present mode", (await map.evaluate(() => Number(getComputedStyle(document.querySelector(".sl5")).zoom))) > 1.3);
   check("present: no console errors on the map", map.errors.length === 0, map.errors.join(" | ") || "clean");
   await map.closeAll();
-  console.log(`  screenshots → ${OUT}/present{,-story,-card}.png`);
+
+  // On a 1280×720 projector (no zoom there): the panel docks the same way;
+  // the map, narrowed, scrolls rather than hide a block.
+  const small = await newPage({ width: 1280, height: 720 });
+  await small.goto(`${APP}?present=1`, { waitUntil: "domcontentloaded" });
+  await small.locator("[data-block-id]").first().waitFor({ timeout: 20000 });
+  await small.evaluate(() => document.fonts?.ready);
+  await small.waitForTimeout(600);
+  await small.locator('[data-block-id="HW-07"]').first().click();
+  await small.locator('[data-testid="block-panel"]').waitFor({ timeout: 3000 });
+  await mapSettled(small);
+  const p720 = await panelLayout(small);
+  check("present at 1280×720: the details dock between the map and the rail, over no hexagon; every hexagon in view or reachable", panelOk(p720, 24) && p720.selectedVisible, panelDetail(p720));
+  await small.screenshot({ path: `${OUT}/present-panel-1280×720.png` });
+  check("present at 1280×720: no console errors", small.errors.length === 0, small.errors.join(" | ") || "clean");
+  await small.closeAll();
+  console.log(`  screenshots → ${OUT}/present{,-story,-panel}.png`);
 }
 
 /** prefers-color-scheme: dark gets the dark palette. */
@@ -1108,6 +1271,17 @@ async function dark() {
   await page.getByTestId("path-toggle").click();
   await page.waitForTimeout(250);
   await page.screenshot({ path: `${OUT}/dark-path.png` });
+  await page.getByTestId("path-toggle").click();
+  // The details panel and the status line, on the dark paper.
+  await hoverAt(page, '[data-block-id="NET-01"] [data-hex]');
+  await page.locator('[data-block-id="NET-01"]').first().click();
+  await page.locator('[data-testid="block-panel"]').waitFor({ timeout: 3000 });
+  await mapSettled(page);
+  const panelBg = await page.evaluate(() => getComputedStyle(document.querySelector('[data-testid="block-panel"]')).backgroundColor);
+  const panelLum = (panelBg.match(/\d+/g) ?? []).slice(0, 3).map(Number).reduce((a, b) => a + b, 0) / 3;
+  check("the details panel is on the dark paper too", panelLum < 60, panelBg);
+  await page.screenshot({ path: `${OUT}/dark-panel.png` });
+  await page.keyboard.press("Escape");
   await page.getByRole("radio", { name: "By stage", exact: true }).click();
   await page.waitForTimeout(300);
   await page.screenshot({ path: `${OUT}/dark-stage.png` });

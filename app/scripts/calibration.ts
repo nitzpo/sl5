@@ -82,8 +82,10 @@ const rows: Row[] = [
         // the world, then the story's own sliders over it.
         const sliders = { ...(world === "app" ? APP : FAVOURABLE), ...storySliderOverrides(script, blocks) } as Sliders;
         // The story's schedule in this world: its build pace and government
-        // partnership (which shortens construction, B2), as playback has it.
-        const schedule = scheduleOptionsFor(sliders);
+        // partnership (which shortens construction, B2), as playback has it,
+        // and for a threat-ordered plan its start order chosen in this world,
+        // served or not (D34).
+        const schedule = scheduleOptionsFor(sliders, undefined, { model, modelServedExternally: served });
         return scorePosture({
           blocks,
           model,

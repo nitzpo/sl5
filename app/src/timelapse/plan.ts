@@ -510,7 +510,11 @@ function threatOrder(input: {
     for (const b of catalogue) if (rel.has(b.id)) for (const id of b.dependencies?.completed_by?.blocks ?? []) rel.add(id);
     const stack = [...rel];
     while (stack.length) {
-      for (const id of byId.get(stack.pop()!)?.dependencies?.requires ?? []) if (!rel.has(id)) (rel.add(id), stack.push(id));
+      for (const id of byId.get(stack.pop()!)?.dependencies?.requires ?? []) {
+        if (rel.has(id)) continue;
+        rel.add(id);
+        stack.push(id);
+      }
     }
     return rel;
   };

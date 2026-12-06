@@ -52,8 +52,9 @@ export function main(args: string[]) {
   const only = args.find((a) => !a.startsWith("--"));
   const everyMonth = args.includes("--months");
   for (const s of SCRIPTS.filter((x) => x.type === "scripted" && (!only || x.id === only))) {
-    const { sliders } = storyWorld(s, { sliders: DEFAULT_SLIDERS }, blocks);
-    const opts = scheduleOptionsFor(sliders);
+    const { sliders, modelServedExternally } = storyWorld(s, { sliders: DEFAULT_SLIDERS }, blocks);
+    // The world playback scores it in: a threat-ordered plan reads it (D34).
+    const opts = scheduleOptionsFor(sliders, undefined, { model, modelServedExternally });
     const order = scriptAdvanceOrder(s, blocks, opts);
     const start = s.startYear ?? 2026;
     const at = (year: number) =>
@@ -65,7 +66,7 @@ export function main(args: string[]) {
         year,
         sliders,
         adversaryOc: 4,
-        modelServedExternally: true,
+        modelServedExternally,
       });
 
     console.log(`\n=== ${s.name} (${s.id}) — budget ${money(sliders.budget_millions)}, gov ${sliders.gov_cooperation}, vendors ${sliders.vendor_cooperation}, org ${sliders.org_transformation}`);
@@ -74,6 +75,14 @@ export function main(args: string[]) {
       console.log(`plan: ${sched.queue.length + sched.research.length} programmes, ${money(sched.costMillions)}, ${sched.capacity} in build at once`);
       console.log(`research on day one: ${sched.research.join(", ") || "none"}`);
       console.log(`left out: ${sched.leftOut.map((l) => `${l.blockId} (${l.reason})`).join(", ") || "nothing"}`);
+      if (sched.waves.length) {
+        // The threat-first start order: what each half-year worked on.
+        console.log("start order (threat-first; * = for the own model alone, ° = today's order):");
+        for (const w of sched.waves) {
+          const picks = w.picks.map((p) => `${p.ids.join("+")}${p.track === "order" ? "°" : p.tier === null ? "*" : ""}`).join(" ");
+          console.log(`  ${when(w.year).padEnd(8)} OC${w.target ?? "-"} via ${w.approach ?? "-"}, rogue-AI overall ${w.rogueAi.toFixed(2)}: ${picks}`);
+        }
+      }
     }
 
     // The arc.

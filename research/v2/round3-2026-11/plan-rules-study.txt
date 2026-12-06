@@ -1,0 +1,441 @@
+PLAN RULES FOR THE SCRIPTED STORIES: R0 vs threat-first (prototype, 5 Dec 2026)
+================================================================================
+
+Code at 677d2fb (git archive of app/), engine unchanged. Nothing in the repo was
+edited. Scripts, raw results and the full tables are next to this file (see
+FILES at the end).
+
+Worlds: the stories' own world for a reader on the defaults (as playback and
+storySlOutcome score them), with
+  "served"  = top model on the public API throughout (the captions' world)
+  "off2028" = the same, with the serving trigger { year: 2028 }.
+Dates are the first month a level is held to 2035 ("held from", monthly), as
+race.ts heldFromYear defines it. SL1 is held throughout by every story, so it is
+not listed. "SL<=1 years" counts months at SL1 or below, Jan 2026 to Dec 2034.
+
+
+1. SHORT ANSWER
+---------------
+
+* The four years at SL1 are mostly the ordering rule. With the SAME controls
+  bought and only their start order changed (R3 below), Proactive spends 1.2
+  years at SL1 instead of 3.9, and holds SL2 from Jun 2028 instead of May 2030.
+  The 1.2 years that remain are real: the serving defenses take 29-32 months to
+  build at the default pace (AI-07 lands Jun 2028, SRV-01 Sep 2028 when started
+  on day one).
+
+* A threat-first ORDER helps every planned story. Letting the threat also choose
+  WHAT is bought (R1, R2 as briefed) does not: under Proactive's $4B the basket
+  then changes, and the result swings with details of the rule. One item drives
+  this: PHY-01 (the SCIF) costs $1,395M, 35% of the budget. Whether a rule buys
+  it, and when, decides what else the money can buy.
+
+* The long-build track did not pay in any form I tried. The threat-first main
+  track already starts the long builds the current threat needs on day one
+  (SRV-01, AI-07, NET-01, PHY-01; HW-01 in Crash). A reserved share takes places
+  from the tier being closed. Under the $4B budget, a track picked by
+  first_required spends early on builds the engine credits little (HW-02, HW-07,
+  AI-08), and Proactive ends with 36 controls left out instead of 17.
+
+* My recommendation is R3, two decisions with two rules:
+    WHAT is bought: as today. The budget funds research, then the plan in R0's
+    order, so the same controls are left out ("the seventeen it reaches last").
+    WHEN each starts: threat-first. Research starts on day one. Each half-year,
+    the free places go to the bought programmes that most cut the attackers'
+    chances at the lowest tier still getting through, counting what is already
+    being built as done. Anything left follows in R0's order.
+  It is never worse than R0 on the level in either world, apart from one month
+  in Crash (a flicker R0 has and R3 doesn't). The end state is the same, because
+  the basket is the same.
+
+* Its costs: AI-insider controls start later, so the rogue-AI meter lags (0.59
+  vs 0.43 for Proactive in 2030; the same by 2035). Plans now depend on the
+  scoring world, so what-ifs re-plan. Each plan takes about 0.15-0.3 s with a
+  tiers-only evaluation (R0: about 2 ms). These are decisions for you (section
+  8).
+
+
+2. THE RULES AS BUILT (parameters fixed before measuring, except where noted)
+-----------------------------------------------------------------------------
+
+Common to R1-R3. Waves every half-year. waveCapacity as the story sets it (12 /
+24 / 12). Research is funded first and starts on day one, as A4 says. A "move"
+is a control plus its missing in-plan prerequisites; each programme takes one
+place. The "projection" at wave t is the 2026 baseline at year t. Every
+deployment-track programme already started counts as deployed; research counts
+only as scheduled (D32: research counts once deployed). It is scored at year t,
+on the API or not as the world's trigger says at t, so a plan does not see the
+2028 trigger coming. "Lowest tier still getting through" is the first OC tier
+with campaign p >= the bar (0.2). When the threat-first track finds nothing that
+cuts anything, the remaining free places go to the plan in R0's order
+("fallback"), so a catalogue plan still buys everything its money covers.
+Everything is deterministic: ties break by id.
+
+R0  today's plan.ts. Order by first_required tier (a prerequisite takes its
+    dependant's tier), then lead time, then cost. The budget is applied in that
+    order.
+
+R1  (naive threat-first) Each wave fills free places one move at a time. It
+    re-projects, takes the lowest open tier n, and ranks moves exactly as the
+    rail's next-defense ranking does (cut in p_n + 0.25 x p_n+1, per $M, cost
+    floored at $1M). The budget drops what doesn't fit when its turn comes.
+
+R2  (as briefed) Main track: greedy set cover on the lowest open tier. It picks
+    the move with the largest cut in that tier's campaign p per $M, re-projects,
+    and repeats until the tier is below the bar or places run out. If nothing
+    cuts it, it moves to the next tier. Long-build track: up to a share of
+    capacity (floor(share x capacity); 1/3 = 4 of 12) is reserved. It holds
+    builds of 24 months or more in this world (race.ts LONG_LEAD_MONTHS),
+    "needed" if their first_required tier (with prerequisite propagation) is no
+    more than the target tier + 2. Lower tier first, then longest first. The
+    main track runs first on the unreserved places; unused reserved places
+    return to it. Budget: funded in start order, so what is reached after the
+    money runs out is left out.
+
+R3  (mine) The basket is R0's funded set, unchanged. Start order is threat-first
+    with R2's main-track loop, ranked by cut per PLACE, not per $. There is no
+    reserved track and no new parameter.
+    Disclosure: I designed R3 after seeing R1/R2. It answers two mechanisms I
+    saw, and was not tuned to a level or date:
+      (a) A free basket swings with the $1.4B SCIF and drops the AI-insider and
+          hygiene controls (section 5).
+      (b) With the basket fixed the money is already committed, so ranking per
+          $ only postpones expensive necessary builds. In the "R3 per $"
+          variant, PHY-01 slips to 2028.5-2029 and Proactive off2028 holds SL3
+          a year later than R0. What is scarce for "when" is places.
+
+Sensitivities run (full rows in final-tables.txt):
+  * R2 with no long track.
+  * R2 1/3 with the long track run before the main track in each wave.
+  * R2 1/3 with a "need" defined by the next tiers' cheapest cover instead of
+    tags.
+  * R3 judged at the year each programme lands ("+landing", aimed at the
+    one-wave myopia).
+  * R3 plus a reserved long track (tags, or need), 1/3.
+  * R3 ranked per $.
+
+
+3. COMPARISON TABLE
+-------------------
+
+level = SL each half-year, 2026.0 ... 2035.0 (19 digits). worse = months where
+the level is below R0's. rogueAI = the rogue-AI meter's p in 2030 (if
+misaligned). ms = planning time. R2's ms uses the tiers-only evaluation; R1's
+uses full scorePosture (section 7).
+
+SERVED (top model on the public API throughout)
+story      rule        level 2026..2035     SL<=1 SL2      SL3      SL4      SL5    2030 2035  spent out worse rogueAI ms
+Proactive  R0          2111111112222233333   3.9  May 2030 Oct 2032 never    never  1.98 3.84  4.00B 17   0  0.43     3
+Proactive  R1          2111111122222233444   3.3  Sep 2029 Oct 2032 Oct 2033 never  2.84 4.16  4.00B 22   0  0.58  1371
+Proactive  R2 1/3      2111111112222223333   4.0  Apr 2030 Apr 2033 never    never  1.98 3.04  4.00B 36   8  0.60   104
+Proactive  R2 1/4      2111111122222222222   3.4  Oct 2029 never    never    never  2.34 2.97  4.00B 36  26  0.60   110
+Proactive  R2 1/2      2111111122222222222   3.4  Oct 2029 never    never    never  2.34 2.97  4.00B 36  26  0.62    86
+Proactive  R3          2121222222222233333   1.2  Jun 2028 Oct 2032 never    never  2.94 3.84  4.00B 17   0  0.59   165
+Crash      R0          2211222222333334444   1.1  Oct 2027 Jan 2031 Apr 2033 never  2.92 4.90  5.44B  0   0  0.38     1
+Crash      R1          2221222233333334444   0.4  Oct 2027 Sep 2029 Apr 2033 never  3.04 4.90  5.44B  0   0  0.37  1486
+Crash      R2 1/3      2221112233333334444   1.7  Sep 2028 Oct 2029 Apr 2033 never  3.02 4.90  5.44B  0  12  0.54   221
+Crash      R2 1/4      2221222233333334444   0.5  Oct 2027 Sep 2029 Apr 2033 never  3.15 4.90  5.44B  0   0  0.54   245
+Crash      R2 1/2      2221112233333334444   1.7  Sep 2028 Oct 2029 Apr 2033 never  3.02 4.90  5.44B  0  12  0.54   205
+Crash      R3          2221222233333334444   0.4  Oct 2027 Sep 2029 Apr 2033 never  3.16 4.90  5.44B  0   1  0.46   295
+Budget     R0 (list)   2111111111111111111   8.6  never    never    never    never  1.92 1.80  0.20B  0   0  0.70     0
+Budget     R1 *        2111111111111111111   8.6  never    never    never    never  1.98 1.86  0.20B 46   0  0.70   321
+Budget     R2 1/3 *    2111111111111111111   8.8  never    never    never    never  1.78 1.69  0.20B 48   2  0.63    40
+Budget     R3          2111111111111111111   8.6  never    never    never    never  1.92 1.80  0.20B  0   0  0.70    32
+Reactive   hand-set    2111111111111111111   8.8  never    never    never    never  1.64 1.84  1.88B  -   -  0.70     0
+Do Nothing hand-set    2111111111111111111   8.8  never    never    never    never  1.59 1.10  0      -   -  0.70     0
+
+OFF THE API FROM 2028
+Proactive  R0          2111223333333333333   1.6  Jan 2028 Oct 2028 never    never  3.82 3.93  4.00B 17   0  0.43     0
+Proactive  R1          2111222234444445555   1.6  Jan 2028 Oct 2029 May 2030 Jun 2033 3.78 5.00 4.00B 22 12  0.58  1114
+Proactive  R2 1/3      2111122223333333333   2.0  May 2028 Sep 2030 never    never  2.86 3.18  4.00B 35  24  0.60    98
+Proactive  R2 1/4      2111122233333333333   1.8  Feb 2028 Apr 2030 never    never  3.02 3.18  4.00B 35  17  0.60   111
+Proactive  R2 1/2      2111122233333333333   1.8  Feb 2028 Sep 2030 never    never  3.02 3.09  4.00B 35  18  0.62    86
+Proactive  R3          2121233333333333333   1.1  Oct 2027 Jun 2028 never    never  3.90 3.93  4.00B 17   0  0.59   150
+Crash      R0          2211344555555555555   1.1  Oct 2027 Jan 2028 May 2028 Apr 2029 5.00 5.00 5.44B  0   0  0.38     0
+Crash      R1          2221334555555555555   0.4  Oct 2027 Jan 2028 Oct 2028 Jun 2029 5.00 5.00 5.44B  0   7  0.37  1228
+Crash      R2 1/3      2221223345555555555   1.0  Jan 2028 Oct 2028 Sep 2029 Feb 2030 4.87 5.00 5.44B  0  29  0.54   202
+Crash      R2 1/4      2221233445555555555   0.5  Oct 2027 May 2028 Apr 2029 Feb 2030 4.90 5.00 5.44B  0  25  0.54   195
+Crash      R2 1/2      2221223345555555555   1.0  Jan 2028 Oct 2028 Sep 2029 Feb 2030 4.87 5.00 5.44B  0  29  0.54   176
+Crash      R3          2221445555555555555   0.4  Oct 2027 Jan 2028 Jan 2028 Oct 2028 5.00 5.00 5.44B  0   0  0.41   242
+Budget     R0 (list)   2111222222222222111   2.8  never    never    never    never  2.48 1.97  0.20B  0   0  0.70     0
+Budget     R1 *        2111222222222222222   1.6  Jan 2028 never    never    never  2.72 2.06  0.20B 46   0  0.70   337
+Budget     R2 1/3 *    2111111111111111111   8.8  never    never    never    never  1.91 1.80  0.20B 48  72  0.63    35
+Budget     R3          2111222222222222111   2.8  never    never    never    never  2.48 1.97  0.20B  0   0  0.70    29
+Reactive   hand-set    2111111112222222222   4.1  Apr 2030 never    never    never  1.82 2.91  1.88B  -   -  0.70     0
+Do Nothing hand-set    2111111111111111111   8.8  never    never    never    never  1.70 1.59  0      -   -  0.70     0
+
+* Budget-Constrained under R1/R2 buys "the catalogue less the research
+  controls" with $200M (out = non-research controls not bought). Its R0 is the
+  fixed list from greedy-plan.ts. With research included, "research first" spent
+  $164M of the $200M on SC-03, AI-10 and AI-10's prerequisites, and the story
+  collapsed to SL1 (first run). So "research on day one" must never apply to a
+  story whose list has no research. R3 = R0 for this story: 13 programmes, 12
+  places, so the order barely matters.
+  Reactive CISO and Do Nothing are hand-set and identical under every rule.
+
+Selected sensitivities (Proactive, SL<=1 years / SL2 / SL3 / SL4 / SL5 held;
+served | off2028):
+  R2 no long track       2.3 / Oct 2028 / Oct 2032 / Oct 2033 / never | 1.5 / Jan 2028 / Oct 2029 / Sep 2030 / Jun 2032  (26 | 20 left out)
+  R2 1/3, long first     2.3 / Oct 2028 / Oct 2032 / never / never    | 1.5 / Jan 2028 / Oct 2029 / never / never        (36 left out)
+  R2 1/3, need-driven    3.0 / May 2029 / Oct 2032 / never / never    | 1.7 / Jan 2028 / May 2029 / Jun 2030 / Apr 2032  (29 | 26)
+  R3 +landing            1.1 / Oct 2027 / Oct 2032 / never / never    | 1.1 / Oct 2027 / Nov 2028 / never / never  (Crash = R0's SL4/SL5 dates)
+  R3 + long tags 1/3     1.7 / Jun 2028 / ...                         | Crash off2028 SL5 Sep 2029 (R3: Oct 2028)
+  R3 + long need 1/3     1.6 / Jun 2028 / ...                         | Crash off2028 same as R3
+  R3 per $               2.3 / Oct 2028 / ...                         | SL3 Oct 2029, a year after R0 (PHY-01 started 2028.5)
+The order inside a wave alone (long track first or second) moves R2 1/3 from
+2.3 to 4.0 years at SL1 for Proactive. Under the $4B budget the free-basket
+rules are fragile in that way.
+
+
+4. LONG BUILDS: WHEN THEY START
+-------------------------------
+
+Start year (served | off2028 where it differs). "-" = never started (not
+bought).
+
+Proactive   PHY-01      HW-01        HW-04  NET-06       PER-04  SRV-01   AI-07   AI-08
+  R0        2026.0      2027.5       2026.0 2030.5       -       2029.5   2029.0  2029.5
+  R1        2030.0      2026.0       2026.0 2030.0|29.5  2029.5  2027.0   2026.0  -
+  R2 1/3    2026.0      2026.0       2026.0 -            -       2027.0   2028.5  2026.0
+  R3        2026.0      2028.0       2026.0 2030.5       -       2026.0   2026.0  2030.5
+Crash
+  R0        2026.0      2026.0       2026.0 2027.5       2027.5  2027.5   2027.0  2027.5
+  R1        2027.5      2026.0       2026.0 2028.5       2027.0  2026.0   2026.0  2028.5
+  R2 1/3    2028.5      2026.0       2026.0 2028.0|29.5  2027.5  2026.0   2026.0  2026.0
+  R3        2026.0      2026.0       2026.0 2028.0|28.5  2027.0  2026.0   2026.0  2029.0|28.0
+HW-04 is research: day one under every rule. PER-04 is outside Proactive's
+basket under R0 and R3 (the $4B leaves it out). Under R3 nothing starts after
+2030.5, and every programme lands by Apr 2034 (HW-06: 45 months from 2030.5).
+NET-06 and PER-04 are not long builds in these worlds: 7-15 months, as both
+are shortened by the government partnership, like PHY-01, which is 28 months
+in Proactive and 19 in Crash.
+
+
+5. WHAT GOES WRONG, BY RULE
+---------------------------
+
+R1 (naive). Good early: Proactive SL<=1 3.3 years, Crash SL3 16 months
+earlier. It buys a different basket, though. It leaves out the controls labs
+already run at "deployed" (IAM-01, END-01; CFG-01 on the API): the projection
+counts a started programme as deployed, so maturing one shows no gain. It drops the
+AI-insider controls (AI-04/05/06/08/11/12), which serve the rogue-AI meter, not
+the SL. Rogue-AI p in 2035 is 0.55 against R0's 0.35. Off the API, Proactive is
+worse than R0 for 12 months (Oct 2028 - Sep 2029: SL3 a year later) but
+reaches SL5 in Jun 2033. That is the basket effect, not the order. It is also
+the slowest rule (about 1.1-1.5 s per plan on the full scorer).
+
+R2 (as briefed). Worse than R0 for Proactive in both worlds, and for Crash off
+the API.
+  - Capacity: with 4 of 12 places reserved, the main track's first wave doesn't
+    reach SRV-01 (it starts in 2027.0 instead of 2026.0). Proactive is at SL1 for
+    4.0 years.
+  - Budget spent early. By 2030 R2 1/3 has spent $3.89B (R0: $3.43B). The
+    long-build track buys PHY-01 ($1,395M), HW-02 ($240M), HW-07 ($138M) and
+    AI-08 on day one, and ACA-01 in 2028.5. The main track adds HW-01 + HW-06
+    ($72M, as HW-01 is already paid as research's prerequisite). When the money runs out, R2 drops 36 controls. Most are the
+    cheap ones it reaches last: NET-02/04/05/06/07/08, KEY-01/02, PER-03/04,
+    PHY-02/04/06/07/09/10/11/12, SC-01/04/07/08, SW-01, HW-03/05/09, the hygiene
+    trio (IAM-01, END-01, CFG-01) and six AI controls. HW-02 and HW-07 were in
+    R0's left-out list, and R2 buys them instead of about twenty cheaper
+    controls.
+  - Crash off the API: SL4 and SL5 come 10-16 months later than R0 (Sep 2029 /
+    Feb 2030 vs May 2028 / Apr 2029). PHY-01 is 19 months under the
+    partnership, so it isn't "long". The threat-first track postpones it to
+    2028.5 (R0: 2026.0) for cheaper partial cuts, so the physical approach stays
+    open.
+  - The share doesn't fix this. 1/4 and 1/2 give the same 36 left out for
+    Proactive and end at SL2.
+
+R3. Not worse than R0 at any month in Proactive (either world), Crash off the
+API or Budget. In Crash served, one month (Oct 2032) is lower: R0 flickers up to
+SL4 for a month there, and R3 doesn't.
+  - Gains. Proactive served: 2.7 fewer years at SL1, SL2 held 23 months earlier,
+    2030 value 2.94 vs 1.98. Off the API: SL2 3 months and SL3 4 months earlier.
+    Crash served: SL3 16 months earlier. Off the API: SL4 4 months and SL5 6
+    months earlier (Oct 2028 vs Apr 2029).
+  - It still passes the repo's curve-shape checks on its schedules: OC4
+    half-year drift, monthly jumps, no lost year to 2030, no level given back
+    after 2028, and a story never worse off the API (scripts/checks.ts).
+  - Flicker. Proactive (served) sits on the OC2 bar from mid-2026 to mid-2028.
+    Values run 1.99-2.11. It drops to SL1 in Jul 2026, Feb 2027 and May 2028,
+    and is back at SL2 in Dec 2026 and Oct 2027. It holds SL2 from Jun 2028.
+    Captions must say "SL2, only just" or "back to SL1". Crash does the same
+    twice in 2026-27.
+  - Rogue-AI meter. AI-01, AI-04, AI-06 and AI-08 cut no human tier's easiest
+    path, so they wait for the fallback: 2029.5-2030.5, against R0's 2026-2029.5.
+    The meter in 2030 is 0.59 vs 0.43 (Proactive) and 0.46 vs 0.38 (Crash),
+    the same by 2035.
+  - Long builds the current threat doesn't need also wait for the fallback:
+    HW-06 2030.5, AI-08 2030.5, NET-06 2030.5. HW-01 for Proactive starts
+    2028.0 vs R0's 2027.5. All still land by 2034.
+
+
+6. CHURN ("WHACK-A-MOLE")
+------------------------
+
+Plan side. The target (lowest open tier and its easiest approach) at each wave
+changes 2-4 times per story and world under R3, and never returns to an
+earlier target. R2 1/3 returns once for Proactive served (served ->
+capability_copy -> served). The plan doesn't chase. From 2027 the target in the
+served world is "OC3 through distillation" for years: only SRV-03 (research,
+lands Oct 2032) closes it. The rule keeps funding what cuts OC3's campaign
+otherwise, and then falls back.
+
+Arc side. The limiting approach (the easiest way in at the first tier not
+held, monthly) changes 5-9 times for Proactive and Crash under R3 (R0: 2-5),
+with 2-6 returns.
+  - In 2026-28, that is the OC2-bar flicker (served <-> insider <-> distillation
+    as the level crosses the bar).
+  - Off the API, OC4 switches between physical and supply chain in mid-2028 to
+    early 2029, and there is a four-month touch of SL4 in late 2031 (4.01).
+  - On the API after mid-2028, R3 switches exactly as R0 does.
+None of this is the plan changing targets. A whack-a-mole pattern does show,
+as a knife edge in the level, not in the plan.
+
+
+7. RUNTIME
+----------
+
+R0 plans in about 1-3 ms. R1-R3 run the engine for each candidate move (R3:
+about 570 evaluations for Proactive, 1,050 for Crash).
+
+  * With full scorePosture (1.6-2 ms each): R3 takes 0.8 s (Proactive) and 1.5 s
+    (Crash). R1 takes 1.1-1.5 s.
+  * With a tiers-only evaluation (0.2 ms for one tier vs 1.95 ms): this uses
+    effectivePosture, buildCounterIndex, detectionQ and evaluateTier, the calls
+    scorePosture makes for the tiers, and nothing else. It gives identical
+    plans: checked on 12 story/world/rule cases in scripts/verify.ts.
+    R3 then takes 0.15-0.17 s (Proactive), 0.24-0.30 s (Crash) and 0.03 s
+    (Budget).
+  * The race view's 5 stories: R3 planning 0.42-0.49 s plus 0.12 s of
+    half-year scoring, against R0's 0.004 s + 0.12-0.16 s. Plans are cached per
+    (story, world, overrides), so this is paid once per world change.
+  * The deck: 12 story evaluations take about 0.5 s today (the brief's figure;
+    my half-year series take 20-60 ms per story). Under R3, each
+    planned story in a new world or override set adds 0.15-0.3 s, so about 3 s
+    if all 12 differ. Under R0 a scoring override (strongMultiplier, link
+    overrides...) never changed a plan. Under R3 it does, because the plan reads
+    the engine.
+  * "+landing" (judge each move at its landing year) is about 3x slower: 0.5 s
+    for Proactive, 0.9 s for Crash.
+  * Further cuts if needed: cache baselineStates per year; evaluate only
+    candidates that touch the target tier's path (done here, and exact); or
+    precompute the default-world plans.
+
+
+8. RECOMMENDATION AND OPEN QUESTIONS
+------------------------------------
+
+Recommend R3. Plain-language rule, for captions and the method text (drafts in
+your plain voice; please edit):
+
+  Short: "The money buys the same controls as before. What changes is the order:
+  research starts on day one, and every half-year the free places go to whatever
+  best closes the way in that attackers are using now."
+
+  Method: "The budget decides what is bought, in the old order. The threat
+  decides when each programme starts: every half-year, free places go to the
+  bought programmes that most cut the attackers' chances at the lowest tier
+  still getting in, counting what is already being built as done."
+
+STPA framing. Treat the plan rule as the controller and the lab's posture as
+the controlled process. The hazard is a tier that could be closed staying open.
+  - Unsafe control action (too late): a programme that cuts the easiest open
+    way in waits behind programmes that cut nothing open now. Under R0, AI-07
+    and SRV-01 start in 2029 while OC2 has been coming in through the served
+    model since mid-2026.
+  - Constraint for the rule: while a tier is open, no free place goes to a
+    programme that doesn't cut it if a bought programme that does is waiting.
+    R3 enforces exactly this. R0 can't, because its process model is the
+    first_required tags, not the threat.
+  - Remaining flaw in R3's process model: it looks at the threat at the wave's
+    date. A tier that opens within a build time is seen one wave late (on 1 Jan
+    2026 the first wave targets OC3, because OC2 only opens in mid-2026).
+    "+landing" closes that and gains 0.1 years at SL1. Not worth 3x the
+    runtime now.
+  - The other unsafe control action, "not provided" (the budget leaves it out),
+    is unchanged by R3 on purpose.
+
+Decisions for you (my lean in brackets):
+  Q1. Adopt R3, so the order changes and the basket stays? [yes]
+  Q2. Should the threat also choose what the budget buys? [not in this change]
+      R1/R2 and "R2 no long" reach SL4 (Oct 2033) on the API, and SL5 (2032-33)
+      off it, with the same $4B. But they drop the AI-insider and hygiene
+      controls, and the result flips with the $1.4B SCIF. If wanted, it should
+      be its own reviewed rule, with the rogue-AI meter in its objective.
+  Q3. The rogue-AI lag (0.59 vs 0.43 in 2030). Options:
+      (a) accept and caption it;
+      (b) AI-insider controls keep R0's start dates;
+      (c) put the meter into the ranking. This needs a weight between human
+          tiers and the own model, which D32 kept apart.
+      [(a) for now; (b) is cheap if you want it]
+  Q4. A reserved long-build track. Your intuition was to start long builds
+      early. The data says the threat-first order already starts the long builds
+      that matter on day one, and a reserved share only costs. [no reserved
+      track, but this is the one to discuss]
+  Q5. Should what-ifs (the room's votes, engine overrides) re-plan the stories?
+      Under R3 a plan depends on the scoring world, and the alternative is to
+      keep the default-world order. [re-plan; it's the honest reading]
+  Q6. Captions for the OC2-bar flicker in 2026-28 ("SL2, only just" /
+      "back to SL1").
+Checked against your intuition ("SL4 by around 2030 for a realistic proactive
+lab"), as an input and not a target:
+  - On the API, no rule gets Proactive to SL4 by 2030.
+  - Off the API from 2028, only the free-basket rules do (R1 May 2030, R2
+    need-driven Jun 2030, R2 without a long track Sep 2030). That is a basket
+    effect.
+  - R3 changes Proactive's early years, not its ceiling: SL3 on the API and
+    off it, as today.
+  - Crash off the API holds SL5 from Oct 2028 under R3 (R0: Apr 2029).
+
+
+9. CODE CHANGE ESTIMATE (for R3)
+--------------------------------
+
+  * src/timelapse/plan.ts (~150-200 lines):
+      - Keep the funding pass as is: it gives the basket and the left-out
+        reasons.
+      - Add order "threat": the wave loop, moves with prerequisites, a
+        per-place cut at the lowest open tier, stuck tiers, then fallback in
+        R0's order.
+      - ScheduleOptions gains the scoring world: model, sliders, served-in-year
+        (the serving trigger and modelServedExternally) and EngineOverrides.
+      - The storySchedule cache key gains all of these (today it holds pace,
+        capacity, budget, lead times and government).
+  * src/engine/posture.ts (~40-60 lines): factor out scorePosture's preamble
+    (overrides -> vectors, links, blocks) and export a tiers-only evaluation
+    (tier p's plus the easiest path's vectors), so the planner can't disagree
+    with scorePosture. Add a test that it matches scorePosture's tiers.
+  * Plumbing (~10 call sites, mechanical): compute-script-state.ts
+    (computeScriptBlockStates, scriptAdvanceOrder), model/race.ts
+    (storySlSeries passes model, world and overrides into the schedule),
+    playback-store.ts, use-timeline-series.ts, scripts/story-trace.ts.
+  * src/timelapse/scripts.ts:
+      - Proactive and Crash get order "threat". Budget-Constrained can stay
+        "listed" (identical).
+      - Rewrite every Proactive and Crash caption from npm run story-trace
+        (dates and beats move; the left-out sentences stay true).
+  * Tests:
+      - Rewrite "queues by tier ..." for the threat order (prerequisites first,
+        capacity, the basket equals the tier-order basket).
+      - Add a pin that no planned story is below R0's level at any half-year in
+        the two default worlds.
+      - Add tiers-only == scorePosture.
+      - Recheck caption-span, story-and-saved-posture and the "2030 ranking"
+        test.
+  * research/v2/decisions.md D33, scoring-model.md method text, intro copy if
+    it quotes Proactive's dates.
+  Roughly 300-450 lines of source and 150 of tests, plus captions. About a day
+  of agent work, then the usual independent review.
+
+
+FILES (all under this folder)
+-----------------------------
+  scripts/planner.ts   the rules (R0 via plan.ts; R1/R2/R3 and the variants)
+  scripts/measure.ts   the arc, scored as storySlSeries does, plus limiting approach
+  scripts/final.ts     the comparison behind sections 3-7 -> results-final.json, final-tables.txt
+  scripts/verify.ts    the tiers-only path gives the same plans as scorePosture
+  scripts/checks.ts    the repo's curve-shape tests applied to R3's schedules
+  scripts/run.ts, run*.txt, results*.json   earlier passes (R2 long-first, R3 cover, +landing, +mature)
+  app/                 git archive of 677d2fb app/ (node_modules symlinked)
+Run: node app/scripts/run-ts.mjs <abs path to scripts/final.ts> (about 35 s).

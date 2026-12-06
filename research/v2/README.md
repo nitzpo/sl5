@@ -1,6 +1,6 @@
 # research/v2: the research behind SL5 Explorable v2
 
-This folder records how and why v2 was built, in November 2026. Use it to pick up the work or to understand a decision. It holds the review that started v2, the design debates, the user's decisions in their own words, the reviewed data drafts and the scripts behind them, probe scripts, and the visual directions explored. The later rounds (D29–D33) have their own folders.
+This folder records how and why v2 was built, in November 2026. Use it to pick up the work or to understand a decision. It holds the review that started v2, the design debates, the user's decisions in their own words, the reviewed data drafts and the scripts behind them, probe scripts, and the visual directions explored. The later rounds (D29–D34) have their own folders.
 
 ## What v2 is
 
@@ -20,7 +20,7 @@ This folder explains *why*. It is a historical record: numbers in it come from p
 
 ## Reading order
 
-1. **[`decisions.md`](decisions.md)**: the decision log. Thirty-three decisions in order, each with the options, what was chosen, why, who decided, and the user's words. **Start here.** D33 is the latest: END-02, PHY-08's soft gate and four small UI decisions; D32 before it covers the 29 Nov walkthrough, the batch, SRV-03, the $1B budget and the calm UI.
+1. **[`decisions.md`](decisions.md)**: the decision log. Thirty-four decisions in order, each with the options, what was chosen, why, who decided, and the user's words. **Start here.** D34 is the latest: the stories' threat-first start order; D33 before it covers END-02, PHY-08's soft gate and four small UI decisions, and D32 the 29 Nov walkthrough, the batch, SRV-03, the $1B budget and the calm UI.
 2. **[`2026-11-review.md`](2026-11-review.md)**: the review of v1 that started it all. Every finding with evidence and sources, plus a table of what v2 did with each.
 3. **[`threat-relative-sl.md`](threat-relative-sl.md)**: how the SL rule was designed, cut down by an independent reviewer, corrected by the user ("a top-priority operation DEFINITELY will try all strategies"), and probed.
 4. **[`vector-model/README.md`](vector-model/README.md)**: how RAND's table was transcribed and verified, how controls were mapped, the reviewer's corrections, the staging fix, and the seven approved decisions.
@@ -33,7 +33,7 @@ This folder explains *why*. It is a historical record: numbers in it come from p
 ```
 research/v2/
 ├── README.md                  this file
-├── decisions.md               the decision log (D1–D33)
+├── decisions.md               the decision log (D1–D34)
 ├── link-review-2026-11.md     the independent second review of the 31 map changes (D28), + .json
 ├── 2026-11-review.md          the initial review of v1, converted from HTML
 ├── threat-relative-sl.md      SL design → independent review → user correction → adopted rule
@@ -45,7 +45,8 @@ research/v2/
 │                              the AI curve, PHY-10, and the independent review
 ├── round3-2026-11/            the sources behind D32: the batch review, SRV-03's proposal and
 │                              review, the budget research, the usability review and v1/v2
-│                              inventory (short), and the END-02 / PHY-08 proposal (D33)
+│                              inventory (short), the END-02 / PHY-08 proposal (D33) and
+│                              the start-order study (D34)
 ├── img/                       19 compressed mockups and screenshots (JPEG, ≤1600px wide)
 │   ├── v1-*.jpg               v1 for reference
 │   ├── dir-*.jpg              path-view directions: ops room, field manual, briefing intro,

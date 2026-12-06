@@ -572,7 +572,7 @@ async function story() {
   check("the story runs to 2035", end === "2035", end);
   check("the end shows a takeaway with the level on the strip", /SL\d/.test(takeaway) && /Replay/.test(takeaway), takeaway.split("\n")[0]);
   // Since the 29 Nov batch (D32): on the public API Proactive's $4B leaves
-  // seventeen controls out, confidential computing among them, and it ends at
+  // eighteen controls out (seventeen before D33), confidential computing among them, and it ends at
   // SL3, reached when distillation-resistant serving lands (Oct 2032). Until
   // Dec 2026 it ended at SL4. `npm run story-trace` prints the arc.
   const sl = await level();
@@ -580,9 +580,9 @@ async function story() {
   await page.screenshot({ path: `${OUT}/story-end.png` });
   const at2030 = await backTo(2030);
   const sl2030 = await level();
-  // SL1 from mid-2026 to May 2030 (OC2 through the served model), so SL1 in
-  // 2030 (was SL3).
-  check("…and is SL1 in 2030", at2030 && sl2030 === "SL1", `${await track.getAttribute("aria-valuetext")}: ${sl2030}`);
+  // SL2 from May 2028, OC3 through distillation, since the threat-first start
+  // order (D34, Dec 2026); in today's order it was SL1 to May 2030.
+  check("…and is SL2 in 2030, held there by distillation", at2030 && sl2030 === "SL2", `${await track.getAttribute("aria-valuetext")}: ${sl2030}`);
   // The Crash Program (the same rule with twice the capacity, all the money
   // and government help) gets furthest: SL4 from Apr 2033, close to SL5, no
   // further on the public API (D32; it was SL4 from mid-2030). Switching
@@ -595,8 +595,10 @@ async function story() {
   check("Crash Program ends 2035 at SL4, close to SL5", crashSl === "SL4", crashSl);
   const crashAt2030 = await backTo(2030);
   const crash2030 = await level();
-  // SL2 from Oct 2027 to Dec 2030, OC3 through distillation (was SL3).
-  check("…and is SL2 in 2030, held there by distillation", crashAt2030 && crash2030 === "SL2", `${await track.getAttribute("aria-valuetext")}: ${crash2030}`);
+  // SL3 from Sep 2029, only just, OC4 through distillation, since the
+  // threat-first start order (D34, Dec 2026); in today's order it was SL2
+  // from Oct 2027 to Mar 2031.
+  check("…and is SL3 in 2030, only just", crashAt2030 && crash2030 === "SL3", `${await track.getAttribute("aria-valuetext")}: ${crash2030}`);
   await page.getByRole("button", { name: /Stop the story/ }).click();
   await page.locator('[data-testid="playback-bar"]').waitFor({ state: "detached", timeout: 3000 });
   const yearAfter = await page.locator("header").getByLabel(/^Year \d/).first().innerText();

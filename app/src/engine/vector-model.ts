@@ -472,7 +472,19 @@ interface VectorMemoEntry {
   e: VectorEval;
 }
 
-const MODEL_OPTION_KEYS = ["scoreToP", "erosion", "aiCapability", "detection", "designTierRelief", "defenderAi", "idealCounters", "overrides"] as const satisfies readonly (keyof ModelOptions)[];
+/** Every `ModelOptions` field, as a record so the compiler refuses a field
+ * added to the options and missing here: the memo must compare them all. */
+const MODEL_OPTION_FIELDS: Record<keyof ModelOptions, true> = {
+  scoreToP: true,
+  erosion: true,
+  aiCapability: true,
+  detection: true,
+  designTierRelief: true,
+  defenderAi: true,
+  idealCounters: true,
+  overrides: true,
+};
+const MODEL_OPTION_KEYS = Object.keys(MODEL_OPTION_FIELDS) as (keyof ModelOptions)[];
 
 function sameOptions(a: ModelOptions, b: ModelOptions): boolean {
   return MODEL_OPTION_KEYS.every((k) => a[k] === b[k]);

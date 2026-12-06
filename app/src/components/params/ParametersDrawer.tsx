@@ -216,7 +216,7 @@ export function ParametersDrawer() {
         <Group title="Your own model">
           <Range
             label="How likely is your model misaligned?"
-            hint="A misaligned model is assumed to try to get out. This sets the rogue-AI meter's “overall this year”; it never changes the SL, which counts human attackers only."
+            hint="A misaligned model is assumed to try to get out. This sets the rogue-AI meter's “overall this year”. It doesn't change how a posture is scored (the SL counts human attackers only), but it can change the order a story builds in, and so a story's line."
             value={sliders.ai_propensity}
             low="Not at all"
             high="Certainly"

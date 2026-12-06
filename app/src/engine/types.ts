@@ -380,10 +380,14 @@ export interface Sliders {
    * lenient 0.33 — see `SL_BAR_PRESETS`. */
   sl_bar: number;
   /** How likely the lab's own model is misaligned (0–1, default 0.5). A
-   * misaligned model is assumed to try, so this enters only the rogue-AI
-   * meter's "overall this year" readout and the integrity meter, never the
-   * SL. (Until Nov 2026 it was "the chance a misaligned model tries at all";
-   * the key is kept so saved postures and share links still load.) */
+   * misaligned model is assumed to try, so in scoring this enters only the
+   * rogue-AI meter's "overall this year" readout and the integrity meter,
+   * never how a posture's SL is scored. It can still move a story's SL line:
+   * a threat-ordered plan weighs the own model by that overall reading (D34,
+   * `timelapse/plan.ts`), so it can change the order a story builds in.
+   * Played stories pin it. (Until Nov 2026 it was "the chance a misaligned
+   * model tries at all"; the key is kept so saved postures and share links
+   * still load.) */
   ai_propensity: number;
   /** The build pace: where in each lead-time range builds land, 0 (the fast
    * end) to 1 (the slow end); default 0.75 (`DEFAULT_BUILD_PACE` in

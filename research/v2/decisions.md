@@ -46,7 +46,7 @@ The review pages linked below are claude.ai artifacts. They are **private to the
 | [D31](#d31-research-round-2-serving-the-own-model-the-ai-curve-standard-v013) | 29 Nov | Research round 2: SRV-01, PHY-10, Standard v0.1.3 | User | Active |
 | [D32](#d32-the-29-november-walkthrough-the-batch-srv-03-the-budget-and-the-calm-ui) | 29 Nov – 1 Dec | The walkthrough, the batch, SRV-03, the budget, the calm UI | User | Active; END-02 / PHY-08 applied in D33 |
 | [D33](#d33-end-02-phy-08s-soft-gate-and-four-small-ui-decisions) | 5 Dec | END-02, PHY-08's soft gate, four small UI decisions | User | Active |
-| [D34](#d34-the-stories-start-threat-first-the-labs-own-model-counts) | 6 Dec | The stories start threat-first; the lab's own model counts | Agent, on the owner's G and the study | Active, for the owner's review |
+| [D34](#d34-the-stories-start-threat-first-the-labs-own-model-counts) | 6 Dec | The stories start threat-first; the lab's own model counts | Agent, on the owner's G, the study and its review | Active, for the owner's review |
 
 ---
 
@@ -640,53 +640,76 @@ These came out of D23 and D24, and are waiting for the user:
   - Findings: the four years at SL1 were mostly the order. Letting the threat also choose what is bought (R1, R2) swung with the $1.4B SCIF and dropped the AI-insider and hygiene controls. A reserved long-build track only cost places: the threat-first order already starts the long builds the threat needs on day one. R3 was never below R0's level, apart from one month, and its cost was that the AI-insider controls waited for the fallback: the rogue-AI meter read 0.59 in 2030 against R0's 0.43 for Proactive.
   - It recommended R3, and disclosed that R3 was designed after seeing R1 and R2. It was not tuned to a level or date.
 - **Decided (orchestrating session):** R3, plus one addition, the lab's own model going rogue counts as a threat too, so the controls the rogue-AI meter depends on (AI-01, AI-04, AI-06, AI-08 and the rest) do not slip behind. The study's question Q3, option (c).
+- **Independent review** (6 Dec 2026, `round3-2026-11/plan-rules-review.txt`): "AMEND, then accept". No engine or planner bug, and the results are plausible and not tuned. Amended as it asked: the projection counts started programmes as mature (it had been "deployed"); the own model's weight is stated plainly; a UI claim about misalignment is reworded; the captions' line on the order is made true; the plan cache leaves out the display-only decimal style; the plans are warmed while the browser is idle; and the memo's option list is checked by type.
 - **The rule** (`threatOrder` in `app/src/timelapse/plan.ts`, `order: "threat"`):
   - **What is bought:** as today. The funding pass is unchanged (research first, then the plan in tier order), so the same controls are left out (Proactive: eighteen).
   - **When each bought programme starts:** research on day one. Every half-year wave, the free places go one move at a time (a programme plus the bought prerequisites it still needs) to the move with the largest
 
     `( cut in p(n) + cut in r ) / places it takes`
 
-    where p(n) is the campaign success of the lowest OC tier still getting through and r is the rogue-AI meter's overall reading (`rogueAi.overall`, misalignment × the own model's success if it tries). It is judged at the wave's date in the world the story is scored in, with every programme already started counted as deployed and research as scheduled. The target tier is chosen by the human tiers alone; a tier no waiting programme can cut is passed over for the next. Ties go to the larger cut, then the tier order. What nothing cuts follows the tier order, so no place idles.
-  - **The own model's term, fixed before any measurement.** Both numbers are the chance, this year, that the weights get out that way: the SL scores an OC-n campaign as if its attackers try, and the own model tries only if it is misaligned, so its overall reading is the number on the same footing. The harm is the same, so a cut counts the same in either (weight 1). There is no gate. Comparing the two first and letting the own model in only when it is worse (the orchestrating session's example) would switch its weight between 0 and 1 on two numbers that both move every wave: a knife edge with no reason behind it. At misalignment 0 the rule is the study's R3 exactly (`scripts.test.ts` checks this).
+    where p(n) is the campaign success of the lowest OC tier still getting through and r is the rogue-AI meter's overall reading (`rogueAi.overall`, misalignment × the own model's success if it tries). The target tier is chosen by the human tiers alone; a tier no waiting programme can cut is passed over for the next. Ties go to the larger cut, then the tier order. What nothing cuts follows the tier order, so no place idles.
+  - **The projection.** Each wave is judged at its date, in the world the story is scored in. Every programme already started, and the candidate, counts as done: mature, the state it builds to, as playback takes it. Research counts as scheduled. As first built (with the study's "deployed"), a programme on a control labs already run at baseline (IAM-01, END-01, CFG-01, SW-01, AI-08, all deployed in 2026) showed no cut at all, so only the fallback started it, in 2029–2030.5. AI-08 was one of the controls the own model's term was meant to keep from slipping.
+    - The first draft of this entry suggested counting a programme as mature only when its control is already deployed. That fix was lopsided: those programmes would get their end state while new builds got only "deployed".
+    - The reviewer reasoned out the consistent fix before measuring: count every started programme as mature. Measured, it makes no milestone later anywhere and leaves no month below today's order.
+    - AI-08 now starts in 2028 for Proactive on the API (2030.5 off it) and in mid-2026 for the Crash Program. CFG-01 and SW-01 still start around 2030: their cut is small, so they rank low on their merits, no longer invisible.
+  - **What the own model's term weighs, plainly.** The human term assumes the OC-n campaign happens (the SL's "if they try"). The own-model term is the own model's success weighted by the misalignment setting (`ai_propensity`, half by default). So the plan counts the own model going rogue at the misalignment setting's weight against the human attacker at the bar: half, by default.
+    - On the SL's own "if it tries" footing the comparable number would be `rogueAi.p`. The first draft argued the two were "on the same footing"; the review showed they are not.
+    - The weighting is deliberate: misalignment is the owner's uncertain input (A1), and the reader can change it. A reader who thinks a rogue model more likely gives its controls more weight. At misalignment 0 the rule is the study's R3 exactly (tested).
+    - No gate: comparing the two first and letting the own model in only when it is worse (the orchestrating session's example) would switch its weight between 0 and 1 on two numbers that both move every wave, a knife edge with no reason behind it.
+    - Misalignment therefore moves a story's line in the race and the timeline (played stories pin it), and the Parameters hint now says so. It still never changes how a posture is scored.
+  - **One wave ahead only.** The rule sees the threat at the wave's date: a way in that opens within a build time is seen a wave late (the Jan 2026 wave targets OC3, because OC2 only opens in mid-2026), and SRV-01 started on day one in the first version for an OC3 cut. Two oddities follow for what-ifs, both from the greedy one-wave look:
+    - More capacity can be briefly worse. With the first projection, Proactive at 6 at once held SL2 in early 2028 where at 12 it did not. With the amended one, 6 at once is never at a higher level than 12, at half-years.
+    - A shorter build can delay other starts. "A lead-time override starts nothing later" now holds only in the tier order (`overrides.test.ts`).
   - **Budget-Constrained never gets research first.** Its engine-ranked list (`greedy-plan.ts`) keeps its own order (`order: "listed"`). The study found research would eat $164M of its $200M.
-  - **Re-planning.** The order is computed in the world the story is scored in (sliders, serving trigger, engine overrides), so what-ifs re-plan it. It is cached per story, world and overrides, as plans already were.
-  - **Speed.** `scoreTiers` (`engine/posture.ts`) evaluates the tier campaigns and the rogue-AI meter alone, through the same override handling as `scorePosture` (`posture.test.ts` checks it number for number). An exact cross-call memo of vector evaluations (`VectorMemo`) cuts a plan by about a third. The candidates are only the programmes that touch the threat's easiest paths, detection, or their companions and prerequisites. That prefilter is exact: the same plans as trying every candidate.
+  - **Re-planning.** The order is computed in the world the story is scored in (sliders, misalignment included, the serving trigger, engine overrides), so what-ifs re-plan it. It is cached per story, world and overrides, as plans already were. The display-only decimal style (`sl_progress`, `overrides.slProgress`) is left out of the key, so switching it re-plans nothing.
+  - **Speed.**
+    - `scoreTiers` (`engine/posture.ts`) evaluates the tier campaigns and the rogue-AI meter alone, through the same override handling as `scorePosture` (checked number for number).
+    - An exact cross-call memo of vector evaluations (`VectorMemo`) cuts a plan by about a third. Its list of option fields is checked by type.
+    - The candidates are only the programmes that touch the threat's easiest paths, detection, or their companions and prerequisites. The prefilter is exact: the same plans as trying every candidate.
+    - After the data loads, an idle callback plans Proactive and the Crash Program in the reader's world and in the world each plays in (`timelapse/warm-plans.ts`).
 - **Measured effect** (against `767bace`, default world, monthly as playback; "held" = held from that month to 2035; rogue-AI = the meter in 2030 if misaligned / overall):
 
   | Story | World | Years at SL1 (2026–34) | SL2 held | SL3 held | SL4 held | SL5 held | Rogue-AI 2030 |
   |---|---|---|---|---|---|---|---|
-  | Proactive | on the API | 4.08 → **1.67** | May 2030 → **May 2028** | Oct 2032 | never | never | 0.433 / 0.216 → 0.426 / 0.213 |
-  | Proactive | off from 2028 | 1.75 → **1.33** | Jan 2028 | Oct 2028 → **Nov 2028** | never | never | 0.433 / 0.216 → 0.426 / 0.213 |
-  | Crash Program | on the API | 1.08 → **0.33** | Oct 2027 | Mar 2031 → **Sep 2029** | Apr 2033 | never | 0.377 / 0.189 → 0.373 / 0.187 |
-  | Crash Program | off from 2028 | 1.08 → **0.33** | Oct 2027 | Jan 2028 | May 2028 → **Feb 2028** | May 2029 → **Apr 2029** | 0.377 / 0.189 → 0.389 / 0.195 |
+  | Proactive | on the API | 4.08 → **1.50** | May 2030 → **May 2028** | Oct 2032 | never | never | 0.433 / 0.216 → 0.414 / 0.207 |
+  | Proactive | off from 2028 | 1.75 → **1.42** | Jan 2028 → **Dec 2027** | Oct 2028 | never | never | 0.433 / 0.216 → 0.414 / 0.207 |
+  | Crash Program | on the API | 1.08 → **0.33** | Oct 2027 | Mar 2031 → **Sep 2029** | Apr 2033 | never | 0.377 / 0.189 → 0.372 / 0.186 |
+  | Crash Program | off from 2028 | 1.08 → **0.33** | Oct 2027 | Jan 2028 | May 2028 → **Jan 2028** | May 2029 → **Apr 2029** | 0.377 / 0.189 → 0.380 / 0.190 |
 
   - In 2035 every reading is the same: the same controls are bought, and all have landed. Budget-Constrained, Reactive CISO and Do Nothing are unchanged.
-  - At half-years (the race and the deck) the threat order never holds a lower level than today's order. Monthly, two single months are lower: Proactive off the API in Oct 2028, and the Crash Program on it in Oct 2032, where today's order touches SL4 for a month.
-  - The rogue-AI meter is never worse than under the same rule without the own model, at any half-year in either world. Against today's order it is lower by up to 0.09 in 2028–2032, except the Crash Program off the API in 2030 (+0.012).
-  - The early years now sit on the OC2 bar. Proactive drops to SL1 in Jul 2026, is back at SL2 in Dec 2026 and Jan 2027, at SL1 again from Feb 2027, and holds SL2 from May 2028. The Crash Program dips to SL1 in Oct 2026 and Jul–Sep 2027. The captions say so.
-  - **What the own model's term costs the SL**, against the rule without it (the study's R3 on today's data):
-    - Proactive on the API: 1.67 years at SL1 instead of 1.08, and SL2 from May 2028 instead of Oct 2027. The facility breaks ground in mid-2027 instead of day one, and AI-01, AI-04 and AI-06 start on day one instead of 2029–2030.
-    - Proactive off the API: SL3 from Nov 2028 instead of May 2028.
+  - No month holds a lower level than in today's order, in either world. This is pinned monthly; with the first projection two single months were lower.
+  - The rogue-AI meter is never worse than under the same rule without the own model, at any half-year in either world. Against today's order it is lower by up to 0.10 in 2028–2032, except the Crash Program off the API in 2030 (+0.002; +0.012 with the first projection).
+  - The early years sit on the OC2 bar, a genuine knife edge. Proactive is at SL1 from Jun 2026, at SL2, only just, from Oct 2027 with single months back at SL1 (Nov 2027, Apr 2028), and holds SL2 from May 2028. The Crash Program dips to SL1 in Oct 2026 and for a few months in mid-2027. The captions say so in coarse dates: the review found the exact months move by 4–5 under unforced choices in the projection.
+  - **What the own model's term costs the SL**, against the rule without it (misalignment 0 in the planning world, the study's R3 on today's data, amended projection):
+    - Proactive on the API: 1.50 years at SL1 instead of 1.08, and SL2 from May 2028 instead of Oct 2027. AI-01, AI-04 and AI-06 start on day one instead of 2029.5–2030.5.
+    - Proactive off the API: SL3 from Oct 2028 instead of May 2028.
     - Crash Program off the API: SL5 from Apr 2029 instead of Oct 2028.
-    - In return the rogue-AI meter in 2030 reads 0.43 instead of 0.59 (Proactive) and 0.37 instead of 0.46 (the Crash Program on the API).
-  - **What still slips, and looks wrong.** The projection counts a started programme as deployed ("counted as done", as the study built it). A programme that matures a control labs already run at baseline (IAM-01, END-01, CFG-01, SW-01, AI-08, all `deployed` in 2026) therefore never shows a cut and waits for the fallback. Proactive starts them in 2030–2030.5, against 2026 (2029.5 for AI-08) in today's order; the Crash Program in 2028.5–2029, against 2026–2027.5. AI-08 is one of the controls the own model's term was meant to keep from slipping. No half-year's level is lower than in today's order. The decimal is lower in a few half-years (Proactive in 2034–2034.5 on the API and in 2029–2032.5 off it, the Crash Program in 2032–2033 on it); how much of that comes from this and how much from the rest of the order was not separated. One fix would count a started programme as mature when its control is already deployed. It is not made here: the rule was fixed before measuring.
-  - **Timings** (Node, this container, medians of five): the race view's five story lines, cold, 0.41 s against 0.12 s in today's order, and 0.13 s once planned. The deck's 12 story evaluations (three stories, four override sets, so eight new plans), cold, 1.4 s against 0.33 s, and 0.32 s once planned. A plan alone takes 0.11–0.17 s for Proactive and 0.2–0.3 s for the Crash Program.
+    - In return the rogue-AI meter in 2030 reads 0.41 instead of 0.59 (Proactive) and 0.37 instead of 0.47 (the Crash Program on the API).
+    - The review's measurement under the first projection, Proactive on the API, at weight 0 / 1 / 2 on the own-model term: 1.08 / 1.67 / 2.00 years at SL1, SL2 held from Oct 2027 / May 2028 / Sep 2028, rogue-AI in 2030 0.59 / 0.43 / 0.44.
+  - **The OC4 curve.** Proactive's OC4 campaign loses 0.0059 in the year to Dec 2027, while the plan works on OC2 and OC3. Today's order lost none before 2030. The curve test now allows a point a year at any time, as after 2030. With AI flat after 2030, a year spanning 2030 loses at most 0.0003 (0.0013 under the first projection); its allowance is tightened from 0.01 to 0.002.
+  - **Timings** (Node, this container; it ran about a quarter slower in the second measurement, so both are given; medians of five):
+    - The race view's five story lines, cold: 0.41–0.47 s against 0.12–0.15 s in today's order; once planned, the same as today's.
+    - The deck's 12 story evaluations (three stories, four override sets, so eight new plans), cold: 1.4–1.7 s against 0.33–0.41 s; once planned, the same as today's.
+    - A plan alone: about 0.1 s for Proactive and 0.15–0.2 s for the Crash Program.
 - **Captions and tests.**
-  - Captions were recomputed with `npm run story-trace`, which now prints a threat-ordered plan's waves. Proactive's and the Crash Program's first captions say the order once: research on day one, then every half-year the free places go to whatever best closes the way in attackers are using now, and the lab's own model going rogue counts too. The study's line ("The money buys the same controls as before…") was adapted: a reader has no "before".
-  - New beats cover the dips and the facility's start. Every caption matches the rail, and `KNOWN_STALE` is empty.
-  - New tests (`scripts.test.ts`): the same basket and left-out list as the tier order; every pick cuts something; the fallback follows the tier order; plans are cached per world and what-ifs re-plan; misalignment 0 gives the study's R3; the prefilter is exact; and the two findings above, pinned.
+  - Captions were recomputed with `npm run story-trace`, which now prints a threat-ordered plan's waves.
+  - Proactive's and the Crash Program's first captions say the order once: research on day one, then every half-year the free places go to whatever best closes the ways in attackers would still have once current builds land, and the lab's own model going rogue counts too. (The first version said "the way in attackers are using now", which the review found untrue: in Jan 2027 the rule works on OC3's distillation while OC2 gets in through the served model.)
+  - Plan dates in captions are half-years or years. Every caption matches the rail, and `KNOWN_STALE` is empty.
+  - New tests:
+    - `scripts.test.ts`: the same basket and left-out list as the tier order; every pick cuts something; the fallback follows the tier order; plans are cached per world and what-ifs re-plan; misalignment 0 gives the study's R3; the prefilter is exact; two findings pinned (the rogue-AI meter never worse than without the own model, and the level every month at least today's order's).
+    - `posture.test.ts`: `scoreTiers` equals `scorePosture`, and the memo changes no number.
+    - `warm-plans.test.ts`: the decimal style re-plans nothing, and the warm-up plans both worlds.
   - Restated claims, each with its reason in the test:
-    - With AI flat after 2030, a year spanning 2030 may lose a little OC4 ground (the Crash Program 0.0013 to Aug 2030), and none after.
-    - A lead-time override moves every start no later only in the tier order.
+    - The OC4 curve, above.
+    - A lead-time override starts nothing later only in the tier order.
     - Under a serving trigger, a story is the off-2028 plan scored as internal from 2028.
     - Misalignment re-plans a threat-ordered story.
-    - Proactive at six at once is lower in most half-years, not all.
+    - Proactive at six at once is lower in most half-years and never higher.
     - The reader's pace: the facility's months from wherever the plan starts it.
   - The driver's story checks: Proactive is SL2 in 2030 (was SL1), the Crash Program SL3 (was SL2).
-- **Tuning.** The rule was fixed before measuring: the study's R3 as it stood, the own model's term written into the code before the first run, and the study's 1e-4 for "no cut". The rule was not changed after the numbers came in; the later changes (the memo, the cache key) change no number.
-- **For the owner:**
-  - the own model's weight (1, no gate) and what it costs the early SL above;
-  - the controls already deployed at baseline, whose maturing the projection cannot see (above);
-  - whether what-ifs should re-plan (the study's Q5; done here);
-  - the study's Q2 (should the threat also choose what is bought) and Q4 (a reserved long-build track), both not adopted.
+- **Tuning.** The rule was fixed before measuring: the study's R3 as it stood, the own model's term written into the code before the first run, and the study's 1e-4 for "no cut". The projection's amendment was reasoned out by the reviewer before measuring. Nothing was changed to move a level or a date; the other changes (the memo, the cache key, the warm-up) change no number.
+- **For the owner** (the review's two questions, in its words where possible):
+  - "By default the plan counts your own model going rogue at half the weight of the human attacker at the bar, because the misalignment setting is 50%." Measured on today's data, that costs Proactive about seven months of SL2 against the rule without it, and lowers the rogue-AI reading in 2030 from 0.59 to 0.41. Is half the right weight?
+  - The plan now counts every programme it starts as finished (mature), so it sees the value of maturing defenses labs already run. Measured, this costs nothing elsewhere.
+  - Whether what-ifs should re-plan (the study's Q5; done here). The study's Q2 (should the threat also choose what is bought) and Q4 (a reserved long-build track) were not adopted.
 - **Status:** active, for the owner's review.

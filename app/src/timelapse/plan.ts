@@ -1,5 +1,12 @@
 import { blockCostBasis } from "../engine/budget";
-import type { Block, Sliders } from "../engine/types";
+import { baselineStates } from "../engine/baseline";
+import { DEFAULT_SLIDERS } from "../engine/defaults";
+import { blockStateAtYear } from "../engine/maturation";
+import { scoreTiers, type TiersScore } from "../engine/posture";
+import { servedInYear, type ServingTrigger } from "../engine/serving";
+import { DEFAULT_SL_BAR } from "../engine/threat-sl";
+import type { Block, BlockState, Sliders, ThreatModel } from "../engine/types";
+import { engineConstants } from "../engine/vector-model";
 import type { EngineOverrides } from "../engine/overrides";
 import { buildPaceOf, DEFAULT_BUILD_PACE, schedulableDeployMonths, type LeadTimeMonths } from "../utils/decision-windows";
 import { TIMELINE_START } from "../utils/timeline";
@@ -20,7 +27,8 @@ import type { StoryPlan, TimeLapseDeployment, TimeLapseScript } from "./types";
  *    `waveCapacity` places in all. That is management capacity as the user
  *    put it ("how many programmes run at once"), and the SL5Con question "How
  *    many major security programmes can a lab run at once?" plugs straight in.
- * 3. ORDER (`order: "tier"`). By the SL tier that first requires the control
+ * 3. ORDER (`order: "tier"`, "today's order"). By the SL tier that first
+ *    requires the control
  *    (`sl_requirement.first_required`, lower first); then quick wins first
  *    (months to deployed at the world's build pace and government partnership,
  *    `scheduleMonths`); then cheaper first; then
@@ -28,12 +36,18 @@ import type { StoryPlan, TimeLapseDeployment, TimeLapseScript } from "./types";
  *    control that requires it, and is queued just before it: a control can't
  *    work until what it requires is in, so a plan that wants it wants that too.
  *    (`order: "listed"` keeps the plan's own order, prerequisites still first.)
- * 4. BUDGET. Funded in start order, research first, each programme right
+ * 4. BUDGET. Funded in that order, research first, each programme right
  *    after its in-plan prerequisites (so a research control's prerequisites
  *    are funded at research priority). A programme the rest of the budget
  *    can't pay for is left out, and so is anything that requires it; cheaper
  *    programmes after it can still be bought. Nothing a planned story starts
  *    is ever past its budget line (`scripts.test.ts`).
+ * 5. THREAT-FIRST START ORDER (`order: "threat"`; D34, Dec 2026). The budget
+ *    buys exactly what `order: "tier"` buys (same funding pass, same left-out
+ *    list), and research still starts on day one. Only WHEN each bought
+ *    programme on the deployment track starts changes: see `threatOrder`
+ *    below. Proactive and the Crash Program use it; Budget-Constrained keeps
+ *    its own engine-ranked list (`order: "listed"`).
  *
  * Every input is authored (plan membership, capacity, budget) or data (tiers,
  * lead times, costs, prerequisites); nothing is chosen for the dates or levels
@@ -65,14 +79,39 @@ export interface ScheduleOptions {
    * shortens construction-type builds (B2; `schedulableDeployMonths`).
    * Default 0: no shortening. */
   govCooperation?: number;
+  /** The world the story is scored in. A plan ordered by the threat
+   * (`order: "threat"`) runs the engine in it to choose its start order, so
+   * it needs one; the other orders ignore it. */
+  world?: PlanWorld;
+}
+
+/** The world a story is scored in, as the threat-first order reads it: the
+ * same engine, sliders, serving and what-ifs the story's levels are scored
+ * with (`storySlSeries`, playback), so a what-if re-plans the story. */
+export interface PlanWorld {
+  model: ThreatModel;
+  /** The sliders the story is scored with, its own overrides included.
+   * Missing fields take `DEFAULT_SLIDERS`. */
+  sliders: Partial<Sliders>;
+  /** Whether the lab serves its model at all. Default: the story's own
+   * `modelServedExternally`, else served. */
+  modelServedExternally?: boolean;
+  /** When the top model leaves the public API. `overrides.servingTrigger`
+   * wins, as in `scorePosture`. Default: never. */
+  servingTrigger?: ServingTrigger;
+  /** The engine what-ifs the story is scored with (`EngineOverrides`). */
+  overrides?: EngineOverrides;
 }
 
 /** The schedule options for a world (its sliders, after the story's own
  * overrides) and any engine overrides, which win: `leadTimeMonths` over
- * `buildPace` over `sliders.build_pace`. */
+ * `buildPace` over `sliders.build_pace`. With `scoring` (the threat model and
+ * the serving), the options carry the whole scoring world (`world`), which a
+ * threat-ordered plan needs. */
 export function scheduleOptionsFor(
   sliders: Partial<Sliders> | undefined,
-  overrides?: Pick<EngineOverrides, "leadTimeMonths" | "buildPace" | "waveCapacity" | "waveCapacityScale">
+  overrides?: EngineOverrides,
+  scoring?: { model: ThreatModel; modelServedExternally?: boolean; servingTrigger?: ServingTrigger }
 ): ScheduleOptions {
   return {
     leadTimeMonths: overrides?.leadTimeMonths,
@@ -82,6 +121,17 @@ export function scheduleOptionsFor(
     budgetMillions: sliders?.budget_millions,
     riskTolerance: sliders?.risk_tolerance,
     govCooperation: sliders?.gov_cooperation,
+    ...(scoring
+      ? {
+          world: {
+            model: scoring.model,
+            sliders: sliders ?? {},
+            modelServedExternally: scoring.modelServedExternally,
+            servingTrigger: scoring.servingTrigger,
+            overrides,
+          },
+        }
+      : {}),
   };
 }
 
@@ -106,13 +156,39 @@ export interface PlannedSchedule {
   leftOut: { blockId: string; reason: LeftOutReason; note?: string }[];
   /** Upfront $M the plan commits, at its cost basis. */
   costMillions: number;
-  /** The deployment track's funded programmes in queue order. */
+  /** The deployment track's funded programmes in the plan's own order
+   * (`order: "tier"` or `"listed"`), prerequisites first. A threat-ordered
+   * plan funds in this order and falls back to it (`threatOrder`). */
   queue: string[];
+  /** Why each started programme starts when it does: on day one with the
+   * research ("research"), chosen against the threat ("threat"), or in the
+   * plan's own order ("order"). */
+  track: Record<string, StartTrack>;
+  /** A threat-ordered plan's waves: what it worked on at each half-year it
+   * had places free. Empty for the other orders. */
+  waves: ThreatWave[];
   /** Each member's ordering tier: the SL tier that first requires it, or an
    * earlier one it takes from a control that requires it. */
   tier: Record<string, number>;
   /** Programmes in build at once on the deployment track. */
   capacity: number;
+}
+
+export type StartTrack = "research" | "threat" | "order";
+
+/** One half-year of a threat-ordered plan. */
+export interface ThreatWave {
+  year: number;
+  /** The lowest human tier still getting through at the wave's start, and
+   * its easiest way in; null when every tier is held. */
+  target: number | null;
+  approach: string | null;
+  /** The rogue-AI meter's overall reading at the wave's start. */
+  rogueAi: number;
+  /** What it started, in order: each move (a programme with the bought
+   * prerequisites it still needs), the tier it was chosen against (null: for
+   * the own model alone, or in the plan's order), and the cuts it made. */
+  picks: { ids: string[]; track: "threat" | "order"; tier: number | null; tierCut: number; rogueCut: number }[];
 }
 
 const tierOf = (b: Block) => b.sl_requirement?.first_required ?? 5;
@@ -164,13 +240,17 @@ export function storySliderOverrides(
   return { ...own, budget_millions: planCostMillions(script.plan, blocks, own.risk_tolerance ?? 0.5) };
 }
 
-/** The plan as start years, in this world. Deterministic. */
+/** The plan as start years, in this world. Deterministic. `check.exhaustive`
+ * (tests only) makes the threat-first order try every candidate instead of
+ * only those that touch the threat's paths. */
 export function planSchedule(
   plan: StoryPlan,
   startYear: number,
   blocks: Block[],
-  opts: ScheduleOptions & { budgetMillions: number; riskTolerance: number }
+  opts: ScheduleOptions & { budgetMillions: number; riskTolerance: number },
+  check: { exhaustive?: boolean } = {}
 ): PlannedSchedule {
+  if (plan.order === "threat" && !opts.world) throw new Error("a plan ordered by the threat needs the world it is scored in (ScheduleOptions.world)");
   const byId = new Map(blocks.map((b) => [b.id, b]));
   const months = (b: Block) => scheduleMonths(b, opts);
   const cost = (b: Block) => blockCostBasis(b, opts.riskTolerance);
@@ -268,42 +348,302 @@ export function planSchedule(
 
   // Research on day one; the deployment track in waves.
   const fundedIds = new Set(funded.map((b) => b.id));
-  const deployments: TimeLapseDeployment[] = research
-    .filter((b) => fundedIds.has(b.id))
-    .map((b) => ({ blockId: b.id, startYear }));
+  const onDayOne = research.filter((b) => fundedIds.has(b.id));
   const capacity = planCapacity(plan, opts);
   const waiting = queue.filter((b) => fundedIds.has(b.id));
-  let inBuild: number[] = [];
-  for (let wave = 0, i = 0; i < waiting.length && wave < 400; wave++) {
-    const t = startYear + wave * WAVE_YEARS;
-    inBuild = inBuild.filter((deployedAt) => deployedAt > t + 1e-9);
-    for (let free = capacity - inBuild.length; free > 0 && i < waiting.length; free--, i++) {
-      deployments.push({ blockId: waiting[i].id, startYear: t });
-      inBuild.push(t + months(waiting[i]) / 12);
+  const track: Record<string, StartTrack> = Object.fromEntries(onDayOne.map((b) => [b.id, "research"]));
+  let deployments: TimeLapseDeployment[] = onDayOne.map((b) => ({ blockId: b.id, startYear }));
+  let waves: ThreatWave[] = [];
+  if (plan.order === "threat") {
+    const threat = threatOrder({ startYear, blocks, research: onDayOne, waiting, requires, months, capacity, world: opts.world!, exhaustive: !!check.exhaustive });
+    deployments = [...deployments, ...threat.deployments];
+    Object.assign(track, threat.track);
+    waves = threat.waves;
+  } else {
+    let inBuild: number[] = [];
+    for (let wave = 0, i = 0; i < waiting.length && wave < 400; wave++) {
+      const t = startYear + wave * WAVE_YEARS;
+      inBuild = inBuild.filter((deployedAt) => deployedAt > t + 1e-9);
+      for (let free = capacity - inBuild.length; free > 0 && i < waiting.length; free--, i++) {
+        deployments.push({ blockId: waiting[i].id, startYear: t });
+        track[waiting[i].id] = "order";
+        inBuild.push(t + months(waiting[i]) / 12);
+      }
     }
   }
 
   return {
     deployments,
-    research: research.filter((b) => fundedIds.has(b.id)).map((b) => b.id),
+    research: onDayOne.map((b) => b.id),
     leftOut,
     costMillions: spent,
     queue: waiting.map((b) => b.id),
+    track,
+    waves,
     tier: Object.fromEntries(tier),
     capacity,
   };
 }
 
+/** A cut smaller than this (a hundredth of a point of campaign success)
+ * counts as no cut. Fixed with the rule, before measuring (the study's). */
+const CUT_EPSILON = 1e-4;
+
+const STATE_RANK: Record<BlockState, number> = { not_started: 0, investing: 1, implementing: 2, deployed: 3, mature: 4 };
+const atLeast = (a: BlockState, b: BlockState | undefined): BlockState => (!b || STATE_RANK[a] >= STATE_RANK[b] ? a : b);
+
+/**
+ * The threat-first start order (`order: "threat"`; D34, Dec 2026). The
+ * budget has already decided WHAT is bought (`waiting`, in today's order,
+ * prerequisites first); this decides WHEN each of those starts.
+ *
+ * - Research starts on day one (the caller has already started it).
+ * - Every half-year wave, the places free in the management capacity go,
+ *   one move at a time, to the bought programme that most cuts the threat
+ *   now, per place it takes (a move is the programme plus the bought
+ *   prerequisites it still needs; each takes a place). Per place, not per
+ *   dollar: the money is already committed, and what is scarce for WHEN is
+ *   places (the study's "R3 per $" variant only postponed the expensive
+ *   necessary builds).
+ * - The threat is judged at the wave's date, in the world the story is
+ *   scored in (`world`: its sliders, serving and what-ifs; a plan does not
+ *   see the serving trigger coming), with every programme already started on
+ *   the deployment track counted as done (deployed) and research as
+ *   scheduled (D32: research counts once deployed).
+ * - THE RULE, fixed before measuring:
+ *     value(move) = [cut in p_n + cut in r] / places
+ *   where p_n is the campaign success of the lowest human tier still getting
+ *   through (the first OC tier at or above the bar: the SL's next step), and
+ *   r is the rogue-AI meter's overall reading (`rogueAi.overall`:
+ *   misalignment × the own model's success if it tries). The human tier is
+ *   scored as if its attackers try, as the SL scores it; the own model tries
+ *   only if it is misaligned, so its overall reading is the number on the
+ *   same footing: both are the chance, this year, that the weights get out
+ *   that way. The harm is the same, so the weight between them is 1: a cut
+ *   counts the same in either. No gate: comparing the two first and letting
+ *   the own model in only when it is worse would switch its weight between 0
+ *   and 1 on two numbers that both move every wave, a knife edge with no
+ *   reason behind it. At misalignment 0 the rule is the study's R3 exactly.
+ *   (The owner's direction, Dec 2026: the lab's own model going rogue counts
+ *   as a threat too, so the controls the rogue-AI meter depends on do not
+ *   slip behind.)
+ * - The target tier is chosen by the human tiers alone. A tier no waiting
+ *   programme can cut is passed over for the rest of the wave and the next
+ *   one up is targeted; with no human tier left to cut (all held, or none
+ *   cuttable), the cut in r alone ranks.
+ * - Ties: the larger total cut, then today's order.
+ * - When nothing waiting cuts anything, the wave's remaining places go to the
+ *   bought programmes in today's order, so no place idles and everything
+ *   bought starts.
+ *
+ * The candidates are only the programmes that can change a number: those
+ * countering a vector on an active approach's easiest path at the target
+ * tier or on the own model's easiest path, the detection blocks, the
+ * companions (`completed_by`) of those, and their prerequisites. Counters
+ * only ever lower a vector, so nothing else can lower an easiest path. The
+ * prefilter is exact (`scripts.test.ts` compares it with trying everything).
+ * Deterministic.
+ */
+function threatOrder(input: {
+  startYear: number;
+  blocks: Block[];
+  research: Block[];
+  waiting: Block[];
+  requires: (b: Block) => string[];
+  months: (b: Block) => number;
+  capacity: number;
+  world: PlanWorld;
+  exhaustive: boolean;
+}): { deployments: TimeLapseDeployment[]; track: Record<string, StartTrack>; waves: ThreatWave[] } {
+  const { startYear, blocks, waiting, requires, months, capacity, world } = input;
+  const byId = new Map(blocks.map((b) => [b.id, b]));
+  const sliders = { ...DEFAULT_SLIDERS, ...world.sliders } as Sliders;
+  const bar = sliders.sl_bar ?? DEFAULT_SL_BAR;
+  const servingTrigger = world.overrides?.servingTrigger ?? world.servingTrigger;
+  const servedAt = (year: number) =>
+    servedInYear(year, { modelServedExternally: world.modelServedExternally ?? true, servingTrigger, aiTimeline: sliders.ai_timeline });
+  const detection = Object.entries(engineConstants({ overrides: world.overrides }).detectionBlocks)
+    .filter(([, w]) => w > 0)
+    .map(([id]) => id);
+
+  const started = new Map<string, number>(input.research.map((b) => [b.id, startYear]));
+  const order: string[] = input.research.map((b) => b.id);
+  const deployments: TimeLapseDeployment[] = [];
+  const track: Record<string, StartTrack> = {};
+  const waves: ThreatWave[] = [];
+
+  const baselines = new Map<number, Record<string, BlockState>>();
+  const statesAt = (year: number, extra: readonly string[]): Record<string, BlockState> => {
+    let base = baselines.get(year);
+    if (!base) baselines.set(year, (base = baselineStates(blocks, year)));
+    const states = { ...base };
+    for (const [id, from] of started) {
+      const b = byId.get(id)!;
+      states[id] = atLeast(b.research_required ? blockStateAtYear(from, year, months(b)) : "deployed", states[id]);
+    }
+    for (const id of extra) states[id] = atLeast("deployed", states[id]);
+    return states;
+  };
+  const score = (year: number, extra: readonly string[], tiers: readonly number[]): TiersScore =>
+    scoreTiers(
+      {
+        blocks,
+        model: world.model,
+        blockStates: statesAt(year, extra),
+        advanceOrder: [...order, ...extra],
+        year,
+        sliders,
+        modelServedExternally: servedAt(year),
+        overrides: world.overrides,
+      },
+      tiers
+    );
+
+  /** The blocks that can change a number on these vectors' paths. */
+  const relevantTo = (vectors: Set<string>, catalogue: Block[]): Set<string> => {
+    const rel = new Set<string>(detection);
+    for (const b of catalogue) if ((b.counters ?? []).some((c) => vectors.has(c.vector_id))) rel.add(b.id);
+    for (const b of catalogue) if (rel.has(b.id)) for (const id of b.dependencies?.completed_by?.blocks ?? []) rel.add(id);
+    const stack = [...rel];
+    while (stack.length) {
+      for (const id of byId.get(stack.pop()!)?.dependencies?.requires ?? []) if (!rel.has(id)) (rel.add(id), stack.push(id));
+    }
+    return rel;
+  };
+
+  /** A waiting programme with the bought prerequisites it still needs,
+   * deepest first. */
+  const moveOf = (b: Block): Block[] => {
+    const out: Block[] = [];
+    const seen = new Set<string>();
+    const visit = (x: Block) => {
+      for (const id of requires(x)) {
+        if (seen.has(id) || started.has(id)) continue;
+        seen.add(id);
+        visit(byId.get(id)!);
+        out.push(byId.get(id)!);
+      }
+    };
+    visit(b);
+    out.push(b);
+    return out;
+  };
+
+  let inBuild: { id: string; until: number }[] = [];
+  const begin = (move: Block[], t: number, why: "threat" | "order") => {
+    for (const x of move) {
+      started.set(x.id, t);
+      order.push(x.id);
+      deployments.push({ blockId: x.id, startYear: t });
+      track[x.id] = why;
+      inBuild.push({ id: x.id, until: t + months(x) / 12 });
+    }
+  };
+  const left = () => waiting.some((b) => !started.has(b.id));
+
+  for (let wave = 0; wave < 400 && left(); wave++) {
+    const t = startYear + wave * WAVE_YEARS;
+    inBuild = inBuild.filter((x) => x.until > t + 1e-9);
+    let free = capacity - inBuild.length;
+    if (free <= 0) continue;
+    const log: ThreatWave = { year: t, target: null, approach: null, rogueAi: 0, picks: [] };
+    waves.push(log);
+    const passed = new Set<number>(); // tiers nothing waiting can cut, this wave
+
+    while (free > 0 && left()) {
+      const base = score(t, [], [1, 2, 3, 4, 5]);
+      const open = (n: number) => !(base.tiers[n - 1].p < bar);
+      if (log.picks.length === 0) {
+        const first = [1, 2, 3, 4, 5].find(open) ?? null;
+        log.target = first;
+        log.rogueAi = base.rogueAi.overall;
+        if (first !== null) {
+          const active = base.tiers[first - 1].approaches.filter((a) => a.active);
+          log.approach = active.reduce<(typeof active)[number] | null>((m, a) => (!m || a.p > m.p ? a : m), null)?.approachId ?? null;
+        }
+      }
+      const rogueVectors = new Set(base.rogueAi.path.map((s) => s.vectorId));
+      let pick: { move: Block[]; tier: number | null; tierCut: number; rogueCut: number } | null = null;
+      for (;;) {
+        const n = [1, 2, 3, 4, 5].find((k) => open(k) && !passed.has(k)) ?? null;
+        const vectors = new Set(rogueVectors);
+        if (n !== null) for (const a of base.tiers[n - 1].approaches) if (a.active) for (const s of a.path) vectors.add(s.vectorId);
+        const relevant = relevantTo(vectors, base.catalogue);
+        let best: { move: Block[]; value: number; total: number; tierCut: number; rogueCut: number } | null = null;
+        let cutsTier = false;
+        for (const b of waiting) {
+          if (started.has(b.id)) continue;
+          const move = moveOf(b);
+          if (move.length > free) continue;
+          if (!input.exhaustive && !move.some((x) => relevant.has(x.id))) continue;
+          const sc = score(t, move.map((x) => x.id), n === null ? [] : [n]);
+          const tierCut = n === null ? 0 : base.tiers[n - 1].p - sc.tiers[0].p;
+          const rogueCut = base.rogueAi.overall - sc.rogueAi.overall;
+          if (tierCut > CUT_EPSILON) cutsTier = true;
+          const total = tierCut + rogueCut;
+          if (!(total > CUT_EPSILON)) continue;
+          const value = total / move.length;
+          if (!best || value > best.value + 1e-12 || (Math.abs(value - best.value) <= 1e-12 && total > best.total + 1e-12)) {
+            best = { move, value, total, tierCut, rogueCut };
+          }
+        }
+        if (n !== null && !cutsTier) {
+          passed.add(n);
+          continue;
+        }
+        if (best) pick = { move: best.move, tier: n, tierCut: best.tierCut, rogueCut: best.rogueCut };
+        break;
+      }
+      if (!pick) break;
+      begin(pick.move, t, "threat");
+      free -= pick.move.length;
+      log.picks.push({ ids: pick.move.map((x) => x.id), track: "threat", tier: pick.tier, tierCut: pick.tierCut, rogueCut: pick.rogueCut });
+    }
+
+    // Nothing waiting cuts anything now: the rest of the wave in today's order.
+    for (const b of waiting) {
+      if (free <= 0) break;
+      if (started.has(b.id)) continue;
+      begin([b], t, "order");
+      free -= 1;
+      log.picks.push({ ids: [b.id], track: "order", tier: null, tierCut: 0, rogueCut: 0 });
+    }
+  }
+  return { deployments, track, waves };
+}
+
 const cache = new WeakMap<Block[], Map<string, PlannedSchedule>>();
+const objectIds = new WeakMap<object, number>();
+let nextObjectId = 1;
+/** A number per object, for cache keys that must tell two models apart. */
+function idOf(o: object): number {
+  let id = objectIds.get(o);
+  if (id === undefined) objectIds.set(o, (id = nextObjectId++));
+  return id;
+}
+/** JSON with object keys sorted, so equal worlds built in a different key
+ * order share a cache entry. */
+function stableJson(value: unknown): string {
+  return JSON.stringify(value, (_, v) =>
+    v && typeof v === "object" && !Array.isArray(v) ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, v[k]])) : v
+  );
+}
 
 /** The schedule a planned story runs in this world, memoised per catalogue and
- * options (playback asks for it every frame). */
+ * options (playback asks for it every frame). A threat-ordered plan is
+ * memoised per scoring world too (model, sliders, serving, what-ifs), so it is
+ * planned once per world: a what-if that changes the scores re-plans it. */
 export function storySchedule(script: TimeLapseScript, blocks: Block[], opts: ScheduleOptions = {}): PlannedSchedule | null {
   if (!script.plan) return null;
   const own = storySliderOverrides(script, blocks);
   const budgetMillions = opts.budgetMillions ?? own.budget_millions ?? Infinity;
   const riskTolerance = opts.riskTolerance ?? own.risk_tolerance ?? 0.5;
   const startYear = script.startYear ?? TIMELINE_START;
+  const threat = script.plan.order === "threat";
+  if (threat && !opts.world) throw new Error(`story "${script.id}" is ordered by the threat: its schedule needs the world it is scored in (ScheduleOptions.world)`);
+  const world: PlanWorld | undefined = threat
+    ? { ...opts.world!, modelServedExternally: opts.world!.modelServedExternally ?? script.modelServedExternally ?? true }
+    : undefined;
   const k = JSON.stringify([
     script.id,
     startYear,
@@ -314,6 +654,15 @@ export function storySchedule(script: TimeLapseScript, blocks: Block[], opts: Sc
     riskTolerance,
     opts.leadTimeMonths ?? null,
     opts.govCooperation ?? 0,
+    world
+      ? [
+          idOf(world.model),
+          stableJson({ ...DEFAULT_SLIDERS, ...world.sliders }),
+          world.modelServedExternally,
+          stableJson(world.overrides?.servingTrigger ?? world.servingTrigger ?? null),
+          stableJson(world.overrides ?? null),
+        ]
+      : null,
   ]);
   let byKey = cache.get(blocks);
   if (!byKey) {
@@ -322,7 +671,7 @@ export function storySchedule(script: TimeLapseScript, blocks: Block[], opts: Sc
   }
   let hit = byKey.get(k);
   if (!hit) {
-    hit = planSchedule(script.plan, startYear, blocks, { ...opts, budgetMillions, riskTolerance });
+    hit = planSchedule(script.plan, startYear, blocks, { ...opts, world, budgetMillions, riskTolerance });
     byKey.set(k, hit);
   }
   return hit;

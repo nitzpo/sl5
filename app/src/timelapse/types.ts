@@ -29,6 +29,10 @@ export interface TimeLapseAnnotation {
  *    as listed (`order: "listed"`).
  * 3. The budget still caps: a programme the rest of the budget can't pay for
  *    is left out, and so is anything that requires it.
+ * 4. `order: "threat"` (D34, Dec 2026): the budget buys what `"tier"` buys,
+ *    and the threat decides when each bought programme starts: every
+ *    half-year the free places go to what most cuts the lowest tier still
+ *    getting through and the lab's own model (`threatOrder` in plan.ts).
  */
 export interface StoryPlan {
   /** What the plan buys: the whole catalogue less `leaveOut`, or these block
@@ -39,8 +43,11 @@ export interface StoryPlan {
   /** "tier": by the SL tier that first requires the control (a prerequisite
    * goes with the earliest control that needs it), then quick wins first
    * (lead time at the world's build pace), then cost. "listed": as `buys`
-   * lists them. Either way a programme comes after what it requires. */
-  order: "tier" | "listed";
+   * lists them. "threat": funded in the "tier" order (the same programmes
+   * bought), started threat-first in the world the story is scored in
+   * (`ScheduleOptions.world`). Either way a programme comes after what it
+   * requires. */
+  order: "tier" | "listed" | "threat";
   /** Programmes the deployment track has in build (started, not yet deployed)
    * at once. `EngineOverrides.waveCapacity` replaces it. */
   waveCapacity: number;

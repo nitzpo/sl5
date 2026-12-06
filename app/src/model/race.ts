@@ -136,10 +136,11 @@ export function storyYears(script: TimeLapseScript): number[] {
 /**
  * A scripted story's SL at each of `years` (default: every half-year from its
  * start): its schedule run to that year in this world — its plan at the
- * world's build pace and the overrides' lead times, pace and wave capacity —
- * funded in its own order, and scored through `scorePosture` with the rest of
- * the overrides, on the public API or not each year as the serving trigger
- * says.
+ * world's build pace and the overrides' lead times, pace and wave capacity,
+ * and, for a threat-ordered plan, its start order chosen in this same world
+ * (sliders, serving, overrides) — funded in its own order, and scored through
+ * `scorePosture` with the rest of the overrides, on the public API or not each
+ * year as the serving trigger says.
  */
 export function storySlSeries(
   script: TimeLapseScript,
@@ -147,10 +148,12 @@ export function storySlSeries(
 ): SlSample[] {
   const { blocks, model, world, overrides } = input;
   const sliders = { ...world.sliders, ...storySliderOverrides(script, blocks), ...world.forced } as Sliders;
-  const schedule = scheduleOptionsFor(sliders, overrides);
-  const advanceOrder = scriptAdvanceOrder(script, blocks, schedule);
   const servesIt = world.modelServedExternally ?? script.modelServedExternally ?? true;
   const servingTrigger = overrides?.servingTrigger ?? world.servingTrigger;
+  // The schedule in the world the story is scored in: a threat-ordered plan
+  // reads it (`plan.ts`), so a what-if re-plans the story.
+  const schedule = scheduleOptionsFor(sliders, overrides, { model, modelServedExternally: servesIt, servingTrigger });
+  const advanceOrder = scriptAdvanceOrder(script, blocks, schedule);
   return (input.years ?? storyYears(script)).map((year) => {
     const { sl, tiers, rogueAi } = scorePosture({
       blocks,

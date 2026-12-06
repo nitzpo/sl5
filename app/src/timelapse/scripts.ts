@@ -61,7 +61,7 @@ export const SCRIPTS: TimeLapseScript[] = [
     // - Neutral government help (0.5), vendors leaning in (0.6), a lab half
     //   reorganised around security (0.5): as before (D27).
     sliderOverrides: { budget_millions: 4000, org_transformation: 0.5, vendor_cooperation: 0.6, gov_cooperation: 0.5, risk_tolerance: 0.65 },
-    plan: { buys: "catalogue", order: "tier", waveCapacity: 12 },
+    plan: { buys: "catalogue", order: "threat", waveCapacity: 12 },
     annotations: [
       { atYear: 2026, message: "2026: today's typical lab, SL2, only just. Day one: research starts on the seven controls that need it, and the first twelve programmes break ground. A $4B budget does not buy the whole catalogue: the eighteen controls the plan reaches last are left out." },
       { atYear: 2026.5, message: "AI moves faster than the first wave: SL1 for now, and OC2 is contested, through the served model. Nothing large has landed yet.", highlight: { type: "approach", id: "served" } },
@@ -93,7 +93,7 @@ export const SCRIPTS: TimeLapseScript[] = [
     //   building for it (0.8), a lab reorganised around security (0.9): as
     //   before (D27).
     sliderOverrides: { org_transformation: 0.9, vendor_cooperation: 0.8, gov_cooperation: 0.9, risk_tolerance: 0.65 },
-    plan: { buys: "catalogue", order: "tier", waveCapacity: 24, budget: "everything" },
+    plan: { buys: "catalogue", order: "threat", waveCapacity: 24, budget: "everything" },
     annotations: [
       { atYear: 2026, message: "2026: today's typical lab, SL2, only just. Everything starts that the plan can run at once: the research and twenty-four programmes, with the national-security community as a partner and a $5.4B budget, enough for the whole catalogue." },
       { atYear: 2026.75, message: "Even so, AI moves faster for a while: SL1, and OC2 is contested, through the served model.", highlight: { type: "approach", id: "served" } },

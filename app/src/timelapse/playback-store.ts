@@ -6,7 +6,7 @@ import type { TimeLapseScript, PlaybackSpeed, PlaybackState } from "./types";
 import { useSimulationStore } from "../store/simulation";
 import { computeScriptBlockStates, scriptAdvanceOrder } from "./compute-script-state";
 import { adjacentStop } from "./events";
-import { resolveStory, scheduleOptionsFor } from "./plan";
+import { resolveStory, scheduleOptionsFor, type ScheduleOptions } from "./plan";
 import { STORY_SCORING_MODE, storyWorld } from "./story-world";
 import { TIMELINE_START, TIMELINE_END, quantizeYear } from "../utils/timeline";
 
@@ -55,6 +55,17 @@ function annotationAtT(t: number, script: TimeLapseScript): string | null {
   return active;
 }
 
+/** The schedule options for a story playing in the store's world: its
+ * sliders, and the model, serving and trigger it is scored with on the rail
+ * (a threat-ordered plan reads them). */
+export function playbackScheduleOptions(
+  sim: Pick<ReturnType<typeof useSimulationStore.getState>, "threatModel" | "modelServedExternally" | "servingTrigger">,
+  sliders: ReturnType<typeof useSimulationStore.getState>["sliders"],
+  modelServedExternally = sim.modelServedExternally
+): ScheduleOptions {
+  return scheduleOptionsFor(sliders, undefined, { model: sim.threatModel, modelServedExternally, servingTrigger: sim.servingTrigger });
+}
+
 function applyStateAtT(t: number, script: TimeLapseScript) {
   const startYear = script.startYear ?? TIMELINE_START;
   const endYear = script.endYear ?? TIMELINE_END;
@@ -66,7 +77,7 @@ function applyStateAtT(t: number, script: TimeLapseScript) {
   const sim = useSimulationStore.getState();
 
   if (script.type === "scripted") {
-    const newStates = computeScriptBlockStates(script, currentYear, sim.blocks, scheduleOptionsFor(sim.sliders));
+    const newStates = computeScriptBlockStates(script, currentYear, sim.blocks, playbackScheduleOptions(sim, sim.sliders));
     useSimulationStore.setState({ year: simYear, blockStates: newStates });
   } else {
     useSimulationStore.setState({ year: simYear });
@@ -77,7 +88,7 @@ function applyStateAtT(t: number, script: TimeLapseScript) {
  * in, so the transport can step to the months its programmes start. */
 function resolvedActive(script: TimeLapseScript): TimeLapseScript {
   const sim = useSimulationStore.getState();
-  return script.type === "scripted" ? resolveStory(script, sim.blocks, scheduleOptionsFor(sim.sliders)) : script;
+  return script.type === "scripted" ? resolveStory(script, sim.blocks, playbackScheduleOptions(sim, sim.sliders)) : script;
 }
 
 export const usePlaybackStore = create<PlaybackStore>()(
@@ -129,18 +140,16 @@ export const usePlaybackStore = create<PlaybackStore>()(
         // starts on day one), not a bare field: until the first tick replaced
         // it, the rail showed an empty posture for a moment, and a step from
         // there was told as "up from SL0".
-        const newBlockStates: Record<string, BlockState> = computeScriptBlockStates(
-          script,
-          startYear,
-          sim.blocks,
-          scheduleOptionsFor(world.sliders)
-        );
+        // The story is scored with its own serving (`world`), not the
+        // reader's, so its plan is too.
+        const schedule = playbackScheduleOptions(sim, world.sliders, world.modelServedExternally);
+        const newBlockStates: Record<string, BlockState> = computeScriptBlockStates(script, startYear, sim.blocks, schedule);
 
         // Budget funding follows the story's own deployment order. Blocks a
         // script explicitly starts as not_started take their slot from their
         // deployment, not from the initial-state list. A planned story's order
         // is its plan in the story's world (the reader's build pace).
-        const scriptOrder = scriptAdvanceOrder(script, sim.blocks, scheduleOptionsFor(world.sliders));
+        const scriptOrder = scriptAdvanceOrder(script, sim.blocks, schedule);
 
         useSimulationStore.setState({
           year: startYear,

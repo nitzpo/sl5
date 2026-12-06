@@ -420,18 +420,22 @@ const atLeast = (a: BlockState, b: BlockState | undefined): BlockState => (!b ||
  *   where p_n is the campaign success of the lowest human tier still getting
  *   through (the first OC tier at or above the bar: the SL's next step), and
  *   r is the rogue-AI meter's overall reading (`rogueAi.overall`:
- *   misalignment × the own model's success if it tries). The human tier is
- *   scored as if its attackers try, as the SL scores it; the own model tries
- *   only if it is misaligned, so its overall reading is the number on the
- *   same footing: both are the chance, this year, that the weights get out
- *   that way. The harm is the same, so the weight between them is 1: a cut
- *   counts the same in either. No gate: comparing the two first and letting
- *   the own model in only when it is worse would switch its weight between 0
- *   and 1 on two numbers that both move every wave, a knife edge with no
- *   reason behind it. At misalignment 0 the rule is the study's R3 exactly.
- *   (The orchestrating session's addition to the study's R3, Dec 2026: the
- *   lab's own model going rogue counts as a threat too, so the controls the
- *   rogue-AI meter depends on do not slip behind.)
+ *   misalignment × the own model's success if it tries).
+ *   What that weighs, plainly: p_n assumes the OC-n campaign happens (the
+ *   SL's "if they try"), while r is the own model's success weighted by the
+ *   misalignment setting (`ai_propensity`, half by default). So the own
+ *   model counts at the misalignment setting's weight against the human
+ *   tier at the bar, half by default; on the SL's own "if it tries" footing
+ *   the comparable number would be `rogueAi.p`. That is deliberate:
+ *   misalignment is the owner's uncertain input (A1), and the reader can
+ *   change it, so a world that thinks a rogue model more likely gives its
+ *   controls more weight. At misalignment 0 the rule is the study's R3
+ *   exactly. No gate: comparing the two first and letting the own model in
+ *   only when it is worse would switch its weight between 0 and 1 on two
+ *   numbers that both move every wave, a knife edge with no reason behind
+ *   it. (The orchestrating session's addition to the study's R3, Dec 2026:
+ *   the lab's own model going rogue counts as a threat too, so the controls
+ *   the rogue-AI meter depends on do not slip behind.)
  * - The target tier is chosen by the human tiers alone. A tier no waiting
  *   programme can cut is passed over for the rest of the wave and the next
  *   one up is targeted; with no human tier left to cut (all held, or none

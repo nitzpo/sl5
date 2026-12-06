@@ -622,15 +622,26 @@ it still needs, that most cuts
 ```
 
 judged at that half-year in the world the story is scored in, with every programme
-already started counted as deployed and research as scheduled. Both terms are the chance,
-this year, that the weights get out that way: the tier's attackers are taken to try, as
-the SL takes them; the own model tries only if misaligned, so its overall reading
-(misalignment × its success) is the comparable number, and a cut counts the same in
-either. The target tier is chosen by the human tiers alone: one no waiting programme can
-cut is passed over for the next. Ties go to the larger cut, then the tier order. What
-nothing cuts follows the tier order, so no place idles and everything bought starts.
-Because the plan reads the engine, it is computed per world: the sliders, the serving
-trigger and the engine overrides re-plan a story (cached per world). It runs on
+already started, and the candidate, counted as done (mature, the state it builds to) and
+research as scheduled. (Until the D34 review, "done" was "deployed", so a programme on a
+control labs already run at baseline showed no cut and only the fallback started it.)
+
+What the two terms weigh, plainly: the first assumes the OC-n campaign happens (the SL's
+"if they try"); the second is the own model's success weighted by the misalignment setting
+(`ai_propensity`, half by default). So the own model counts at the misalignment setting's
+weight against the human tier at the bar, half by default; on the SL's own "if it tries"
+footing the comparable number would be `rogueAi.p`. That is deliberate: misalignment is
+the owner's uncertain input (A1), and the reader can change it. At misalignment 0 it is
+the study's R3. There is no gate (no "only when the own model is worse"), which would add
+a knife edge.
+
+The target tier is chosen by the human tiers alone: one no waiting programme can cut is
+passed over for the next. Ties go to the larger cut, then the tier order. What nothing
+cuts follows the tier order, so no place idles and everything bought starts. The rule
+looks one wave ahead only: more capacity can be briefly worse, and a shorter build can
+delay other starts. Because the plan reads the engine, it is computed per world: the
+sliders (misalignment included), the serving trigger and the engine overrides re-plan a
+story (cached per world; the display-only decimal style does not). It runs on
 `scoreTiers` (`engine/posture.ts`), the tier campaigns and the rogue-AI meter alone,
 through the same override handling as `scorePosture`.
 

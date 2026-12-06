@@ -424,9 +424,11 @@ const atLeast = (a: BlockState, b: BlockState | undefined): BlockState => (!b ||
  *   the own model in only when it is worse would switch its weight between 0
  *   and 1 on two numbers that both move every wave, a knife edge with no
  *   reason behind it. At misalignment 0 the rule is the study's R3 exactly.
- *   (The owner's direction, Dec 2026: the lab's own model going rogue counts
- *   as a threat too, so the controls the rogue-AI meter depends on do not
- *   slip behind.)
+ *   (The orchestrating session's addition to the study's R3, Dec 2026: the
+ *   lab's own model going rogue counts as a threat too, so the controls the
+ *   rogue-AI meter depends on do not slip behind. A control already deployed
+ *   at baseline gains nothing in this projection by being started, so its
+ *   maturing still waits for the fallback; D34 records it.)
  * - The target tier is chosen by the human tiers alone. A tier no waiting
  *   programme can cut is passed over for the rest of the wave and the next
  *   one up is targeted; with no human tier left to cut (all held, or none

@@ -1,7 +1,7 @@
 {
   "generatedBy": "app/scripts/model-values.ts (node scripts/run-ts.mjs scripts/model-values.ts, from app/)",
-  "engineCommit": "0810d08c03256ea2b7c3339a46a034c7a2f198bf",
-  "engineCommitSubject": "scoring-model.md: the threat-first plan rule (D34), calibration regenerated",
+  "engineCommit": "58d0235e9fd336c91c26e969b28e52445273e774",
+  "engineCommitSubject": "scoring-model.md: calibration regenerated for D34 as amended (mature projection)",
   "engineCommitDate": "2026-12-06",
   "uncommittedEngineChanges": false,
   "defaultWorld": {
@@ -380,13 +380,13 @@
             "4": null,
             "5": null
           },
-          "peakSl": 3.8557,
+          "peakSl": 3.8573,
           "peakYear": 2034,
-          "sl2030": 2.9208,
+          "sl2030": 2.8972,
           "sl2035": 3.8368,
           "rogueAi2030": {
-            "p": 0.4256,
-            "overall": 0.2128
+            "p": 0.4135,
+            "overall": 0.2068
           },
           "rogueAi2035": {
             "p": 0.3489,
@@ -404,13 +404,13 @@
             "4": null,
             "5": null
           },
-          "peakSl": 3.9809,
+          "peakSl": 3.9807,
           "peakYear": 2032,
-          "sl2030": 3.8472,
+          "sl2030": 3.8734,
           "sl2035": 3.9162,
           "rogueAi2030": {
-            "p": 0.4256,
-            "overall": 0.2128
+            "p": 0.4135,
+            "overall": 0.2068
           },
           "rogueAi2035": {
             "p": 0.3489,
@@ -432,11 +432,11 @@
           },
           "peakSl": 4.9613,
           "peakYear": 2034.5,
-          "sl2030": 3.1564,
+          "sl2030": 3.1505,
           "sl2035": 4.9004,
           "rogueAi2030": {
-            "p": 0.3733,
-            "overall": 0.1866
+            "p": 0.3718,
+            "overall": 0.1859
           },
           "rogueAi2035": {
             "p": 0.3309,
@@ -446,12 +446,12 @@
         "off2028": {
           "heldFrom": {
             "3": 2028,
-            "4": 2028.5,
+            "4": 2028,
             "5": 2029.5
           },
           "firstReached": {
             "3": 2028,
-            "4": 2028.5,
+            "4": 2028,
             "5": 2029.5
           },
           "peakSl": 5,
@@ -459,8 +459,8 @@
           "sl2030": 5,
           "sl2035": 5,
           "rogueAi2030": {
-            "p": 0.3891,
-            "overall": 0.1946
+            "p": 0.3798,
+            "overall": 0.1899
           },
           "rogueAi2035": {
             "p": 0.3309,

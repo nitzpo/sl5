@@ -345,8 +345,15 @@ function scenarioSuccess(s: Scenario, evalV: (id: string) => VectorEval | undefi
   return [...new Set(s.vectors)].reduce((p, id) => p * (evalV(id)?.p ?? 0), 1);
 }
 
-/** Score a posture. */
-export function scorePosture(input: PostureInput): PostureScore {
+/**
+ * The engine a posture is scored with, after the overrides and the caps: the
+ * vectors and the catalogue's links as the overrides edit them, the posture
+ * after its budget and prerequisite caps, whether the model is on the public
+ * API this year, and the vector model's context (counters, AI capability,
+ * detection). `scorePosture` and `scoreTiers` both start here, so a what-if
+ * reads the same in both.
+ */
+function engineFor(input: Omit<PostureInput, "adversaryOc">) {
   const overrides = input.overrides ?? input.options?.overrides;
   // Per-vector AI shifts (`overrides.vectorAiShift`) and structural base ps
   // (`overrides.structuralExitP`) edit the vectors every evaluation below
@@ -366,8 +373,6 @@ export function scorePosture(input: PostureInput): PostureScore {
   const { effectiveStates, catalogue } = posture;
   const opts: ModelOptions = overrides ? { ...input.options, overrides } : (input.options ?? {});
   const sliders = input.sliders;
-  const bar = sliders.sl_bar ?? DEFAULT_SL_BAR;
-  const misalignment = sliders.ai_propensity ?? DEFAULT_AI_PROPENSITY;
   // The serving trigger, when an override sets one: a served model counts as
   // internal from the year it fires (`engine/serving.ts`). The app passes the
   // already-resolved value for each year instead (`servedInYear`).
@@ -379,6 +384,64 @@ export function scorePosture(input: PostureInput): PostureScore {
       })
     : input.modelServedExternally;
   const aiCap = aiCapabilityFor(input.year, sliders, opts);
+
+  // The vector model.
+  const counters: CounterIndex = buildCounterIndex(catalogue, effectiveStates, input.year, sliders, opts);
+  const ctx: EvalContext = { model, vectorsById, counters, aiCap, sliders, opts };
+  const q = detectionQ(catalogue, effectiveStates, input.year, sliders, aiCap, opts);
+  return { overrides, model, vectorsById, blocks, posture, opts, sliders, served, aiCap, ctx, q };
+}
+
+/** The lab's own model at this year's AC band, if it is misaligned (it tries):
+ * the rogue-AI meter's approach and its easiest path. */
+function ownModelEval(ctx: EvalContext, aiCap: number) {
+  const ac = acBand(aiCap);
+  const evalAi = vectorEvaluator(ctx, ac);
+  const aiApproach = ctx.model.approaches.find((a) => a.adversary === "ai" && a.headline);
+  const aiEval = aiApproach ? evaluateApproach(aiApproach, evalAi, ctx.vectorsById) : { p: 0, path: [] as PathStep[] };
+  return { ac, evalAi, aiApproach, aiEval };
+}
+
+/** The tiers asked for and the rogue-AI meter, without the readouts. */
+export interface TiersScore {
+  /** One `TierEval` per tier asked for, in the order asked. Each tier's `p` is
+   * `scorePosture`'s `tiers[n − 1].p`; each approach's `path` is its easiest
+   * path at that tier. */
+  tiers: TierEval[];
+  /** `scorePosture`'s `rogueAi`: `p` if the model is misaligned, `overall` =
+   * misalignment × p, and the easiest path's vectors. */
+  rogueAi: { acBand: number; p: number; overall: number; path: PathStep[] };
+  /** The blocks in force, after any link overrides (`scorePosture`'s
+   * `catalogue`): which block counters which vector here. */
+  catalogue: Block[];
+}
+
+/**
+ * The tier campaigns and the rogue-AI meter alone: the calls `scorePosture`
+ * makes for them (the same overrides, caps, counters and detection, through
+ * `engineFor`), without programme completeness, the scenarios, the per-block
+ * relevance or the other readouts. A tenth of the time for one tier, for code
+ * that runs the engine on many candidate postures (the threat-first story
+ * order, `timelapse/plan.ts`). `tests/engine/posture.test.ts` checks it
+ * matches `scorePosture` number for number.
+ */
+export function scoreTiers(input: Omit<PostureInput, "adversaryOc">, tiers: readonly number[] = [1, 2, 3, 4, 5]): TiersScore {
+  const e = engineFor(input);
+  const misalignment = e.sliders.ai_propensity ?? DEFAULT_AI_PROPENSITY;
+  const own = ownModelEval(e.ctx, e.aiCap);
+  return {
+    tiers: tiers.map((n) => evaluateTier(e.ctx, n, e.served, e.q)),
+    rogueAi: { acBand: own.ac, p: own.aiEval.p, overall: misalignment * own.aiEval.p, path: own.aiEval.path },
+    catalogue: e.posture.catalogue,
+  };
+}
+
+/** Score a posture. */
+export function scorePosture(input: PostureInput): PostureScore {
+  const { overrides, model, vectorsById, blocks, posture, opts, sliders, served, aiCap, ctx, q } = engineFor(input);
+  const { effectiveStates, catalogue } = posture;
+  const bar = sliders.sl_bar ?? DEFAULT_SL_BAR;
+  const misalignment = sliders.ai_propensity ?? DEFAULT_AI_PROPENSITY;
   // What AI does after 2030 (the world's option, or the override), for the
   // readouts that read the curve themselves: completeness and distillation.
   const aiAfterTopRate = aiAfterTopRateFor(sliders, opts);
@@ -395,11 +458,6 @@ export function scorePosture(input: PostureInput): PostureScore {
     aiAfterTopRate
   );
   const programCompleteness = overallSlScore(categoryScores);
-
-  // The vector model.
-  const counters: CounterIndex = buildCounterIndex(catalogue, effectiveStates, input.year, sliders, opts);
-  const ctx: EvalContext = { model, vectorsById, counters, aiCap, sliders, opts };
-  const q = detectionQ(catalogue, effectiveStates, input.year, sliders, aiCap, opts);
 
   const tierEvals: TierEval[] = [1, 2, 3, 4, 5].map((n) => evaluateTier(ctx, n, served, q));
   const tiers: TierResult[] = tierEvals.map((t) => {
@@ -424,10 +482,7 @@ export function scorePosture(input: PostureInput): PostureScore {
   // The lab's own model, at this year's AC band: the rogue-AI meter. If it is
   // misaligned it tries (as a human attacker is scored "if they try");
   // misalignment, the uncertain input, enters only the overall readout.
-  const ac = acBand(aiCap);
-  const evalAi = vectorEvaluator(ctx, ac);
-  const aiApproach = model.approaches.find((a) => a.adversary === "ai" && a.headline);
-  const aiEval = aiApproach ? evaluateApproach(aiApproach, evalAi, vectorsById) : { p: 0, path: [] };
+  const { ac, evalAi, aiApproach, aiEval } = ownModelEval(ctx, aiCap);
   const aiP = aiEval.p;
   const aiOverall = misalignment * aiP;
 

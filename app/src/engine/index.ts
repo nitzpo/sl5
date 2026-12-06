@@ -67,12 +67,13 @@ export { BUDGET_RANGE, DEFAULT_BUDGET_MILLIONS, DEFAULT_SLIDERS, budgetMaxMillio
 export { applyDependencyConstraint } from "./dependencies";
 export {
   scorePosture,
+  scoreTiers,
   effectivePosture,
   orderAfterActivating,
   threatRelevance,
   targetSl,
 } from "./posture";
-export type { PostureInput, PostureScore, TierResult, ApproachResult, SlResult, BlockRelevance } from "./posture";
+export type { PostureInput, PostureScore, TierResult, ApproachResult, SlResult, BlockRelevance, TiersScore } from "./posture";
 export { LEGACY_BLOCK_IDS, migrateBlockStates, migrateBlockOrder } from "./catalogue";
 export {
   distillationProgress,

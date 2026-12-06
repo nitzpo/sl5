@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import {
   counterRelevance,
   scorePosture,
+  scoreTiers,
   targetSl,
   threatRelevance,
   type PostureInput,
@@ -14,6 +15,7 @@ import { computeScriptBlockStates } from "../../src/timelapse/compute-script-sta
 import type { BlockState } from "../../src/engine/types";
 import { DEFAULT_SLIDERS } from "../../src/store/simulation";
 import { allAt, APP_SLIDERS, loadBlocks, loadModel } from "../load-data";
+import { gapLinkOverrides, OPERATOR_MANIPULATION_GAP, type EngineOverrides } from "../../src/engine/overrides";
 
 const blocks = loadBlocks();
 const model = loadModel();
@@ -142,5 +144,58 @@ describe("target SL", () => {
     expect([1, 2, 3, 4, 5].map(targetSl)).toEqual([1, 2, 3, 4, 5]);
     expect(targetSl(0)).toBe(1);
     expect(targetSl(6)).toBe(5);
+  });
+});
+
+describe("scoreTiers: the tiers and the rogue-AI meter alone", () => {
+  // The threat-first story order (`timelapse/plan.ts`) runs the engine on
+  // hundreds of candidate postures through `scoreTiers`. It must read exactly
+  // what `scorePosture` reads, overrides included, or a plan could chase a
+  // number the rail never shows.
+  const OVERRIDES: { label: string; o?: EngineOverrides }[] = [
+    { label: "as shipped" },
+    { label: "gaps", o: { linkOverrides: gapLinkOverrides({ "V-X-5": "open", "V-ML-5": "research", [OPERATOR_MANIPULATION_GAP]: "open" }) } },
+    { label: "constants", o: { strongMultiplier: 0.2, ladder: [0.7, 0.85, 0.95], detectionBlocks: { "DET-01": 0.6 }, defenderAiShare: 0.3 } },
+    { label: "vectors", o: { vectorAiShift: { "V-ML-5": 1 }, structuralExitP: { "V-X-1": 0.5, "V-X-3": 0.5 } } },
+    { label: "serving trigger", o: { servingTrigger: { kind: "year", year: 2028 }, aiAfterTopRate: 0 } },
+  ];
+  const postures: { label: string; input: Omit<PostureInput, "year"> }[] = [
+    { label: "awkward", input: awkwardPosture() },
+    { label: "everything deployed", input: { blocks, model, blockStates: allAt(blocks, "deployed"), year: 2030, sliders: APP_SLIDERS, adversaryOc: 4, modelServedExternally: true } },
+  ];
+
+  for (const { label, input } of postures) {
+    for (const { label: ol, o } of OVERRIDES) {
+      it(`matches scorePosture number for number (${label}, ${ol})`, () => {
+        for (const year of [2026, 2030, 2035]) {
+          for (const served of [true, false]) {
+            const full = { ...input, year, modelServedExternally: served, overrides: o };
+            const ref = scorePosture({ ...full, adversaryOc: 3 });
+            const fast = scoreTiers(full);
+            const at = `${year} ${served ? "served" : "internal"}`;
+            expect(fast.tiers.map((t) => t.p), at).toEqual(ref.tiers.map((t) => t.p));
+            expect(fast.rogueAi.p, at).toBe(ref.rogueAi.p);
+            expect(fast.rogueAi.overall, at).toBe(ref.rogueAi.overall);
+            expect(fast.rogueAi.acBand, at).toBe(ref.rogueAi.acBand);
+            expect(fast.rogueAi.path.map((s) => s.vectorId), at).toEqual(ref.rogueAi.path.map((s) => s.vectorId));
+            expect(fast.catalogue, at).toBe(ref.catalogue);
+            // The approaches at a tier and their easiest paths are the ones the
+            // rail shows for that tier.
+            const tier3 = fast.tiers[2];
+            const human = ref.approaches.filter((a) => a.adversary === "human");
+            expect(tier3.approaches.map((a) => [a.approachId, a.active, a.p]), at).toEqual(human.map((a) => [a.id, a.active, a.p]));
+            expect(tier3.approaches.map((a) => a.path.map((s) => s.vectorId)), at).toEqual(human.map((a) => a.path.map((s) => s.vectorId)));
+          }
+        }
+      });
+    }
+  }
+
+  it("evaluates only the tiers asked for, in that order", () => {
+    const input = { ...awkwardPosture() };
+    const all = scoreTiers(input);
+    const some = scoreTiers(input, [4, 2]);
+    expect(some.tiers.map((t) => t.tier)).toEqual([4, 2]);
+    expect(some.tiers.map((t) => t.p)).toEqual([all.tiers[3].p, all.tiers[1].p]);
   });
 });

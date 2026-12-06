@@ -604,12 +604,35 @@ hard", Dec 2026, D33). No baseline is `mature`.
 
 **Story plans** (`timelapse/plan.ts`, not the engine). Planned stories start every
 research control on day one, outside the management capacity, and the rest in half-year
-waves within it, lower SL tier first, quick wins first. Funding follows start order with
-each programme right after its in-plan prerequisites, recursively, so a research
-control's prerequisites are funded at research priority (Dec 2026 fix: before it, a
-research control could be left out as "prerequisite" while its prerequisite was bought
-later). A programme the rest of the budget can't pay for is left out, with anything that
-requires it.
+waves within it. The budget decides what is bought, in the plan's own order (lower SL
+tier first, quick wins first; Budget-Constrained's list as listed). Funding follows that
+order with each programme right after its in-plan prerequisites, recursively, so a
+research control's prerequisites are funded at research priority (Dec 2026 fix: before
+it, a research control could be left out as "prerequisite" while its prerequisite was
+bought later). A programme the rest of the budget can't pay for is left out, with
+anything that requires it.
+
+The threat decides when each bought programme starts, for Proactive and the Crash
+Program (D34, Dec 2026; Budget-Constrained starts its list in order). Every half-year,
+the free places go one at a time to the bought programme, with the bought prerequisites
+it still needs, that most cuts
+
+```
+( Δcampaign(lowest OC tier still getting through) + Δrogue-AI overall ) / places taken
+```
+
+judged at that half-year in the world the story is scored in, with every programme
+already started counted as deployed and research as scheduled. Both terms are the chance,
+this year, that the weights get out that way: the tier's attackers are taken to try, as
+the SL takes them; the own model tries only if misaligned, so its overall reading
+(misalignment × its success) is the comparable number, and a cut counts the same in
+either. The target tier is chosen by the human tiers alone: one no waiting programme can
+cut is passed over for the next. Ties go to the larger cut, then the tier order. What
+nothing cuts follows the tier order, so no place idles and everything bought starts.
+Because the plan reads the engine, it is computed per world: the sliders, the serving
+trigger and the engine overrides re-plan a story (cached per world). It runs on
+`scoreTiers` (`engine/posture.ts`), the tier campaigns and the rogue-AI meter alone,
+through the same override handling as `scorePosture`.
 
 **Build times** (`schedulableDeployMonths`, one function for every schedule): the paced
 estimate, `min + build_pace × (max − min)` (default 0.75), and for the construction-type
@@ -800,7 +823,7 @@ SL4.86 with government help, and lifts Reactive from 2.96 to 3.55.
 ## Part 11 — Calibration
 
 Generated from the code (`npm run calibrate`, i.e. `node scripts/run-ts.mjs
-scripts/calibration.ts`), regenerated for END-02 and PHY-08's soft gate (D33) on 5 Dec 2026. Cells
+scripts/calibration.ts`), regenerated for the threat-first story order (D34) on 6 Dec 2026. Cells
 are campaign success against each tier; **bold** = held (below τ = 0.20). "Rogue AI, if
 misaligned" is the rogue-AI meter's main readout at that year's AC band (outside the SL
 since D32, so it never sets the level). SL is level + progress (the sliding decimal,
@@ -836,12 +859,12 @@ column at a $200M budget.) 2035 is new: after 2030 AI keeps rising (B5).
 |  | 2030 | **0.09** | 0.35 | 0.50 | 0.62 | 0.73 | 1 + 0.65 | OC2 served | 0.70 (AC5.0) |
 |  | 2035 | **0.11** | 0.26 | 0.35 | 0.53 | 0.66 | 1 + 0.83 | OC2 served | 0.44 (AC5.0) |
 | Proactive Program | 2026 | **0.06** | **0.18** | 0.58 | 0.64 | 0.82 | 2 + 0.33 (marginal) | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.06** | 0.22 | 0.37 | 0.50 | 0.66 | 1 + 0.94 | OC2 served | 0.53 (AC4.3) |
-|  | 2030 | **0.06** | 0.21 | 0.30 | 0.46 | 0.58 | 1 + 0.97 | OC2 served | 0.43 (AC5.0) |
+|  | 2028 | **0.06** | 0.21 | 0.35 | 0.48 | 0.66 | 1 + 0.95 | OC2 served | 0.47 (AC4.3) |
+|  | 2030 | **0.03** | **0.13** | 0.23 | 0.36 | 0.49 | 2 + 0.92 | OC3 capability_copy | 0.43 (AC5.0) |
 |  | 2035 | **0.02** | **0.08** | **0.13** | 0.26 | 0.34 | 3 + 0.83 | OC4 supply_chain | 0.35 (AC5.0) |
 | Crash Program | 2026 | **0.06** | **0.17** | 0.56 | 0.63 | 0.81 | 2 + 0.35 (marginal) | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.05** | **0.18** | 0.30 | 0.45 | 0.59 | 2 + 0.36 (marginal) | OC3 capability_copy | 0.49 (AC4.3) |
-|  | 2030 | **0.02** | **0.13** | 0.23 | 0.36 | 0.47 | 2 + 0.91 | OC3 capability_copy | 0.38 (AC5.0) |
+|  | 2028 | **0.03** | **0.14** | 0.27 | 0.42 | 0.56 | 2 + 0.81 | OC3 capability_copy | 0.41 (AC4.3) |
+|  | 2030 | **0.02** | **0.11** | **0.19** | 0.30 | 0.39 | 3 + 0.15 (marginal) | OC4 capability_copy | 0.37 (AC5.0) |
 |  | 2035 | **0.01** | **0.06** | **0.08** | **0.15** | 0.21 | 4 + 0.90 (marginal) | OC5 capability_copy | 0.33 (AC5.0) |
 | Full catalogue | 2026 | **0.01** | **0.03** | **0.11** | **0.14** | 0.25 | 4 + 0.86 | OC5 capability_copy | 0.13 (AC2.4) |
 |  | 2028 | **0.01** | **0.05** | **0.12** | **0.17** | 0.27 | 4 + 0.54 (marginal) | OC5 capability_copy | 0.28 (AC4.3) |
@@ -877,12 +900,12 @@ column at a $200M budget.) 2035 is new: after 2030 AI keeps rising (B5).
 |  | 2030 | **0.05** | 0.26 | 0.46 | 0.59 | 0.71 | 1 + 0.83 | OC2 remote | 0.70 (AC5.0) |
 |  | 2035 | **0.05** | **0.13** | 0.25 | 0.43 | 0.61 | 2 + 0.87 | OC3 supply_chain | 0.44 (AC5.0) |
 | Proactive Program | 2026 | **0.05** | **0.14** | 0.56 | 0.63 | 0.81 | 2 + 0.35 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.03** | **0.10** | 0.29 | 0.39 | 0.62 | 2 + 0.77 | OC3 insider | 0.53 (AC4.3) |
-|  | 2030 | **0.02** | **0.07** | **0.12** | 0.27 | 0.44 | 3 + 0.81 | OC4 supply_chain | 0.43 (AC5.0) |
+|  | 2028 | **0.03** | **0.13** | 0.26 | 0.41 | 0.60 | 2 + 0.83 | OC3 supply_chain | 0.47 (AC4.3) |
+|  | 2030 | **0.02** | **0.05** | **0.12** | 0.23 | 0.38 | 3 + 0.90 | OC4 supply_chain | 0.42 (AC5.0) |
 |  | 2035 | **0.01** | **0.05** | **0.11** | 0.23 | 0.31 | 3 + 0.91 | OC4 supply_chain | 0.35 (AC5.0) |
 | Crash Program | 2026 | **0.05** | **0.13** | 0.54 | 0.61 | 0.80 | 2 + 0.38 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.02** | **0.06** | **0.11** | 0.22 | 0.39 | 3 + 0.93 | OC4 supply_chain | 0.49 (AC4.3) |
-|  | 2030 | **0.01** | **0.03** | **0.05** | **0.09** | **0.14** | 5 + 1.00 | — | 0.38 (AC5.0) |
+|  | 2028 | **0.01** | **0.05** | **0.10** | **0.15** | 0.24 | 4 + 0.88 (marginal) | OC5 physical | 0.43 (AC4.3) |
+|  | 2030 | **0.01** | **0.02** | **0.03** | **0.06** | **0.12** | 5 + 1.00 | — | 0.38 (AC5.0) |
 |  | 2035 | **0.01** | **0.02** | **0.04** | **0.07** | **0.11** | 5 + 1.00 | — | 0.33 (AC5.0) |
 | Full catalogue | 2026 | **0.01** | **0.02** | **0.08** | **0.11** | 0.20 | 4 + 0.99 | OC5 physical | 0.13 (AC2.4) |
 |  | 2028 | **0.01** | **0.03** | **0.09** | **0.13** | 0.21 | 4 + 0.96 | OC5 physical | 0.28 (AC4.3) |
@@ -918,12 +941,12 @@ column at a $200M budget.) 2035 is new: after 2030 AI keeps rising (B5).
 |  | 2030 | **0.05** | 0.24 | 0.41 | 0.55 | 0.66 | 1 + 0.89 | OC2 remote | 0.69 (AC5.0) |
 |  | 2035 | **0.04** | **0.11** | 0.22 | 0.40 | 0.57 | 2 + 0.95 | OC3 supply_chain | 0.42 (AC5.0) |
 | Proactive Program | 2026 | **0.05** | **0.14** | 0.56 | 0.63 | 0.81 | 2 + 0.35 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.03** | **0.10** | 0.29 | 0.39 | 0.62 | 2 + 0.77 | OC3 insider | 0.53 (AC4.3) |
-|  | 2030 | **0.02** | **0.07** | **0.12** | 0.27 | 0.44 | 3 + 0.81 | OC4 supply_chain | 0.43 (AC5.0) |
+|  | 2028 | **0.03** | **0.13** | 0.26 | 0.41 | 0.60 | 2 + 0.83 | OC3 supply_chain | 0.47 (AC4.3) |
+|  | 2030 | **0.02** | **0.05** | **0.12** | 0.23 | 0.38 | 3 + 0.90 | OC4 supply_chain | 0.42 (AC5.0) |
 |  | 2035 | **0.01** | **0.05** | **0.11** | 0.23 | 0.31 | 3 + 0.91 | OC4 supply_chain | 0.35 (AC5.0) |
 | Crash Program | 2026 | **0.05** | **0.13** | 0.54 | 0.61 | 0.80 | 2 + 0.38 | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.02** | **0.06** | **0.11** | 0.22 | 0.39 | 3 + 0.93 | OC4 supply_chain | 0.49 (AC4.3) |
-|  | 2030 | **0.01** | **0.03** | **0.05** | **0.09** | **0.14** | 5 + 1.00 | — | 0.38 (AC5.0) |
+|  | 2028 | **0.01** | **0.05** | **0.10** | **0.15** | 0.24 | 4 + 0.88 (marginal) | OC5 physical | 0.43 (AC4.3) |
+|  | 2030 | **0.01** | **0.02** | **0.03** | **0.06** | **0.12** | 5 + 1.00 | — | 0.38 (AC5.0) |
 |  | 2035 | **0.01** | **0.02** | **0.04** | **0.07** | **0.11** | 5 + 1.00 | — | 0.33 (AC5.0) |
 | Full catalogue | 2026 | **0.00** | **0.01** | **0.02** | **0.04** | **0.09** | 5 + 1.00 | — | 0.13 (AC2.4) |
 |  | 2028 | **0.01** | **0.01** | **0.02** | **0.05** | **0.09** | 5 + 1.00 | — | 0.27 (AC4.3) |
@@ -959,12 +982,12 @@ column at a $200M budget.) 2035 is new: after 2030 AI keeps rising (B5).
 |  | 2030 | **0.09** | 0.34 | 0.46 | 0.60 | 0.71 | 1 + 0.67 | OC2 served | 0.69 (AC5.0) |
 |  | 2035 | **0.10** | 0.25 | 0.34 | 0.52 | 0.64 | 1 + 0.85 | OC2 served | 0.42 (AC5.0) |
 | Proactive Program | 2026 | **0.06** | **0.18** | 0.58 | 0.64 | 0.82 | 2 + 0.33 (marginal) | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.06** | 0.22 | 0.37 | 0.50 | 0.66 | 1 + 0.94 | OC2 served | 0.53 (AC4.3) |
-|  | 2030 | **0.06** | 0.21 | 0.30 | 0.46 | 0.58 | 1 + 0.97 | OC2 served | 0.43 (AC5.0) |
+|  | 2028 | **0.06** | 0.21 | 0.35 | 0.48 | 0.66 | 1 + 0.95 | OC2 served | 0.47 (AC4.3) |
+|  | 2030 | **0.03** | **0.13** | 0.23 | 0.36 | 0.49 | 2 + 0.92 | OC3 capability_copy | 0.43 (AC5.0) |
 |  | 2035 | **0.02** | **0.08** | **0.13** | 0.26 | 0.34 | 3 + 0.83 | OC4 supply_chain | 0.35 (AC5.0) |
 | Crash Program | 2026 | **0.06** | **0.17** | 0.56 | 0.63 | 0.81 | 2 + 0.35 (marginal) | OC3 insider | 0.42 (AC2.4) |
-|  | 2028 | **0.05** | **0.18** | 0.30 | 0.45 | 0.59 | 2 + 0.36 (marginal) | OC3 capability_copy | 0.49 (AC4.3) |
-|  | 2030 | **0.02** | **0.13** | 0.23 | 0.36 | 0.47 | 2 + 0.91 | OC3 capability_copy | 0.38 (AC5.0) |
+|  | 2028 | **0.03** | **0.14** | 0.27 | 0.42 | 0.56 | 2 + 0.81 | OC3 capability_copy | 0.41 (AC4.3) |
+|  | 2030 | **0.02** | **0.11** | **0.19** | 0.30 | 0.39 | 3 + 0.15 (marginal) | OC4 capability_copy | 0.37 (AC5.0) |
 |  | 2035 | **0.01** | **0.06** | **0.08** | **0.15** | 0.21 | 4 + 0.90 (marginal) | OC5 capability_copy | 0.33 (AC5.0) |
 | Full catalogue | 2026 | **0.01** | **0.02** | **0.07** | **0.09** | **0.18** | 5 + 1.00 (marginal) | — | 0.13 (AC2.4) |
 |  | 2028 | **0.01** | **0.03** | **0.07** | **0.11** | **0.19** | 5 + 1.00 (marginal) | — | 0.27 (AC4.3) |
@@ -975,7 +998,7 @@ column at a $200M budget.) 2035 is new: after 2030 AI keeps rising (B5).
 |  | 2030 | **0.02** | **0.10** | **0.18** | 0.29 | 0.38 | 3 + 0.28 (marginal) | OC4 capability_copy | 0.35 (AC5.0) |
 |  | 2035 | **0.02** | **0.14** | **0.20** | 0.32 | 0.39 | 3 + 0.08 (marginal) | OC4 capability_copy | 0.35 (AC5.0) |
 
-Stories at 2030 (SL value, served): Do Nothing 1.59 · Budget-Constrained 1.93 · Reactive CISO 1.65 · Proactive Program 1.98 · Crash Program 2.92
+Stories at 2030 (SL value, served): Do Nothing 1.59 · Budget-Constrained 1.93 · Reactive CISO 1.65 · Proactive Program 2.92 · Crash Program 3.16
 
 Stories at 2035 (SL value, served): Do Nothing 1.10 · Budget-Constrained 1.81 · Reactive CISO 1.84 · Proactive Program 3.84 · Crash Program 4.90
 
@@ -991,11 +1014,11 @@ Stories at 2035 (SL value, served): Do Nothing 1.10 · Budget-Constrained 1.81 �
 | The research controls decide the level on the public API, barely off it | without them, served: 2.99 → 2.95 (default), 3.44 → 3.28 (favourable); not served: within 0.03, and 5.00 in the favourable world |
 | Raising `gov_cooperation` never lowers the level; exactly four links are `strong_needs_government` | asserted: PER-03 → V-HUM-1, SC-08 → V-SUP-1, PHY-11 → V-PHYS-6, PHY-12 → V-X-6 |
 | Stories at 2035: Do Nothing < Budget < Reactive < Proactive < Crash | 1.10 < 1.81 < 1.84 < 3.84 < 4.90 |
-| Stories at 2030: Do Nothing last, the two programmes ahead, the Crash Program first, Reactive behind Budget-Constrained | 1.59; 1.93; 1.65; 1.98; 2.92 |
+| Stories at 2030: Do Nothing last, the two programmes ahead, the Crash Program first, Reactive behind Budget-Constrained | 1.59; 1.93; 1.65; 2.92; 3.16 |
 | Do Nothing: SL2 in 2026, lower by 2030, never below SL1 | 2.24 → 1.59 → 1.10 |
 | Proactive ($4B): what its budget leaves out keeps it from SL4 | SL3 from Oct 2032, 3.84 in 2035; with the budget lifted, SL4 by 2034 |
-| Crash Program: the two programmes' order; neither reaches SL5 on the public API | SL3 from Mar 2031, SL4 from Apr 2033, 4.90 m in 2035; off the API from 2028, SL5 from mid-2029 |
-| Curves: no year loses ground to 2030; after it at most a point of OC4 campaign a year (B5); none with AI flat | asserted (largest yearly loss after 2030: 0.008) |
+| Crash Program: the two programmes' order; neither reaches SL5 on the public API | SL3 from Sep 2029, SL4 from Apr 2033, 4.90 m in 2035; off the API from 2028, SL5 from mid-2029 (Apr 2029) |
+| Curves: no year loses ground to 2030; after it at most a point of OC4 campaign a year (B5); with AI flat, none that starts after 2030 | asserted (largest yearly loss after 2030: 0.008; with AI flat, the Crash Program's year to Aug 2030 loses 0.0013, AI's last months of rise) |
 | Defender AI modest: no effect before AI; never more than a quarter off any tier | asserted |
 | Monotone in blocks, tier and year; deterministic; no NaN | Property tests (`monotonicity.test.ts`) |
 
@@ -1017,7 +1040,10 @@ Stories at 2035 (SL value, served): Do Nothing 1.10 · Budget-Constrained 1.81 �
 5. **The budget binds Proactive before any mechanism does.** At $4B it leaves out
    eighteen controls (confidential computing among them) and ends at SL3; with the money
    for everything, the same plan holds SL4 from 2034. The Crash Program holds SL4 from
-   2033 on the public API; off it from 2028 it holds SL5 from mid-2029.
+   2033 on the public API; off it from 2028 it holds SL5 from mid-2029. Starting
+   threat-first (D34) moves the early years, not the end: on the public API Proactive
+   holds SL2 from May 2028 instead of May 2030 and the Crash Program SL3 from Sep 2029
+   instead of Mar 2031; 2035 is the same, as the same controls are bought.
 6. **Without a full programme, stories stay at SL1 from 2026** (Reactive, Budget-Constrained,
    Do Nothing), held there by the served model, later remote intrusion or distillation. Off
    the public API, Reactive and Budget-Constrained reach SL2.
@@ -1281,9 +1307,13 @@ review and the user's approval.
 - **Stories** (`scripts.test.ts`) — affordable at their own budgets, nothing
   unfunded, nothing stuck; the two programmes' OC4 campaign drifts up less than 0.02 a
   half-year and 0.01 a month, never loses ground over a year to 2030, and after 2030,
-  with AI rising (B5), loses at most 0.01 in a year (none with AI flat); neither gives
-  back a level at its half-year samples once its first wave has landed (2028);
-  Proactive's $4B is what keeps it from SL4.
+  with AI rising (B5), loses at most 0.01 in a year (with AI flat, none in a year that
+  starts after 2030); neither gives back a level at its half-year samples once its
+  first wave has landed (2028); Proactive's $4B is what keeps it from SL4. The
+  threat-first order (D34) buys exactly what the tier order buys, picks only what cuts
+  something, plans per world, finds the same plan as trying every candidate, keeps the
+  rogue-AI meter no worse than the same rule without the own model, and holds at least
+  the tier order's level at every half-year in both default worlds.
 - **Captions** (`caption-span.test.ts`, `story-and-saved-posture.test.ts`,
   `beat-pins.test.ts`) — every caption's level, "only just", bands, way in, money and
   landed blocks match the rail at its beat, its level holds while it is on screen, and
